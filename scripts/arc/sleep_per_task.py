@@ -23,6 +23,13 @@ guesses, their counts, the view-by-guess table of log-probabilities, and for the
 the guesses and the shape of the test input, every view's log-probability of each colour at each cell, so that a guess of
 another run can be scored by this one later.
 
+Checking the guesses against the demonstration pairs (`--check`, with `--scores`). A score asks how probable the model finds
+a guess. The check asks the opposite question: if the guess were right, the test input and the guess would be one more
+example of the task's rule. So the programmer reads (test input, guess) as a pair, and the executor runs the demonstration
+inputs under that code alone; the check of a guess is the log-probability the demonstration outputs get, a mean over the
+pairs and over the first `--check-views` views. A guess that follows another rule gives a code that does not reproduce
+the demonstration pairs. Done for the `--check-guesses` most frequent guesses; saved as `check` (views, guesses, pairs).
+
     python scripts/arc/sleep_per_task.py --run runs/arc16_programmer_s0 --split evaluation --steps 200 --shard 0/4 --out runs/arc16_programmer_s0/per_task_s200.json
     python scripts/arc/sleep_per_task.py --merge 4 --out runs/arc16_programmer_s0/per_task_s200.json
 """
@@ -190,6 +197,9 @@ def main() -> None:
     parser.add_argument("--dump", type=Path, help="folder to save, for every task, the test inputs, the answers and the most frequent guess of each test")
     parser.add_argument("--scores", action="store_true", help="score every distinct guess by the log-probability all the views give it (soft1, soft2) "
                         "and save the guesses, the scores and the per-cell tables next to the result")
+    parser.add_argument("--check", action="store_true", help="with --scores: read (test input, guess) as a pair and score how well its code reproduces the demonstration pairs")
+    parser.add_argument("--check-views", type=int, default=8)
+    parser.add_argument("--check-guesses", type=int, default=64)
     parser.add_argument("--compile", action="store_true", help="compile the programmer and the executor once (weights are reset in place, so the compiled code stays valid)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -358,6 +368,18 @@ def main() -> None:
                 saved[key + "right"] = np.array([grid == answer for grid, _ in ordered])
                 for number, (shape, (colour, rest, holds)) in enumerate(kept.items()):
                     saved[f"{key}shape{number}"], saved[f"{key}cells{number}"], saved[f"{key}rest{number}"], saved[f"{key}holds{number}"] = np.array(shape), colour, rest, holds
+                if args.check:
+                    # the guess as one more example: the code the programmer reads in (test input, guess) has to reproduce the demonstration pairs
+                    some = grids[: args.check_guesses]
+                    check = np.zeros((min(args.check_views, v), len(some), n), dtype=np.float32)
+                    for w in range(check.shape[0]):
+                        s_, c_, k_ = used[w]
+                        drawn = tensor(enlarged(np.stack(some), s_, data.tables[c_], k_))                                    # (C,S,S): the guesses as this view sees them
+                        read = read_codes(model, seen_tests[w, j].expand(len(some), -1, -1), drawn, args.eval_batch)       # (C,D)
+                        for i in range(n):
+                            logp_demo = log_probabilities(model, seen_x[keep[w], i].expand(len(some), -1, -1), read, args.eval_batch)
+                            check[w, :, i] = logp_demo.gather(-1, seen_y[keep[w], i].expand(len(some), -1, -1)[..., None]).sum(dim=(1, 2, 3)).cpu().numpy()
+                    saved[key + "check"] = check
             first.append(back[0] == answer)
             one.append(bool(top) and top[0] == answer)
             two.append(answer in top)

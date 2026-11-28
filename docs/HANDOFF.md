@@ -1,5 +1,19 @@
 # 인수인계
 
+## 2026-11-28 22:15, 여덟 결과를 합쳐 40%에 닿은 뒤의 상태
+
+Claude Code가 썼다. 사용자가 일요일 23:59까지 자율 연구를 맡겼다. 이야기는 `docs/reports/2026-11-28-arc.md`, 설계는 `docs/arc-agi-1-design.md`, 비교마다의 숫자는 `docs/ablations.md` 9절, 시각별 기록은 `docs/research-log.md`에 있다.
+
+- 목표. 사용자가 정한 기준은 정답률이다. 평가 과제 400개 전체, 한 변 30칸, 두 번의 시도이고 TRM은 44.6%다.
+- 지금의 값. 과제마다 따로 재운 결과 여덟 개를 합친 다수결이 400개 전체에서 한 번 시도 34.9%, 두 번 시도 40.0%다. 하나짜리로 가장 높은 것은 주어진 code 모델에 확대와 이동을 더해 이어 학습한 `arc30_given_moved_from60k_s0`의 1만 스텝 checkpoint로 35.0%다. 여덟의 목록과 값은 보고서 1절의 표에 있다.
+- 합친 값을 다시 내는 법. `scripts/arc/vote_together.py`에 결과 파일을 넣는다. 한 모델을 과제의 절반씩 돌린 것은 파일 둘을 `+`로 잇는다. 파일은 `runs/arc30_*/sleep/`에 있고 이름이 `even_`이나 `per_task_`로 시작하면 짝수 번째 과제 200개, `odd_`면 나머지 200개, `all400_`이면 전체다.
+- 도는 본학습. GPU 4의 `arc30_given_moved_from60k_s0`은 4만 스텝까지 가고 1만 스텝마다 checkpoint를 쓴다. GPU 5의 `arc30_refine3_s0`은 답을 세 번 고치는 모델을 처음부터 학습하는 것이고 10만 스텝, 29일 아침에 끝난다. 4만 스텝에서 학습 과제의 처음 보는 예시가 33.2%로 본 예시 수가 같은 첫 본학습의 24.2%보다 높다.
+- 다음에 할 일. 고치는 모델의 6만 스텝 checkpoint가 나오면 `scripts/arc/grow_table.py`로 표를 채우고 `configs/arc/arc30_refine3_given_moved_s0.yaml`로 주어진 code와 확대와 이동을 그 위에 얹는다. 세 설계를 한 모델에 합치는 run이다. 확대와 이동 모델의 2만, 3만, 4만 스텝 checkpoint는 `runs/queue/members_check_gpu4.txt`의 대기열이 차례로 잰다.
+- 답 고르기. 방향들이 후보에 준 확률로 고르는 방법은 한 모델 안에서도 두 모델 사이에서도 다수결을 1점 넘게 이기지 못했다. `--scores`, `scripts/arc/score_rules.py`, `scripts/arc/score_together.py`가 그 도구다. 후보를 예시 pair처럼 읽어 진짜 예시 pair를 재현하는지 보는 확인은 `--check`이고 22시 10분에 첫 시험을 띄웠다.
+- 값을 바꾸지 못한 것은 보고서 4.4절과 5.1절에 모았다.
+- GPU 메모리. 30칸 학습 하나가 40에서 50GB, 30칸 과제별 잠 프로세스 하나가 9에서 11GB다. 학습 하나 옆에는 과제별 잠 셋까지만 띄운다. 서버의 CPU가 다른 사용자 작업으로 붐벼서 pytest는 `OMP_NUM_THREADS=4`를 붙여야 끝난다.
+- push. 이 세션에서는 권한 분류기가 막는다. 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 직접 올린다.
+
 ## 2026-11-28 13:35, ARC-AGI-1 본학습 둘이 도는 중의 상태
 
 Claude Code가 썼다. 사용자가 일요일 23:59까지 자율 연구를 맡겼다. 지금까지의 이야기는 `docs/reports/2026-11-28-arc.md`, 설계는 `docs/arc-agi-1-design.md`, 비교마다의 숫자는 `docs/ablations.md` 9절, 시각별 기록은 `docs/research-log.md`, 그림은 `docs/reports/2026-11-28-arc/`에 있다.
