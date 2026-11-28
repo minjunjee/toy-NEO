@@ -14,6 +14,13 @@ best guesses are the answers.
   clipM     how far behind its own favourite a view finds the guess, in log-probability, at most M: the mean over the views
             of 1 - min(behind, M) / M. With small M close to the plain vote, with large M every view is multiplied in.
   shareT    every view spreads one vote over all the guesses in proportion to exp(log-probability / T); the mean over views
+  cellM     the same as clipM cell by cell: for every cell of the guess, how far behind the view's favourite colour for that
+            cell the guess's colour is, at most M; the mean over cells and views of 1 - min(behind, M) / M. A guess close to
+            what most views say in most cells scores high even when no view produced it whole. Guesses whose shape the
+            member did not keep, and views that cannot hold the shape, count as 0.
+
+`--cells` adds guesses no view produced as a whole: for every member and its most frequent output shape, the grid whose
+every cell has the colour with the highest mean probability over the member's views. They are scored like the others.
 
 The rule is chosen on one half of the tasks and read on the other (`--halves`): the tasks are split by their index.
 
@@ -70,6 +77,43 @@ def member_table(saved: dict, key: str, grids: list[np.ndarray]) -> tuple[np.nda
     return out, votes
 
 
+def cell_rules(saved: dict, key: str, grids: list[np.ndarray], limits: tuple[float, ...] = (1.0, 3.0, 10.0)) -> dict[str, np.ndarray]:
+    """For every guess, the mean over the member's views and the guess's cells of how close the guess's colour is to the view's
+    favourite colour of that cell (1 the favourite, 0 at least `limit` behind in log-probability)."""
+
+    out = {f"cell{limit:g}": np.zeros(len(grids)) for limit in limits}
+    shapes = {}
+    while f"{key}shape{len(shapes)}" in saved:
+        shapes[tuple(int(x) for x in saved[f"{key}shape{len(shapes)}"])] = len(shapes)
+    behind_of: dict[int, np.ndarray] = {}
+    for c, grid in enumerate(grids):
+        g = crop(grid)
+        number = shapes.get(g.shape)
+        if number is None:
+            continue
+        if number not in behind_of:
+            cells = saved[f"{key}cells{number}"].astype(np.float32)
+            behind_of[number] = cells.max(axis=-1, keepdims=True) - cells                      # (V,h,w,10), 0 at the favourite colour
+        holds = saved[f"{key}holds{number}"]
+        behind = np.take_along_axis(behind_of[number], np.broadcast_to(g.astype(np.int64)[None, ..., None], (*behind_of[number].shape[:3], 1)), axis=-1)[..., 0]
+        for limit in limits:
+            near = (1.0 - np.minimum(behind, limit) / limit).mean(axis=(1, 2))                 # (V,)
+            out[f"cell{limit:g}"][c] = float(np.where(holds, near, 0.0).mean())
+    return out
+
+
+def cell_guess(saved: dict, key: str, size: int) -> np.ndarray | None:
+    """The grid of the member's most frequent output shape whose every cell has the colour with the highest mean probability over the views."""
+
+    if key + "cells0" not in saved or not saved[key + "holds0"].any():
+        return None
+    cells = saved[key + "cells0"][saved[key + "holds0"]].astype(np.float32)          # (V,h,w,10)
+    best = np.exp(cells).mean(axis=0).argmax(axis=-1).astype(np.uint8)
+    out = np.full((size, size), 10, dtype=np.uint8)
+    out[: best.shape[0], : best.shape[1]] = best
+    return out
+
+
 def rules(table: np.ndarray, votes: np.ndarray) -> dict[str, np.ndarray]:
     filled = np.where(np.isnan(table), -np.inf, table)
     best = filled.max(axis=1, keepdims=True)
@@ -87,6 +131,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="+")
     parser.add_argument("--halves", action="store_true", help="also report the two halves of the tasks (every other task in the order of their index)")
+    parser.add_argument("--cells", action="store_true", help="add, per member, the guess made cell by cell from the mean probabilities of its views")
     parser.add_argument("--out", type=Path, help="save, per rule, the per-task scores (one, two, three guesses)")
     args = parser.parse_args()
     members = [load(item) for item in args.files]
@@ -102,6 +147,12 @@ def main() -> None:
                     for grid, is_right in zip(saved[key + "grids"], saved[key + "right"]):
                         grids.setdefault(grid.tobytes(), grid)
                         right[grid.tobytes()] = bool(is_right)
+            answer = next((saved[key + "answer"] for _, saved in members if key + "answer" in saved), None)
+            if args.cells and grids and answer is not None:
+                for _, saved in members:
+                    made = cell_guess(saved, key, answer.shape[-1])
+                    if made is not None and made.tobytes() not in grids:
+                        grids[made.tobytes()], right[made.tobytes()] = made, bool((made == answer).all())
             if not grids:
                 per_rule.setdefault("any guess", []).append((0.0, 0.0, 0.0))
                 continue
@@ -109,7 +160,8 @@ def main() -> None:
             is_right = np.array([right[k] for k in order])
             total: dict[str, np.ndarray] = {}
             for _, saved in members:
-                for name, score in rules(*member_table(saved, key, [grids[k] for k in order])).items():
+                listed = [grids[k] for k in order]
+                for name, score in {**rules(*member_table(saved, key, listed)), **cell_rules(saved, key, listed)}.items():
                     total[name] = total.get(name, 0.0) + score
             for name, score in total.items():
                 best = np.argsort(-score, kind="stable")

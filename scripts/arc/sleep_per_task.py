@@ -353,7 +353,7 @@ def main() -> None:
                 soft[-1] = [best[0] == answer, answer in best]
                 scored[-1] = [[hashlib.md5(ordered[i][0]).hexdigest()[:16], float(mean[i]), int(ordered[i][1]), ordered[i][0] == answer] for i in ranked[:5]]
                 key = f"{t}_{j}_"
-                saved[key + "grids"], saved[key + "table"] = np.stack(grids), table
+                saved[key + "grids"], saved[key + "table"], saved[key + "answer"] = np.stack(grids), table, test_y[j]      # the answer only to score later
                 saved[key + "count"] = np.array([count for _, count in ordered], dtype=np.int32)
                 saved[key + "right"] = np.array([grid == answer for grid, _ in ordered])
                 for number, (shape, (colour, rest, holds)) in enumerate(kept.items()):
