@@ -179,6 +179,11 @@ def main() -> None:
     configs["arc30_given_moved_from60k_s0"] = run(size=30, steps=40000, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0, tie_weight=0.02,
                                                   table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, evals_every=10000, ckpt_every=10000,
                                                   final_fit=30, final_votes=1, workers=8, init_from="runs/arc30_given_from50k_s0/ckpt/step-060000.pt")
+    # the enlarged-and-shifted run continued for another 40,000 steps: unseen examples of training tasks were still rising at its end
+    # (77%, 81%, 86% at 10k, 20k, 30k) and the per-task sleep on evaluation tasks rose with them (36.2% to 38.5% from 10k to 20k)
+    configs["arc30_given_moved_more_s0"] = run(size=30, steps=40000, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0, tie_weight=0.02,
+                                               table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, evals_every=10000, ckpt_every=10000,
+                                               final_fit=30, final_votes=1, workers=8, init_from="runs/arc30_given_moved_from60k_s0/ckpt/step-040000.pt")
     # the refining run turned into a given-code run with enlarged and shifted episodes, from its 40,000-step checkpoint (the table filled by
     # scripts/arc/grow_table.py): the three designs that each lifted the per-task sleep on the proxy, in one model. Refining has to be
     # learned from scratch, so the other two are added onto it and not the other way round. The refining run itself was stopped for it:
