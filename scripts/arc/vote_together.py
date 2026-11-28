@@ -3,7 +3,8 @@
 
 Each result file (scripts/arc/sleep_per_task.py) holds, per test, its five most frequent guesses with the number of views
 behind each. The counts of the same grid are added over the files (optionally weighted), and the most frequent grid
-(vote1) or the two most frequent (vote2) are scored. Only tasks present in every file are used.
+(vote1) or the two most frequent (vote2) are scored. Only tasks present in every member are used. A member whose tasks
+were run in parts is given as its files joined by +.
 
     python scripts/arc/vote_together.py runs/a/per_task.json runs/b/per_task.json
 """
@@ -20,10 +21,10 @@ import numpy as np
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("files", nargs="+", type=Path)
+    parser.add_argument("files", nargs="+", help="result files; one member may be given as several files joined by + (its tasks are put together)")
     parser.add_argument("--weights", nargs="*", type=float)
     args = parser.parse_args()
-    runs = [{task["index"]: task for task in json.loads(path.read_text())["per_task"]} for path in args.files]
+    runs = [{task["index"]: task for part in item.split("+") for task in json.loads(Path(part).read_text())["per_task"]} for item in args.files]
     weights = args.weights or [1.0] * len(runs)
     shared = sorted(set.intersection(*(set(run) for run in runs)))
     one, two = [], []

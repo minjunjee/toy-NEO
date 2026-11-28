@@ -116,6 +116,7 @@ def main() -> None:
     parser.add_argument("--fit-lr", type=float, default=0.05)
     parser.add_argument("--max-tasks", type=int)
     parser.add_argument("--every", type=int, default=1, help="use every k-th task only, for quick comparisons of settings")
+    parser.add_argument("--offset", type=int, default=0, help="with --every k, which of the k interleaved subsets (0 to k-1)")
     parser.add_argument("--shard", default="0/1")
     parser.add_argument("--merge", type=int, help="combine this many shard files written under --out")
     parser.add_argument("--seed", type=int, default=0)
@@ -148,7 +149,7 @@ def main() -> None:
     tensor = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
     generator = torch.Generator(device="cpu").manual_seed(args.seed)
     per_task = []
-    chosen = [t for t in range(tasks) if t % args.every == 0]
+    chosen = [t for t in range(tasks) if t % args.every == args.offset]
     for place, t in enumerate(chosen):
         if place % shards != shard:
             continue
