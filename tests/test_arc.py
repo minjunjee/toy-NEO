@@ -59,6 +59,10 @@ def test_a_view_is_undone_exactly_and_bad_shapes_are_dropped() -> None:
     ragged[1, 1] = PAD
     assert crop(ragged) is None and undo(ragged, 0, tables[0]) is None
     assert crop(np.full((8, 8), PAD, dtype=np.uint8)) is None
+    moved = transform(grids[0], 3, 5, 0, tables[1], 8, scale=1, offset=(4, 2))               # a grid is found wherever it lies
+    assert (crop(moved) == tables[1][grids[0][:3, :5]]).all() and (moved[:4] == PAD).all() and (moved[:, :2] == PAD).all()
+    big = transform(grids[1], 8, 2, 0, tables[0], 16, scale=2)
+    assert crop(big).shape == (16, 4) and (crop(big)[::2, ::2] == grids[1][:8, :2]).all() and (crop(big)[1::2, 1::2] == grids[1][:8, :2]).all()
 
 
 def test_an_episode_is_pairs_of_one_task_seen_through_one_view(tmp_path: Path) -> None:
@@ -80,6 +84,22 @@ def test_an_episode_is_pairs_of_one_task_seen_through_one_view(tmp_path: Path) -
     assert (next(iter(plain.train_loader(4, 1, 0, 0, 0, 1, 0, False)))["variant"] == 0).all()
     for row in range(4):                                             # the pairs of an episode are different examples
         assert len({batch["inputs"][row, slot].numpy().tobytes() for slot in range(3)}) == 3
+
+
+def test_enlarged_and_shifted_episodes_keep_the_rule(tmp_path: Path) -> None:
+    import_all()
+    train, evaluation = write_files(tmp_path, size=8)
+    data = DATASETS["arc_tasks"](str(train), {"tasks": str(evaluation)}, pairs=3, color_perms=1, symmetries=1, seed=0, scale_max=3, shift=True)
+    seen = set()
+    for step, batch in zip(range(6), data.train_loader(4, 6, 0, 0, 0, 1, 0, False)):
+        for row in range(4):
+            for slot in range(3):
+                x, y = crop(batch["inputs"][row, slot].numpy().astype(np.uint8)), crop(batch["outputs"][row, slot].numpy().astype(np.uint8))
+                assert x is not None and x.shape == y.shape and ((x + int(batch["task"][row]) + 1) % 10 == y).all()
+                where = np.argwhere(batch["inputs"][row, slot].numpy() != PAD)[0]
+                assert (np.argwhere(batch["outputs"][row, slot].numpy() != PAD)[0] == where).all()      # the output lies where its input lies
+                seen.add(tuple(where))
+    assert len(seen) > 1                                                                         # and pairs are placed at different offsets
 
 
 def test_short_tasks_give_masked_episodes_and_files_are_mixed_in_fixed_shares(tmp_path: Path) -> None:

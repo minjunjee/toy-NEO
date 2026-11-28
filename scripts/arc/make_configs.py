@@ -25,7 +25,8 @@ def run(size: int, steps: int, seed: int = 0, batch: int = 64, pairs: int = 4, c
         lr: float = 3.0e-4, tie_weight: float = 1.0, table_share: float = 0.5, table_lr_scale: float = 1.0, pad_weight: float = 1.0,
         tie_programmer: float | None = None, evals_every: int | None = None, final_fit: int = 100, final_votes: int = 8, workers: int = 4,
         init_from: str | None = None, ckpt_every: int | None = None, plain_share: float = 0.0, code_tokens: int = 1, map_dim: int = 0,
-        program_length: int = 1, tie_table: float | None = None, loop_detach: bool | None = None, loop_gate: bool = False) -> dict:
+        program_length: int = 1, tie_table: float | None = None, loop_detach: bool | None = None, loop_gate: bool = False,
+        scale_max: int = 1, shift: bool = False) -> dict:
     """NEO on re-ARC episodes at one canvas size. `batch` counts episodes; an episode is `pairs` pairs of one task variant."""
 
     every = evals_every or max(steps // 10, 1)
@@ -44,7 +45,7 @@ def run(size: int, steps: int, seed: int = 0, batch: int = 64, pairs: int = 4, c
                "fit_lr": 0.05, "fit_report": [10, 30], "votes": final_votes} for split in files]
     return {
         "data": {"type": "arc_tasks", "train": f"{DATA}/rearc_train_{size}.npz", "evals": files, "pairs": pairs, "color_perms": color_perms, "symmetries": symmetries, "seed": 0,
-                 **({"plain_share": plain_share} if plain_share else {})},
+                 **({"plain_share": plain_share} if plain_share else {}), **({"scale_max": scale_max} if scale_max > 1 else {}), **({"shift": True} if shift else {})},
         "model": {"type": "neo_arc", "encoder": {"type": "token_embed", "vocab": 11, "d_model": 128},
                   "decoder": {"type": "linear_head", "d_model": 128, "vocab": 11, "layer_norm_eps": 1.0e-6, "spatial": [size, size]},
                   "programmer": reader, "executor": runner,
@@ -173,6 +174,11 @@ def main() -> None:
     # times the executor's activations.
     configs["arc30_refine3_s0"] = run(size=30, steps=100000, batch=32, code_dim=256, executor=(384, 8), color_perms=512, loops=3, loop_detach=False,
                                       evals_every=10000, ckpt_every=20000, final_fit=30, final_votes=1, workers=8)
+    # the given-code run continued from its 60,000-step checkpoint with enlarged and shifted episodes (up to three times, any offset that fits):
+    # VARC gains 19 points from voting over such views and we gain 7 from symmetries and colours alone
+    configs["arc30_given_moved_from60k_s0"] = run(size=30, steps=40000, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0, tie_weight=0.02,
+                                                  table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, evals_every=10000, ckpt_every=10000,
+                                                  final_fit=30, final_votes=1, workers=8, init_from="runs/arc30_given_from50k_s0/ckpt/step-060000.pt")
     # a joint sleep of the 30x30 run on all 400 evaluation tasks, from its checkpoints: the first stage before per-task sleeps.
     # Light evaluations inside the run; the answers come from scripts/arc/sleep_per_task.py afterwards.
     for at in (25, 50, 100, 200):

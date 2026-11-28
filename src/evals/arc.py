@@ -38,13 +38,16 @@ from data.arc_tasks import PAD, transform
 
 
 def crop(canvas: np.ndarray) -> np.ndarray | None:
-    """The grid on a canvas; None when its non-pad cells are not a rectangle at the top left."""
+    """The grid on a canvas, wherever it lies; None when its non-pad cells are not one full rectangle."""
 
     mask = canvas != PAD
-    h, w = int(mask[:, 0].sum()), int(mask[0, :].sum())
-    if h == 0 or w == 0 or int(mask.sum()) != h * w or not mask[:h, :w].all():
+    rows, cols = np.flatnonzero(mask.any(axis=1)), np.flatnonzero(mask.any(axis=0))
+    if len(rows) == 0:
         return None
-    return canvas[:h, :w]
+    r0, r1, c0, c1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
+    if int(mask.sum()) != (r1 - r0) * (c1 - c0):
+        return None
+    return canvas[r0:r1, c0:c1]
 
 
 def view(canvases: np.ndarray, symmetry: int, table: np.ndarray) -> np.ndarray:

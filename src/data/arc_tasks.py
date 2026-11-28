@@ -7,6 +7,9 @@ value stay); the same symmetry and permutation are applied to the inputs and out
 pairs still share one rule, though it is usually a different rule from the original task's. The batch carries the task
 index and the variant index, which the model may use to look up a code of its own for that variant; nothing else about the
 task is given. With `plain_share` that share of the episodes is seen as the task is given (variant 0).
+With `scale_max` above 1 an episode may be enlarged (every cell drawn as a block, when all its grids still fit), and with
+`shift` every pair is placed at a random offset on the canvas, the output where its input is. Neither makes a new variant:
+the rule and its code stay the same.
 
 Evaluation files hold ARC tasks as they are given: demonstration pairs and test pairs, never transformed.
 """
@@ -35,13 +38,17 @@ def color_tables(count: int, seed: int = 0) -> np.ndarray:
     return tables
 
 
-def transform(grid: np.ndarray, height: int, width: int, symmetry: int, table: np.ndarray, size: int) -> np.ndarray:
+def transform(grid: np.ndarray, height: int, width: int, symmetry: int, table: np.ndarray, size: int, scale: int = 1, offset: tuple[int, int] = (0, 0)) -> np.ndarray:
+    """The grid seen through a symmetry and a colour permutation, every cell drawn as a scale x scale block, its top-left corner at `offset`."""
+
     g = grid[:height, :width]
     if symmetry >= 4:
         g = g[:, ::-1]
-    g = np.rot90(g, symmetry % 4)
+    g = table[np.rot90(g, symmetry % 4)]
+    if scale > 1:
+        g = np.kron(g, np.ones((scale, scale), dtype=np.uint8))
     out = np.full((size, size), PAD, dtype=np.uint8)
-    out[: g.shape[0], : g.shape[1]] = table[g]
+    out[offset[0]: offset[0] + g.shape[0], offset[1]: offset[1] + g.shape[1]] = g
     return out
 
 
@@ -49,7 +56,7 @@ class ArcEpisodes(Dataset):
     """Episodes of one train file. `named` False hides the task index (-1), for tasks that own no code in the model's table."""
 
     def __init__(self, path: str, pairs: int, tables: np.ndarray, symmetries: int, seed: int, tasks: int | None = None, named: bool = True,
-                 plain_share: float = 0.0) -> None:
+                 plain_share: float = 0.0, scale_max: int = 1, shift: bool = False, still_share: float = 0.25) -> None:
         with np.load(path) as f:
             self.inputs, self.outputs, self.shapes, self.task = f["inputs"], f["outputs"], f["shapes"], f["task"].astype(np.int64)
         if tasks is not None:                      # a prefix of the tasks, for small trials
@@ -64,7 +71,7 @@ class ArcEpisodes(Dataset):
         for members in self.members:
             self.place[members] = np.arange(len(members))
         self.pairs, self.symmetries, self.seed, self.named = pairs, symmetries, seed, named
-        self.plain_share = plain_share
+        self.plain_share, self.scale_max, self.shift, self.still_share = plain_share, scale_max, shift, still_share
         self.tables = tables
         self.variants = symmetries * len(tables)
 
@@ -86,10 +93,22 @@ class ArcEpisodes(Dataset):
             others = rng.choice(len(members) - 1, size=min(k - 1, len(members) - 1), replace=False)
             others = members[others + (others >= self.place[index])]
             symmetry, table = int(variant[row] % self.symmetries), self.tables[variant[row] // self.symmetries]
-            for slot, example in enumerate([index, *others]):
-                h_in, w_in, h_out, w_out = self.shapes[example]
-                grids[row, slot, 0] = transform(self.inputs[example], h_in, w_in, symmetry, table, size)
-                grids[row, slot, 1] = transform(self.outputs[example], h_out, w_out, symmetry, table, size)
+            chosen = [index, *others]
+            # enlargement and shift: the same enlargement for the whole episode (it is part of how the task is seen), a shift of its own
+            # for every pair (the input and its output move together). `still_share` of the episodes are left as they are.
+            scale, moved = 1, False
+            if (self.scale_max > 1 or self.shift) and rng.random() >= self.still_share:
+                largest = int(self.shapes[chosen].max())
+                scale = int(rng.integers(1, max(1, min(self.scale_max, size // largest)) + 1))
+                moved = self.shift
+            for slot, example in enumerate(chosen):
+                h_in, w_in, h_out, w_out = (int(v) for v in self.shapes[example])
+                offset = (0, 0)
+                if moved:
+                    tall, wide = (max(h_in, h_out), max(w_in, w_out)) if symmetry % 2 == 0 else (max(w_in, w_out), max(h_in, h_out))
+                    offset = (int(rng.integers(0, size - scale * tall + 1)), int(rng.integers(0, size - scale * wide + 1)))
+                grids[row, slot, 0] = transform(self.inputs[example], h_in, w_in, symmetry, table, size, scale, offset)
+                grids[row, slot, 1] = transform(self.outputs[example], h_out, w_out, symmetry, table, size, scale, offset)
                 mask[row, slot] = True
         task = self.task[np.asarray(indices)] if self.named else np.full(n, -1, dtype=np.int64)
         return {"inputs": grids[:, :, 0], "outputs": grids[:, :, 1], "mask": mask, "task": task, "variant": variant}
@@ -129,7 +148,8 @@ class ArcTasks:
     task index is passed to the model; by default only the first file's is)."""
 
     def __init__(self, train: str | list[str], evals: dict[str, str] | None = None, pairs: int = 4, color_perms: int = 8, symmetries: int = 8,
-                 seed: int = 0, tasks: int | None = None, shares: list[float] | None = None, named: list[bool] | None = None, plain_share: float = 0.0) -> None:
+                 seed: int = 0, tasks: int | None = None, shares: list[float] | None = None, named: list[bool] | None = None, plain_share: float = 0.0,
+                 scale_max: int = 1, shift: bool = False) -> None:
         self.train_paths = [train] if isinstance(train, str) else list(train)
         self.eval_paths = dict(evals or {})
         for path in [*self.train_paths, *self.eval_paths.values()]:
@@ -138,6 +158,7 @@ class ArcTasks:
         self.shares = shares
         self.named = named if named is not None else [i == 0 for i in range(len(self.train_paths))]
         self.pairs, self.symmetries, self.seed, self.tasks, self.plain_share = pairs, symmetries, seed, tasks, plain_share
+        self.scale_max, self.shift = scale_max, shift
         self.tables = color_tables(color_perms, seed)
         self.variants = symmetries * color_perms
         self._train: Dataset | None = None
@@ -148,7 +169,7 @@ class ArcTasks:
 
     def episodes(self) -> Dataset:
         if self._train is None:
-            sources = [ArcEpisodes(path, self.pairs, self.tables, self.symmetries, self.seed, self.tasks, named, self.plain_share) for path, named in zip(self.train_paths, self.named)]
+            sources = [ArcEpisodes(path, self.pairs, self.tables, self.symmetries, self.seed, self.tasks, named, self.plain_share, self.scale_max, self.shift) for path, named in zip(self.train_paths, self.named)]
             self._train = sources[0] if len(sources) == 1 else ArcMixedEpisodes(sources, self.shares or [1 / len(sources)] * len(sources), self.seed)
         return self._train
 
