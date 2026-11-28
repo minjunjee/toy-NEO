@@ -206,6 +206,16 @@ def main() -> None:
     configs["arc30_given_moved_more_s1"] = run(size=30, steps=40000, seed=1, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0, tie_weight=0.02,
                                                table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, evals_every=10000, ckpt_every=10000,
                                                final_fit=30, final_votes=1, workers=8, init_from="runs/arc30_given_moved_s1/ckpt/step-050000.pt")
+    # the combined run continued once more, with a third of the peak learning rate: the first continuation restarted at the full rate and
+    # unseen examples of training tasks fell from 75% to 63% before coming back to 81%
+    configs["arc30_refine3_given_moved_more2_s0"] = run(size=30, steps=30000, batch=32, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0,
+                                                        tie_weight=0.02, table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, loops=3,
+                                                        loop_detach=False, lr=1.0e-4, evals_every=10000, ckpt_every=10000, final_fit=30, final_votes=1, workers=8,
+                                                        init_from="runs/arc30_refine3_given_moved_more_s0/ckpt/step-030000.pt")
+    # a second model of the combined design from scratch with another seed: refining, given codes and enlarged, shifted episodes from the first step
+    configs["arc30_refine3_given_moved_s1"] = run(size=30, steps=60000, seed=1, batch=32, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0,
+                                                  tie_weight=0.02, table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, loops=3,
+                                                  loop_detach=False, evals_every=10000, ckpt_every=10000, final_fit=30, final_votes=1, workers=8)
     # a joint sleep of the 30x30 run on all 400 evaluation tasks, from its checkpoints: the first stage before per-task sleeps.
     # Light evaluations inside the run; the answers come from scripts/arc/sleep_per_task.py afterwards.
     for at in (25, 50, 100, 200):
