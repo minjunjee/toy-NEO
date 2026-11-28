@@ -37,6 +37,7 @@ sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "scripts" / "arc"))
 
 from core.registry import DATASETS, METHODS, MODELS, build  # noqa: E402
+from data.arc_tasks import transform  # noqa: E402
 from evals.arc import autocast, crop, fit_codes, predict, read_codes, undo, view  # noqa: E402
 from evaluate import load_run  # noqa: E402
 
@@ -76,6 +77,47 @@ def fits(canvases: np.ndarray, scale: int) -> bool:
     return all(max(crop(c).shape) * scale <= size for c in canvases)
 
 
+def seen_shape(canvas: np.ndarray, symmetry: int) -> tuple[int, int]:
+    h, w = crop(canvas).shape
+    return (h, w) if symmetry % 2 == 0 else (w, h)
+
+
+def moved(xs: np.ndarray, ys: np.ndarray, symmetry: int, table: np.ndarray, rng: np.random.Generator, scale_max: int, also: np.ndarray | None = None,
+          still: float = 0.25) -> tuple[np.ndarray, np.ndarray, int]:
+    """The pairs seen through a symmetry and a colour permutation, enlarged by one factor for all of them and each placed at an offset of
+    its own (the output where its input is), as the training data does it. `also`: more grids that must fit at the chosen enlargement."""
+
+    size = xs.shape[-1]
+    dx, dy = [seen_shape(c, symmetry) for c in xs], [seen_shape(c, symmetry) for c in ys]
+    largest = max(max(d) for d in dx + dy + ([seen_shape(c, symmetry) for c in also] if also is not None else []))
+    scale, shift = 1, False
+    if rng.random() >= still:
+        scale, shift = int(rng.integers(1, max(1, min(scale_max, size // largest)) + 1)), True
+    out_x, out_y = np.empty_like(xs), np.empty_like(ys)
+    for i in range(len(xs)):
+        tall, wide = max(dx[i][0], dy[i][0]), max(dx[i][1], dy[i][1])
+        offset = (int(rng.integers(0, size - scale * tall + 1)), int(rng.integers(0, size - scale * wide + 1))) if shift else (0, 0)
+        gx, gy = crop(xs[i]), crop(ys[i])
+        out_x[i] = transform(gx, gx.shape[0], gx.shape[1], symmetry, table, size, scale, offset)
+        out_y[i] = transform(gy, gy.shape[0], gy.shape[1], symmetry, table, size, scale, offset)
+    return out_x, out_y, scale
+
+
+def moved_tests(tests: np.ndarray, ys: np.ndarray, symmetry: int, table: np.ndarray, rng: np.random.Generator, scale: int) -> np.ndarray:
+    """Test inputs at the same enlargement, each at an offset that leaves room for an output as large as the largest demonstration output."""
+
+    size = tests.shape[-1]
+    outs = [seen_shape(c, symmetry) for c in ys]
+    tall_out, wide_out = max(d[0] for d in outs), max(d[1] for d in outs)
+    out = np.empty_like(tests)
+    for i, canvas in enumerate(tests):
+        g = crop(canvas)
+        h, w = seen_shape(canvas, symmetry)
+        offset = (int(rng.integers(0, size - scale * max(h, tall_out) + 1)), int(rng.integers(0, size - scale * max(w, wide_out) + 1)))
+        out[i] = transform(g, g.shape[0], g.shape[1], symmetry, table, size, scale, offset)
+    return out
+
+
 def merge(out: Path, shards: int) -> None:
     parts = [json.loads(out.with_suffix(f".shard{i}.json").read_text()) for i in range(shards)]
     tasks = sorted((task for part in parts for task in part["per_task"]), key=lambda task: task["index"])
@@ -110,6 +152,10 @@ def main() -> None:
     parser.add_argument("--code-init", choices=("read", "first", "random"), default="read",
                         help="start of a free code: the programmer's reading of that view, its reading of the task as given for every view, or a random "
                              "vector of the same length as the readings (no programmer: what a learned task token starts from)")
+    parser.add_argument("--moved", action="store_true", help="for a run trained with enlarged and shifted episodes: train every step on views enlarged "
+                        "and shifted at random, and answer with --copies such renderings of every view")
+    parser.add_argument("--scale-max", type=int, default=3)
+    parser.add_argument("--copies", type=int, default=4, help="with --moved: renderings of every view that vote (the first is the view as it is)")
     parser.add_argument("--scales", type=int, default=1, help="also use views with every cell enlarged up to this factor, for tasks whose grids then still fit the canvas")
     parser.add_argument("--colors", type=int, default=8, help="colour permutations used for the views (the first of the run's own)")
     parser.add_argument("--fit-steps", type=int, default=0)
@@ -148,6 +194,7 @@ def main() -> None:
             part.forward = torch.compile(part.forward)
     tensor = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
     generator = torch.Generator(device="cpu").manual_seed(args.seed)
+    rng = np.random.default_rng([args.seed, shard])
     per_task = []
     chosen = [t for t in range(tasks) if t % args.every == args.offset]
     for place, t in enumerate(chosen):
@@ -186,6 +233,9 @@ def main() -> None:
             for k in range(args.steps):
                 pick = torch.randint(0, len(views), (size,), generator=generator).to(device)
                 batch = {"inputs": seen_x[pick], "outputs": seen_y[pick], "task": torch.full((size,), -1, device=device), "variant": pick}
+                if args.moved:
+                    drawn = [moved(demo_x, demo_y, views[v][0], data.tables[views[v][1]], rng, args.scale_max) for v in pick.tolist()]
+                    batch["inputs"], batch["outputs"] = tensor(np.stack([d[0] for d in drawn])), tensor(np.stack([d[1] for d in drawn]))
                 optimizer.zero_grad(set_to_none=True)
                 with autocast(device):
                     loss = torch.zeros((), device=device)
@@ -221,10 +271,24 @@ def main() -> None:
         seen_tests = tensor(np.stack([enlarged(test_x, s, data.tables[c], k) for s, c, k in used]))        # (V,q,S,S)
         q = len(test_x)
         guess = predict(model, seen_tests.flatten(0, 1), code.repeat_interleave(q, dim=0), args.eval_batch).view(v, q, *test_y.shape[1:]).cpu().numpy().astype(np.uint8)
+        more, more_guess = [], None          # further renderings of every voting view, enlarged and shifted at random
+        if args.moved and args.copies > 1:
+            mx, my, mt, of_view = [], [], [], []
+            for i, (s_, c_, _) in enumerate(used):
+                for _ in range(args.copies - 1):
+                    x_, y_, k_ = moved(demo_x, demo_y, s_, data.tables[c_], rng, args.scale_max, also=test_x, still=0.0)
+                    mx.append(x_); my.append(y_); mt.append(moved_tests(test_x, demo_y, s_, data.tables[c_], rng, k_))
+                    more.append((s_, c_, k_)); of_view.append(i)
+            if free is None:
+                read = read_codes(model, tensor(np.stack(mx)).flatten(0, 1), tensor(np.stack(my)).flatten(0, 1), args.eval_batch).view(len(more), n, -1).mean(dim=1)
+            else:
+                read = code[torch.tensor(of_view, device=device)]
+            more_guess = predict(model, tensor(np.stack(mt)).flatten(0, 1), read.repeat_interleave(q, dim=0), args.eval_batch).view(len(more), q, *test_y.shape[1:]).cpu().numpy().astype(np.uint8)
         first, one, two, misses, ballots, by_cell, shown = [], [], [], [], [], [], []
         for j in range(q):
             answer = test_y[j].tobytes()
             back = [shrunk(guess[i, j], s, data.tables[c], k) for i, (s, c, k) in enumerate(used)]
+            back += [shrunk(more_guess[i, j], s, data.tables[c], k) for i, (s, c, k) in enumerate(more)]
             # a vote cell by cell: among the views that agree on the most frequent output shape, the most frequent colour of every cell
             valid = [b for b in back if b is not None]
             cell_grid = None
@@ -266,7 +330,7 @@ def main() -> None:
         if len(per_task) % 20 == 0:
             print(f"{len(per_task)} tasks, vote2 so far {100 * np.mean([p['vote2'] for p in per_task]):.1f}%, {np.mean([p['seconds'] for p in per_task]):.1f} s per task", flush=True)
     result = {"run": args.run.name, "step": step, "split": args.split, "sleep_steps": args.steps, "batch": args.batch, "lr": args.lr, "votes": args.votes,
-              "fit_steps": args.fit_steps, "every": args.every, "code": args.code, "code_init": args.code_init, "scales": args.scales, "loops": args.loops, "shard": args.shard, "per_task": per_task}
+              "fit_steps": args.fit_steps, "every": args.every, "code": args.code, "code_init": args.code_init, "scales": args.scales, "loops": args.loops, "moved": args.moved, "copies": args.copies, "shard": args.shard, "per_task": per_task}
     target = args.out if shards == 1 else args.out.with_suffix(f".shard{shard}.json")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, indent=1) + "\n")
