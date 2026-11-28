@@ -15,6 +15,14 @@ are mapped back and voted. Reported: the first view alone, the most frequent gri
 frequent (vote2); each a mean over tasks of the share of the task's tests solved. `--steps 0` answers with the trained
 weights unchanged. Test answers are read only to score.
 
+Scoring the guesses (`--scores`). A count only says how many views produced exactly this grid. Here every view also says how
+probable it finds every guess: the guess is drawn the way the view sees the task, and the log-probabilities the view's
+prediction gives to its cells are added up over the canvas. A guess's score is the mean of that over the views. Reported as
+soft1 and soft2 (the best and the two best scored guesses), and saved next to the result (`.scores.npz`): the distinct
+guesses, their counts, the view-by-guess table of log-probabilities, and for the three most frequent output shapes among
+the guesses and the shape of the test input, every view's log-probability of each colour at each cell, so that a guess of
+another run can be scored by this one later.
+
     python scripts/arc/sleep_per_task.py --run runs/arc16_programmer_s0 --split evaluation --steps 200 --shard 0/4 --out runs/arc16_programmer_s0/per_task_s200.json
     python scripts/arc/sleep_per_task.py --merge 4 --out runs/arc16_programmer_s0/per_task_s200.json
 """
@@ -38,7 +46,7 @@ sys.path.insert(0, str(REPO / "scripts" / "arc"))
 
 from core.registry import DATASETS, METHODS, MODELS, build  # noqa: E402
 from data.arc_tasks import transform  # noqa: E402
-from evals.arc import autocast, crop, fit_codes, predict, read_codes, undo, view  # noqa: E402
+from evals.arc import autocast, crop, fit_codes, log_probabilities, predict, read_codes, score_guesses, undo, view  # noqa: E402
 from evaluate import load_run  # noqa: E402
 
 
@@ -103,8 +111,9 @@ def moved(xs: np.ndarray, ys: np.ndarray, symmetry: int, table: np.ndarray, rng:
     return out_x, out_y, scale
 
 
-def moved_tests(tests: np.ndarray, ys: np.ndarray, symmetry: int, table: np.ndarray, rng: np.random.Generator, scale: int) -> np.ndarray:
-    """Test inputs at the same enlargement, each at an offset that leaves room for an output as large as the largest demonstration output."""
+def moved_tests(tests: np.ndarray, ys: np.ndarray, symmetry: int, table: np.ndarray, rng: np.random.Generator, scale: int, offsets: list | None = None) -> np.ndarray:
+    """Test inputs at the same enlargement, each at an offset that leaves room for an output as large as the largest demonstration output.
+    The offsets are appended to `offsets` when given."""
 
     size = tests.shape[-1]
     outs = [seen_shape(c, symmetry) for c in ys]
@@ -115,6 +124,8 @@ def moved_tests(tests: np.ndarray, ys: np.ndarray, symmetry: int, table: np.ndar
         h, w = seen_shape(canvas, symmetry)
         offset = (int(rng.integers(0, size - scale * max(h, tall_out) + 1)), int(rng.integers(0, size - scale * max(w, wide_out) + 1)))
         out[i] = transform(g, g.shape[0], g.shape[1], symmetry, table, size, scale, offset)
+        if offsets is not None:
+            offsets.append(offset)
     return out
 
 
@@ -122,11 +133,20 @@ def merge(out: Path, shards: int) -> None:
     parts = [json.loads(out.with_suffix(f".shard{i}.json").read_text()) for i in range(shards)]
     tasks = sorted((task for part in parts for task in part["per_task"]), key=lambda task: task["index"])
     result = {**{k: v for k, v in parts[0].items() if k not in ("per_task", "shard")}, "tasks": len(tasks)}
-    for key in ("first_view", "vote1", "vote2", "cell_vote", "cell_or_vote1", "cell_or_vote2"):
+    for key in ("first_view", "vote1", "vote2", "cell_vote", "cell_or_vote1", "cell_or_vote2", "soft1", "soft2"):
         if all(key in task for task in tasks):
             result[key] = float(np.mean([task[key] for task in tasks]))
     result["seconds_per_task"] = float(np.mean([task["seconds"] for task in tasks]))
     result["per_task"] = tasks
+    saved = [out.with_suffix(f".shard{i}.scores.npz") for i in range(shards)]
+    if all(path.exists() for path in saved):          # the guesses and their scores of all shards in one file
+        together = {}
+        for path in saved:
+            with np.load(path) as f:
+                together.update({key: f[key] for key in f.files})
+        np.savez_compressed(out.with_suffix(".scores.npz"), **together)
+        for path in saved:
+            path.unlink()
     out.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps({k: v for k, v in result.items() if k != "per_task"}, indent=1))
 
@@ -168,6 +188,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--loops", type=int, help="refining passes of the executor during the sleep and when answering, for a run trained with one pass")
     parser.add_argument("--dump", type=Path, help="folder to save, for every task, the test inputs, the answers and the most frequent guess of each test")
+    parser.add_argument("--scores", action="store_true", help="score every distinct guess by the log-probability all the views give it (soft1, soft2) "
+                        "and save the guesses, the scores and the per-cell tables next to the result")
     parser.add_argument("--compile", action="store_true", help="compile the programmer and the executor once (weights are reset in place, so the compiled code stays valid)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -195,7 +217,7 @@ def main() -> None:
     tensor = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
     generator = torch.Generator(device="cpu").manual_seed(args.seed)
     rng = np.random.default_rng([args.seed, shard])
-    per_task = []
+    per_task, saved = [], {}
     chosen = [t for t in range(tasks) if t % args.every == args.offset]
     for place, t in enumerate(chosen):
         if place % shards != shard:
@@ -270,21 +292,31 @@ def main() -> None:
             code = fit_codes(model, vx, vy, owner, code, args.fit_steps, args.fit_lr, args.eval_batch)
         seen_tests = tensor(np.stack([enlarged(test_x, s, data.tables[c], k) for s, c, k in used]))        # (V,q,S,S)
         q = len(test_x)
-        guess = predict(model, seen_tests.flatten(0, 1), code.repeat_interleave(q, dim=0), args.eval_batch).view(v, q, *test_y.shape[1:]).cpu().numpy().astype(np.uint8)
-        more, more_guess = [], None          # further renderings of every voting view, enlarged and shifted at random
+        logp = more_logp = None             # with --scores: the log-probabilities of every view, to score the guesses
+        if args.scores:
+            logp = log_probabilities(model, seen_tests.flatten(0, 1), code.repeat_interleave(q, dim=0), args.eval_batch).view(v, q, *test_y.shape[1:], -1)
+            guess = logp.argmax(dim=-1).cpu().numpy().astype(np.uint8)
+        else:
+            guess = predict(model, seen_tests.flatten(0, 1), code.repeat_interleave(q, dim=0), args.eval_batch).view(v, q, *test_y.shape[1:]).cpu().numpy().astype(np.uint8)
+        more, more_guess, more_at = [], None, []          # further renderings of every voting view, enlarged and shifted at random
         if args.moved and args.copies > 1:
             mx, my, mt, of_view = [], [], [], []
             for i, (s_, c_, _) in enumerate(used):
                 for _ in range(args.copies - 1):
                     x_, y_, k_ = moved(demo_x, demo_y, s_, data.tables[c_], rng, args.scale_max, also=test_x, still=0.0)
-                    mx.append(x_); my.append(y_); mt.append(moved_tests(test_x, demo_y, s_, data.tables[c_], rng, k_))
+                    at: list = []
+                    mx.append(x_); my.append(y_); mt.append(moved_tests(test_x, demo_y, s_, data.tables[c_], rng, k_, at)); more_at.append(at)
                     more.append((s_, c_, k_)); of_view.append(i)
             if free is None:
                 read = read_codes(model, tensor(np.stack(mx)).flatten(0, 1), tensor(np.stack(my)).flatten(0, 1), args.eval_batch).view(len(more), n, -1).mean(dim=1)
             else:
                 read = code[torch.tensor(of_view, device=device)]
-            more_guess = predict(model, tensor(np.stack(mt)).flatten(0, 1), read.repeat_interleave(q, dim=0), args.eval_batch).view(len(more), q, *test_y.shape[1:]).cpu().numpy().astype(np.uint8)
-        first, one, two, misses, ballots, by_cell, shown = [], [], [], [], [], [], []
+            if args.scores:
+                more_logp = log_probabilities(model, tensor(np.stack(mt)).flatten(0, 1), read.repeat_interleave(q, dim=0), args.eval_batch).view(len(more), q, *test_y.shape[1:], -1)
+                more_guess = more_logp.argmax(dim=-1).cpu().numpy().astype(np.uint8)
+            else:
+                more_guess = predict(model, tensor(np.stack(mt)).flatten(0, 1), read.repeat_interleave(q, dim=0), args.eval_batch).view(len(more), q, *test_y.shape[1:]).cpu().numpy().astype(np.uint8)
+        first, one, two, misses, ballots, by_cell, shown, soft, scored = [], [], [], [], [], [], [], [], []
         for j in range(q):
             answer = test_y[j].tobytes()
             back = [shrunk(guess[i, j], s, data.tables[c], k) for i, (s, c, k) in enumerate(used)]
@@ -305,6 +337,27 @@ def main() -> None:
             # the five most frequent guesses as (digest of the grid, number of views, is it the answer), so runs can be voted together later
             ballots.append([[hashlib.md5(grid).hexdigest()[:16], int(count), grid == answer] for grid, count in tally.most_common(5)])
             shown.append(np.frombuffer(top[0], dtype=np.uint8).reshape(test_y[j].shape) if top else np.full_like(test_y[j], 10))
+            if args.scores:
+                soft.append([False, False])
+                scored.append([])
+            if args.scores and tally:
+                # every distinct guess scored by all the views: the mean, over the views that can hold it, of the log-probability they give it
+                ordered = tally.most_common()
+                grids = [np.frombuffer(grid, dtype=np.uint8).reshape(test_y[j].shape) for grid, _ in ordered]
+                placed = [(s, c, k, (0, 0)) for s, c, k in used] + [(s, c, k, more_at[i][j]) for i, (s, c, k) in enumerate(more)]
+                table, kept = score_guesses(logp[:, j] if more_logp is None else torch.cat([logp[:, j], more_logp[:, j]]), placed, data.tables, grids,
+                                            also=(crop(test_x[j]).shape,))
+                mean = np.nanmean(table, axis=0)
+                ranked = np.argsort(-mean)
+                best = [ordered[i][0] for i in ranked[:2]]
+                soft[-1] = [best[0] == answer, answer in best]
+                scored[-1] = [[hashlib.md5(ordered[i][0]).hexdigest()[:16], float(mean[i]), int(ordered[i][1]), ordered[i][0] == answer] for i in ranked[:5]]
+                key = f"{t}_{j}_"
+                saved[key + "grids"], saved[key + "table"] = np.stack(grids), table
+                saved[key + "count"] = np.array([count for _, count in ordered], dtype=np.int32)
+                saved[key + "right"] = np.array([grid == answer for grid, _ in ordered])
+                for number, (shape, (colour, rest, holds)) in enumerate(kept.items()):
+                    saved[f"{key}shape{number}"], saved[f"{key}cells{number}"], saved[f"{key}rest{number}"], saved[f"{key}holds{number}"] = np.array(shape), colour, rest, holds
             first.append(back[0] == answer)
             one.append(bool(top) and top[0] == answer)
             two.append(answer in top)
@@ -324,18 +377,23 @@ def main() -> None:
                          "cell_vote": float(np.mean([b[0] for b in by_cell])), "cell_or_vote1": float(np.mean([b[1] for b in by_cell])),
                          "cell_or_vote2": float(np.mean([b[2] for b in by_cell])),
                          "demo_from_others": demo_others, "demo_from_all": demo_all})
+        if args.scores:      # soft1, soft2: the best and the two best scored guesses; scored: the five best as (digest, score, views, is it the answer)
+            per_task[-1].update({"soft1": float(np.mean([x[0] for x in soft])), "soft2": float(np.mean([x[1] for x in soft])), "scored": scored})
         if args.dump:
             args.dump.mkdir(parents=True, exist_ok=True)
             np.savez_compressed(args.dump / f"task{t:03d}.npz", demo_inputs=demo_x, demo_outputs=demo_y, test_inputs=test_x, answers=test_y, guesses=np.stack(shown))
         if len(per_task) % 20 == 0:
-            print(f"{len(per_task)} tasks, vote2 so far {100 * np.mean([p['vote2'] for p in per_task]):.1f}%, {np.mean([p['seconds'] for p in per_task]):.1f} s per task", flush=True)
+            extra = f", soft2 {100 * np.mean([p['soft2'] for p in per_task]):.1f}%" if args.scores else ""
+            print(f"{len(per_task)} tasks, vote2 so far {100 * np.mean([p['vote2'] for p in per_task]):.1f}%{extra}, {np.mean([p['seconds'] for p in per_task]):.1f} s per task", flush=True)
     result = {"run": args.run.name, "step": step, "split": args.split, "sleep_steps": args.steps, "batch": args.batch, "lr": args.lr, "votes": args.votes,
               "fit_steps": args.fit_steps, "every": args.every, "code": args.code, "code_init": args.code_init, "scales": args.scales, "loops": args.loops, "moved": args.moved, "copies": args.copies, "shard": args.shard, "per_task": per_task}
     target = args.out if shards == 1 else args.out.with_suffix(f".shard{shard}.json")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, indent=1) + "\n")
+    if args.scores:
+        np.savez_compressed(target.with_suffix(".scores.npz"), **saved)
     if shards == 1:
-        merge_one = {key: float(np.mean([p[key] for p in per_task])) for key in ("first_view", "vote1", "vote2", "seconds")}
+        merge_one = {key: float(np.mean([p[key] for p in per_task])) for key in ("first_view", "vote1", "vote2", "seconds") + (("soft1", "soft2") if args.scores else ())}
         print(json.dumps(merge_one, indent=1))
 
 

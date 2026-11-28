@@ -21,6 +21,10 @@ Checks that need no answers:
   fit_demo_tasks               tasks whose demonstration pairs are all reproduced by the fitted code
 seconds_per_task_zero and seconds_per_task_fit are wall-clock times of the first view, per task.
 With `detail: true` the per-task results are returned too (names, solved by each way, the two checks).
+
+Scoring guesses by all views (`score_guesses`, used by scripts/arc/sleep_per_task.py). A vote counts the views that produced
+exactly one grid. A score asks every view how probable it finds a grid: the grid is drawn the way the view sees the task and
+the log-probabilities the view's prediction gives to its cells are added up over the canvas, pad cells included.
 """
 
 from __future__ import annotations
@@ -113,6 +117,82 @@ def fit_codes(model, x: Tensor, y: Tensor, task: Tensor, start: Tensor, steps: i
         if report and step in report:
             report[step](code.detach())
     return code.detach()
+
+
+def cell_ids(shape: tuple[int, int], symmetry: int, scale: int, offset: tuple[int, int], size: int) -> np.ndarray | None:
+    """Where the cells of a grid of this shape land on a view's canvas: for every canvas cell the index of the grid cell drawn there
+    (row * width + column), -1 where the canvas is pad. The same steps as data.arc_tasks.transform. None when the grid does not fit."""
+
+    ids = np.arange(shape[0] * shape[1], dtype=np.int64).reshape(shape)
+    if symmetry >= 4:
+        ids = ids[:, ::-1]
+    ids = np.rot90(ids, symmetry % 4)
+    if scale > 1:
+        ids = np.kron(ids, np.ones((scale, scale), dtype=np.int64))
+    if offset[0] + ids.shape[0] > size or offset[1] + ids.shape[1] > size:
+        return None
+    out = np.full((size, size), -1, dtype=np.int64)
+    out[offset[0]: offset[0] + ids.shape[0], offset[1]: offset[1] + ids.shape[1]] = ids
+    return out
+
+
+@torch.no_grad()
+def log_probabilities(model, x: Tensor, codes: Tensor, batch_size: int) -> Tensor:
+    """(M,S,S), (M,D) -> (M,S,S,V) log-probabilities of every cell's value."""
+
+    out = []
+    for i in range(0, len(x), batch_size):
+        with autocast(x.device):
+            out.append(torch.log_softmax(model.execute(x[i: i + batch_size], codes[i: i + batch_size]).float(), dim=-1))
+    return torch.cat(out)
+
+
+def shape_scores(logp: Tensor, placed: list, tables: np.ndarray, shape: tuple[int, int]) -> tuple[Tensor, Tensor, Tensor]:
+    """What every view says about an output of this shape. logp (V,S,S,11): the views' log-probabilities for one test; placed: per view
+    (symmetry, colour table index, scale, offset). Returns per view the summed log-probability of each colour at each cell of the grid
+    (V,h*w,10), that of pad on the rest of the canvas (V,), and which views can hold the shape (V,). A grid g of this shape then has the
+    log-probability sum_cell colour[v, cell, g[cell]] + rest[v] under view v."""
+
+    size, device = logp.shape[1], logp.device
+    colour = torch.zeros(len(placed), shape[0] * shape[1], 10, device=device)
+    rest, holds = torch.zeros(len(placed), device=device), torch.zeros(len(placed), dtype=torch.bool, device=device)
+    for v, (symmetry, table, scale, offset) in enumerate(placed):
+        ids = cell_ids(shape, symmetry, scale, offset, size)
+        if ids is None:
+            continue
+        ids = torch.from_numpy(ids).to(device).flatten()
+        inside, flat = ids >= 0, logp[v].flatten(0, 1)
+        seen_as = torch.from_numpy(tables[table][:10].astype(np.int64)).to(device)           # the value each colour has in this view
+        colour[v].index_add_(0, ids[inside], flat[inside][:, seen_as])
+        rest[v], holds[v] = flat[~inside, PAD].sum(), True
+    return colour, rest, holds
+
+
+def score_guesses(logp: Tensor, placed: list, tables: np.ndarray, grids: list[np.ndarray], keep_shapes: int = 3,
+                  also: tuple[tuple[int, int], ...] = ()) -> tuple[np.ndarray, dict]:
+    """The view-by-guess table of log-probabilities (V,C; nan where a view cannot hold the guess). And, to score other grids later, for
+    the shapes of the first `keep_shapes` distinct shapes among the guesses (given most frequent first) and the shapes in `also`: what
+    `shape_scores` returns, as (per view and cell the log-probability of each colour (V,h,w,10) float16, rest (V,), holds (V,))."""
+
+    table = np.full((len(placed), len(grids)), np.nan, dtype=np.float32)
+    shapes: dict[tuple[int, int], list[int]] = {}
+    for c, grid in enumerate(grids):
+        shapes.setdefault(crop(grid).shape, []).append(c)
+    wanted = list(shapes)[:keep_shapes] + [shape for shape in also if shape not in list(shapes)[:keep_shapes]]
+    kept = {}
+    for shape in list(shapes) + [shape for shape in also if shape not in shapes]:
+        if shape not in shapes and shape not in wanted:
+            continue
+        colour, rest, holds = shape_scores(logp, placed, tables, shape)
+        members = shapes.get(shape, [])
+        if members:
+            cells = torch.from_numpy(np.stack([crop(grids[c]).reshape(-1) for c in members]).astype(np.int64)).to(logp.device)     # (C,h*w)
+            scores = torch.stack([colour[:, torch.arange(cells.shape[1], device=logp.device), row].sum(dim=-1) for row in cells], dim=1) + rest[:, None]
+            scores[~holds] = float("nan")
+            table[:, members] = scores.cpu().numpy()
+        if shape in wanted and bool(holds.any()):
+            kept[shape] = (colour.view(len(placed), *shape, 10).cpu().numpy().astype(np.float16), rest.cpu().numpy().astype(np.float32), holds.cpu().numpy())
+    return table, kept
 
 
 def task_mean(values: Tensor, task: Tensor, tasks: int) -> Tensor:

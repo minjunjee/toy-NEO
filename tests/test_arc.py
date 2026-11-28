@@ -278,6 +278,34 @@ def test_fitting_a_code_lowers_the_loss_on_the_pairs_and_leaves_the_weights_alon
     assert all(torch.equal(value, before[name]) for name, value in model.state_dict().items()) and all(p.grad is None for p in model.parameters())
 
 
+def test_a_guess_scored_by_a_view_is_the_log_probability_of_the_guess_drawn_in_that_view() -> None:
+    from evals.arc import cell_ids, score_guesses
+
+    rng, size = np.random.default_rng(0), 12
+    tables = color_tables(4, 0)
+    placed = [(0, 0, 1, (0, 0)), (1, 1, 1, (0, 0)), (6, 2, 2, (1, 3)), (3, 3, 3, (0, 2)), (5, 1, 2, (6, 6))]     # symmetry, colour table, scale, offset
+    logp = torch.log_softmax(torch.randn(len(placed), size, size, 11, generator=torch.Generator().manual_seed(0)), dim=-1)
+    grids = [canvas(rng.integers(0, 10, shape).astype(np.uint8), size) for shape in ((3, 4), (3, 4), (2, 2), (5, 3))]
+    table, kept = score_guesses(logp, placed, tables, grids)
+    for c, grid in enumerate(grids):
+        g = crop(grid)
+        for v, (symmetry, colours, scale, offset) in enumerate(placed):
+            tall, wide = (g.shape if symmetry % 2 == 0 else g.shape[::-1])
+            if offset[0] + scale * tall > size or offset[1] + scale * wide > size:          # the view cannot hold the guess
+                assert np.isnan(table[v, c]) and cell_ids(g.shape, symmetry, scale, offset, size) is None
+                continue
+            seen = torch.from_numpy(transform(g, g.shape[0], g.shape[1], symmetry, tables[colours], size, scale, offset).astype(np.int64))
+            direct = float(logp[v].gather(-1, seen[..., None]).sum())
+            assert abs(table[v, c] - direct) < 1e-3
+    # the kept per-cell tables score a grid the same way, view by view (stored in half precision)
+    colour, rest, holds = kept[(3, 4)]
+    g = crop(grids[0]).astype(np.int64)
+    again = np.take_along_axis(colour.astype(np.float32), np.broadcast_to(g[None, ..., None], (len(placed), 3, 4, 1)), axis=-1).sum(axis=(1, 2, 3)) + rest
+    assert (holds == ~np.isnan(table[:, 0])).all() and np.abs(again[holds] - table[holds, 0]).max() < 0.05
+    assert np.isnan(table).any() and not np.isnan(table).all(axis=0).any()
+    assert set(kept) == {(3, 4), (2, 2), (5, 3)} and set(score_guesses(logp, placed, tables, grids, keep_shapes=1, also=((2, 2),))[1]) == {(3, 4), (2, 2)}
+
+
 @pytest.mark.parametrize("path", CONFIGS, ids=[p.stem for p in CONFIGS])
 def test_config_builds_steps_and_evaluates(path: Path, tmp_path: Path) -> None:
     import_all()
