@@ -198,6 +198,14 @@ def main() -> None:
                                                   tie_weight=0.02, table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, loops=3,
                                                   loop_detach=False, evals_every=10000, ckpt_every=10000, final_fit=30, final_votes=1, workers=8,
                                                   init_from="runs/arc30_refine3_s0/ckpt/grown_given_40k.pt")
+    # the combined run and the second-seed run continued, should their last checkpoints still be rising on unseen examples of training tasks
+    configs["arc30_refine3_given_moved_more_s0"] = run(size=30, steps=30000, batch=32, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0,
+                                                       tie_weight=0.02, table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, loops=3,
+                                                       loop_detach=False, evals_every=10000, ckpt_every=10000, final_fit=30, final_votes=1, workers=8,
+                                                       init_from="runs/arc30_refine3_given_moved_s0/ckpt/step-050000.pt")
+    configs["arc30_given_moved_more_s1"] = run(size=30, steps=40000, seed=1, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0, tie_weight=0.02,
+                                               table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, evals_every=10000, ckpt_every=10000,
+                                               final_fit=30, final_votes=1, workers=8, init_from="runs/arc30_given_moved_s1/ckpt/step-050000.pt")
     # a joint sleep of the 30x30 run on all 400 evaluation tasks, from its checkpoints: the first stage before per-task sleeps.
     # Light evaluations inside the run; the answers come from scripts/arc/sleep_per_task.py afterwards.
     for at in (25, 50, 100, 200):
