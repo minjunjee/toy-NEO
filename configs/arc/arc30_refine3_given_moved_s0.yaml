@@ -26,14 +26,14 @@ model:
   loops: 3
   tie_table: 0.0
   loop_detach: false
-method: {type: neo_arc, lr: 0.0003, weight_decay: 0.01, warmup_ratio: 0.02, min_lr_ratio: 0.1, grad_clip: 1.0, total_steps: 20000, tie_weight: 0.02, table_lr_scale: 10.0, pad_weight: 1.0}
+method: {type: neo_arc, lr: 0.0003, weight_decay: 0.01, warmup_ratio: 0.02, min_lr_ratio: 0.1, grad_clip: 1.0, total_steps: 50000, tie_weight: 0.02, table_lr_scale: 10.0, pad_weight: 1.0}
 evals:
 - {type: arc_tasks, name: during, every: 10000, split: heldout, batch_size: 256, table: true}
 - {type: arc_tasks, name: during, every: 10000, split: evaluation, batch_size: 256, table: true}
 - {type: arc_tasks, name: during, every: 10000, split: training, batch_size: 256, table: true}
 - type: arc_tasks
   name: final
-  every: 20000
+  every: 50000
   split: heldout
   batch_size: 256
   table: true
@@ -43,7 +43,7 @@ evals:
   votes: 1
 - type: arc_tasks
   name: final
-  every: 20000
+  every: 50000
   split: evaluation
   batch_size: 256
   table: true
@@ -53,7 +53,7 @@ evals:
   votes: 1
 - type: arc_tasks
   name: final
-  every: 20000
+  every: 50000
   split: training
   batch_size: 256
   table: true
@@ -61,5 +61,5 @@ evals:
   fit_lr: 0.05
   fit_report: [10, 30]
   votes: 1
-train: {steps: 20000, batch_size: 32, seed: 0, precision: bf16, ckpt_every: 10000, log_every: 50, num_workers: 8, init_from: runs/arc30_refine3_s0/ckpt/grown_given_60k.pt, wandb_project: toy-neo, wandb_mode: disabled,
+train: {steps: 50000, batch_size: 32, seed: 0, precision: bf16, ckpt_every: 10000, log_every: 50, num_workers: 8, init_from: runs/arc30_refine3_s0/ckpt/grown_given_40k.pt, wandb_project: toy-neo, wandb_mode: disabled,
   compile: parts}
