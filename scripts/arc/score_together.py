@@ -63,17 +63,23 @@ def member_table(saved: dict, key: str, grids: list[np.ndarray]) -> tuple[np.nda
     while f"{key}shape{len(shapes)}" in saved:
         shapes[tuple(int(x) for x in saved[f"{key}shape{len(shapes)}"])] = len(shapes)
     out, votes = np.full((table.shape[0], len(grids)), np.nan, dtype=np.float32), np.zeros(len(grids))
+    others: dict[int, list] = {}                 # guesses of other members, by the kept shape they have
     for c, grid in enumerate(grids):
         if grid.tobytes() in own:
             out[:, c], votes[c] = table[:, own[grid.tobytes()]], count[own[grid.tobytes()]]
             continue
         g = crop(grid)
-        number = shapes.get(g.shape)
-        if number is None:
-            continue
+        if g.shape in shapes:
+            others.setdefault(shapes[g.shape], []).append((c, g))
+    for number, items in others.items():
         cells, rest, holds = saved[f"{key}cells{number}"], saved[f"{key}rest{number}"], saved[f"{key}holds{number}"]
-        picked = np.take_along_axis(cells, np.broadcast_to(g.astype(np.int64)[None, ..., None], (*cells.shape[:3], 1)), axis=-1)
-        out[:, c] = np.where(holds, picked.astype(np.float32).sum(axis=(1, 2, 3)) + rest, np.nan)
+        rows, cols = np.arange(cells.shape[1])[None, :, None], np.arange(cells.shape[2])[None, None, :]
+        for start in range(0, len(items), 64):
+            part = items[start: start + 64]
+            stack = np.stack([g for _, g in part]).astype(np.int64)                         # (C,h,w)
+            scores = cells[:, rows, cols, stack].sum(axis=(2, 3), dtype=np.float32) + rest[:, None]     # (V,C)
+            scores[~holds] = np.nan
+            out[:, [c for c, _ in part]] = scores
     return out, votes
 
 
@@ -131,6 +137,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="+")
     parser.add_argument("--halves", action="store_true", help="also report the two halves of the tasks (every other task in the order of their index)")
+    parser.add_argument("--cell-rules", action="store_true", help="also the cell-by-cell rules (slow)")
     parser.add_argument("--cells", action="store_true", help="add, per member, the guess made cell by cell from the mean probabilities of its views")
     parser.add_argument("--out", type=Path, help="save, per rule, the per-task scores (one, two, three guesses)")
     args = parser.parse_args()
@@ -161,7 +168,7 @@ def main() -> None:
             total: dict[str, np.ndarray] = {}
             for _, saved in members:
                 listed = [grids[k] for k in order]
-                for name, score in {**rules(*member_table(saved, key, listed)), **cell_rules(saved, key, listed)}.items():
+                for name, score in {**rules(*member_table(saved, key, listed)), **(cell_rules(saved, key, listed) if args.cell_rules else {})}.items():
                     total[name] = total.get(name, 0.0) + score
             for name, score in total.items():
                 best = np.argsort(-score, kind="stable")
