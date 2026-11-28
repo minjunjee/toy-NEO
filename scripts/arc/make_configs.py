@@ -184,6 +184,12 @@ def main() -> None:
     configs["arc30_given_moved_more_s0"] = run(size=30, steps=40000, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0, tie_weight=0.02,
                                                table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, evals_every=10000, ckpt_every=10000,
                                                final_fit=30, final_votes=1, workers=8, init_from="runs/arc30_given_moved_from60k_s0/ckpt/step-040000.pt")
+    # a second, independent model of the strongest design, from scratch with another seed: given codes for 64 views and enlarged, shifted
+    # episodes from the first step. Voted together, results from different lineages add most (leaving out the map model or the first run
+    # costs 1 to 1.4 points on 200 tasks, leaving out one more checkpoint of the same run costs nothing).
+    configs["arc30_given_moved_s1"] = run(size=30, steps=50000, seed=1, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0, tie_weight=0.02,
+                                          table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, evals_every=10000, ckpt_every=10000,
+                                          final_fit=30, final_votes=1, workers=8)
     # the refining run turned into a given-code run with enlarged and shifted episodes, from its 40,000-step checkpoint (the table filled by
     # scripts/arc/grow_table.py): the three designs that each lifted the per-task sleep on the proxy, in one model. Refining has to be
     # learned from scratch, so the other two are added onto it and not the other way round. The refining run itself was stopped for it:
