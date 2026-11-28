@@ -179,6 +179,13 @@ def main() -> None:
     configs["arc30_given_moved_from60k_s0"] = run(size=30, steps=40000, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0, tie_weight=0.02,
                                                   table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, evals_every=10000, ckpt_every=10000,
                                                   final_fit=30, final_votes=1, workers=8, init_from="runs/arc30_given_from50k_s0/ckpt/step-060000.pt")
+    # the refining run turned into a given-code run with enlarged and shifted episodes, from its 60,000-step checkpoint (the table filled by
+    # scripts/arc/grow_table.py): the three designs that each lifted the per-task sleep on the proxy, in one model. Refining has to be
+    # learned from scratch, so the other two are added onto it and not the other way round.
+    configs["arc30_refine3_given_moved_s0"] = run(size=30, steps=20000, batch=32, code_dim=256, executor=(384, 8), table=True, table_share=1.0, tie_table=0.0,
+                                                  tie_weight=0.02, table_lr_scale=10.0, color_perms=8, symmetries=8, scale_max=3, shift=True, loops=3,
+                                                  loop_detach=False, evals_every=10000, ckpt_every=10000, final_fit=30, final_votes=1, workers=8,
+                                                  init_from="runs/arc30_refine3_s0/ckpt/grown_given_60k.pt")
     # a joint sleep of the 30x30 run on all 400 evaluation tasks, from its checkpoints: the first stage before per-task sleeps.
     # Light evaluations inside the run; the answers come from scripts/arc/sleep_per_task.py afterwards.
     for at in (25, 50, 100, 200):
