@@ -25,6 +25,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--extra", nargs="*", default=[], help="steps=read|random=result name")
+    parser.add_argument("--title", default="16x16 proxy, 105 evaluation tasks: the same per-task sleep with two starts of the code")
+    parser.add_argument("--voted", default="two guesses voted over 64 views")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     points: dict[str, dict[int, dict]] = {"read": {}, "random": {}}
@@ -42,18 +44,19 @@ def main() -> None:
     for steps in sorted(set(points["read"]) | set(points["random"])):
         cells = [f"{100 * points[s][steps]['first_view']:.1f} / {100 * points[s][steps]['vote2']:.1f}" if steps in points[s] else "" for s in labels]
         print(f"| {steps} | " + " | ".join(cells) + " |")
-    for ax, (key, title) in zip(axes, (("first_view", "first view, one guess"), ("vote2", "two guesses voted over 64 views"))):
+    for ax, (key, title) in zip(axes, (("first_view", "first view, one guess"), ("vote2", args.voted))):
         for index, start in enumerate(labels):
             steps = sorted(points[start])
             ax.plot(steps, [100 * points[start][k][key] for k in steps], marker="o", color=f"C{index}", label=labels[start])
         ax.set_xscale("symlog", linthresh=10)
-        ax.set_xticks([0, 10, 25, 50, 100, 400], ["0", "10", "25", "50", "100", "400"])
+        ticks = sorted(set(points["read"]) | set(points["random"]))
+        ax.set_xticks(ticks, [str(k) for k in ticks])
         ax.set_xlabel("steps of the per-task sleep")
         ax.set_title(title, fontsize=10)
         ax.grid(alpha=0.3)
     axes[0].set_ylabel("evaluation tasks' tests solved, %")
     axes[0].legend(fontsize=9)
-    fig.suptitle("16x16 proxy, 105 evaluation tasks: the same per-task sleep with two starts of the code")
+    fig.suptitle(args.title)
     fig.tight_layout()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out, dpi=130)
