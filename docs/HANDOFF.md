@@ -1,5 +1,11 @@
 # 인수인계
 
+## 2026-11-29 09:30, 45.9%
+
+- 채점표가 있는 열 결과를 채점 규칙으로 합쳐 400개 전체에서 45.9%, 같은 열의 다수결 44.1%, 열세 결과의 다수결 45.1%다. TRM은 44.6%다. 하나짜리 최고는 세 설계를 합친 모델을 3만 스텝 더 학습한 `arc30_refine3_given_moved_more_s0`의 38.9%다.
+- 열 결과의 파일. `runs/arc30_refine3_given_moved_more_s0/sleep/{even,odd}_30k_s100_free_moved_sc.json`, `runs/arc30_refine3_given_moved_s0/sleep/{even,odd}_50k_s100_free_moved_sc.json`, `runs/arc30_given_moved_from60k_s0/sleep/{even,odd}_{10,20,30,40}k_s100_free_moved_sc.json`, `runs/arc30_given_from50k_s0/sleep/{even,odd}_{40,20}k_s100_free_sc.json`, `runs/arc30_map_from50k_s0/sleep/all400_20k_s100_sc.json`, `runs/arc30_colors512_s0/sleep/all400_50k_s100_sc.json`. 한 모델의 두 절반은 `+`로 이어 `scripts/arc/score_together.py ... --halves`에 넣고 `clip2` 줄을 읽는다. 열 개면 15분쯤 걸린다.
+- 도는 것. GPU 5에서 둘째 이어 학습 `arc30_refine3_given_moved_more2_s0`이 12시쯤 끝나고 `runs/queue/more2_gpu5.sh`가 그 결과를 재운다. GPU 4에서 둘째 seed 모델의 이어 학습 `arc30_given_moved_more_s1`이 10시 반쯤 끝나고 `runs/queue/s1more_gpu4.sh`가 재운다. 이 둘을 더한 것이 최종 값이다.
+
 ## 2026-11-29 05:30, 열두 결과를 합쳐 44.1%에 닿은 뒤의 상태
 
 Claude Code가 썼다. 사용자가 일요일 23:59까지 자율 연구를 맡겼다. 이야기는 `docs/reports/2026-11-28-arc.md`, 비교마다의 숫자는 `docs/ablations.md` 9절, 시각별 기록은 `docs/research-log.md`에 있다.
