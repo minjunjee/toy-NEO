@@ -194,6 +194,8 @@ def main() -> None:
     parser.add_argument("--merge", type=int, help="combine this many shard files written under --out")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--loops", type=int, help="refining passes of the executor during the sleep and when answering, for a run trained with one pass")
+    parser.add_argument("--passes", type=int, help="for a run trained with several refining passes: use this many while training on the task and when answering")
+    parser.add_argument("--answer-passes", type=int, help="for a run trained with several refining passes: use this many when answering only")
     parser.add_argument("--dump", type=Path, help="folder to save, for every task, the test inputs, the answers and the most frequent guess of each test")
     parser.add_argument("--scores", action="store_true", help="score every distinct guess by the log-probability all the views give it (soft1, soft2) "
                         "and save the guesses, the scores and the per-cell tables next to the result")
@@ -214,6 +216,7 @@ def main() -> None:
         missing = grown.load_state_dict(model.state_dict(), strict=False).missing_keys
         assert missing in ([], ["carry_gate"]), missing
         model = grown.eval()
+    trained_passes = model.loops
     views_of_run = {"color_perms": len(build(DATASETS, {**config["data"], "evals": {}}).tables), "symmetries": config["data"].get("symmetries", 8)}
     data = build(DATASETS, {**config["data"], "color_perms": args.color_perms or views_of_run["color_perms"], "symmetries": args.symmetries or views_of_run["symmetries"]})
     method = build(METHODS, config["method"])
@@ -243,6 +246,7 @@ def main() -> None:
         seen_x = tensor(np.stack([enlarged(demo_x, s, data.tables[c], k) for s, c, k in views]))          # (V,n,S,S)
         seen_y = tensor(np.stack([enlarged(demo_y, s, data.tables[c], k) for s, c, k in views]))
         model.load_state_dict(trained)
+        model.loops = args.passes or trained_passes
         free = None
         if args.code == "free":          # one code of its own for every view, started from what the trained programmer reads in all the pairs
             model.eval()
@@ -286,6 +290,7 @@ def main() -> None:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 optimizer.step()
         model.eval()
+        model.loops = args.answer_passes or args.passes or trained_passes
         keep = list(range(min(args.votes, len(plain_views)))) + list(range(len(plain_views), len(views)))     # the views that vote
         used = [views[i] for i in keep]
         v, n = len(used), len(demo_x)
@@ -408,7 +413,7 @@ def main() -> None:
             extra = f", soft2 {100 * np.mean([p['soft2'] for p in per_task]):.1f}%" if args.scores else ""
             print(f"{len(per_task)} tasks, vote2 so far {100 * np.mean([p['vote2'] for p in per_task]):.1f}%{extra}, {np.mean([p['seconds'] for p in per_task]):.1f} s per task", flush=True)
     result = {"run": args.run.name, "step": step, "split": args.split, "sleep_steps": args.steps, "batch": args.batch, "lr": args.lr, "votes": args.votes,
-              "fit_steps": args.fit_steps, "every": args.every, "code": args.code, "code_init": args.code_init, "scales": args.scales, "loops": args.loops, "moved": args.moved, "copies": args.copies, "shard": args.shard, "per_task": per_task}
+              "fit_steps": args.fit_steps, "every": args.every, "code": args.code, "code_init": args.code_init, "scales": args.scales, "loops": args.loops, "passes": args.passes, "answer_passes": args.answer_passes, "moved": args.moved, "copies": args.copies, "shard": args.shard, "per_task": per_task}
     target = args.out if shards == 1 else args.out.with_suffix(f".shard{shard}.json")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, indent=1) + "\n")
