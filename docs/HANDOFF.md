@@ -1,5 +1,175 @@
 # 인수인계
 
+## 2026-11-28 13:35, ARC-AGI-1 본학습 둘이 도는 중의 상태
+
+Claude Code가 썼다. 사용자가 일요일 23:59까지 자율 연구를 맡겼다. 지금까지의 이야기는 `docs/reports/2026-11-28-arc.md`, 설계는 `docs/arc-agi-1-design.md`, 비교마다의 숫자는 `docs/ablations.md` 9절, 시각별 기록은 `docs/research-log.md`, 그림은 `docs/reports/2026-11-28-arc/`에 있다.
+
+- 목표. 사용자가 기준을 정답률로 정했다. 평가 과제 400개 전체, 한 변 30칸, 두 번의 시도다. TRM은 44.6%이고 조사해 보니 선두는 CHARM의 84%다. 어느 선을 목표로 할지는 사용자에게 물어 둔 상태다.
+- 지금의 값. 30칸 평가 과제 200개에서 과제별 잠 한 번이 27%, 넷을 합친 다수결이 33%다. 과제별 잠을 400스텝으로 늘리면 과제 67개에서 4.5점 오른다.
+- 도는 것. 첫 본학습 `arc30_colors512_s0`은 67,500스텝에서 멈췄고 2만 5천과 5만 스텝 checkpoint가 있다. 그 5만 스텝 checkpoint에서 갈라진 둘이 돈다. GPU 5의 `arc30_map_from50k_s0`은 code에 지도를 더한 것이고 23시쯤 끝난다. GPU 4의 `arc30_given_from50k_s0`은 주어진 code로 바꾼 것이고 21시쯤 끝난다. 둘 다 2만 스텝마다 checkpoint를 남긴다.
+- 끝나면 할 일. `scripts/arc/sleep_members.sh`로 각 checkpoint에서 평가 과제 400개 전체에 과제별 잠 400스텝을 건다. 지도 쪽과 첫 본학습은 기본 설정, 주어진 code 쪽은 `--code free`다. 결과 파일들을 `scripts/arc/vote_together.py`에 넣으면 합친 다수결이 나온다. 과제별 잠 하나가 GPU 한 장으로 두 시간쯤이다.
+- GPU 메모리. 30칸 학습 하나가 40에서 50GB, 30칸 과제별 잠 프로세스 하나가 9에서 11GB다. 이날 오전에 GPU 5를 네 번 넘치게 채워 프로세스가 죽었다. 띄우기 전에 nvidia-smi로 남은 메모리를 본다.
+- 탐색에서 과제별 잠 뒤의 값을 올린 설계는 셋이다. code에 지도를 더하기, 방향마다 주어진 code, 답을 세 번 고치기이고 각각 6점쯤이다. 답을 고치는 것은 사전 학습에서 배워야 하고 30칸에서는 아직 돌리지 못했다.
+- 값을 바꾸지 못한 것은 보고서 4.4절에 모았다.
+- 원격 저장소로의 push는 앞 세션에서 권한 분류기가 막았다. 커밋은 로컬 `code/baseline-observation`에 있다.
+
+## 2026-11-27 밤, 빠른 기억과 잠의 바퀴를 돌린 뒤의 상태
+
+Claude Code가 썼다. 이날의 이야기와 그림은 `docs/reports/2026-11-27-autoresearch.md`에, 비교마다의 숫자는 `docs/ablations.md`에, 시각별 기록은 `docs/research-log.md`에 있다. 사용자가 11월 27일에 정한 방향은 무작위 초기화에서 code를 세우는 문제에 매달리지 말고, 아는 것 위에 새것이 싸게 붙는지를 보이는 것이다.
+
+- 중심 결과. 얼린 모델이 과제를 하나씩 받으며 빠른 기억에 새 code를 만들어 쓰고, 자기 code로 풀리지 않은 과제를 모았다가 잠에서 가중치로 옮긴다. 24개 환경 가격 모델 seed 42, 43, 44가 52개 환경의 한 단계 과제를 800개씩 받을 때, 새 primitive 정답률이 세 seed 평균으로 자기 전 50.5%, 한 번 잔 뒤 82.4%, 두 번 잔 뒤 83.0%, 세 번 잔 뒤 85.0%이고 새로 만드는 code는 150개, 49개, 40개, 33개다. 아는 24개는 내내 99% 이상이다. 자지 않고 빠른 기억만으로 같은 과제를 받으면 62%에서 멈춘다. 첫 잠의 상승은 세 seed에서 같고, 둘째 잠부터의 이득은 seed 43에서만 뚜렷하다. 큰 물체 세계에서도 같은 바퀴로 48%, 70%, 74%가 나왔다. 도구는 `scripts/babytheorist/memory_online.py`, `memory_sleep_data.py`, `grow_checkpoint.py --rows-from`, 설정은 `configs/babytheorist/sleep*_m24_to_m52_s*.yaml`, 그림 도구는 `memory_online_figure.py`, `sleep_curves.py`, `memory_cycle_figure.py`다.
+- 빠른 기억의 범위. code 벡터 하나로 붙는 것은 executor가 이미 할 줄 아는 계산의 조합, 곧 이동 거리만 다른 이동 같은 것이다. 앞서 3에서 8번 본 뒤 77에서 82%다. 거울상 붙이기, 확대처럼 새 계산이 필요한 개념은 11에서 22%이고 잠에서만 배운다. 할당 전에 기존 새 code를 다시 맞춰 이어 쓰는 단계가 있어야 code가 늘기만 하지 않는다. `docs/decisions.md`에 적었다.
+- 빠른 기억의 code는 길이가 1이 아니다. codebook은 길이 1로 정규화하므로 그대로 옮기면 기능을 잃는다. 길이를 묶어 맞추면 처음 보는 과제에서 10점 넘게 낮다. codebook이 길이를 쓰게 할지는 열린 물음이다.
+- 학습 state 넓히기. 생성기의 `--start-steps 4`로 학습 pair의 물체가 먼저 무작위 primitive를 0에서 4개 거치게 하면, 정답 code의 정확도가 다섯 단계 거친 물체에서 80%에서 97%, 큰 물체에서 62%에서 90%로 오른다. 긴 program의 상한과 꿈 학습 뒤의 탐색도 따라 오른다. 24개 환경 길이 5, 6, 7이 64%, 55%, 50%다.
+- code 형성. 가격 방식은 52개 환경 세 seed를 모두 풀었고, 24개 환경은 다섯 seed 가운데 셋이다. 재현 적합도로 가격을 거두는 `model.price_fit`이 어려운 두 seed를 올렸지만 다 풀지는 못했다.
+- 환경 키우기. 이어 배우면 초반이 두 배쯤 빠르지만 끝 성능과 학습에 없던 primitive로의 일반화는 처음부터 배운 쪽이 낫다.
+- 잠을 거듭하면. 잔 모델을 처음 보는 과제로 재면 새 계산이 필요한 개념이 세 seed 평균으로 잠마다 59%, 66%, 70%, 76%다. 낮게 남는 것은 닮은 새 primitive 둘이 한 code에 섞인 경우다. 섞인 code는 기억 과제를 외워서 학습 과제 재현율이 100%이므로 적합도 가격이 걸리지 않는다. 넷째 잠에 가격을 넣은 판은 효과가 없었다. 기억의 5분의 1을 학습에서 빼 두면 그 과제로 섞인 code가 라벨 없이 찾아진다. `memory_sleep_data.py --hold-out 0.2`와 `memory_held_out_fit.py`다. 찾은 code를 나누는 단계는 만들지 않았다.
+- 재생. 원래 환경의 학습 파일을 재생하면 네 번 자도 원래 세계가 98%다. 모델이 스스로 꾼 꿈만 재생하면 한 번은 97%로 지켜지고 두 번째부터 탐색 없는 측정이 86%로 내려간다. code의 기능은 남고 programmer가 부르는 code가 새 세계 쪽으로 기운 것이라, support 둘로 검증하면 95%다. 도구는 `memory_dream_replay.py`, `--by-use`는 쓰인 빈도대로 꾸는 판으로 3점만 올렸다. 꿈에 원래 세계 과제 2,400개를 배치의 3분의 1로 섞으면 96%까지 회복되고 240개로는 89%다.
+- 남은 일, 순서대로. 첫째, 잠에서 빼 둔 기억으로 찾은 섞인 code를 나누는 단계. 둘째, 같은 바퀴를 여러 단계 program 과제로 넓히기. 여러 단계 과제가 검증에 실패했을 때 어느 단계가 모르는 primitive인지를 정하는 규칙이 먼저 필요하다. 셋째, 꿈 재생에 원래 세계의 예시를 조금 섞는 판.
+- 이날 띄운 run은 모두 끝났다. 적합도 가격으로 키운 seed 42는 새 primitive 92%로 기본 가격의 76%보다 높고, 넓힌 학습 모델에서 키운 seed 42는 89%다. 둘 다 학습에 없는 4칸 이동은 26에서 27%다. 52개 환경에서 학습 state를 넓힌 run의 사다리는 다섯 단계 거친 물체 91%, 큰 물체 91%로, 같은 seed 가격 run의 66%, 64%에서 올랐다.
+- 원격 저장소로의 push는 이 세션의 권한 분류기가 막아 하지 못했다. 커밋은 로컬 `code/baseline-observation`에 있다. 보고서 페이지 https://claude.ai/artifact/TuejcBN5kSpf5pjx7DRzbF 는 21시 반의 판이고, 공유 상태가 링크를 아는 누구나로 바뀌어 있어 갱신도 막혔다. 최신판은 `docs/reports/2026-11-27-autoresearch.html`이다.
+
+## 2026-11-24 18:50, 최선을 갱신하는 자율 연구 중의 상태
+
+Claude Code가 썼다. 사용자가 24일에 정한 방식대로 최선을 하나 두고 그 약한 곳을 고치며 갱신한다. 지금의 최선과 약한 곳은 `docs/project-overview.md` 1.1절에, 이틀의 이야기는 `docs/reports/2026-11-24-two-days.md`와 그림이 든 `-page.html`에 있다.
+
+- 최선의 네 단계. 같은 program의 pair 둘로 된 과제에서 hard EM으로 한 단계 code를 세우고, seed 몇 개 가운데 라벨 없는 검증 점수로 고르고, 꿈 학습과 검증된 실제 pair로 programmer를 보강하고, 평가 때 남은 거리 예측기를 더한 support 검증 탐색에 길이로 무게를 준 query 답 투표를 쓴다.
+- 오늘 더한 것. 투표는 8개 환경의 seed 둘, 레벨 둘, 세 조건 모두에서 가장 좋았다. 예를 들어 seed 42 레벨 7 폭 16이 71.6%에서 77.4%다. 같은 무게 투표는 짧은 과제를 깎고, 짧은 과제가 대부분인 24개 환경 평가 파일에서는 92.0%를 91.2%로 내렸다. 24개 환경 seed 46에서는 길이로 무게를 준 투표가 92.0%를 93.2%로 올렸다. 탐색 스크립트는 `--choose first vote vote_shortest vote_weighted`처럼 여럿을 주면 탐색 한 번에 모두 잰다.
+- 크기. 52개 환경 seed 42는 기본 형태 넷 98%, 온도를 내리는 형태 79%이고 검증 점수가 98% 쪽을 고른다. 24개, 52개, 64개 모두에서 점수가 더 잘 풀린 형태를 골랐다. 52개와 64개의 seed 43과 44 run 여덟이 17:04부터 돈다. GPU가 붐벼 한 시간에 2,000스텝 정도라 밤새 걸린다. 대기열은 `runs/queue/runner_scale_seeds.log`다.
+- 24개 환경 긴 평가 파일 `data/babytheorist/many_p24_long/lv1_eval.h5`를 만들었다. 길이 5, 6, 7이 1,033개, 373개, 94개다. 정답 program 상한과 꿈 학습 전후의 탐색을 `runs/queue/long24.sh`가 GPU 5에서 차례로 잰다.
+- 깊이를 읽지 않는 과제 고르기. 절반을 남기면 넷 33%에서 35%로 실패했다. 30%만 남기는 run의 seed 43이 16,800스텝에 넷 50%로 늦게 갈라지는 중이나 나머지 17개가 66%로 낮다.
+- 사용자가 2026-11-27에 pair의 묶음을 학습에 쓰는 것을 받아들였다. 근거와 조건은 `docs/decisions.md`에 있다.
+
+## 2026-11-23 23:20, 탐색, 꿈 학습, 두 pair 학습 뒤의 상태
+
+Claude Code가 썼다. 23일 오후 사용자와 정한 세 실험과 17:25부터 자정까지의 자율 연구다. 전체는 `docs/project-overview.md`와 그림이 들어간 `docs/project-overview.html`의 5.13절부터 5.18절에 있다.
+
+- support로 검증하는 탐색. 한 단계 모델 seed 여섯을 다시 학습하지 않고, programmer의 선호를 누적한 점수로 상위 몇 갈래를 남기며 실행하고 둘째 support로 거른다. 폭 16에서 길이 8 transfer가 seed 평균 7%에서 22%다. 도구는 `scripts/babytheorist/support_search.py`.
+- 정답 program을 primitive별 code로 적어 실행하면 code가 깨끗한 seed는 길이 8에서 92%에서 97%다. 긴 program의 병목은 executor가 아니라 programmer의 계획이다. 라벨을 쓰는 진단이다.
+- 꿈 학습. programmer가 얼린 executor로 만든 1에서 8단계 program의 중간 격자마다 다음 code를 배운다. 폭 16의 길이 8이 seed 평균 22%에서 38%. greedy의 길이 1은 85%에서 76%로 손해. method `neo_dream`.
+- 처음부터 하는 hard EM과 soft EM은 pair 하나로는 회전 계열을 풀지 못했다. 미리 정한 기준 60%에 넷 21%와 25%. hard EM은 code를 입력별 전문가로 쪼갠다.
+- 같은 program의 pair 둘을 한 과제로 주고 두 pair 오차의 합으로 code를 고르는 hard EM은 가로세로를 바꾸는 넷이 seed 42, 43, 44, 45, 46에서 96%, 35%, 37%, 83%, 71%다. 미리 정한 seed 셋 평균 56%로는 기준 60%에 못 미치고, seed 차이가 커서 더한 둘까지 다섯 평균은 64%다. 나머지 17개는 97%. 32개 환경 seed 42는 59%. 24개 환경에서 여러 단계 과제의 길이 2 transfer가 35%에서 78%다. 숨은 program은 쓰지 않지만 pair의 묶음을 쓴다.
+- 사용자가 정할 것. pair의 묶음을 쓰는 것을 받아들일지. 받아들이면 다음은 처음에 굳은 seed를 잠에서 두 pair 기준으로 다시 여는 것과, 묶음을 데이터에서 스스로 찾는 것이다.
+
+## 2026-11-23 05:35, soft EM과 200,000스텝 학습 뒤의 상태
+
+Claude Code가 썼다. 사람이 볼 정리는 minjunjee.com/autoresearch_report의 덱이고, 생성기는 사이트 저장소의 `tools/slides-autoresearch-report`, 숫자 스냅샷은 `docs/reports/2026-11-22-scaling/deck_data.json`이다. 도는 실험은 없다.
+
+- 같은 24개 환경을 원래의 8배인 200,000스텝 학습하면 랩 executor의 회전 계열 평균이 17%에서 36%로 오른다. 두 뒤집기는 78%와 65%로 풀리고, 가로세로를 바꾸는 넷은 17%에서 24%로 남는다. executor 폭을 두 배로 하면 22%다. 학습률 일정도 같이 늘렸으므로 원인을 가르려면 일정을 고정한 run이 하나 더 필요하다.
+- code를 숨은 변수로 두고 code 48개를 모두 실행해 재현 오차로 책임 비율을 정하는 soft EM을 랩 run의 끝에서 12,000스텝 이어 하면 회전 계열 평균이 20%와 21%로 대조 16%보다 조금 높다. programmer와 executor를 번갈아 얼리면 16%로 대조와 같다. 정답 없이 섞인 code를 푸는 방법은 아직 없다.
+- 사용자가 정할 것. 넷이 묶인 덩어리를 풀 다음 방법. 같은 code가 다른 입력에도 같은 변환을 하는지를 보는 기준, 또는 일정을 고정한 긴 run으로 오래 학습한 효과부터 확인하는 것.
+
+## 2026-11-23 04:00, 확장성과 양, 그리고 회전 계열을 따라간 밤 뒤의 상태
+
+Claude Code가 썼다. 그림과 읽는 법은 `docs/reports/2026-11-22-scaling.html`에 있고, 같은 페이지가 claude.ai에 비공개 artifact로 올라가 있다. 양을 code에 담는 실험의 글은 `docs/reports/2026-11-22-kind-and-amount.md`다. 숫자의 원본은 각 run의 `train.jsonl`과 `docs/reports/2026-11-22-scaling/*.json`이다. 도는 실험은 없다.
+
+- 사용자가 정한 방향. 확장성을 가장 먼저 본다. 연산량은 보지 않고, 환경이 커질 때 적응이 로그처럼 쉬운지를 모든 크기에서 그래프로 본다.
+- Lie algebra codebook. 종류마다 회전 평면을 배우고 회전 각을 고정한 codebook에서 programmer가 종류와 양을 고르고 executor가 단위 code를 양만큼 실행하면, 학습에서 뺀 4칸 이동을 끝 checkpoint에서 seed 42, 43, 44가 92%, 99%, 53%로 말한다. seed 44는 21,600스텝에 76%였다가 끝에 학습한 이동까지 57%로 떨어져 불안정하다. 항목을 관계없는 벡터로 두면 세 seed 모두 0%에서 4%다. 앞서 seed 44를 94%로 적은 것은 학습한 이동까지 합친 가벼운 평가 숫자를 잘못 읽은 것이다. 작은 이동 묶음에서만 본 결과다.
+- 커지는 환경. 랩 NEO가 새 primitive 하나를 반쯤 배우는 데 드는 예시는 16개에서 64개 환경까지 8천에서 1만 6천 쌍으로 평평하다. 처음 8개는 32개 환경까지 버티다가 52개와 64개에서 내려간다. 반복으로 이어 쓰는 모델은 큰 환경에서 새 것이 싸지지만 그 묶음이 반복에 유리하게 생겼다.
+- program 길이를 점진적으로 늘리는 것. seed 42에서는 83%를 지켰지만 43과 44에서는 12%와 25%로 무너졌다. 효과는 rollout 길이가 아니라 지금 길이로 설명할 수 없는 pair를 빼는 데서 나온다.
+- 회전 계열. 24개 환경에서 일곱 개가 15%에서 20%이고, programmer, executor, code 고르는 방식, 잠에서 code 나누기 열한 가지를 바꿔도 그대로다. code를 정답으로 정해 주면 같은 부품으로 83%에서 98%다. 정답 없는 code 배정이 비슷한 변환끼리 섞여 굳는 것이 원인이다.
+- 새로 만든 부품. `vq_orbit`, `neo_compose`, `neo_repeat`, `neo_counted`, `per_code` executor, `lora_code` executor, `neo_expert`, `neo_compete`, `neo_oracle`, 데이터 `babytheorist_pairs_labeled`. 도구는 `scaling_figures.py`, `build_scaling_page.py`, `scale_table.py`, `amount_table.py`, `heldout_curve.py`, `split_executor_checkpoint.py`, `split_mixed_codes.py`, `sleep_cycles.py`.
+- 사용자가 정할 것. 섞인 code를 푸는 다음 방법. 지금 잠의 기준은 pair 하나를 재현하는지만 보는데, 같은 code가 다른 입력에도 같은 일을 하는지를 봐야 한다. 그리고 게임 같은 play 환경으로 목표를 옮길지.
+
+## 2026-11-22 14:05, 관찰 한 바퀴를 마친 뒤의 상태
+
+Claude Code가 썼다. 근거는 `docs/reports/2026-11-22-fast-search.md`의 6절부터 14절이고, 사람이 읽을 정리는 `docs/reports/2026-11-22-summary.html`이다. 도는 실험은 없다.
+
+- primitive 하나짜리 학습 쌍으로 program 한 단계만 학습한 모델이, 추가 학습 없이 다섯 단계까지 이어 쓰면 레벨 1의 transfer가 seed 여섯 평균 64%다. 31%에서 84%로 갈린다. 같은 부품으로 여러 단계를 학습하면 seed 셋 평균이 code 16개에서 32%, 12개에서 45%다. 랩 설정은 36,000스텝에 40%다.
+- 한 단계 모델에서 시작해 여러 단계 학습을 이어 가면 transfer가 83%에서 내려간다. 학습률 3e-4나 grounding 항이 켜진 조건에서는 300스텝 안에 무너져 6%에서 19%로 끝나고, 학습률 3e-5에 grounding 항을 끄면 2,400스텝에 50%다.
+- 길이를 읽지 않고 전체 학습 쌍으로 한 단계 학습을 하면 이어 쓴 transfer가 19%에서 35%다. 한 단계 학습의 결과는 벤치마크 점수가 아니다.
+- primitive를 늘리면 11개까지는 primitive 하나짜리의 transfer가 98%이고 16개부터 59%에서 85%다. 회전과 뒤집기 계열이 빠지고, 24개에서는 위로 가는 code가 칸 수로 나뉜다. program의 길이는 5까지 43%에서 46%, 8에서 10%에서 17%다.
+- 사용자가 정할 것. 고치는 단계로 넘어갈지. 후보는 보고서 14절에 적었다. 랩이 BabyTheorist에 쓴 모델 코드는 아직 받지 못했다. `learning-to-theorize`에는 BabyTheorist가 없다.
+- 도구. 여러 단계 과제로 이어 쓰는 평가는 `scripts/babytheorist/observe_rollout.py`에 `--rollout hard --max-steps 5`를 준 것이다. 한 단계 모델에서 시작하는 학습은 method `neo_warm`이다. seed와 조건의 config는 `make_configs.py`에 모두 있다.
+
+## 2026-11-22 아침, 부품을 빠르게 찾은 뒤의 상태
+
+Claude Code가 썼다. 근거는 `docs/reports/2026-11-22-fast-search.md`다.
+
+- 사용자가 22일 새벽에 더 정한 것. 부수적인 부품과 설정은 도움 없이 직접 범위를 잡아 찾는다. 주제는 NEO의 아키텍처다. 실험은 먼저 최대한 가속하고 싼 판을 만들어 여러 조건을 한꺼번에 돌린다. 디스크를 계속 확인한다. `/home`이 있는 SSD가 58GB, `/data`가 437GB 남아 있다.
+- 속도. 학습 한 스텝이 152ms에서 44ms가 됐다. `train.compile: parts`와 새 programmer `token_pair_transformer`다. 재는 도구는 `scripts/bench_step.py`다.
+- 빠른 판. primitive 하나짜리 학습 쌍과 program 한 단계로 줄인 학습이고 하나에 5분이다. config는 `make_configs.py`의 `one_step`과 묶음 함수들, 띄우기는 `scripts/run_queue.py`, 표는 `scripts/babytheorist/onestep_table.py`다. `run_queue.py`는 GPU 메모리와 디스크의 남은 양을 보고 시작하고, 묶음 실험은 체크포인트를 하나만 남긴다. 지울 때는 `scripts/prune_checkpoints.py`를 쓴다.
+- 빠른 판에서 나온 것. 재현은 99%, transfer는 92%까지 간다. 느렸던 이유는 code를 못 찾아서였다. 안 쓰는 code를 다시 뿌리는 `vq_restart`는 재현을 올리지만 primitive를 여러 code로 쪼개서 transfer를 깎는다. 작은 batch로 자주 갱신하는 쪽이 낫다. 쪼개지는 것은 뒤집기와 회전이다.
+- 본 모델에서 나온 것. 같은 부품을 다섯 단계짜리 모델에 쓰면 6,000스텝에 재현 76%, transfer 12%이고, 격자만 넘기면 재현이 2%다. 모델이 code 두 개를 변환 하나의 주소로 쓰고 그 주소를 단계 사이의 확률로 넘긴다. NEO의 학습 목표에는 단계마다 격자 위의 연산 하나를 하라는 요구가 없다.
+- 지금 도는 것. 격자만 넘기며 학습하는 본 모델 둘, 빠른 판 두 묶음 33개다. primitive를 8개에서 32개까지 늘린 데이터는 `data/babytheorist/many_p{8,16,24,32}`에 있고 `scripts/babytheorist/generate_many_primitives.py`로 만든다. 진행은 `runs/queue/runner_fastneo1.log`와 `runner_onestep5.log`에 적힌다.
+- 다음에 할 일. 격자만 넘기며 학습한 본 모델의 재현과 transfer를 읽는다. primitive 수를 늘린 빠른 판에서 code 하나로 옮겨 가는 primitive의 수가 어떻게 변하는지 읽는다. 긴 program 쪽은 레벨 5와 7의 데이터가 `data/babytheorist/single_a/`에 준비되어 있다.
+
+## 2026-11-22 새벽, 사용자가 방향을 정한 뒤의 상태
+
+Claude Code가 썼다. 사용자가 2026-11-22 00:20에 정한 것이 지금의 방향이다.
+
+- 지금은 고치지 않는다. primitive의 수와 program의 길이를 크게 늘려서 NEO가 못하는 것을 보이고, 왜 못하는지를 분석한다. 고치는 것은 그 뒤에 그 분석을 써서 한다. 잠, code를 켜는 규칙, `neo_visible_state` 같은 고치는 쪽 실험은 더 늘리지 않는다.
+- 한 번에 하나씩 늘린다. primitive 쪽은 4, 8, 11개와 그 이상이고 길이는 레벨 1 그대로다. 길이 쪽은 primitive 8개에 레벨 3, 5, 7이다. 모델은 지금의 transformer NEO 그대로다.
+- 랩이 BabyTheorist에 쓴 모델과 설정은 아직 없다. `autoresearch-neo`의 README가 가리키는 BabyTheorist commit `e51a7d1`이 든 레포의 링크를 사용자에게 요청했다. 받으면 그 설정으로 논문 숫자가 나오는지부터 본다.
+- 정리 문서는 `docs/reports/2026-11-21-summary.html`이다. 만드는 스크립트는 `scripts/babytheorist/build_summary_page.py`다.
+
+## 2026-11-21 밤, 단계 사이로 넘어가는 정보를 찾은 뒤의 상태
+
+Claude Code가 썼다. 보고서의 5.11절이 근거다. 아래 저녁 상태의 내용 가운데 "잠 한 번만 61%"는 이것으로 고쳐 읽는다.
+
+- 랩의 transformer NEO 설정은 program의 한 단계가 다음 단계에 칸마다의 색 확률을 넘긴다. 학습된 모델은 격자에 보이지 않는 그 부분으로 정보를 넘긴다. 잠을 넣은 모델에서 같은 code는 깨끗한 격자를 받으면 위아래로 뒤집고, 자기가 낸 확률을 받으면 다른 일을 한다.
+- 격자만 넘기는 방식으로 재면 긴 학습 다섯의 transfer가 37%에서 43%다. 잠을 넣은 학습의 61%는 37%가 된다. code의 수, 잠, code를 켜는 규칙 가운데 이 값을 움직인 것은 없다.
+- transfer는 앞으로 두 방식 모두로 잰다. `scripts/babytheorist/observe_rollout.py`와 `program_table.py`가 도구다.
+- 상한을 둔 잠은 seed 43에서 기준 학습보다 transfer가 10%p 낮아 21,600스텝에서 멈췄다. 보고서 5.12절이다. 설명하지 못하는 쌍에 code를 새로 주는 것 자체는 지금까지 transfer를 올리지 못했다.
+- 지금 도는 것. GPU 4번은 새 부품 `neo_visible_state`의 code 8개 seed 42이고 22일 02:20쯤 끝나며 seed 43이 이어진다. GPU 5번은 랩의 `reencode_hard` 학습 seed 42이고 04:20쯤 끝나며 seed 43이 이어진다. 진행은 `runs/queue/runner_gpu4d.log`와 `runner_gpu5f.log`에 적힌다.
+- 다음에 할 일. 통로를 막고 학습한 두 모델이 여러 단계짜리 program을 배우는지, transfer가 40%를 넘는지 본다. 넘지 못하면 남는 문제는 5.10절의 것이다. 뒤집기와 회전이 어떤 입력에서도 통하는 code 하나를 얻지 못한다.
+
+## 2026-11-21 저녁, 긴 학습 다섯을 나란히 본 뒤의 상태
+
+Claude Code가 썼다. 브랜치는 `code/baseline-observation`이다. 보고서의 5.10절이 이 상태의 근거다.
+
+- 36,000스텝을 돈 학습 다섯 가운데 넷이 transfer 40%에서 44%로 끝났다. code 16개, code 8개의 seed 둘, code 8개로 시작해 잠마다 하나씩 켠 것이다. 14,400스텝에 잠을 한 번 넣은 seed 42만 61%다. 그 61%는 아직 하나뿐인 값이다.
+- 오전에 돌린 대조 둘은 끝났다. 합치기만 한 것은 44.5%, 비운 code를 아무 방향에나 둔 것은 47.6%로, 효과는 비운 code를 설명하지 못하는 쌍에 배정한 데서 났다.
+- 설명하지 못하는 쌍이 남았다는 것만으로 잠마다 code를 켜면 재현은 68%에서 80%로 오르고 transfer는 그대로다. 새 code가 이미 code를 가진 primitive를 입력에 따라 나누는 데 쓰인다.
+- seed 43은 겹친 code 없이도 같은 자리에서 멈춘다. 뒤집기 둘과 회전이 code 하나를 얻지 못하고 여러 code를 이은 program으로 설명되며, 그 program은 옮겨 가지 않는다.
+- primitive 둘짜리 과제의 transfer는 하나짜리 과제의 transfer를 제곱한 값과 거의 같다. 전체 transfer를 정하는 것은 어떤 입력에서도 통하는 code 하나를 가진 primitive의 수로 보인다.
+- 지금 도는 것. GPU 4번은 seed 44의 code 8개 학습이고 그 뒤에 seed 42의 학습이 이어진다. 켤 수 있는 code를 9개로 막고 3,600스텝마다 잠을 넣는 조건이다. GPU 5번은 같은 조건의 seed 43이고 seed 44가 이어진다. 22일 06:30쯤 모두 끝난다. 진행은 `runs/queue/runner_gpu4c.log`와 `runner_gpu5e.log`에 적힌다.
+- 다음에 할 일. 두 조건의 seed 셋 평균을 비교한다. 잠이 seed 43 같은 경우에 도움이 되지 않으면, 여러 code를 이은 program으로 설명된 primitive에 code 하나를 주는 방법을 따로 찾아야 한다. 회전은 어떤 설정에서도 못 배웠다.
+
+## 2026-11-21 오전, 잠을 한 번 넣어 본 뒤의 상태
+
+Claude Code가 썼다. 브랜치는 `code/baseline-observation`이다. `docs/reports/2026-11-20-first-numbers.md`의 5.5절부터 5.9절이 밤사이에 더해진 것이다.
+
+- transformer NEO를 36,000스텝까지 학습하면 재현 90%, transfer 40%에서 멈춘다. transfer는 같은 code 하나가 예시 쌍과 새 입력 쌍을 모두 재현할 때만 된다는 것을 쟀다.
+- code를 8개로 줄이면 재현 68%, transfer 44%다. 거기에 14,400스텝에서 잠을 한 번 넣으면 재현 77%, transfer 61%다. 잠은 겹친 code 둘을 합쳐 하나를 비우고, 비운 code를 설명하지 못하는 학습 쌍에 배정한다. 든 계산은 학습 24스텝 분량이다. seed 하나의 결과다.
+- 사용자가 2026-11-21에 정한 것은 둘이다. 잠을 넣어 본다. 학습 곡선의 가로축을 학습에 든 계산으로 그린다. 연속 벡터 기준선은 돌리지 않는다.
+- 지금 도는 것은 대조 둘이다. 합치기만 한 것과 비운 code를 아무 방향에나 둔 것이다. 14시쯤 끝난다. 진행은 `runs/queue/runner_gpu4b.log`와 `runner_gpu5b.log`에 적힌다.
+- 다음에 할 일. 대조 둘의 결과로 잠의 어느 부분이 효과를 냈는지 가른다. 다른 seed에서 다시 나오는지 본다. 잠을 한 번이 아니라 학습 도중에 되풀이해서 넣는 method로 만든다. 회전은 어떤 설정에서도 못 배웠으므로 따로 본다.
+
+## 2026-11-20 저녁, 첫 숫자를 뽑은 뒤의 상태
+
+Claude Code가 썼다. 브랜치는 `code/baseline-observation`이다. 먼저 `docs/reports/2026-11-20-first-numbers.md`를 읽는다.
+
+### 나온 것
+
+- 랩 코드를 그대로 들여왔고, BabyTheorist 파일을 읽는 dataset, 15칸 격자를 받는 CNN state encoder와 state decoder, 길이별 정확도와 code 대 primitive 표를 내는 평가, 틀린 과제를 그리는 스크립트, 작업 줄을 돌리는 스크립트를 더했다. 테스트 35개가 통과한다.
+- 랩 NEO는 GridWorld 설정 그대로는 `single-A` 레벨 1에서 transfer 정확도가 0이다. state를 키우거나 MLP를 넓히거나 primitive를 이동 넷으로 줄여도 0이다.
+- 32차원 latent 하나는 15칸 격자를 그대로 다시 그리지 못한다. 칸마다 token을 두면 완전히 다시 그린다.
+- transformer NEO는 12,000스텝에서 예시 쌍 재현 30%, transfer 정확도 7%이고 끝까지 오르는 중이었다. seed 하나의 값이다.
+- transformer NEO는 primitive 하나를 code 여러 개의 열로 설명한다. 길이가 1인 과제의 절반에서 code를 넷 이상 썼다.
+- BabyTheorist의 기본 primitive만으로 풀리는 ARC 과제는 ARC-AGI-1 학습 400개 가운데 8개, 평가 400개 가운데 0개다.
+
+### 지금 돌고 있는 것
+
+19:35 현재 GPU 4번과 5번에서 작업 줄이 돌고 있다. 줄은 `runs/queue/jobs_gpu4.txt`와 `runs/queue/jobs_gpu5.txt`에 있고 진행은 같은 폴더의 `runner_gpu4.log`와 `runner_gpu5.log`에 적힌다.
+
+- GPU 4번: primitive 하나짜리 과제만으로 학습하는 transformer NEO, 이동 넷만 쓰는 데이터로 학습하는 transformer NEO, transformer NEO의 seed 44. 각각 2시간쯤이다.
+- GPU 5번: transformer NEO의 seed 43, 그다음 36,000스텝짜리 긴 학습. 긴 학습은 6시간쯤이다.
+
+끝난 run의 seed 평균 표는 `python scripts/babytheorist/summarize.py`로 뽑는다.
+
+### 다음에 할 일
+
+1. 긴 학습이 끝나면 transformer NEO가 어디까지 가는지와 code 대 primitive 표가 어떻게 달라지는지 본다.
+2. 진단 둘의 결과로 transformer NEO가 primitive 하나를 배우는 데서 막히는지, 이어 붙이는 데서 막히는지 가른다.
+3. autoresearch의 한 바퀴로 쓸 빠른 설정을 정한다. transformer NEO는 한 번에 두 시간이 넘어서 그대로는 바퀴가 느리다.
+
+### 사용자가 정해야 하는 것
+
+1. 랩이 논문에서 BabyTheorist에 쓴 NEO의 설정과 코드를 받을 수 있는가. 공개된 GridWorld 설정으로는 논문의 점수가 나오지 않는다. 지금 가장 값이 큰 일이다.
+2. Agent가 뜻하는 것이 배운 theory로 목표에 닿는 것인가, 무엇을 실험할지 스스로 고르는 것인가.
+3. 평가의 기본을 정답을 보여 주지 않는 엄격한 방식으로 삼아도 되는가. 랩 평가기는 새 입력에 실행하다가 정답과 같아지면 멈춘다.
+
 ## 2026-11-20 레포를 만든 직후의 상태
 
 Claude Code가 썼다. claude.ai 채팅의 Claude가 이어서 본다.
