@@ -26,7 +26,9 @@ PAD = 10
 
 
 def is_grid(v) -> bool:
-    return isinstance(v, tuple) and len(v) > 0 and all(isinstance(r, tuple) and len(r) == len(v[0]) and len(r) > 0 for r in v) and all(isinstance(c, int) for c in v[0])
+    """A grid of colours: a non-empty rectangle of integers 0 to 9 (the language also builds tuples of other numbers)."""
+    return (isinstance(v, tuple) and len(v) > 0 and all(isinstance(r, tuple) and len(r) == len(v[0]) and len(r) > 0 for r in v)
+            and all(isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 9 for r in v for c in r))
 
 
 def main() -> None:
