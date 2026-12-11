@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Draft figures for the poster, from the result files of the stacking experiments on ARC-AGI-1 (2026-12-11 and 12).
+
+Colours: blue for the stacked (slept) model, orange for a second condition, gray dashed for the control or the model
+before any sleep. Every figure is one claim; the numbers are two-guess shares of tests solved unless the axis says other.
+
+  stacked.png    tasks met again get cheap: blocks answered with no per-task sleep, by the number of sleeps since they were
+                 met, pooled over the four folds of the stream, with the same tasks before any sleep; and the reading start.
+  retention.png  old knowledge: unseen examples of the training tasks, frozen, after each sleep and through the relearning
+                 rounds (mean over the four folds), against the control that only saw training tasks.
+  transfer.png   new tasks: stacked minus control, with 95% intervals, for the evaluation tasks never slept on (pooled folds)
+                 and for all 400 when the stacked tasks were new ARC-AGI-2 tasks.
+  reuse.png      reusing an existing code is reliable: tasks answered by reading, by reusing a stored code, by a newly fitted
+                 code, or by none, with the share of them solved.
+  codes.png      shared codes: tasks per code against accuracy on unseen examples of training tasks, for the codebook runs.
+
+    python scripts/arc/poster_figures.py --out docs/reports/2026-12-11-stream/poster
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+REPO = Path(__file__).resolve().parents[2]
+REPORT = REPO / "docs" / "reports" / "2026-12-11-stream"
+RUNS = REPO / "runs"
+BLUE, ORANGE, GRAY, INK, MUTED = "#1a73e8", "#e8710a", "#80868b", "#202124", "#5f6368"
+
+
+def style(ax, title: str | None = None) -> None:
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color("#bdc1c6")
+    ax.tick_params(colors=MUTED, labelsize=9)
+    ax.grid(axis="y", color="#eceff1", lw=0.8)
+    ax.set_axisbelow(True)
+    if title:
+        ax.set_title(title, loc="left", fontsize=11, color=INK)
+
+
+def load(path: Path):
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", type=Path, default=REPORT / "poster")
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    folds = load(REPORT / "stream_folds.json")
+    arc2 = load(REPORT / "arc2.json")
+
+    # stacked tasks get cheap
+    if folds:
+        fig, (left, right) = plt.subplots(1, 2, figsize=(10, 3.8), gridspec_kw={"width_ratios": [1.2, 1]})
+        ages = sorted(folds["met"], key=int)
+        before = [folds["met"][a]["before"] for a in ages]
+        after = [folds["met"][a]["after"] for a in ages]
+        x = np.arange(len(ages))
+        left.bar(x - 0.18, before, 0.34, color="#dadce0", label="same tasks, before any sleep")
+        left.bar(x + 0.18, after, 0.34, color=BLUE, label="after sleeps, no per-task adaptation")
+        for i, a in enumerate(ages):
+            m = folds["met"][a]
+            left.text(x[i] + 0.18, after[i] + 0.8, f"{after[i]:.0f}%", ha="center", fontsize=9, color=INK)
+            left.text(x[i], -5.5, f"won {m['won']}, lost {m['lost']}", ha="center", fontsize=8, color=MUTED)
+        left.set_xticks(x, [f"{a} sleep{'s' if a != '1' else ''}" for a in ages])
+        left.set_ylim(-7, 40)
+        left.set_ylabel("tests solved (%)", color=MUTED, fontsize=9)
+        left.legend(frameon=False, fontsize=8, loc="upper left")
+        style(left, "Stacked tasks are solved without adaptation")
+        reading = {k: load(RUNS / "arc30_refine3_given_moved_more_s0" / "sleep" / f"{k}.json") for k in
+                   ("reading_s0_read", "reading_s25_read", "even_30k_s100_free_moved_sc", "reading_s25_random", "reading_s100_random", "reading_s400_random")}
+        if all(reading.values()):
+            v = {k: 100 * d["vote2"] for k, d in reading.items()}
+            right.plot([0, 25, 100], [v["reading_s0_read"], v["reading_s25_read"], v["even_30k_s100_free_moved_sc"]], "-o", color=BLUE, lw=2, ms=5)
+            right.plot([25, 100, 400], [v["reading_s25_random"], v["reading_s100_random"], v["reading_s400_random"]], "--o", color=GRAY, lw=1.6, ms=4, mfc="white")
+            right.text(108, v["even_30k_s100_free_moved_sc"] + 1, "code starts from\nthe programmer's reading", fontsize=8, color=BLUE)
+            right.text(150, v["reading_s400_random"] - 9, "code starts at random", fontsize=8, color=MUTED)
+            right.set_xscale("symlog", linthresh=25)
+            right.set_xticks([0, 25, 100, 400], ["0", "25", "100", "400"])
+            right.set_xlabel("adaptation steps on the task", color=MUTED, fontsize=9)
+            right.set_ylim(0, 45)
+            style(right, "Reading makes adaptation short")
+        fig.tight_layout()
+        fig.savefig(args.out / "stacked.png", dpi=200)
+        plt.close(fig)
+
+    # old knowledge
+    rows = {f: load(REPORT / (f"relearn_f{f}.json" if f != 3 else "relearn.json")) for f in range(4)}
+    rows = {f: r for f, r in rows.items() if r}
+    if rows:
+        fig, ax = plt.subplots(figsize=(7.5, 3.6))
+        labels = [(r["phase"], r["step"]) for r in next(iter(rows.values()))]
+        keep = [i for i, (p, s) in enumerate(labels) if s in ("start", "004000", "001000")]
+        names = []
+        for i in keep:
+            p, s = labels[i]
+            names.append({"before any sleep": "before", "after three sleeps": "3 sleeps"}.get(p, p.replace("refresher", "relearn").replace("sleep again", "sleep")))
+        old = np.array([[rows[f][i]["old"] for i in keep] for f in rows])
+        met = np.array([[rows[f][i]["met"] for i in keep] for f in rows])
+        x = np.arange(len(keep))
+        ax.plot(x, old.mean(0), "-o", color=BLUE, lw=2, ms=5, label="old tasks: unseen examples of training tasks")
+        ax.plot(x, met.mean(0), "-o", color=ORANGE, lw=2, ms=5, label="stacked tasks, no adaptation")
+        ax.axhline(83.0, color=GRAY, ls="--", lw=1.2)
+        ax.text(len(keep) - 0.6, 83.8, "control, training tasks only", fontsize=8, color=MUTED, ha="right")
+        ax.set_xticks(x, names, fontsize=8)
+        ax.set_ylim(0, 90)
+        ax.set_ylabel("solved (%), mean of 4 folds", color=MUTED, fontsize=9)
+        ax.legend(frameon=False, fontsize=8, loc="center right")
+        style(ax, "Old knowledge pays once, then holds; relearning brings it back")
+        fig.tight_layout()
+        fig.savefig(args.out / "retention.png", dpi=200)
+        plt.close(fig)
+
+    # new tasks
+    if folds or arc2:
+        fig, axes = plt.subplots(1, 3, figsize=(11, 3.4), sharey=True)
+        for ax, steps in zip(axes, (0, 25, 100)):
+            if folds:
+                pts = [(int(k.split("_")[1]) * 100, v) for k, v in folds["new"].items() if k.startswith(f"{steps}_")]
+                pts.sort()
+                xs = np.array([p[0] for p in pts]) - 6
+                ax.errorbar(xs, [p[1]["slept_minus_control"] for p in pts], yerr=np.array([[p[1]["slept_minus_control"] - p[1]["ci"][0], p[1]["ci"][1] - p[1]["slept_minus_control"]] for p in pts]).T,
+                            fmt="o", color=BLUE, ms=5, capsize=3, label="ARC-AGI-1 evaluation tasks stacked" if steps == 0 else None)
+            if arc2:
+                pts = [(int(v["stacked"]), v) for k, v in arc2["new"].items() if k.startswith(f"{steps}_")]
+                pts.sort()
+                xs = np.array([p[0] for p in pts]) + 6
+                ax.errorbar(xs, [p[1]["minus_control"] for p in pts], yerr=np.array([[p[1]["minus_control"] - p[1]["ci"][0], p[1]["ci"][1] - p[1]["minus_control"]] for p in pts]).T,
+                            fmt="s", color=ORANGE, ms=5, capsize=3, label="new ARC-AGI-2 tasks stacked" if steps == 0 else None)
+            ax.axhline(0, color=GRAY, lw=1, ls="--")
+            ax.set_xlabel("tasks stacked", color=MUTED, fontsize=9)
+            style(ax, f"{steps} adaptation steps")
+        axes[0].set_ylabel("stacked minus control (points)", color=MUTED, fontsize=9)
+        axes[0].legend(frameon=False, fontsize=8, loc="lower left")
+        fig.suptitle("New tasks do not get cheaper", x=0.01, ha="left", fontsize=12, color=INK)
+        fig.tight_layout()
+        fig.savefig(args.out / "transfer.png", dpi=200)
+        plt.close(fig)
+
+    # reuse
+    wake = load(RUNS / "arc30_refine3_given_moved_more_s0" / "wake_stream.json")
+    if wake:
+        by = wake["all"]["tasks_by_step"]
+        order = [("read", "reading reproduces\nthe pairs"), ("reuse", "a stored code\nreproduces them"), ("new", "a newly fitted\ncode does"), ("none", "nothing does")]
+        fig, ax = plt.subplots(figsize=(7, 3.4))
+        x = np.arange(len(order))
+        acc = [100 * (by[k]["vote2"] or 0) for k, _ in order]
+        ax.bar(x, acc, 0.55, color=[BLUE, BLUE, ORANGE, "#dadce0"])
+        for i, (k, _) in enumerate(order):
+            ax.text(x[i], acc[i] + 2, f"{acc[i]:.0f}%\n{by[k]['tasks']} tasks", ha="center", fontsize=9, color=INK)
+        ax.set_xticks(x, [n for _, n in order], fontsize=8)
+        ax.set_ylim(0, 115)
+        ax.set_ylabel("tests solved (%)", color=MUTED, fontsize=9)
+        style(ax, "Frozen model: a reused code is right, a hastily fitted one is not")
+        fig.tight_layout()
+        fig.savefig(args.out / "reuse.png", dpi=200)
+        plt.close(fig)
+
+    # codes
+    codes = load(REPORT / "codes_usage.json")
+    if codes:
+        fig, ax = plt.subplots(figsize=(6.5, 3.8))
+        for name, v in codes.items():
+            color = GRAY if v["free"] else BLUE
+            ax.scatter(v["tasks_per_code"], v["heldout"], s=40, color=color, zorder=3)
+            ax.annotate(v["label"], (v["tasks_per_code"], v["heldout"]), textcoords="offset points", xytext=(5, 3), fontsize=7, color=MUTED)
+        ax.axvline(28, color=ORANGE, ls="--", lw=1)
+        ax.text(29, 14, "a primitive of a hand-written\nARC language: 28 tasks", fontsize=7, color=ORANGE)
+        ax.set_xscale("log")
+        ax.set_xticks([1, 3, 10, 30, 60], ["1", "3", "10", "30", "60"])
+        ax.set_xlabel("tasks that use one code (median)", color=MUTED, fontsize=9)
+        ax.set_ylabel("unseen examples of training tasks (%)", color=MUTED, fontsize=9)
+        style(ax, "Codes can be forced to be shared, at a cost")
+        fig.tight_layout()
+        fig.savefig(args.out / "codes.png", dpi=200)
+        plt.close(fig)
+    print("wrote", sorted(p.name for p in args.out.glob("*.png")))
+
+
+if __name__ == "__main__":
+    main()
