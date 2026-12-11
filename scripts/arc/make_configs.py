@@ -271,6 +271,19 @@ def main() -> None:
     # the same with the codes moving 50 times faster, at the rate used when a code is fitted to a task (0.05): at the sleep's own rate a code is seen about seven times and hardly moves
     configs["arc30_stream_codeonly_fast_s0"] = {**configs["arc30_stream_codeonly_s0"], "method": {**configs["arc30_stream_codeonly_s0"]["method"], "table_lr_scale": 500.0},
                                                 "train": {**stage3["train"], "init_from": "runs/arc30_stream_codeonly_s0/ckpt/grown.pt"}}
+    # The relearning chain again from the third sleep of folds 0 to 2 of the stream
+    for fold in (0, 1, 2):
+        stage_f = configs[f"arc30_stream_f{fold}_sleep3_s0"]
+        before = f"runs/arc30_stream_f{fold}_sleep3_s0/ckpt/step-004000.pt"
+        for k in (1, 2, 3):
+            configs[f"arc30_relearn_f{fold}_refresh{k}_s0"] = {**stage_f, "data": {**best["data"], "train": [best["data"]["train"]], "shares": [1.0], "named": [False]},
+                                                              "method": {**stage_f["method"], "total_steps": 1000}, "evals": light(1000),
+                                                              "train": {**stage_f["train"], "steps": 1000, "ckpt_every": 250, "init_from": before}}
+            before = f"runs/arc30_relearn_f{fold}_refresh{k}_s0/ckpt/step-001000.pt"
+            if k < 3:
+                configs[f"arc30_relearn_f{fold}_sleep{k}_s0"] = {**stage_f, "method": {**stage_f["method"], "total_steps": 1000}, "evals": light(1000),
+                                                                "train": {**stage_f["train"], "steps": 1000, "ckpt_every": 1000, "init_from": before}}
+                before = f"runs/arc30_relearn_f{fold}_sleep{k}_s0/ckpt/step-001000.pt"
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
