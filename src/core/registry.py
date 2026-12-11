@@ -47,6 +47,7 @@ def import_all() -> None:
     import data.babytheorist_episodes  # noqa: F401
     import data.arc_tasks  # noqa: F401
     import data.arc_paired  # noqa: F401
+    import data.arc_process  # noqa: F401
     import components.codes  # noqa: F401
     import components.codes_growable  # noqa: F401
     import components.codes_restart  # noqa: F401
@@ -80,6 +81,7 @@ def import_all() -> None:
     import methods.neo_em  # noqa: F401
     import methods.neo_dream  # noqa: F401
     import methods.neo_arc  # noqa: F401
+    import methods.neo_arc_process  # noqa: F401
     import methods.vae_pretrain  # noqa: F401
     import evals.self_explain_exact  # noqa: F401
     import evals.transfer_exact  # noqa: F401

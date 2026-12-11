@@ -354,6 +354,13 @@ def main() -> None:
     for who in ("teacher", "random"):
         config = codes(1, 0)
         configs[f"arc16_paired_{who}_s0"] = {**config, "data": {**config["data"], "type": "arc_tasks_paired", "tasks": 100, "partners": f"{DATA}/partners_{who}_16.npz", "paired_share": 0.25}}
+    # The solution process shown: the first 100 tasks, with each example's intermediate grid of its re-ARC program
+    # (scripts/arc/trace_programs.py, data/arc_process.py) as the target of the executor's first pass (methods/neo_arc_process.py).
+    # Against arc16_ntasks100_s0, the same tasks and steps without it. The examples are the first 100 of each task.
+    proc = codes(1, 0)
+    configs["arc16_process_s0"] = {**proc, "data": {**proc["data"], "type": "arc_tasks_process", "train": f"{DATA}/rearc_process_16_first100.npz", "tasks": 100},
+                                   "method": {**proc["method"], "type": "neo_arc_process", "process_weight": 1.0}}
+    configs["arc16_noprocess_s0"] = {**proc, "data": {**proc["data"], "train": f"{DATA}/rearc_process_16_first100.npz", "tasks": 100}}
     # fourth batch: half of every batch from single grid transformations and their compositions on inputs of all tasks
     # (scripts/arc/primitive_data.py), so that a code must do the same thing on any grid
     def mixed(config: dict) -> dict:
