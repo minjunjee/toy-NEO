@@ -327,6 +327,11 @@ def main() -> None:
     configs["arc16_codes_three_book_fine_s0"] = {**codes(3, 512), "model": {**codes(3, 512)["model"], "groups": 4}}
     # third batch: far fewer codes than tasks, so a code cannot be the name of one task. 32 codes for three steps; and four small codes
     # per step with 16 or 64 codes in each of the four small codebooks.
+    # How many training tasks the pretraining sees, at proxy size: the first 25, 50 or 100 of the 203 re-ARC tasks that fit 16 cells,
+    # against all 203 (arc16_codes_one_free_s0). The re-ARC tasks left out are new tasks of the same kind (heldout split, per task).
+    for count in (25, 50, 100):
+        config = codes(1, 0)
+        configs[f"arc16_ntasks{count}_s0"] = {**config, "data": {**config["data"], "tasks": count}}
     # fourth batch: half of every batch from single grid transformations and their compositions on inputs of all tasks
     # (scripts/arc/primitive_data.py), so that a code must do the same thing on any grid
     def mixed(config: dict) -> dict:
