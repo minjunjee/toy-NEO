@@ -30,7 +30,7 @@ def main() -> None:
         if control is None or base is None:
             print("control or base missing")
             return
-        for kind in ("k4", "k4views", "all"):
+        for kind in ("k4", "k4views", "k16", "k64", "all", "pseudo", "pseudoverified"):
             new, met, new_c, met_c, new_b, met_b = [], [], [], [], [], []
             for fold, (stacked, probe) in FOLDS.items():
                 d = detail(f"arc16_stack_{fold}_{kind}_s0")
