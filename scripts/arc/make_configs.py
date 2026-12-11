@@ -261,6 +261,15 @@ def main() -> None:
             files = {"onlynew": ([new], [1.0], [True]), "nottraining": ([met], [1.0], [True]), "newtraining": ([new, best["data"]["train"]], [0.5, 0.5], [True, False])}[variant]
             stage["data"] = {**stage["data"], "train": files[0], "shares": files[1], "named": files[2]}
             configs[f"arc30_replay_{variant}{k}_s0"] = {**stage, "evals": light(4000)}
+    # The same ARC-AGI-2 stacking with the knowledge sent to the reading instead of a table: the new tasks own no code; every pair
+    # is predicted from the programmer's code of the other pairs, all parts train (the training tasks replayed keep their own table
+    # codes, as the run was trained). Where the stream put a new task's rule in a code of its own, here it can only be learned
+    # by reading better or executing better, both shared by all tasks.
+    for k in (1, 2, 3):
+        start = "runs/arc30_refine3_given_moved_more_s0/ckpt/step-030000.pt" if k == 1 else f"runs/arc30_arc2read_sleep{k - 1}_s0/ckpt/step-004000.pt"
+        stage = sleep(best, start, f"{DATA}/arc2new_blocks{k}_30.npz", steps=4000)
+        stage["data"] = {**stage["data"], "evals": {**stage["data"]["evals"], "arc2new": f"{DATA}/arc2new_30.npz"}}
+        configs[f"arc30_arc2read_sleep{k}_s0"] = {**stage, "evals": light(4000)}
     # Relearning, from the model after the three sleeps of the stream: short phases in turn. A refresher trains on the training tasks
     # alone (the evaluation tasks keep their codes in the table but are not shown); a sleep is the third sleep's mix again. A refresher
     # saves a checkpoint every 250 steps, to see how fast the training tasks come back the first, the second and the third time.
