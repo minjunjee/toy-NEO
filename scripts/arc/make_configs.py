@@ -313,6 +313,25 @@ def main() -> None:
     # re-ARC tasks; tasks 300 to 399 are left for stacking and as new tasks of the same kind.
     configs["arc30_pre300_s0"] = {**run(size=30, steps=30000, code_dim=128, loops=3, loop_detach=False, evals_every=10000, ckpt_every=10000, final_fit=30, final_votes=8, workers=8),}
     configs["arc30_pre300_s0"]["data"] = {**configs["arc30_pre300_s0"]["data"], "tasks": 300}
+    # Stacking at 30 cells from arc30_pre300_s0: 50 of tasks 300-399 with 4 examples or all, half and half with the first 300 replayed;
+    # the other 50 and the ARC evaluation tasks are new tasks. The control replays the first 300 alone as long.
+    def stack30(name: str, new_file: str | None) -> None:
+        stage = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc30_pre300_s0"].items()}
+        data = {**stage["data"]}
+        data.pop("tasks", None)
+        if new_file:
+            data.update(train=[f"{DATA}/{new_file}.npz", f"{DATA}/rearc30_first300.npz"], shares=[0.5, 0.5], named=[False, False])
+        else:
+            data.update(train=f"{DATA}/rearc30_first300.npz")
+        stage["data"] = data
+        stage["method"] = {**stage["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}
+        stage["train"] = {**stage["train"], "steps": 8000, "ckpt_every": 8000, "init_from": "runs/arc30_pre300_s0/ckpt/step-030000.pt"}
+        stage["evals"] = [{**e, "every": 8000} for e in stage["evals"] if e["name"] == "final"]
+        configs[name] = stage
+    for fold, (lo, hi) in (("a", (300, 350)), ("b", (350, 400))):
+        for kind in ("k4", "all"):
+            stack30(f"arc30_stack_{fold}_{kind}_s0", f"rearc30_t{lo}to{hi}_{kind}")
+    stack30("arc30_stack_control_s0", None)
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
