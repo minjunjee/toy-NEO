@@ -98,9 +98,9 @@ def main() -> None:
             how = "read" if bool(ok[0]) else "none"
             if how == "none":
                 for _ in range(args.sweeps):
-                    for at in range(model.steps):
+                    for at in range(len(program)):
                         candidates = program[None].repeat(model.size, 1)
-                        candidates[:, at] = everything
+                        candidates[:, at] = everything + model.size * (at % model.groups)
                         loss, ok = losses(model, vx, vy, candidates, args.batch)
                         best = int(torch.where(ok, loss - 1e6, loss).argmin())                 # a program that reproduces the pairs wins over a lower loss
                         program[at] = best

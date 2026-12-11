@@ -248,6 +248,12 @@ def main() -> None:
         configs[f"arc16_codes_one_book_s{seed}"] = codes(1, 512, seed=seed)
         configs[f"arc16_codes_three_book_s{seed}"] = codes(3, 512, seed=seed)
     configs["arc16_codes_three_book_delta_s0"] = codes(3, 512, delta_end=0.25)
+    # second batch, each one change from three codebook codes: half of the free vector left; closing over the whole run; a codebook of
+    # 4096; every step called by four small codes with a codebook of 512 each
+    configs["arc16_codes_three_book_delta50_s0"] = codes(3, 512, delta_end=0.5)
+    configs["arc16_codes_three_book_slow_s0"] = {**codes(3, 512), "model": {**codes(3, 512)["model"], "anneal": [2000, 20000]}}
+    configs["arc16_codes_three_book_4096_s0"] = codes(3, 4096)
+    configs["arc16_codes_three_book_fine_s0"] = {**codes(3, 512), "model": {**codes(3, 512)["model"], "groups": 4}}
     for name, config in configs.items():
         (OUT / f"{name}.yaml").write_text(yaml.dump(config, Dumper=Flow, sort_keys=False, default_flow_style=None, width=200))
     print(f"{len(configs)} configs in {OUT}")

@@ -60,7 +60,7 @@ def usage(run: Path, episodes: int, device: torch.device) -> dict | None:
     source = data.episodes()
     rng = np.random.default_rng(0)
     seen, per_code, programs = set(), defaultdict(set), set()
-    counts = torch.zeros(model.size)
+    counts = torch.zeros(model.size * model.groups)
     for start in range(0, episodes, 256):
         batch = source.rows(rng.integers(0, len(source), size=256), rng)
         x, y = torch.from_numpy(batch["inputs"]).long().to(device), torch.from_numpy(batch["outputs"]).long().to(device)
@@ -68,7 +68,7 @@ def usage(run: Path, episodes: int, device: torch.device) -> dict | None:
         mask = torch.from_numpy(batch["mask"]).to(device).float()[..., None]
         code = (model.pair_codes(x.flatten(0, 1), y.flatten(0, 1)).view(b, n, -1) * mask).sum(dim=1) / mask.sum(dim=1)
         index = model.nearest(code.view(b, model.steps, -1)).cpu()
-        counts += torch.bincount(index.flatten(), minlength=model.size)
+        counts += torch.bincount(index.flatten(), minlength=model.size * model.groups)
         for row in range(b):
             variant = (int(batch["task"][row]), int(batch["variant"][row]))
             seen.add(variant)
@@ -77,7 +77,7 @@ def usage(run: Path, episodes: int, device: torch.device) -> dict | None:
                 per_code[k].add(variant[0])
     p = counts / counts.sum()
     used = int((counts > 0).sum())
-    return {"step": step, "codes": model.size, "codes_in_use": used, "perplexity": float(torch.exp(-(p[p > 0] * p[p > 0].log()).sum())),
+    return {"step": step, "codes": model.size * model.groups, "codes_in_use": used, "perplexity": float(torch.exp(-(p[p > 0] * p[p > 0].log()).sum())),
             "median_tasks_per_code": float(np.median([len(v) for v in per_code.values()])), "task_variants_seen": len(seen), "programs": len(programs), "alpha": model.alpha()}
 
 
