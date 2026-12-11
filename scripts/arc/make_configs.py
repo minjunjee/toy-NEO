@@ -283,6 +283,11 @@ def main() -> None:
     configs["arc16_codes_three_book_slow_s0"] = {**codes(3, 512), "model": {**codes(3, 512)["model"], "anneal": [2000, 20000]}}
     configs["arc16_codes_three_book_4096_s0"] = codes(3, 4096)
     configs["arc16_codes_three_book_fine_s0"] = {**codes(3, 512), "model": {**codes(3, 512)["model"], "groups": 4}}
+    # third batch: far fewer codes than tasks, so a code cannot be the name of one task. 32 codes for three steps; and four small codes
+    # per step with 16 or 64 codes in each of the four small codebooks.
+    configs["arc16_codes_three_book_32_s0"] = codes(3, 32)
+    configs["arc16_codes_three_book_fine16_s0"] = {**codes(3, 16), "model": {**codes(3, 16)["model"], "groups": 4}}
+    configs["arc16_codes_three_book_fine64_s0"] = {**codes(3, 64), "model": {**codes(3, 64)["model"], "groups": 4}}
     for name, config in configs.items():
         (OUT / f"{name}.yaml").write_text(yaml.dump(config, Dumper=Flow, sort_keys=False, default_flow_style=None, width=200))
     print(f"{len(configs)} configs in {OUT}")
