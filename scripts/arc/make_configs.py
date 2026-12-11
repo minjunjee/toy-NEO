@@ -249,6 +249,18 @@ def main() -> None:
                       table_share=1.0, tie_weight=0.02, table_lr_scale=10.0)
         stage["data"] = {**stage["data"], "evals": {**stage["data"]["evals"], "arc2new": f"{DATA}/arc2new_30.npz"}}
         configs[f"arc30_arc2_sleep{k}_s0"] = {**stage, "evals": light(4000)}
+    # What replay does in the stream (fold 3 order). The first run sleeps on every met block plus training tasks, half and half.
+    # Three ablations, each three sleeps: "only new" sleeps on the newly met block alone; "met, no training" on every met block
+    # without training tasks; "new and training" on the newly met block plus training tasks. A file of the newly met block keeps the
+    # task indices of the table (stream_newblock<k>_30.npz holds only the rows of block k-1, numbered as in stream_blocks<k>_30.npz).
+    for variant in ("onlynew", "nottraining", "newtraining"):
+        for k in (1, 2, 3):
+            new = f"{DATA}/stream_blocks1_30.npz" if k == 1 else f"{DATA}/stream_newblock{k}_30.npz"
+            met = f"{DATA}/stream_blocks{k}_30.npz"
+            stage = sleep(best, f"runs/arc30_replay_{variant}{k}_s0/ckpt/grown.pt", met, steps=4000, given=100 * k, table_share=1.0, tie_weight=0.02, table_lr_scale=10.0)
+            files = {"onlynew": ([new], [1.0], [True]), "nottraining": ([met], [1.0], [True]), "newtraining": ([new, best["data"]["train"]], [0.5, 0.5], [True, False])}[variant]
+            stage["data"] = {**stage["data"], "train": files[0], "shares": files[1], "named": files[2]}
+            configs[f"arc30_replay_{variant}{k}_s0"] = {**stage, "evals": light(4000)}
     # Relearning, from the model after the three sleeps of the stream: short phases in turn. A refresher trains on the training tasks
     # alone (the evaluation tasks keep their codes in the table but are not shown); a sleep is the third sleep's mix again. A refresher
     # saves a checkpoint every 250 steps, to see how fast the training tasks come back the first, the second and the third time.
