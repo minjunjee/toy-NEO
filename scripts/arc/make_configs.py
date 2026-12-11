@@ -293,6 +293,13 @@ def main() -> None:
     configs["arc16_codes_three_book_fine_s0"] = {**codes(3, 512), "model": {**codes(3, 512)["model"], "groups": 4}}
     # third batch: far fewer codes than tasks, so a code cannot be the name of one task. 32 codes for three steps; and four small codes
     # per step with 16 or 64 codes in each of the four small codebooks.
+    # fourth batch: half of every batch from single grid transformations and their compositions on inputs of all tasks
+    # (scripts/arc/primitive_data.py), so that a code must do the same thing on any grid
+    def mixed(config: dict) -> dict:
+        return {**config, "data": {**config["data"], "train": [config["data"]["train"], f"{DATA}/primitives_16.npz"], "shares": [0.5, 0.5], "named": [False, False]}}
+    configs["arc16_codes_one_free_prim_s0"] = mixed(codes(1, 0))
+    configs["arc16_codes_three_book_fine_prim_s0"] = mixed({**codes(3, 512), "model": {**codes(3, 512)["model"], "groups": 4}})
+    configs["arc16_codes_three_book_fine16_prim_s0"] = mixed({**codes(3, 16), "model": {**codes(3, 16)["model"], "groups": 4}})
     configs["arc16_codes_three_book_32_s0"] = codes(3, 32)
     configs["arc16_codes_three_book_fine16_s0"] = {**codes(3, 16), "model": {**codes(3, 16)["model"], "groups": 4}}
     configs["arc16_codes_three_book_fine64_s0"] = {**codes(3, 64), "model": {**codes(3, 64)["model"], "groups": 4}}
