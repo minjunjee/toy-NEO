@@ -248,6 +248,11 @@ def main() -> None:
             configs[f"arc30_relearn_sleep{k}_s0"] = {**stage3, "method": {**stage3["method"], "total_steps": 1000}, "evals": light(1000),
                                                      "train": {**stage3["train"], "steps": 1000, "ckpt_every": 1000, "init_from": before}}
             before = f"runs/arc30_relearn_sleep{k}_s0/ckpt/step-001000.pt"
+    # The same 300 evaluation tasks stored as codes only: every part of the best model is frozen and only the table learns, a code for
+    # every task and view, on the evaluation tasks' demonstration pairs alone. Nothing the model knew can change.
+    configs["arc30_stream_codeonly_s0"] = {**stage3, "data": {**stage3["data"], "train": [stage3["data"]["train"][0]], "shares": [1.0], "named": [True]},
+                                           "method": {**stage3["method"], "freeze": ["encoder", "decoder", "programmer", "executor"]},
+                                           "train": {**stage3["train"], "init_from": "runs/arc30_stream_codeonly_s0/ckpt/grown.pt"}}
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
