@@ -369,6 +369,13 @@ def main() -> None:
         config = codes(1, 0)
         model = {**config["model"], "type": kind, "teach": f"{DATA}/primitive_labels_16.npz", "teach_weight": 1.0}
         configs[f"arc16_{name}_s0"] = {**config, "model": model, "data": {**config["data"], "tasks": 100}}
+    # Can variations that keep the rule stand in for more examples? The 100 tasks with 4 or 16 examples each, seen through many more
+    # views: 64 colour permutations instead of 8, enlargement up to three times and a shift. Against arc16_ntasks100_k{4,16}_s0.
+    for k in (4, 16):
+        config = codes(1, 0)
+        config["data"] = {**config["data"], "train": f"{DATA}/rearc_train_16_first100_k{k}.npz", "color_perms": 64, "scale_max": 3, "shift": True}
+        config["model"] = {**config["model"], "variants": 64 * 8}
+        configs[f"arc16_ntasks100_k{k}_views_s0"] = config
     # Stacking with many examples or few, at proxy size. From the model pretrained on the first 100 tasks (arc16_ntasks100_s0), a sleep
     # of 8,000 steps on 50 or 53 more tasks, half and half with the first 100 replayed, either with 4 examples per stacked task (as a
     # sleep on ARC demonstrations has) or with all of them (about 240, as a teacher generating variations would give). The other half
