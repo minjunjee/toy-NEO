@@ -143,6 +143,41 @@ def main() -> None:
         fig.savefig(args.out / "replay.png", dpi=200)
         plt.close(fig)
 
+    # what moves transfer at proxy size: tasks and examples in pretraining, against ways of teaching
+    def unseen(run: str, key: str = "zero_vote2"):
+        path = RUNS / run / "eval" / "detail_heldout.json"
+        if not path.exists():
+            return None
+        d = json.loads(path.read_text())["detail"]
+        return 100 * float(np.mean(np.asarray(d[key], dtype=float)[100:]))
+    tasks_curve = [(n, unseen(f"arc16_ntasks{n}_s0")) for n in (25, 50, 100)]
+    examples_curve = [(k, unseen(f"arc16_ntasks100_k{k}_s0")) for k in (4, 16, 64)] + [(240, unseen("arc16_ntasks100_s0"))]
+    teach = [("no\nteaching", unseen("arc16_ntasks100_s0")), ("predict\nfamilies", unseen("arc16_taught100_s0")), ("families\nas material", unseen("arc16_sketch100_s0")),
+             ("teacher\npairs", unseen("arc16_paired_teacher_s0")), ("random\npairs", unseen("arc16_paired_random_s0")), ("process\nshown", unseen("arc16_process_s0"))]
+    if all(v is not None for _, v in tasks_curve + examples_curve) and all(v is not None for _, v in teach):
+        fig, axes = plt.subplots(1, 3, figsize=(12, 3.6))
+        axes[0].plot([n for n, _ in tasks_curve], [v for _, v in tasks_curve], "-o", color=BLUE, lw=2, ms=5)
+        axes[0].set_xlabel("tasks in pretraining", color=MUTED, fontsize=9)
+        axes[0].set_xticks([25, 50, 100])
+        style(axes[0], "More tasks")
+        axes[1].plot([k for k, _ in examples_curve], [v for _, v in examples_curve], "-o", color=BLUE, lw=2, ms=5)
+        axes[1].set_xscale("log")
+        axes[1].set_xticks([4, 16, 64, 240], ["4", "16", "64", "~240"])
+        axes[1].set_xlabel("examples per task (100 tasks)", color=MUTED, fontsize=9)
+        axes[1].annotate("an ARC task has 3 or 4", (4, 0.6), xytext=(4.6, 4.6), fontsize=8, color=ORANGE, arrowprops={"arrowstyle": "-", "color": ORANGE, "lw": 0.8})
+        style(axes[1], "More examples of each task")
+        x = np.arange(len(teach))
+        axes[2].bar(x, [v for _, v in teach], 0.6, color=[GRAY] + [ORANGE] * (len(teach) - 1))
+        axes[2].set_xticks(x, [n for n, _ in teach], fontsize=7)
+        style(axes[2], "Teaching the decomposition")
+        for ax in axes:
+            ax.set_ylim(0, 10)
+        axes[0].set_ylabel("new re-ARC tasks solved, frozen (%)", color=MUTED, fontsize=9)
+        fig.suptitle("What lets knowledge reach new tasks (16-cell model, 103 new tasks)", x=0.01, ha="left", fontsize=12, color=INK)
+        fig.tight_layout()
+        fig.savefig(args.out / "transfer_sources.png", dpi=200)
+        plt.close(fig)
+
     # new tasks
     if folds or arc2:
         fig, axes = plt.subplots(1, 3, figsize=(11, 3.4), sharey=True)
