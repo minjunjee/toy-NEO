@@ -309,6 +309,10 @@ def main() -> None:
                 configs[f"arc30_relearn_f{fold}_sleep{k}_s0"] = {**stage_f, "method": {**stage_f["method"], "total_steps": 1000}, "evals": light(1000),
                                                                 "train": {**stage_f["train"], "steps": 1000, "ckpt_every": 1000, "init_from": before}}
                 before = f"runs/arc30_relearn_f{fold}_sleep{k}_s0/ckpt/step-001000.pt"
+    # The stacking result at 30 cells: pretrain a small model (the proxy's widths, three refining passes) on the first 300 of the 400
+    # re-ARC tasks; tasks 300 to 399 are left for stacking and as new tasks of the same kind.
+    configs["arc30_pre300_s0"] = {**run(size=30, steps=30000, code_dim=128, loops=3, loop_detach=False, evals_every=10000, ckpt_every=10000, final_fit=30, final_votes=8, workers=8),}
+    configs["arc30_pre300_s0"]["data"] = {**configs["arc30_pre300_s0"]["data"], "tasks": 300}
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
@@ -395,6 +399,23 @@ def main() -> None:
         stage["data"] = {**stage["data"], "color_perms": 64, "scale_max": 3, "shift": True}
         stage["model"] = {**stage["model"], "variants": 64 * 8}
         configs[f"arc16_stack_{fold}_k4views_s0"] = stage
+    def stack16(name: str, new_file: str) -> None:
+        stage = codes(1, 0)
+        stage["data"] = {**stage["data"], "train": [f"{DATA}/{new_file}.npz", f"{DATA}/rearc16_first100.npz"], "shares": [0.5, 0.5], "named": [False, False]}
+        stage["method"] = {**stage["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}
+        stage["train"] = {**stage["train"], "steps": 8000, "ckpt_every": 8000, "init_from": "runs/arc16_ntasks100_s0/ckpt/step-020000.pt"}
+        stage["evals"] = [{**e, "every": 8000} for e in stage["evals"] if e["name"] == "final"]
+        configs[name] = stage
+    # another split of tasks 100 to 202: even and odd positions
+    for half in ("even", "odd"):
+        for kind in ("k4", "all"):
+            stack16(f"arc16_stack_{half}_{kind}_s0", f"rearc16_{half}_{kind}")
+    # the same number of examples, fewer tasks with more examples or more tasks with fewer: 25 tasks with all (~6,000) against 50 with 120
+    stack16("arc16_stack_a25_all_s0", "rearc16_t100to125_all")
+    stack16("arc16_stack_a_k120_s0", "rearc16_t100to150_k120")
+    # all 103 tasks stacked, with 4 examples or all: the ARC evaluation tasks are the new tasks
+    stack16("arc16_stack_all103_all_s0", "rearc16_t100to203_all")
+    stack16("arc16_stack_all103_k4_s0", "rearc16_t100to203_k4")
     control = codes(1, 0)
     control["data"] = {**control["data"], "train": f"{DATA}/rearc16_first100.npz"}
     control["method"] = {**control["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}

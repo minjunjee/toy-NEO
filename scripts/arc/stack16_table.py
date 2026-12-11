@@ -14,7 +14,9 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
-FOLDS = {"a": (np.arange(100, 150), np.arange(150, 203)), "b": (np.arange(150, 203), np.arange(100, 150))}
+FOLDS = {"a": (np.arange(100, 150), np.arange(150, 203)), "b": (np.arange(150, 203), np.arange(100, 150)),
+         "even": (np.arange(100, 203, 2), np.arange(101, 203, 2)), "odd": (np.arange(101, 203, 2), np.arange(100, 203, 2))}
+SPLITS = {"halves": ("a", "b"), "parity": ("even", "odd")}
 
 
 def detail(run: str):
@@ -30,9 +32,10 @@ def main() -> None:
         if control is None or base is None:
             print("control or base missing")
             return
-        for kind in ("k4", "k4views", "k16", "k64", "all", "pseudo", "pseudoverified"):
+        for split, kind in [("halves", k) for k in ("k4", "k4views", "k16", "k64", "all", "pseudo", "pseudoverified")] + [("parity", k) for k in ("k4", "all")]:
             new, met, new_c, met_c, new_b, met_b = [], [], [], [], [], []
-            for fold, (stacked, probe) in FOLDS.items():
+            for fold in SPLITS[split]:
+                stacked, probe = FOLDS[fold]
                 d = detail(f"arc16_stack_{fold}_{kind}_s0")
                 if d is None:
                     break
@@ -45,10 +48,10 @@ def main() -> None:
                     diff = a - c
                     means = [diff[rng.integers(0, len(diff), len(diff))].mean() for _ in range(4000)]
                     lo, hi = np.percentile(means, [2.5, 97.5])
-                    out[f"{key} {kind} {part}"] = {"value": a.mean(), "control": c.mean(), "pretrained": b.mean(), "minus_control": diff.mean(), "ci": [lo, hi]}
-                    print(f"{key:12s} {kind:8s} {part:8s} ({len(a)} tasks): pretrained {b.mean():5.1f}  control {c.mean():5.1f}  stacked sleep {a.mean():5.1f}  | minus control {diff.mean():+5.1f} [{lo:+.1f}, {hi:+.1f}]")
+                    out[f"{key} {split} {kind} {part}"] = {"value": a.mean(), "control": c.mean(), "pretrained": b.mean(), "minus_control": diff.mean(), "ci": [lo, hi]}
+                    print(f"{key:12s} {split:7s} {kind:8s} {part:8s} ({len(a)} tasks): pretrained {b.mean():5.1f}  control {c.mean():5.1f}  stacked sleep {a.mean():5.1f}  | minus control {diff.mean():+5.1f} [{lo:+.1f}, {hi:+.1f}]")
                 continue
-            print(f"{key:12s} {kind:8s} not finished")
+            print(f"{key:12s} {split:7s} {kind:8s} not finished")
     (REPO / "docs" / "reports" / "2026-12-11-stream" / "stack16.json").write_text(json.dumps(out, indent=1))
 
 
