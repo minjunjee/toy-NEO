@@ -221,6 +221,19 @@ def main() -> None:
     for at in (25, 50, 100, 200):
         configs[f"arc30_sleep_{at}k_s0"] = sleep(configs["arc30_colors512_s0"], f"runs/arc30_colors512_s0/ckpt/step-{at * 1000:06d}.pt", f"{DATA}/sleep_evaluation_30.npz",
                                                steps=4000, lr=3.0e-4, every=1000, fit=0, votes=1, final_fit=30)
+    # A stream of evaluation tasks from the best model: a block of 100 tasks (every fourth task) is met, then a sleep trains all
+    # parts on the demonstration pairs of every block met so far, mixed half and half with replayed training tasks. New tasks own
+    # codes in the table (grow_table.py, --keep after the first sleep); replayed tasks are read by the programmer. The control
+    # runs train the same number of steps on the training tasks alone. Answers come from scripts/arc/sleep_per_task.py afterwards.
+    best = configs["arc30_refine3_given_moved_more_s0"]
+    light = lambda steps: [{"type": "arc_tasks", "name": "during", "every": steps, "split": "evaluation", "batch_size": 256, "table": False}]  # noqa: E731
+    for k in (1, 2, 3):
+        stage = sleep(best, f"runs/arc30_stream_sleep{k}_s0/ckpt/grown.pt", f"{DATA}/stream_blocks{k}_30.npz", steps=4000, given=100 * k, table_share=1.0,
+                      tie_weight=0.02, table_lr_scale=10.0)
+        configs[f"arc30_stream_sleep{k}_s0"] = {**stage, "evals": light(4000)}
+        before = "runs/arc30_refine3_given_moved_more_s0/ckpt/step-030000.pt" if k == 1 else f"runs/arc30_stream_control{k - 1}_s0/ckpt/step-004000.pt"
+        configs[f"arc30_stream_control{k}_s0"] = {**stage, "data": {**best["data"], "train": [best["data"]["train"]], "shares": [1.0], "named": [False]},
+                                                  "model": dict(best["model"]), "evals": light(4000), "train": {**stage["train"], "init_from": before}}
     for name, config in configs.items():
         (OUT / f"{name}.yaml").write_text(yaml.dump(config, Dumper=Flow, sort_keys=False, default_flow_style=None, width=200))
     print(f"{len(configs)} configs in {OUT}")
