@@ -1,42 +1,82 @@
 {
- "heldout zero_vote2 arc16_ntasks100_k16_views_s0": {
-  "value": 4.077669902912621,
-  "minus_baseline": 0.970873786407767,
+ "heldout zero_vote2 arc16_stack_all103_all_s0": {
+  "value": 54.56310679611651,
+  "minus_baseline": 47.18446601941748,
   "ci": [
-   -0.1941747572815534,
-   2.3300970873786406
+   39.22330097087379,
+   55.33980582524272
   ],
-  "won": 6,
-  "lost": 2
+  "won": 67,
+  "lost": 0
  },
- "heldout fit30_vote2 arc16_ntasks100_k16_views_s0": {
-  "value": 4.077669902912621,
-  "minus_baseline": 0.1941747572815534,
+ "heldout zero_vote2 arc16_stack_all103_k4_s0": {
+  "value": 17.475728155339805,
+  "minus_baseline": 10.097087378640778,
   "ci": [
-   -0.7766990291262136,
-   1.1650485436893203
+   6.213592233009709,
+   14.368932038834952
   ],
-  "won": 4,
+  "won": 28,
   "lost": 3
  },
- "evaluation zero_vote2 arc16_ntasks100_k16_views_s0": {
-  "value": 1.4285714285714286,
-  "minus_baseline": 0.7142857142857143,
+ "heldout fit30_vote2 arc16_stack_all103_all_s0": {
+  "value": 54.56310679611651,
+  "minus_baseline": 43.883495145631066,
   "ci": [
-   -0.47619047619047616,
-   2.380952380952381
+   36.116504854368934,
+   51.84466019417476
   ],
-  "won": 2,
-  "lost": 1
+  "won": 66,
+  "lost": 0
  },
- "evaluation fit30_vote2 arc16_ntasks100_k16_views_s0": {
-  "value": 3.3333333333333335,
-  "minus_baseline": 1.4285714285714286,
+ "heldout fit30_vote2 arc16_stack_all103_k4_s0": {
+  "value": 25.825242718446603,
+  "minus_baseline": 15.145631067961165,
+  "ci": [
+   10.097087378640778,
+   20.776699029126213
+  ],
+  "won": 38,
+  "lost": 4
+ },
+ "evaluation zero_vote2 arc16_stack_all103_all_s0": {
+  "value": 4.285714285714286,
+  "minus_baseline": 1.6666666666666667,
   "ci": [
    -0.47619047619047616,
-   3.3333333333333335
+   4.0476190476190474
   ],
   "won": 5,
+  "lost": 2
+ },
+ "evaluation zero_vote2 arc16_stack_all103_k4_s0": {
+  "value": 2.857142857142857,
+  "minus_baseline": 0.23809523809523808,
+  "ci": [
+   -1.4285714285714286,
+   1.9047619047619047
+  ],
+  "won": 2,
+  "lost": 2
+ },
+ "evaluation fit30_vote2 arc16_stack_all103_all_s0": {
+  "value": 10.714285714285714,
+  "minus_baseline": 4.523809523809524,
+  "ci": [
+   1.6666666666666667,
+   7.619047619047619
+  ],
+  "won": 11,
+  "lost": 1
+ },
+ "evaluation fit30_vote2 arc16_stack_all103_k4_s0": {
+  "value": 9.047619047619047,
+  "minus_baseline": 2.857142857142857,
+  "ci": [
+   0.47619047619047616,
+   5.476190476190476
+  ],
+  "won": 8,
   "lost": 1
  }
 }

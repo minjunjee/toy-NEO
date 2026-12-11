@@ -406,6 +406,22 @@ def main() -> None:
         stage["train"] = {**stage["train"], "steps": 8000, "ckpt_every": 8000, "init_from": "runs/arc16_ntasks100_s0/ckpt/step-020000.pt"}
         stage["evals"] = [{**e, "every": 8000} for e in stage["evals"] if e["name"] == "final"]
         configs[name] = stage
+    # Stacking in a sequence of three sleeps, tasks 100-133, then 134-167, then 168-202, each sleep on every task met so far plus the
+    # first 100 replayed, with all examples or 4 per task; the control trains the first 100 alone as long, in three steps. The new
+    # tasks are the ARC evaluation tasks: does each sleep make them cheaper?
+    for kind in ("all", "k4"):
+        for k in (1, 2, 3):
+            stack16(f"arc16_seq{k}_{kind}_s0", f"rearc16_seq{k}_{kind}")
+            if k > 1:
+                configs[f"arc16_seq{k}_{kind}_s0"]["train"]["init_from"] = f"runs/arc16_seq{k - 1}_{kind}_s0/ckpt/step-008000.pt"
+    for k in (1, 2, 3):
+        control = codes(1, 0)
+        control["data"] = {**control["data"], "train": f"{DATA}/rearc16_first100.npz"}
+        control["method"] = {**control["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}
+        control["train"] = {**control["train"], "steps": 8000, "ckpt_every": 8000,
+                            "init_from": "runs/arc16_ntasks100_s0/ckpt/step-020000.pt" if k == 1 else f"runs/arc16_seqcontrol{k - 1}_s0/ckpt/step-008000.pt"}
+        control["evals"] = [{**e, "every": 8000} for e in control["evals"] if e["name"] == "final"]
+        configs[f"arc16_seqcontrol{k}_s0"] = control
     # another split of tasks 100 to 202: even and odd positions
     for half in ("even", "odd"):
         for kind in ("k4", "all"):
