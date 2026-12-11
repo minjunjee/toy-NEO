@@ -260,6 +260,9 @@ def main() -> None:
     configs["arc30_stream_codeonly_s0"] = {**stage3, "data": {**stage3["data"], "train": [stage3["data"]["train"][0]], "shares": [1.0], "named": [True]},
                                            "method": {**stage3["method"], "freeze": ["encoder", "decoder", "programmer", "executor"]},
                                            "train": {**stage3["train"], "init_from": "runs/arc30_stream_codeonly_s0/ckpt/grown.pt"}}
+    # the same with the codes moving 50 times faster, at the rate used when a code is fitted to a task (0.05): at the sleep's own rate a code is seen about seven times and hardly moves
+    configs["arc30_stream_codeonly_fast_s0"] = {**configs["arc30_stream_codeonly_s0"], "method": {**configs["arc30_stream_codeonly_s0"]["method"], "table_lr_scale": 500.0},
+                                                "train": {**stage3["train"], "init_from": "runs/arc30_stream_codeonly_s0/ckpt/grown.pt"}}
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
