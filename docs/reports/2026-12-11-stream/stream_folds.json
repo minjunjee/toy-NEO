@@ -1,0 +1,228 @@
+{
+ "new": {
+  "0_1": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 12.0,
+   "slept": 13.0,
+   "control": 14.0,
+   "slept_minus_control": -1.0,
+   "ci": [
+    -5.0,
+    3.0
+   ],
+   "won": 2,
+   "lost": 3,
+   "slept_minus_before": 1.0,
+   "ci_before": [
+    -2.0,
+    4.0
+   ]
+  },
+  "0_2": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 12.0,
+   "slept": 11.0,
+   "control": 11.0,
+   "slept_minus_control": 0.0,
+   "ci": [
+    -4.0,
+    4.0
+   ],
+   "won": 2,
+   "lost": 2,
+   "slept_minus_before": -1.0,
+   "ci_before": [
+    -5.0,
+    3.0
+   ]
+  },
+  "0_3": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 12.0,
+   "slept": 10.5,
+   "control": 12.0,
+   "slept_minus_control": -1.5,
+   "ci": [
+    -5.0,
+    1.0
+   ],
+   "won": 1,
+   "lost": 2,
+   "slept_minus_before": -1.5,
+   "ci_before": [
+    -6.0,
+    2.5
+   ]
+  },
+  "25_1": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 32.0,
+   "slept": 37.0,
+   "control": 32.0,
+   "slept_minus_control": 5.0,
+   "ci": [
+    -1.0,
+    11.0
+   ],
+   "won": 8,
+   "lost": 3,
+   "slept_minus_before": 5.0,
+   "ci_before": [
+    -1.0,
+    11.0
+   ]
+  },
+  "25_2": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 32.0,
+   "slept": 36.0,
+   "control": 33.0,
+   "slept_minus_control": 3.0,
+   "ci": [
+    -5.0,
+    11.0
+   ],
+   "won": 10,
+   "lost": 7,
+   "slept_minus_before": 4.0,
+   "ci_before": [
+    -4.0,
+    12.0
+   ]
+  },
+  "25_3": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 32.0,
+   "slept": 34.0,
+   "control": 32.0,
+   "slept_minus_control": 2.0,
+   "ci": [
+    -6.0,
+    9.0
+   ],
+   "won": 8,
+   "lost": 6,
+   "slept_minus_before": 2.0,
+   "ci_before": [
+    -6.0,
+    10.0
+   ]
+  },
+  "100_1": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 43.0,
+   "slept": 43.0,
+   "control": 42.0,
+   "slept_minus_control": 1.0,
+   "ci": [
+    -6.0,
+    7.0
+   ],
+   "won": 6,
+   "lost": 5,
+   "slept_minus_before": 0.0,
+   "ci_before": [
+    -6.0,
+    6.0
+   ]
+  },
+  "100_2": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 43.0,
+   "slept": 41.0,
+   "control": 39.0,
+   "slept_minus_control": 2.0,
+   "ci": [
+    -4.0,
+    8.0
+   ],
+   "won": 6,
+   "lost": 4,
+   "slept_minus_before": -2.0,
+   "ci_before": [
+    -8.0,
+    4.0
+   ]
+  },
+  "100_3": {
+   "folds": [
+    3
+   ],
+   "tasks": 100,
+   "before": 43.0,
+   "slept": 42.0,
+   "control": 39.0,
+   "slept_minus_control": 3.0,
+   "ci": [
+    -4.0,
+    10.0
+   ],
+   "won": 7,
+   "lost": 4,
+   "slept_minus_before": -1.0,
+   "ci_before": [
+    -7.0,
+    5.0
+   ]
+  }
+ },
+ "met": {
+  "1": {
+   "cases": 300,
+   "before": 9.5,
+   "after": 26.666666666666668,
+   "ci": [
+    13.0,
+    21.666666666666668
+   ],
+   "won": 52,
+   "lost": 0
+  },
+  "2": {
+   "cases": 200,
+   "before": 10.75,
+   "after": 29.25,
+   "ci": [
+    13.5,
+    24.0
+   ],
+   "won": 38,
+   "lost": 0
+  },
+  "3": {
+   "cases": 100,
+   "before": 14.5,
+   "after": 37.0,
+   "ci": [
+    15.0,
+    30.5
+   ],
+   "won": 23,
+   "lost": 0
+  }
+ }
+}
