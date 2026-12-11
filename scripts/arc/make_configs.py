@@ -336,6 +336,12 @@ def main() -> None:
     for count in (25, 50, 100):
         config = codes(1, 0)
         configs[f"arc16_ntasks{count}_s0"] = {**config, "data": {**config["data"], "tasks": count}}
+    # Taught: the code of a training task must also tell which primitive families its re-ARC program uses (models/neo_arc_taught.py),
+    # a teaching signal beyond the output grids. The continuous code and the shared codebook of small codes, against the same untaught.
+    def taught(config: dict) -> dict:
+        return {**config, "model": {**config["model"], "type": "neo_arc_taught", "teach": f"{DATA}/primitive_labels_16.npz", "teach_weight": 1.0}}
+    configs["arc16_taught_one_free_s0"] = taught(codes(1, 0))
+    configs["arc16_taught_fine64_s0"] = taught({**codes(3, 64), "model": {**codes(3, 64)["model"], "groups": 4}})
     # fourth batch: half of every batch from single grid transformations and their compositions on inputs of all tasks
     # (scripts/arc/primitive_data.py), so that a code must do the same thing on any grid
     def mixed(config: dict) -> dict:
