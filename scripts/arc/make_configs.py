@@ -363,6 +363,8 @@ def main() -> None:
     configs["arc16_noprocess_s0"] = {**proc, "data": {**proc["data"], "train": f"{DATA}/rearc_process_16_first100.npz", "tasks": 100}}
     # The teacher's families as the material of the code instead of a target (models/neo_arc_sketch.py), and the taught model, both
     # on the first 100 tasks so that tasks 100 to 202 are new tasks of the same kind with known families; against arc16_ntasks100_s0.
+    sketch_all = codes(1, 0)          # the same on all 203 tasks, for the ARC evaluation tasks; against arc16_taught_one_free_s0 and arc16_codes_one_free_s0
+    configs["arc16_sketch_s0"] = {**sketch_all, "model": {**sketch_all["model"], "type": "neo_arc_sketch", "teach": f"{DATA}/primitive_labels_16.npz", "teach_weight": 1.0}}
     for name, kind in (("sketch100", "neo_arc_sketch"), ("taught100", "neo_arc_taught")):
         config = codes(1, 0)
         model = {**config["model"], "type": kind, "teach": f"{DATA}/primitive_labels_16.npz", "teach_weight": 1.0}
