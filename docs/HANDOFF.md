@@ -1,5 +1,17 @@
 # 인수인계
 
+## 2026-12-11 19:00, ARC-AGI-1에서 과제를 쌓는 실험
+
+Claude Code가 썼다. 먼저 `docs/reports/2026-12-11-stream.md`를 읽는다. 사용자가 이날 GPU 1, 2, 3도 이 일에 쓰라고 했고 seed는 하나로 하자고 했다. 사용자는 이 결과로 포스터를 만들 생각이다.
+
+- 끝난 것. 평가 과제를 100개씩 세 번 재우는 흐름 실험과 그 대조. 얼린 모델이 있는 code를 먼저 써 보는 실험. 값과 읽은 것은 보고서 2절과 3절에 있다.
+- 도는 것. 복습과 다시 재우기를 번갈아 하는 실험이 GPU 3에서 돌고 `scripts/arc/relearn_table.py`가 표를 낸다. codebook 첫 묶음의 마지막 셋과 program 탐색이 GPU 5, 둘째 묶음 넷이 GPU 1과 2에서 돌고 20시 50분쯤 끝난다. 읽기 그림의 빠진 점인 무작위 시작 400스텝이 GPU 4에서 돈다.
+- 다시 내는 법. 흐름의 표와 그림은 `scripts/arc/stream_figure.py --out docs/reports/2026-12-11-stream`, codebook의 곡선과 code 사용은 `scripts/arc/codes_report.py --out docs/reports/2026-12-11-stream`이다. 줄은 `runs/queue/stream_jobs.sh`, `stream_eval.sh`, `train_list.sh`, `relearn_gpu3.sh`, `program_search_gpu5.sh`다.
+- 과제별 잠의 측정에는 `--compile`을 붙인다. 빠지면 1.6배 느리다. 한 GPU에 프로세스는 둘까지다.
+- 서버의 시계는 UTC다. 시각은 `TZ=Asia/Seoul date`로 읽는다.
+- 프로세스를 고르는 명령과 죽이는 명령을 한 줄에 쓰지 않는다. 내 셸이 같이 죽는다.
+- 다음에 할 것. 통합할 때 weight를 얼리고 새 과제의 code만 저장하는 조건. 함께 쓰는 code를 수렴시키는 장치는 둘째 묶음의 결과를 보고 정한다. 사용자가 정할 것은 한 과제의 성능을 먼저 올릴지, 한 과제는 이미 잘 푸는 환경에서 전이를 보일지다.
+
 ## 2026-12-11 01:05, 전체 정리 문서
 
 Claude Code가 썼다. 사용자가 연구 흐름과 방향과 아이디어가 정리되어 있는지 물어서 `docs/research-overview.md`를 썼다. 이전 레포부터 ARC-AGI-1 주말과 조사까지의 흐름, 추상적인 단계와 구체적인 단계로 나눈 방향, 해 봐서 된 것과 안 된 것과 아직 안 해 본 것으로 나눈 아이디어 목록, 문서 지도가 있다. 처음 읽는 사람은 그 문서부터 읽는다. 새 실험은 없고 GPU는 여전히 쓰지 않는다. 사용자가 정할 것은 그 문서의 3.4절에 모았다.
