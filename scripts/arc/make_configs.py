@@ -234,6 +234,13 @@ def main() -> None:
         before = "runs/arc30_refine3_given_moved_more_s0/ckpt/step-030000.pt" if k == 1 else f"runs/arc30_stream_control{k - 1}_s0/ckpt/step-004000.pt"
         configs[f"arc30_stream_control{k}_s0"] = {**stage, "data": {**best["data"], "train": [best["data"]["train"]], "shares": [1.0], "named": [False]},
                                                   "model": dict(best["model"]), "evals": light(4000), "train": {**stage["train"], "init_from": before}}
+    # The stream again with another block as the probe of new tasks (fold f: block f is never slept on, the others are met in cyclic
+    # order). The first run above is fold 3. Together the four folds probe all 400 evaluation tasks; the control runs are shared.
+    for fold in (0, 1, 2):
+        for k in (1, 2, 3):
+            stage = sleep(best, f"runs/arc30_stream_f{fold}_sleep{k}_s0/ckpt/grown.pt", f"{DATA}/stream_f{fold}_blocks{k}_30.npz", steps=4000, given=100 * k,
+                          table_share=1.0, tie_weight=0.02, table_lr_scale=10.0)
+            configs[f"arc30_stream_f{fold}_sleep{k}_s0"] = {**stage, "evals": light(4000)}
     # Relearning, from the model after the three sleeps of the stream: short phases in turn. A refresher trains on the training tasks
     # alone (the evaluation tasks keep their codes in the table but are not shown); a sleep is the third sleep's mix again. A refresher
     # saves a checkpoint every 250 steps, to see how fast the training tasks come back the first, the second and the third time.
