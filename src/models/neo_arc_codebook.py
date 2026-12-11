@@ -91,13 +91,20 @@ class NEOArcCodebook(NEOArc):
                 start = torch.gather(flat.detach(), 1, pick[..., None].expand(-1, -1, width))
                 self.book.weight.copy_((start + 0.01 * torch.randn_like(start)).reshape(-1, width))
                 self.ready.fill_(True)
-            book = self.book.weight.float().view(groups, self.size, -1)
+        if self.training and self.revive_every and int(self.at) % self.revive_every == 0 and int(self.at) > 0:
+            with torch.no_grad():                    # before the codebook enters this step's graph: a code moved later would break the backward pass
+                dead = torch.nonzero(self.usage < 0.05 / self.size).flatten()
+                if len(dead):
+                    pick = torch.randint(0, count, (len(dead),), device=flat.device)
+                    self.book.weight[dead] = flat[dead // self.size, pick].detach().to(self.book.weight.dtype)
+                    self.usage[dead] = 1.0 / self.size
+        book = self.book.weight.float().view(groups, self.size, -1)
         distance = torch.cdist(flat.detach(), book.detach()).pow(2)                          # (G,N,K)
         if self.training and self.price > 0 and int(self.at) < self.price_until:
             share = self.price * (1.0 - int(self.at) / self.price_until)
             distance = distance + share * distance.mean() * (self.usage.view(groups, 1, self.size) * self.size)
         index = distance.argmin(dim=-1)                                                      # (G,N)
-        chosen = torch.gather(book, 1, index[..., None].expand(-1, -1, width))
+        chosen = book[torch.arange(groups, device=flat.device)[:, None], index]              # (G,N,p)
         alpha = self.alpha()
         out = alpha * flat + (1.0 - alpha) * (chosen + flat - flat.detach())
         offset = self.size * torch.arange(groups, device=flat.device)[:, None]
@@ -107,12 +114,6 @@ class NEOArcCodebook(NEOArc):
             with torch.no_grad():
                 counts = torch.bincount((index + offset).flatten(), minlength=self.size * groups).float() / count
                 self.usage.mul_(0.99).add_(0.01 * counts)
-                if self.revive_every and int(self.at) % self.revive_every == 0 and int(self.at) > 0:
-                    dead = torch.nonzero(self.usage < 0.05 / self.size).flatten()
-                    if len(dead):
-                        pick = torch.randint(0, count, (len(dead),), device=flat.device)
-                        self.book.weight[dead] = flat[dead // self.size, pick].detach().to(self.book.weight.dtype)
-                        self.usage[dead] = 1.0 / self.size
         return out.transpose(0, 1).reshape(parts.shape)
 
     def run(self, state: Tensor, code: Tensor, loops: int | None = None) -> list[Tensor]:
