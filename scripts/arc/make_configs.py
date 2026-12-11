@@ -234,6 +234,20 @@ def main() -> None:
         before = "runs/arc30_refine3_given_moved_more_s0/ckpt/step-030000.pt" if k == 1 else f"runs/arc30_stream_control{k - 1}_s0/ckpt/step-004000.pt"
         configs[f"arc30_stream_control{k}_s0"] = {**stage, "data": {**best["data"], "train": [best["data"]["train"]], "shares": [1.0], "named": [False]},
                                                   "model": dict(best["model"]), "evals": light(4000), "train": {**stage["train"], "init_from": before}}
+    # Relearning, from the model after the three sleeps of the stream: short phases in turn. A refresher trains on the training tasks
+    # alone (the evaluation tasks keep their codes in the table but are not shown); a sleep is the third sleep's mix again. A refresher
+    # saves a checkpoint every 250 steps, to see how fast the training tasks come back the first, the second and the third time.
+    stage3 = configs["arc30_stream_sleep3_s0"]
+    before = "runs/arc30_stream_sleep3_s0/ckpt/step-004000.pt"
+    for k in (1, 2, 3):
+        configs[f"arc30_relearn_refresh{k}_s0"] = {**stage3, "data": {**best["data"], "train": [best["data"]["train"]], "shares": [1.0], "named": [False]},
+                                                   "method": {**stage3["method"], "total_steps": 1000}, "evals": light(1000),
+                                                   "train": {**stage3["train"], "steps": 1000, "ckpt_every": 250, "init_from": before}}
+        before = f"runs/arc30_relearn_refresh{k}_s0/ckpt/step-001000.pt"
+        if k < 3:
+            configs[f"arc30_relearn_sleep{k}_s0"] = {**stage3, "method": {**stage3["method"], "total_steps": 1000}, "evals": light(1000),
+                                                     "train": {**stage3["train"], "steps": 1000, "ckpt_every": 1000, "init_from": before}}
+            before = f"runs/arc30_relearn_sleep{k}_s0/ckpt/step-001000.pt"
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
