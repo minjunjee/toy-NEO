@@ -270,6 +270,10 @@ def main() -> None:
         stage = sleep(best, start, f"{DATA}/arc2new_blocks{k}_30.npz", steps=4000)
         stage["data"] = {**stage["data"], "evals": {**stage["data"]["evals"], "arc2new": f"{DATA}/arc2new_30.npz"}}
         configs[f"arc30_arc2read_sleep{k}_s0"] = {**stage, "evals": light(4000)}
+    # the same through reading, all 233 new tasks at once and four times as long: a dose check of the reading sleep
+    long_read = sleep(best, "runs/arc30_refine3_given_moved_more_s0/ckpt/step-030000.pt", f"{DATA}/arc2new_blocks3_30.npz", steps=16000)
+    long_read["data"] = {**long_read["data"], "evals": {**long_read["data"]["evals"], "arc2new": f"{DATA}/arc2new_30.npz"}}
+    configs["arc30_arc2read_long_s0"] = {**long_read, "evals": light(16000), "train": {**long_read["train"], "ckpt_every": 8000}}
     # Relearning, from the model after the three sleeps of the stream: short phases in turn. A refresher trains on the training tasks
     # alone (the evaluation tasks keep their codes in the table but are not shown); a sleep is the third sleep's mix again. A refresher
     # saves a checkpoint every 250 steps, to see how fast the training tasks come back the first, the second and the third time.
