@@ -369,6 +369,28 @@ def main() -> None:
         config = codes(1, 0)
         model = {**config["model"], "type": kind, "teach": f"{DATA}/primitive_labels_16.npz", "teach_weight": 1.0}
         configs[f"arc16_{name}_s0"] = {**config, "model": model, "data": {**config["data"], "tasks": 100}}
+    # Stacking with many examples or few, at proxy size. From the model pretrained on the first 100 tasks (arc16_ntasks100_s0), a sleep
+    # of 8,000 steps on 50 or 53 more tasks, half and half with the first 100 replayed, either with 4 examples per stacked task (as a
+    # sleep on ARC demonstrations has) or with all of them (about 240, as a teacher generating variations would give). The other half
+    # of tasks 100 to 202 is the probe of new tasks; two folds swap the halves. The control replays the first 100 alone as long.
+    for fold, (lo, hi) in (("a", (100, 150)), ("b", (150, 203))):
+        for kind in ("k4", "all"):
+            stage = codes(1, 0)
+            stage["data"] = {**stage["data"], "train": [f"{DATA}/rearc16_t{lo}to{hi}_{kind}.npz", f"{DATA}/rearc16_first100.npz"], "shares": [0.5, 0.5], "named": [False, False]}
+            stage["method"] = {**stage["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}
+            stage["train"] = {**stage["train"], "steps": 8000, "ckpt_every": 8000, "init_from": "runs/arc16_ntasks100_s0/ckpt/step-020000.pt"}
+            stage["evals"] = [e for e in stage["evals"] if e["name"] == "final"]
+            for e in stage["evals"]:
+                e["every"] = 8000
+            configs[f"arc16_stack_{fold}_{kind}_s0"] = stage
+    control = codes(1, 0)
+    control["data"] = {**control["data"], "train": f"{DATA}/rearc16_first100.npz"}
+    control["method"] = {**control["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}
+    control["train"] = {**control["train"], "steps": 8000, "ckpt_every": 8000, "init_from": "runs/arc16_ntasks100_s0/ckpt/step-020000.pt"}
+    control["evals"] = [e for e in control["evals"] if e["name"] == "final"]
+    for e in control["evals"]:
+        e["every"] = 8000
+    configs["arc16_stack_control_s0"] = control
     # fourth batch: half of every batch from single grid transformations and their compositions on inputs of all tasks
     # (scripts/arc/primitive_data.py), so that a code must do the same thing on any grid
     def mixed(config: dict) -> dict:
