@@ -53,8 +53,8 @@ def main() -> None:
     args = parser.parse_args()
     stage = lambda kind, k: REPO / "runs" / f"arc30_stream_{kind}{k}_s0" / "sleep"  # noqa: E731
     before = {  # the model before any sleep: (block, steps) -> result
-        (3, 0): block(BASE / "stream_probe_s0.json", 3), (3, 25): block(BASE / "stream_probe_s25.json", 3), (3, 100): block(BASE / "odd_30k_s100_free_moved_sc.json", 3),
-        (0, 0): block(BASE / "reading_s0_read.json", 0), (0, 25): block(BASE / "reading_s25_read.json", 0), (0, 100): block(BASE / "even_30k_s100_free_moved_sc.json", 0),
+        (3, 0): block(BASE / "stream_probe_s0.json", 3), (3, 25): block(BASE / "stream_probe_s25.json", 3), (3, 100): block(BASE / "stream_probe_s100.json", 3) or block(BASE / "odd_30k_s100_free_moved_sc.json", 3),
+        (0, 0): block(BASE / "reading_s0_read.json", 0), (0, 25): block(BASE / "stream_block0_s25.json", 0) or block(BASE / "reading_s25_read.json", 0), (0, 100): block(BASE / "even_30k_s100_free_moved_sc.json", 0),
         (1, 0): block(BASE / "stream_block1_s0.json", 1), (2, 0): block(BASE / "reading_s0_read.json", 2),
     }
     table: dict[str, list] = {}
