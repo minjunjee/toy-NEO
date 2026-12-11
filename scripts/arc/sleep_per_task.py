@@ -163,6 +163,7 @@ def main() -> None:
     parser.add_argument("--run", type=Path)
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--split", default="evaluation")
+    parser.add_argument("--file", help="the task file of --split, when the run's config does not name one")
     parser.add_argument("--steps", type=int, default=200)
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--eval-batch", type=int, default=128)
@@ -218,7 +219,10 @@ def main() -> None:
         model = grown.eval()
     trained_passes = model.loops
     views_of_run = {"color_perms": len(build(DATASETS, {**config["data"], "evals": {}}).tables), "symmetries": config["data"].get("symmetries", 8)}
-    data = build(DATASETS, {**config["data"], "color_perms": args.color_perms or views_of_run["color_perms"], "symmetries": args.symmetries or views_of_run["symmetries"]})
+    block = {**config["data"], "color_perms": args.color_perms or views_of_run["color_perms"], "symmetries": args.symmetries or views_of_run["symmetries"]}
+    if args.file:
+        block["evals"] = {**block.get("evals", {}), args.split: args.file}
+    data = build(DATASETS, block)
     method = build(METHODS, config["method"])
     file = data.eval_tasks(args.split)
     tasks = len(file["names"]) if args.max_tasks is None else min(args.max_tasks, len(file["names"]))

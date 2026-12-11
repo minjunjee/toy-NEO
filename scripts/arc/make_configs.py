@@ -241,6 +241,14 @@ def main() -> None:
             stage = sleep(best, f"runs/arc30_stream_f{fold}_sleep{k}_s0/ckpt/grown.pt", f"{DATA}/stream_f{fold}_blocks{k}_30.npz", steps=4000, given=100 * k,
                           table_share=1.0, tie_weight=0.02, table_lr_scale=10.0)
             configs[f"arc30_stream_f{fold}_sleep{k}_s0"] = {**stage, "evals": light(4000)}
+    # Stacking tasks that are in no ARC-AGI-1 set: the 233 ARC-AGI-2 training tasks that are new, in three blocks of 78, 78 and 77
+    # (scripts/arc/prepare_arc2_new.py). No evaluation task is slept on, so all 400 are the probe of new tasks. Same sleep as the
+    # stream; the control runs of the stream have the same steps on training tasks only. Their own test pairs are split arc2new.
+    for k, given in ((1, 78), (2, 156), (3, 233)):
+        stage = sleep(best, f"runs/arc30_arc2_sleep{k}_s0/ckpt/grown.pt", f"{DATA}/arc2new_blocks{k}_30.npz", steps=4000, given=given,
+                      table_share=1.0, tie_weight=0.02, table_lr_scale=10.0)
+        stage["data"] = {**stage["data"], "evals": {**stage["data"]["evals"], "arc2new": f"{DATA}/arc2new_30.npz"}}
+        configs[f"arc30_arc2_sleep{k}_s0"] = {**stage, "evals": light(4000)}
     # Relearning, from the model after the three sleeps of the stream: short phases in turn. A refresher trains on the training tasks
     # alone (the evaluation tasks keep their codes in the table but are not shown); a sleep is the third sleep's mix again. A refresher
     # saves a checkpoint every 250 steps, to see how fast the training tasks come back the first, the second and the third time.
