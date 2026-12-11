@@ -242,7 +242,7 @@ def main() -> None:
         model = {**config["model"], "type": "neo_arc_codebook", "code_dim": 128 * length, "steps": length, "codebook": book, "delta_end": delta_end,
                  "price": 1.0 if book else 0.0, "programmer": {**config["model"]["programmer"], "action_dim": 128 * length}}
         return {**config, "model": model}
-    for seed in (0, 1, 2):
+    for seed in (0,):        # one seed: the user's call on 2026-12-11, for lack of time
         configs[f"arc16_codes_one_free_s{seed}"] = codes(1, 0, seed=seed)
         configs[f"arc16_codes_three_free_s{seed}"] = codes(3, 0, seed=seed)
         configs[f"arc16_codes_one_book_s{seed}"] = codes(1, 512, seed=seed)
