@@ -153,7 +153,7 @@ def main() -> None:
     tasks_curve = [(n, unseen(f"arc16_ntasks{n}_s0")) for n in (25, 50, 100)]
     examples_curve = [(k, unseen(f"arc16_ntasks100_k{k}_s0")) for k in (4, 16, 64)] + [(240, unseen("arc16_ntasks100_s0"))]
     teach = [("no\nteaching", unseen("arc16_ntasks100_s0")), ("predict\nfamilies", unseen("arc16_taught100_s0")), ("families\nas material", unseen("arc16_sketch100_s0")),
-             ("teacher\npairs", unseen("arc16_paired_teacher_s0")), ("random\npairs", unseen("arc16_paired_random_s0")), ("process\nshown", unseen("arc16_process_s0"))]
+             ("teacher\npairs", unseen("arc16_paired_teacher_s0")), ("random\npairs", unseen("arc16_paired_random_s0"))]
     if all(v is not None for _, v in tasks_curve + examples_curve) and all(v is not None for _, v in teach):
         fig, axes = plt.subplots(1, 3, figsize=(12, 3.6))
         axes[0].plot([n for n, _ in tasks_curve], [v for _, v in tasks_curve], "-o", color=BLUE, lw=2, ms=5)
@@ -168,7 +168,7 @@ def main() -> None:
         style(axes[1], "More examples of each task")
         x = np.arange(len(teach))
         axes[2].bar(x, [v for _, v in teach], 0.6, color=[GRAY] + [ORANGE] * (len(teach) - 1))
-        axes[2].set_xticks(x, [n for n, _ in teach], fontsize=7)
+        axes[2].set_xticks(x, [n for n, _ in teach], fontsize=7.5)
         style(axes[2], "Teaching the decomposition")
         for ax in axes:
             ax.set_ylim(0, 10)
