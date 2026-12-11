@@ -119,6 +119,30 @@ def main() -> None:
         fig.savefig(args.out / "retention.png", dpi=200)
         plt.close(fig)
 
+    # replay
+    replay = load(REPORT / "replay.json")
+    if replay:
+        fig, (left, right) = plt.subplots(1, 2, figsize=(10, 3.6))
+        kinds = [("new block only", "nothing", GRAY, "--"), ("all met blocks, no training tasks", "met blocks only", ORANGE, "--"),
+                 ("new block + training tasks", "new block + training tasks", ORANGE, "-"), ("all met blocks + training tasks", "everything", BLUE, "-")]
+        for key, label, color, ls in kinds:
+            old = [80.7] + [replay[f"{key} {k}"]["old"] for k in (1, 2, 3)]
+            first = [14.5] + [replay[f"{key} {k}"]["met"][0] for k in (1, 2, 3)]
+            width = 3.2 if color == BLUE else 2
+            left.plot([0, 1, 2, 3], old, ls, marker="o", color=color, lw=width, ms=4, label=label, alpha=0.9 if color == BLUE else 1.0)
+            right.plot([0, 1, 2, 3], first, ls, marker="o", color=color, lw=width, ms=4)
+        left.set_ylabel("solved (%)", color=MUTED, fontsize=9)
+        for ax, title in ((left, "Old tasks: unseen examples of training tasks"), (right, "First stacked block, no adaptation")):
+            ax.set_xticks([0, 1, 2, 3], ["before", "1 sleep", "2", "3"])
+            ax.set_ylim(0, 90 if ax is left else 45)
+            style(ax, title)
+        handles, labels = left.get_legend_handles_labels()
+        fig.legend(handles[::-1], labels[::-1], frameon=False, fontsize=8, ncol=4, loc="lower center", title="replayed in sleep", title_fontsize=8)
+        fig.suptitle("Without replay, what was learned collapses", x=0.01, ha="left", fontsize=12, color=INK)
+        fig.tight_layout(rect=(0, 0.12, 1, 1))
+        fig.savefig(args.out / "replay.png", dpi=200)
+        plt.close(fig)
+
     # new tasks
     if folds or arc2:
         fig, axes = plt.subplots(1, 3, figsize=(11, 3.4), sharey=True)
