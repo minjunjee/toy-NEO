@@ -178,6 +178,34 @@ def main() -> None:
         fig.savefig(args.out / "transfer_sources.png", dpi=200)
         plt.close(fig)
 
+    # stacking at proxy size: examples per stacked task
+    stack = load(REPORT / "stack16.json")
+    if stack:
+        ks = [("k4", 4), ("k16", 16), ("k64", 64), ("all", 240)]
+        got = [(n, stack.get(f"fit30_vote2 halves {k} new"), stack.get(f"zero_vote2 halves {k} stacked")) for k, n in ks]
+        if all(a and b for _, a, b in got):
+            fig, (left, right) = plt.subplots(1, 2, figsize=(10, 3.6))
+            xs = [n for n, _, _ in got]
+            right.errorbar(xs, [a["minus_control"] for _, a, _ in got], yerr=np.array([[a["minus_control"] - a["ci"][0], a["ci"][1] - a["minus_control"]] for _, a, _ in got]).T,
+                           fmt="-o", color=BLUE, capsize=3, ms=5)
+            right.axhline(0, color=GRAY, ls="--", lw=1)
+            left.plot(xs, [b["value"] for _, _, b in got], "-o", color=BLUE, lw=2, ms=5)
+            left.axhline(got[0][2]["control"], color=GRAY, ls="--", lw=1)
+            left.text(5, got[0][2]["control"] + 2, "control", fontsize=8, color=MUTED)
+            left.set_ylim(0, 75)
+            for ax, title, ylabel in ((left, "Stacked tasks, frozen", "solved (%)"), (right, "New tasks, stacked minus control", "points (code fitting)")):
+                ax.set_xscale("log")
+                ax.set_xticks([4, 16, 64, 240], ["4", "16", "64", "~240"])
+                ax.set_xlabel("examples per stacked task", color=MUTED, fontsize=9)
+                ax.set_ylabel(ylabel, color=MUTED, fontsize=9)
+                style(ax, title)
+            right.annotate("an ARC task has 3 or 4", (4, got[0][1]["minus_control"]), xytext=(5, 6.5), fontsize=8, color=ORANGE,
+                           arrowprops={"arrowstyle": "-", "color": ORANGE, "lw": 0.8})
+            fig.suptitle("Stacking in sleep reaches new tasks only with many real examples (16-cell model)", x=0.01, ha="left", fontsize=12, color=INK)
+            fig.tight_layout()
+            fig.savefig(args.out / "stack_examples.png", dpi=200)
+            plt.close(fig)
+
     # new tasks
     if folds or arc2:
         fig, axes = plt.subplots(1, 3, figsize=(11, 3.4), sharey=True)
