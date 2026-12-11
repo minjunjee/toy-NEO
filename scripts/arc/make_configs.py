@@ -361,6 +361,12 @@ def main() -> None:
     configs["arc16_process_s0"] = {**proc, "data": {**proc["data"], "type": "arc_tasks_process", "train": f"{DATA}/rearc_process_16_first100.npz", "tasks": 100},
                                    "method": {**proc["method"], "type": "neo_arc_process", "process_weight": 1.0}}
     configs["arc16_noprocess_s0"] = {**proc, "data": {**proc["data"], "train": f"{DATA}/rearc_process_16_first100.npz", "tasks": 100}}
+    # The teacher's families as the material of the code instead of a target (models/neo_arc_sketch.py), and the taught model, both
+    # on the first 100 tasks so that tasks 100 to 202 are new tasks of the same kind with known families; against arc16_ntasks100_s0.
+    for name, kind in (("sketch100", "neo_arc_sketch"), ("taught100", "neo_arc_taught")):
+        config = codes(1, 0)
+        model = {**config["model"], "type": kind, "teach": f"{DATA}/primitive_labels_16.npz", "teach_weight": 1.0}
+        configs[f"arc16_{name}_s0"] = {**config, "model": model, "data": {**config["data"], "tasks": 100}}
     # fourth batch: half of every batch from single grid transformations and their compositions on inputs of all tasks
     # (scripts/arc/primitive_data.py), so that a code must do the same thing on any grid
     def mixed(config: dict) -> dict:
