@@ -63,20 +63,20 @@
   "probe25": null
  },
  "all met blocks, no training tasks 2": {
-  "old": null,
+  "old": 12.25,
   "met": [
-   null,
-   null,
+   31.0,
+   23.5,
    null
   ],
   "probe25": null
  },
  "all met blocks, no training tasks 3": {
-  "old": null,
+  "old": 9.350000000000001,
   "met": [
-   null,
-   null,
-   null
+   31.0,
+   21.5,
+   22.0
   ],
   "probe25": null
  },
@@ -90,21 +90,21 @@
   "probe25": null
  },
  "new block only 2": {
-  "old": null,
+  "old": 7.400000000000001,
   "met": [
-   null,
-   null,
+   12.5,
+   20.5,
    null
   ],
   "probe25": null
  },
  "new block only 3": {
-  "old": null,
+  "old": 3.7000000000000006,
   "met": [
-   null,
-   null,
-   null
+   11.5,
+   4.5,
+   23.0
   ],
-  "probe25": null
+  "probe25": 26.0
  }
 }

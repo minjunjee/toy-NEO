@@ -342,6 +342,11 @@ def main() -> None:
         return {**config, "model": {**config["model"], "type": "neo_arc_taught", "teach": f"{DATA}/primitive_labels_16.npz", "teach_weight": 1.0}}
     configs["arc16_taught_one_free_s0"] = taught(codes(1, 0))
     configs["arc16_taught_fine64_s0"] = taught({**codes(3, 64), "model": {**codes(3, 64)["model"], "groups": 4}})
+    # The same 100 tasks with only k examples each (rearc_train_16_first100_k<k>.npz, the first k of each task): is it the number of
+    # examples per task that lets pretraining transfer to new tasks? A sleep sees three or four examples of a task.
+    for k in (4, 16, 64):
+        config = codes(1, 0)
+        configs[f"arc16_ntasks100_k{k}_s0"] = {**config, "data": {**config["data"], "train": f"{DATA}/rearc_train_16_first100_k{k}.npz"}}
     # fourth batch: half of every batch from single grid transformations and their compositions on inputs of all tasks
     # (scripts/arc/primitive_data.py), so that a code must do the same thing on any grid
     def mixed(config: dict) -> dict:
