@@ -390,6 +390,11 @@ def main() -> None:
             for e in stage["evals"]:
                 e["every"] = 8000
             configs[f"arc16_stack_{fold}_{kind}_s0"] = stage
+    for fold, (lo, hi) in (("a", (100, 150)), ("b", (150, 203))):     # 4 examples per stacked task, seen through many more views
+        stage = {**configs[f"arc16_stack_{fold}_k4_s0"]}
+        stage["data"] = {**stage["data"], "color_perms": 64, "scale_max": 3, "shift": True}
+        stage["model"] = {**stage["model"], "variants": 64 * 8}
+        configs[f"arc16_stack_{fold}_k4views_s0"] = stage
     control = codes(1, 0)
     control["data"] = {**control["data"], "train": f"{DATA}/rearc16_first100.npz"}
     control["method"] = {**control["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}
