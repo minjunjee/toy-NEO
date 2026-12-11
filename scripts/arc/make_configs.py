@@ -234,6 +234,20 @@ def main() -> None:
         before = "runs/arc30_refine3_given_moved_more_s0/ckpt/step-030000.pt" if k == 1 else f"runs/arc30_stream_control{k - 1}_s0/ckpt/step-004000.pt"
         configs[f"arc30_stream_control{k}_s0"] = {**stage, "data": {**best["data"], "train": [best["data"]["train"]], "shares": [1.0], "named": [False]},
                                                   "model": dict(best["model"]), "evals": light(4000), "train": {**stage["train"], "init_from": before}}
+    # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
+    # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
+    # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
+    def codes(length: int, book: int, delta_end: float = 0.0, seed: int = 0) -> dict:
+        config = run(size=16, steps=20000, seed=seed, code_dim=128, loops=3, loop_detach=False, evals_every=4000, final_fit=30)
+        model = {**config["model"], "type": "neo_arc_codebook", "code_dim": 128 * length, "steps": length, "codebook": book, "delta_end": delta_end,
+                 "price": 1.0 if book else 0.0, "programmer": {**config["model"]["programmer"], "action_dim": 128 * length}}
+        return {**config, "model": model}
+    for seed in (0, 1, 2):
+        configs[f"arc16_codes_one_free_s{seed}"] = codes(1, 0, seed=seed)
+        configs[f"arc16_codes_three_free_s{seed}"] = codes(3, 0, seed=seed)
+        configs[f"arc16_codes_one_book_s{seed}"] = codes(1, 512, seed=seed)
+        configs[f"arc16_codes_three_book_s{seed}"] = codes(3, 512, seed=seed)
+    configs["arc16_codes_three_book_delta_s0"] = codes(3, 512, delta_end=0.25)
     for name, config in configs.items():
         (OUT / f"{name}.yaml").write_text(yaml.dump(config, Dumper=Flow, sort_keys=False, default_flow_style=None, width=200))
     print(f"{len(configs)} configs in {OUT}")

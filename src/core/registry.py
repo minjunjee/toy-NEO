@@ -70,6 +70,7 @@ def import_all() -> None:
     import models.neo_em  # noqa: F401
     import models.neo_episode  # noqa: F401
     import models.neo_arc  # noqa: F401
+    import models.neo_arc_codebook  # noqa: F401
     import models.vae  # noqa: F401
     import methods.neo  # noqa: F401
     import methods.neo_warm  # noqa: F401
