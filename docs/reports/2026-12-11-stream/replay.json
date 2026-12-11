@@ -1,0 +1,110 @@
+{
+ "all met blocks + training tasks 1": {
+  "old": 77.0,
+  "met": [
+   32.0,
+   null,
+   null
+  ],
+  "probe25": null
+ },
+ "all met blocks + training tasks 2": {
+  "old": 76.7,
+  "met": [
+   31.0,
+   26.0,
+   null
+  ],
+  "probe25": null
+ },
+ "all met blocks + training tasks 3": {
+  "old": 76.95,
+  "met": [
+   37.0,
+   27.500000000000004,
+   22.0
+  ],
+  "probe25": 34.0
+ },
+ "new block + training tasks 1": {
+  "old": 77.0,
+  "met": [
+   32.0,
+   null,
+   null
+  ],
+  "probe25": null
+ },
+ "new block + training tasks 2": {
+  "old": 76.5,
+  "met": [
+   23.5,
+   29.5,
+   null
+  ],
+  "probe25": null
+ },
+ "new block + training tasks 3": {
+  "old": 76.64999999999999,
+  "met": [
+   18.5,
+   13.5,
+   27.0
+  ],
+  "probe25": 28.000000000000004
+ },
+ "all met blocks, no training tasks 1": {
+  "old": 24.700000000000003,
+  "met": [
+   31.0,
+   null,
+   null
+  ],
+  "probe25": null
+ },
+ "all met blocks, no training tasks 2": {
+  "old": null,
+  "met": [
+   null,
+   null,
+   null
+  ],
+  "probe25": null
+ },
+ "all met blocks, no training tasks 3": {
+  "old": null,
+  "met": [
+   null,
+   null,
+   null
+  ],
+  "probe25": null
+ },
+ "new block only 1": {
+  "old": 24.700000000000003,
+  "met": [
+   31.0,
+   null,
+   null
+  ],
+  "probe25": null
+ },
+ "new block only 2": {
+  "old": null,
+  "met": [
+   null,
+   null,
+   null
+  ],
+  "probe25": null
+ },
+ "new block only 3": {
+  "old": null,
+  "met": [
+   null,
+   null,
+   null
+  ],
+  "probe25": null
+ }
+}
