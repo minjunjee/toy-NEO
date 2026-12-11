@@ -46,6 +46,7 @@ def import_all() -> None:
     import data.babytheorist_labeled  # noqa: F401
     import data.babytheorist_episodes  # noqa: F401
     import data.arc_tasks  # noqa: F401
+    import data.arc_paired  # noqa: F401
     import components.codes  # noqa: F401
     import components.codes_growable  # noqa: F401
     import components.codes_restart  # noqa: F401

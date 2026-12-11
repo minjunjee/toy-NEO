@@ -347,6 +347,13 @@ def main() -> None:
     for k in (4, 16, 64):
         config = codes(1, 0)
         configs[f"arc16_ntasks100_k{k}_s0"] = {**config, "data": {**config["data"], "train": f"{DATA}/rearc_train_16_first100_k{k}.npz"}}
+    # Two tasks share one code: a quarter of the episodes take two pairs from a task and two from its partner (data/arc_paired.py).
+    # Partners chosen by a teacher (the task among the first 100 whose re-ARC program families overlap most, at least 0.5; 50 tasks
+    # have one) or at random for the same 50 tasks. The same 100 tasks and steps as arc16_ntasks100_s0, so the tasks from 100 on
+    # are new tasks of the same kind.
+    for who in ("teacher", "random"):
+        config = codes(1, 0)
+        configs[f"arc16_paired_{who}_s0"] = {**config, "data": {**config["data"], "type": "arc_tasks_paired", "tasks": 100, "partners": f"{DATA}/partners_{who}_16.npz", "paired_share": 0.25}}
     # fourth batch: half of every batch from single grid transformations and their compositions on inputs of all tasks
     # (scripts/arc/primitive_data.py), so that a code must do the same thing on any grid
     def mixed(config: dict) -> dict:
