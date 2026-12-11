@@ -39,6 +39,8 @@ def main() -> None:
     parser.add_argument("--demos", type=int, default=4)
     parser.add_argument("--fit-steps", type=int, default=100)
     parser.add_argument("--verified", action="store_true", help="pseudo examples only for tasks whose fitted code reproduces all their demonstrations")
+    parser.add_argument("--leave-one-out", action="store_true", help="with --verified: the code is fitted on all demonstrations but one, and the task passes only if it "
+                        "reproduces the one left out, for every choice of it")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     device = torch.device("cuda")
@@ -58,6 +60,14 @@ def main() -> None:
         code = read_codes(model, dx, dy, 64).mean(dim=0, keepdim=True)
         code = fit_codes(model, dx, dy, torch.zeros(len(demo), dtype=torch.long, device=device), code, args.fit_steps, 0.05, 64)
         ok = bool((predict(model, dx, code.expand(len(demo), -1), 64) == dy).flatten(1).all(dim=1).all())
+        if args.leave_one_out and ok:
+            for held in range(len(demo)):
+                rest_idx = [i for i in range(len(demo)) if i != held]
+                c = read_codes(model, dx[rest_idx], dy[rest_idx], 64).mean(dim=0, keepdim=True)
+                c = fit_codes(model, dx[rest_idx], dy[rest_idx], torch.zeros(len(rest_idx), dtype=torch.long, device=device), c, args.fit_steps, 0.05, 64)
+                if not bool((predict(model, dx[held: held + 1], c, 64) == dy[held: held + 1]).all()):
+                    ok = False
+                    break
         guess = predict(model, tensor(inputs[rest]), code.expand(len(rest), -1), 256).cpu().numpy().astype(np.uint8)
         for i in demo:
             keep_in.append(inputs[i]); keep_out.append(outputs[i]); keep_shape.append(shapes[i]); keep_task.append(t)

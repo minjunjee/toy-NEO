@@ -32,7 +32,7 @@ def main() -> None:
         if control is None or base is None:
             print("control or base missing")
             return
-        for split, kind in [("halves", k) for k in ("k4", "k4views", "k16", "k64", "all", "pseudo", "pseudoverified")] + [("parity", k) for k in ("k4", "all")]:
+        for split, kind in [("halves", k) for k in ("k4", "k4views", "k16", "k64", "all", "pseudo", "pseudoverified", "pseudoloo")] + [("parity", k) for k in ("k4", "all")]:
             new, met, new_c, met_c, new_b, met_b = [], [], [], [], [], []
             for fold in SPLITS[split]:
                 stacked, probe = FOLDS[fold]
