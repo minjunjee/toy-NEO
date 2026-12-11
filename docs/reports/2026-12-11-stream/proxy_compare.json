@@ -1,1 +1,42 @@
-{}
+{
+ "heldout zero_vote2 arc16_process_s0": {
+  "value": 6.213592233009709,
+  "minus_baseline": 0.0,
+  "ci": [
+   -0.7766990291262136,
+   0.7766990291262136
+  ],
+  "won": 2,
+  "lost": 2
+ },
+ "heldout fit30_vote2 arc16_process_s0": {
+  "value": 8.932038834951456,
+  "minus_baseline": 0.5825242718446602,
+  "ci": [
+   -1.5533980582524272,
+   2.7184466019417477
+  ],
+  "won": 10,
+  "lost": 6
+ },
+ "evaluation zero_vote2 arc16_process_s0": {
+  "value": 1.6666666666666667,
+  "minus_baseline": -0.23809523809523808,
+  "ci": [
+   -1.4285714285714286,
+   0.7142857142857143
+  ],
+  "won": 1,
+  "lost": 1
+ },
+ "evaluation fit30_vote2 arc16_process_s0": {
+  "value": 6.904761904761905,
+  "minus_baseline": 0.9523809523809523,
+  "ci": [
+   -1.4285714285714286,
+   3.5714285714285716
+  ],
+  "won": 6,
+  "lost": 3
+ }
+}

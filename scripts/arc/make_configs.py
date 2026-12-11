@@ -333,7 +333,7 @@ def main() -> None:
     # per step with 16 or 64 codes in each of the four small codebooks.
     # How many training tasks the pretraining sees, at proxy size: the first 25, 50 or 100 of the 203 re-ARC tasks that fit 16 cells,
     # against all 203 (arc16_codes_one_free_s0). The re-ARC tasks left out are new tasks of the same kind (heldout split, per task).
-    for count in (25, 50, 100):
+    for count in (25, 50, 100, 150):
         config = codes(1, 0)
         configs[f"arc16_ntasks{count}_s0"] = {**config, "data": {**config["data"], "tasks": count}}
     # Taught: the code of a training task must also tell which primitive families its re-ARC program uses (models/neo_arc_taught.py),
