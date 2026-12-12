@@ -44,17 +44,25 @@ def main() -> None:
         print(f"known {known:3d}: new tasks' training batches {batch:5.1f} | new inputs of the new tasks, frozen {row['zero_vote2']['before']:4.1f} -> "
               f"{row['zero_vote2']['after']:4.1f}, code fitting {row['fit30_vote2']['before']:4.1f} -> {row['fit30_vote2']['after']:4.1f} | ARC evaluation fit30 "
               f"{row['fit30_vote2']['evaluation']}")
+    obj = detail("arc16_known100obj_new4_s0", "heldout")
+    if obj is not None:
+        before = detail("arc16_rule_objects_all_s0", "heldout")
+        out["100 objects"] = {key: {"after": float(obj[key][NEW].mean()), "before": float(before[key][NEW].mean())} for key in ("zero_vote2", "fit30_vote2")}
+        print(f"known 100 with the object encoder: frozen {out['100 objects']['zero_vote2']['before']:.1f} -> {out['100 objects']['zero_vote2']['after']:.1f}, "
+              f"code fitting {out['100 objects']['fit30_vote2']['before']:.1f} -> {out['100 objects']['fit30_vote2']['after']:.1f}")
     (OUT / "known.json").write_text(json.dumps(out, indent=1))
     if not out:
         return
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    xs = sorted(out)
+    xs = sorted(k for k in out if isinstance(k, int))
     fig, ax = plt.subplots(figsize=(6.5, 3.8))
     ax.plot(xs, [out[x]["fit30_vote2"]["after"] for x in xs], "-o", color="#1a73e8", lw=2, ms=5, label="after one sleep on 4 examples each")
     ax.plot(xs, [out[x]["fit30_vote2"]["before"] for x in xs], "--o", color="#80868b", lw=1.5, ms=4, mfc="white", label="before, the pretrained model")
     ax.plot(xs, [out[x]["batch"] for x in xs], ":", color="#e8710a", lw=1.5, label="its training batches of the new tasks")
+    if "100 objects" in out:
+        ax.plot([100], [out["100 objects"]["fit30_vote2"]["after"]], "D", color="#1a73e8", ms=6, mfc="white", label="100 known, encoder that sees objects")
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="y", color="#eceff1", lw=0.8)
     ax.set_xticks(xs)

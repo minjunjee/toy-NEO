@@ -591,6 +591,11 @@ def main() -> None:
             stage["train"] = {**stage["train"], "steps": 8000, "ckpt_every": 8000}
         stage["evals"] = [{**e, "every": 8000} for e in stage["evals"] if e["name"] == "final" and e["split"] != "training"]
         configs[f"arc16_known{known}_new4_s0"] = stage
+    # the same sleep on the model with the state encoder that sees objects, pretrained on the first 100 tasks with all examples
+    obj = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc16_known100_new4_s0"].items()}
+    obj["model"] = {**obj["model"], "encoder": {**obj["model"]["encoder"], "type": "object_token_embed"}}
+    obj["train"] = {**obj["train"], "init_from": "runs/arc16_rule_objects_all_s0/ckpt/step-020000.pt"}
+    configs["arc16_known100obj_new4_s0"] = obj
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
