@@ -539,6 +539,22 @@ def main() -> None:
     configs["arc16_codes_three_book_32_s0"] = codes(3, 32)
     configs["arc16_codes_three_book_fine16_s0"] = {**codes(3, 16), "model": {**codes(3, 16)["model"], "groups": 4}}
     configs["arc16_codes_three_book_fine64_s0"] = {**codes(3, 64), "model": {**codes(3, 64)["model"], "groups": 4}}
+    # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
+    # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
+    # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
+    # evaluated), or twice the width of programmer and executor at the same steps.
+    base = configs["arc16_ntasks100_s0"]
+    longer = {key: (dict(value) if isinstance(value, dict) else value) for key, value in base.items()}
+    longer["method"] = {**base["method"], "total_steps": 60000}
+    longer["train"] = {**base["train"], "steps": 60000, "ckpt_every": 20000}
+    longer["evals"] = [{**e, "every": 20000 if e["name"] == "final" else 10000} for e in base["evals"]]
+    configs["arc16_cap_steps60k_s0"] = longer
+    wide = {key: (dict(value) if isinstance(value, dict) else value) for key, value in base.items()}
+    model = {**base["model"]}
+    model["programmer"] = {**model["programmer"], "d_model": 512, "d_ff": 2048}
+    model["executor"] = {**model["executor"], "d_model": 512, "d_ff": 2048}
+    wide["model"] = model
+    configs["arc16_cap_wide_s0"] = wide
     for name, config in configs.items():
         (OUT / f"{name}.yaml").write_text(yaml.dump(config, Dumper=Flow, sort_keys=False, default_flow_style=None, width=200))
     print(f"{len(configs)} configs in {OUT}")
