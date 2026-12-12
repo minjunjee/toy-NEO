@@ -566,6 +566,10 @@ def main() -> None:
     rule("wd", method={"weight_decay": 1.0}, steps=40000)
     rule("objects", model={"encoder": {**k16["model"]["encoder"], "type": "object_token_embed"}})
     rule("long", steps=40000)
+    # the state encoder that sees objects with 4 examples per task, as an ARC task has (arc16_ntasks100_k4_s0: 99.7% of batches,
+    # 2.0% of new inputs of the same tasks)
+    rule("objects_k4", model={"encoder": {**k16["model"]["encoder"], "type": "object_token_embed"}})
+    configs["arc16_rule_objects_k4_s0"]["data"]["train"] = f"{DATA}/rearc_train_16_first100_k4.npz"
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
