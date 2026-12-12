@@ -570,6 +570,10 @@ def main() -> None:
     # 2.0% of new inputs of the same tasks)
     rule("objects_k4", model={"encoder": {**k16["model"]["encoder"], "type": "object_token_embed"}})
     configs["arc16_rule_objects_k4_s0"]["data"]["train"] = f"{DATA}/rearc_train_16_first100_k4.npz"
+    # and with all examples (arc16_ntasks100_s0: 70.3% of batches, 75.8% of new inputs of the same tasks, 9.7% of new tasks)
+    rule("objects_all", model={"encoder": {**k16["model"]["encoder"], "type": "object_token_embed"}})
+    configs["arc16_rule_objects_all_s0"]["data"]["train"] = configs["arc16_ntasks100_s0"]["data"]["train"]
+    configs["arc16_rule_objects_all_s0"]["data"]["tasks"] = 100
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
