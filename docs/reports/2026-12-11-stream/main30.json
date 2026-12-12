@@ -112,6 +112,20 @@
     "first100": 85.6
    }
   },
+  "control 3": {
+   "zero_vote2": {
+    "evaluation": 4.5,
+    "unstacked": null,
+    "stacked": 3.6,
+    "first100": 89.0
+   },
+   "fit30_vote2": {
+    "evaluation": 7.375,
+    "unstacked": null,
+    "stacked": 6.466666666666667,
+    "first100": 88.8
+   }
+  },
   "pretraining 100": {
    "zero_vote2": {
     "evaluation": 3.25
@@ -289,6 +303,60 @@
    ],
    "value": 75.0,
    "against": 85.6
+  },
+  "all 3 ARC evaluation zero_vote2": {
+   "difference": 1.125,
+   "ci": [
+    -0.5,
+    2.7531250000000114
+   ],
+   "value": 5.625,
+   "against": 4.5
+  },
+  "all 3 ARC evaluation fit30_vote2": {
+   "difference": 1.75,
+   "ci": [
+    -0.25,
+    3.625
+   ],
+   "value": 9.125,
+   "against": 7.375
+  },
+  "all 3 stacked so far zero_vote2": {
+   "difference": 49.6,
+   "ci": [
+    44.598333333333336,
+    54.53333333333333
+   ],
+   "value": 53.2,
+   "against": 3.6
+  },
+  "all 3 stacked so far fit30_vote2": {
+   "difference": 46.266666666666666,
+   "ci": [
+    41.46666666666667,
+    51.13333333333333
+   ],
+   "value": 52.733333333333334,
+   "against": 6.466666666666667
+  },
+  "all 3 first 100 zero_vote2": {
+   "difference": -13.8,
+   "ci": [
+    -18.8,
+    -9.4
+   ],
+   "value": 75.2,
+   "against": 89.0
+  },
+  "all 3 first 100 fit30_vote2": {
+   "difference": -13.8,
+   "ci": [
+    -18.605,
+    -9.6
+   ],
+   "value": 75.0,
+   "against": 88.8
   }
  },
  "against_pretraining": {
@@ -332,7 +400,7 @@
    "difference": 2.375,
    "ci": [
     0.875,
-    4.125
+    4.0
    ],
    "value": 5.625,
    "against": 3.25
@@ -340,7 +408,7 @@
   "all 3 ARC evaluation fit30_vote2": {
    "difference": 2.5,
    "ci": [
-    0.24687500000000107,
+    0.125,
     4.875
    ],
    "value": 9.125,

@@ -285,7 +285,7 @@ def main() -> None:
         for line, color, ls, label in (("all", BLUE, "-", "stacked in sleep, all examples"), ("k4", ORANGE, "-", "stacked in sleep, 4 examples per task"),
                                        ("control", GRAY, "--", "control: same steps on the first 100")):
             got = [(x, pts[f"{line} {k}"][key]["evaluation"]) for k, x in enumerate(xs) if f"{line} {k}" in pts]
-            if got:
+            if len(got) > 1:
                 axes[0].plot([x for x, _ in got], [v for _, v in got], ls + "o", color=color, lw=2 if line != "control" else 1.5, ms=5,
                              mfc="white" if line == "control" else color, label=label)
         pre = [(n, pts[f"pretraining {n}"][key]["evaluation"]) for n in xs if f"pretraining {n}" in pts]
@@ -309,13 +309,13 @@ def main() -> None:
         style(axes[1], "Does each new block converge faster?")
         for line, color in (("all", BLUE), ("k4", ORANGE), ("control", GRAY)):
             got = [(x, pts[f"{line} {k}"][key]["first100"]) for k, x in enumerate(xs) if f"{line} {k}" in pts]
-            if got:
+            if len(got) > 1:
                 axes[2].plot([x for x, _ in got], [v for _, v in got], ("--" if line == "control" else "-") + "o", color=color, lw=1.8, ms=4,
                              mfc="white" if line == "control" else color)
             got = [(x, pts[f"{line} {k}"][key]["stacked"]) for k, x in enumerate(xs) if f"{line} {k}" in pts and pts[f"{line} {k}"][key]["stacked"] is not None]
             if got and line != "control":
                 axes[2].plot([x for x, _ in got], [v for _, v in got], ":o", color=color, lw=1.8, ms=4)
-        axes[2].text(0.02, 0.04, "solid: the first 100 tasks, unseen examples\ndotted: tasks stacked so far", transform=axes[2].transAxes, fontsize=7.5, color=MUTED)
+        axes[2].text(0.02, 0.45, "solid: the first 100 tasks, unseen examples\ndotted: tasks stacked so far\ngray dashed: control", transform=axes[2].transAxes, fontsize=7.5, color=MUTED)
         axes[2].set_xticks(xs)
         axes[2].set_xlabel("re-ARC tasks known", color=MUTED, fontsize=9)
         axes[2].set_ylabel("solved, code fitting (%)", color=MUTED, fontsize=9)
