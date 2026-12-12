@@ -63,5 +63,15 @@
    "before": 12.8,
    "evaluation": 10.238095238095237
   }
+ },
+ "100 objects": {
+  "zero_vote2": {
+   "after": 23.2,
+   "before": 7.6
+  },
+  "fit30_vote2": {
+   "after": 30.0,
+   "before": 10.8
+  }
  }
 }
