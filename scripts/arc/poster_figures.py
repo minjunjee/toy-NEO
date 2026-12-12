@@ -13,6 +13,8 @@ before any sleep. Every figure is one claim; the numbers are two-guess shares of
   reuse.png      reusing an existing code is reliable: tasks answered by reading, by reusing a stored code, by a newly fitted
                  code, or by none, with the share of them solved.
   codes.png      shared codes: tasks per code against accuracy on unseen examples of training tasks, for the codebook runs.
+  scale.png      30-cell model: new ARC tasks against re-ARC tasks known, in pretraining and with 50 tasks stacked in sleep on
+                 100, 200 and 300; and the sleep's gain on new tasks by how much was known.
 
     python scripts/arc/poster_figures.py --out docs/reports/2026-12-11-stream/poster
 """
@@ -226,6 +228,51 @@ def main() -> None:
         style(ax, "Each sleep makes new tasks cheaper, with many examples")
         fig.tight_layout()
         fig.savefig(args.out / "seq_examples.png", dpi=200)
+        plt.close(fig)
+
+    # how much is known, at 30 cells: the pretraining curve with the sleeps on it, and the sleep's gain on new tasks by base
+    scale = load(REPORT / "scale30.json")
+    if scale and "pretraining 300" in scale:
+        fig, (left, right) = plt.subplots(1, 2, figsize=(11, 3.8))
+        key = "fit30_vote2"
+        pre = []
+        for n, names in ((100, ["100"]), (200, ["200"]), (300, ["300"]), (350, ["350a", "350b"]), (400, ["400"])):
+            got = [scale[f"pretraining {m}"][key]["evaluation"] for m in names if f"pretraining {m}" in scale]
+            if got:
+                pre.append((n, float(np.mean(got))))
+        left.plot([n for n, _ in pre], [v for _, v in pre], "-o", color=GRAY, lw=2, ms=5, label="pretraining on n tasks")
+        first = True
+        for base in (100, 200, 300):
+            s = scale.get(f"sleep on {base}, ARC evaluation {key}")
+            if s:
+                left.plot([base, base + 50], [s["against"], s["value"]], "-", color=BLUE, lw=1.5)
+                left.plot([base + 50], [s["value"]], "o", color=BLUE, ms=6, label="n tasks, then 50 stacked in sleep" if first else None)
+                left.plot([base], [s["against"]], "o", color=BLUE, ms=5, mfc="white", label="its control, same steps on old tasks" if first else None)
+                first = False
+        s = scale.get(f"sleep on 300, all 100 stacked, ARC evaluation {key}")
+        if s:
+            left.plot([300, 400], [s["against"], s["value"]], ":", color=BLUE, lw=1.5)
+            left.plot([400], [s["value"]], "D", color=BLUE, ms=5, label="300 tasks, then 100 stacked")
+        left.set_xticks([100, 200, 300, 350, 400])
+        left.set_xlabel("re-ARC tasks known", color=MUTED, fontsize=9)
+        left.set_ylabel("new ARC tasks solved, code fitting (%)", color=MUTED, fontsize=9)
+        left.legend(frameon=False, fontsize=8, loc="upper left")
+        style(left, "Pretraining against sleep, 30-cell model")
+        for i, (part, label, marker) in enumerate((("new re-ARC 350-399", "new re-ARC tasks", "o"), ("ARC evaluation", "new ARC tasks", "s"))):
+            pts = [(base, scale[f"sleep on {base}, {part} {key}"]) for base in (100, 200, 300) if f"sleep on {base}, {part} {key}" in scale]
+            if pts:
+                xs = np.array([b for b, _ in pts]) + (i - 0.5) * 12
+                ys = np.array([v["difference"] for _, v in pts])
+                err = np.array([[v["difference"] - v["ci"][0], v["ci"][1] - v["difference"]] for _, v in pts]).T
+                right.errorbar(xs, ys, yerr=err, fmt=marker, color=[BLUE, ORANGE][i], ms=5, capsize=3, label=label)
+        right.axhline(0, color=GRAY, lw=1, ls="--")
+        right.set_xticks([100, 200, 300])
+        right.set_xlabel("re-ARC tasks known before the sleep", color=MUTED, fontsize=9)
+        right.set_ylabel("stacked minus control (points)", color=MUTED, fontsize=9)
+        right.legend(frameon=False, fontsize=8, loc="upper right")
+        style(right, "Gain on new tasks from stacking 50 tasks in sleep")
+        fig.tight_layout()
+        fig.savefig(args.out / "scale.png", dpi=200)
         plt.close(fig)
 
     # new tasks
