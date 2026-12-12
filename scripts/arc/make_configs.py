@@ -360,6 +360,13 @@ def main() -> None:
     for base in (100, 200):
         stack_on(f"arc30_stack{base}_a_all_s0", base, "rearc30_t300to350_all")
         stack_on(f"arc30_stack{base}_control_s0", base, None)
+    # More stacked on 300: all 100 remaining tasks at once (a third more), against the same control; the ARC evaluation tasks are
+    # the new tasks. And pretraining on all 400, the end of the pretraining curve.
+    both = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc30_stack_a_all_s0"].items()}
+    both["data"] = {**both["data"], "train": [f"{DATA}/rearc30_t300to350_all.npz", f"{DATA}/rearc30_t350to400_all.npz", f"{DATA}/rearc30_first300.npz"],
+                    "shares": [0.25, 0.25, 0.5], "named": [False, False, False]}
+    configs["arc30_stack_ab_all_s0"] = both
+    configs["arc30_pre400_s0"] = {**configs["arc30_pre300_s0"], "data": {**configs["arc30_pre300_s0"]["data"], "tasks": 400}}
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
