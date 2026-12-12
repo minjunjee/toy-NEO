@@ -367,6 +367,27 @@ def main() -> None:
                     "shares": [0.25, 0.25, 0.5], "named": [False, False, False]}
     configs["arc30_stack_ab_all_s0"] = both
     configs["arc30_pre400_s0"] = {**configs["arc30_pre300_s0"], "data": {**configs["arc30_pre300_s0"]["data"], "tasks": 400}}
+    # A new task from 4 examples by how much is known, at 30 cells: tasks 350-399 with 4 examples each in one sleep of 8,000 steps
+    # on the models pretrained on 100, 200, 300 and 350 tasks (arc30_pre350a: the first 300 and 300-349), half new and half
+    # their own tasks replayed, and a fresh model trained on them alone as long. Measured on new inputs of tasks 350-399.
+    for known in (0, 100, 200, 300, 350):
+        stage = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc30_stack_control_s0"].items()}
+        data = {**stage["data"]}
+        new_file = f"{DATA}/rearc30_t350to400_k4.npz"
+        if known == 0:
+            data.update(train=new_file)
+            data.pop("shares", None); data.pop("named", None)
+            stage["method"] = {**stage["method"], "lr": 3.0e-4}
+            stage["train"] = {**stage["train"], "init_from": None}
+        elif known == 350:
+            data.update(train=[new_file, f"{DATA}/rearc30_first300.npz", f"{DATA}/rearc30_t300to350_all.npz"], shares=[0.5, 0.5 * 300 / 350, 0.5 * 50 / 350], named=[False] * 3)
+            stage["train"] = {**stage["train"], "init_from": "runs/arc30_pre350a_s0/ckpt/step-030000.pt"}
+        else:
+            data.update(train=[new_file, f"{DATA}/rearc30_first{known}.npz"], shares=[0.5, 0.5], named=[False, False])
+            stage["train"] = {**stage["train"], "init_from": f"runs/arc30_pre{known}_s0/ckpt/step-030000.pt"}
+        stage["data"] = data
+        stage["evals"] = []
+        configs[f"arc30_known{known}_new4_s0"] = stage
     # The main stream at 30 cells: from the model pretrained on the first 100 re-ARC tasks, three sleeps of 12,000 steps each
     # stack tasks 100-199, 200-299 and 300-399, half new block and half every task known so far. One line gives the new tasks
     # all their examples, one gives 4 per task as an ARC task has, and the control spends the same steps on the first 100 alone.
