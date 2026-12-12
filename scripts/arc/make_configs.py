@@ -574,6 +574,23 @@ def main() -> None:
     rule("objects_all", model={"encoder": {**k16["model"]["encoder"], "type": "object_token_embed"}})
     configs["arc16_rule_objects_all_s0"]["data"]["train"] = configs["arc16_ntasks100_s0"]["data"]["train"]
     configs["arc16_rule_objects_all_s0"]["data"]["tasks"] = 100
+    # Learning a new task from 4 examples, by how much is known. Nothing extracted a rule from 4 examples in a model that knows
+    # nothing; a person brings what they know. The models pretrained on the first 0, 25, 50, 100 or 150 tasks with all examples
+    # get the same 50 new tasks (150-199) with 4 examples each in one sleep of 8,000 steps, half new and half their own tasks
+    # replayed. Measured on new inputs of those 50 tasks (heldout split, tasks 150-199). The model that knows nothing is a fresh
+    # one trained on the 50 tasks alone as long.
+    for known in (0, 25, 50, 100, 150):
+        stage = codes(1, 0)
+        if known:
+            stage["data"] = {**stage["data"], "train": [f"{DATA}/rearc16_t150to200_k4.npz", f"{DATA}/rearc16_first{known}.npz"], "shares": [0.5, 0.5], "named": [False, False]}
+            stage["method"] = {**stage["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}
+            stage["train"] = {**stage["train"], "steps": 8000, "ckpt_every": 8000, "init_from": f"runs/arc16_ntasks{known}_s0/ckpt/step-020000.pt"}
+        else:
+            stage["data"] = {**stage["data"], "train": f"{DATA}/rearc16_t150to200_k4.npz"}
+            stage["method"] = {**stage["method"], "total_steps": 8000}
+            stage["train"] = {**stage["train"], "steps": 8000, "ckpt_every": 8000}
+        stage["evals"] = [{**e, "every": 8000} for e in stage["evals"] if e["name"] == "final" and e["split"] != "training"]
+        configs[f"arc16_known{known}_new4_s0"] = stage
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
