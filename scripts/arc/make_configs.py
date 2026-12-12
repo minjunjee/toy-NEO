@@ -367,6 +367,36 @@ def main() -> None:
                     "shares": [0.25, 0.25, 0.5], "named": [False, False, False]}
     configs["arc30_stack_ab_all_s0"] = both
     configs["arc30_pre400_s0"] = {**configs["arc30_pre300_s0"], "data": {**configs["arc30_pre300_s0"]["data"], "tasks": 400}}
+    # The main stream at 30 cells: from the model pretrained on the first 100 re-ARC tasks, three sleeps of 12,000 steps each
+    # stack tasks 100-199, 200-299 and 300-399, half new block and half every task known so far. One line gives the new tasks
+    # all their examples, one gives 4 per task as an ARC task has, and the control spends the same steps on the first 100 alone.
+    # New tasks: the 400 ARC evaluation tasks throughout, and the re-ARC tasks not yet stacked. Pretraining on 100, 200, 300 and
+    # 400 is the reference at each size. No evaluation inside training; scripts/arc/evaluate.py runs on each sleep's end.
+    def sleep_stage(name: str, init: str, new: list[str] | None, old: list[str], old_tasks: list[int]) -> None:
+        stage = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc30_pre300_s0"].items()}
+        data = {**stage["data"]}
+        data.pop("tasks", None)
+        files = (new or []) + old
+        weights = ([0.5 / len(new)] * len(new) if new else []) + [(0.5 if new else 1.0) * n / sum(old_tasks) for n in old_tasks]
+        data.update(train=[f"{DATA}/{f}.npz" for f in files], shares=weights, named=[False] * len(files))
+        stage["data"] = data
+        stage["method"] = {**stage["method"], "lr": 1.0e-4, "total_steps": 12000, "warmup_ratio": 0.05}
+        stage["train"] = {**stage["train"], "steps": 12000, "ckpt_every": 12000, "init_from": init}
+        stage["evals"] = []
+        configs[name] = stage
+    blocks = ["rearc30_t100to200", "rearc30_t200to300", "rearc30_t300to400"]
+    for kind in ("all", "k4"):
+        init = "runs/arc30_pre100_s0/ckpt/step-030000.pt"
+        old, old_tasks = ["rearc30_first100"], [100]
+        for k, block in enumerate(blocks, start=1):
+            sleep_stage(f"arc30_main_{kind}_s{k}", init, [f"{block}_{kind}"], list(old), list(old_tasks))
+            init = f"runs/arc30_main_{kind}_s{k}/ckpt/step-012000.pt"
+            old.append(f"{block}_{kind}")
+            old_tasks.append(100)
+    init = "runs/arc30_pre100_s0/ckpt/step-030000.pt"
+    for k in (1, 2, 3):
+        sleep_stage(f"arc30_main_control_s{k}", init, None, ["rearc30_first100"], [100])
+        init = f"runs/arc30_main_control_s{k}/ckpt/step-012000.pt"
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
