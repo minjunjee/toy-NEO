@@ -433,6 +433,11 @@ def main() -> None:
             stack16(f"arc16_seq{k}_{kind}_s0", f"rearc16_seq{k}_{kind}")
             if k > 1:
                 configs[f"arc16_seq{k}_{kind}_s0"]["train"]["init_from"] = f"runs/arc16_seq{k - 1}_{kind}_s0/ckpt/step-008000.pt"
+    for kind in ("all", "k4"):               # the same three sleeps with the tasks in reverse order, 202 down to 100
+        for k in (1, 2, 3):
+            stack16(f"arc16_rseq{k}_{kind}_s0", f"rearc16_rseq{k}_{kind}")
+            if k > 1:
+                configs[f"arc16_rseq{k}_{kind}_s0"]["train"]["init_from"] = f"runs/arc16_rseq{k - 1}_{kind}_s0/ckpt/step-008000.pt"
     for k in (1, 2, 3):
         control = codes(1, 0)
         control["data"] = {**control["data"], "train": f"{DATA}/rearc16_first100.npz"}
