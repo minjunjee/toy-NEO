@@ -332,6 +332,34 @@ def main() -> None:
         for kind in ("k4", "all"):
             stack30(f"arc30_stack_{fold}_{kind}_s0", f"rearc30_t{lo}to{hi}_{kind}")
     stack30("arc30_stack_control_s0", None)
+    # Stacking 50 tasks on 300 gave the new tasks nothing at 30 cells, where it gave +5 on 100 at 16 cells. Two readings: 50 more
+    # tasks do little on top of 300 however they are learned, or a sleep does not do what pretraining does. Pretraining on 350
+    # (the first 300 and one stacking fold, as two files in the tasks' proportion) against 300 separates them; pretraining on
+    # 100 and 200, with the same stacking on top, shows whether the sleep's gain on new tasks depends on how much is known.
+    for n in (100, 200):
+        configs[f"arc30_pre{n}_s0"] = {**configs["arc30_pre300_s0"], "data": {**configs["arc30_pre300_s0"]["data"], "tasks": n}}
+    for fold, (lo, hi) in (("a", (300, 350)), ("b", (350, 400))):
+        data = {**configs["arc30_pre300_s0"]["data"]}
+        data.pop("tasks", None)
+        data.update(train=[f"{DATA}/rearc30_first300.npz", f"{DATA}/rearc30_t{lo}to{hi}_all.npz"], shares=[300 / 350, 50 / 350], named=[False, False])
+        configs[f"arc30_pre350{fold}_s0"] = {**configs["arc30_pre300_s0"], "data": data}
+
+    def stack_on(name: str, base: int, new_file: str | None) -> None:
+        stage = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc30_stack_control_s0"].items()}
+        old = f"{DATA}/rearc30_first{base}.npz"
+        data = {**stage["data"]}
+        data.update(train=[f"{DATA}/{new_file}.npz", old] if new_file else old)
+        if new_file:
+            data.update(shares=[0.5, 0.5], named=[False, False])
+        else:
+            data.pop("shares", None)
+            data.pop("named", None)
+        stage["data"] = data
+        stage["train"] = {**stage["train"], "init_from": f"runs/arc30_pre{base}_s0/ckpt/step-030000.pt"}
+        configs[name] = stage
+    for base in (100, 200):
+        stack_on(f"arc30_stack{base}_a_all_s0", base, "rearc30_t300to350_all")
+        stack_on(f"arc30_stack{base}_control_s0", base, None)
     # A program of codes from a shared codebook (models/neo_arc_codebook.py), at proxy size with three refining passes. Four ways to
     # give the executor its code, all with parts of 128 numbers: one free vector, three free vectors (one per pass), one code of a
     # codebook of 512, three codes of it; and three codes with a quarter of the free vector left on top of each.
