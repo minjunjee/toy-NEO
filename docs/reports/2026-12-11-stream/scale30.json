@@ -1,0 +1,90 @@
+{
+ "sleep on 300, new re-ARC 350-399 zero_vote2": {
+  "value": 5.2,
+  "against": 7.6,
+  "difference": -2.4,
+  "ci": [
+   -5.2,
+   -0.4
+  ],
+  "won": 0,
+  "lost": 4
+ },
+ "sleep on 300, new re-ARC 350-399 fit30_vote2": {
+  "value": 11.2,
+  "against": 12.0,
+  "difference": -0.8,
+  "ci": [
+   -3.6,
+   2.0
+  ],
+  "won": 3,
+  "lost": 3
+ },
+ "sleep on 300, ARC evaluation zero_vote2": {
+  "value": 3.625,
+  "against": 2.125,
+  "difference": 1.5,
+  "ci": [
+   0.5,
+   2.75
+  ],
+  "won": 6,
+  "lost": 0
+ },
+ "sleep on 300, ARC evaluation fit30_vote2": {
+  "value": 9.125,
+  "against": 8.375,
+  "difference": 0.75,
+  "ci": [
+   -1.125,
+   2.625
+  ],
+  "won": 10,
+  "lost": 6
+ },
+ "sleep on 300, stacked 300-349 zero_vote2": {
+  "value": 56.4,
+  "against": 6.0,
+  "difference": 50.4,
+  "ci": [
+   38.8,
+   62.4
+  ],
+  "won": 31,
+  "lost": 0
+ },
+ "sleep on 300, stacked 300-349 fit30_vote2": {
+  "value": 49.6,
+  "against": 19.6,
+  "difference": 30.0,
+  "ci": [
+   20.4,
+   39.6
+  ],
+  "won": 19,
+  "lost": 0
+ },
+ "sleep on 300, old tasks zero_vote2": {
+  "value": 51.13333333333333,
+  "against": 55.2,
+  "difference": -4.066666666666666,
+  "ci": [
+   -5.6,
+   -2.533333333333333
+  ],
+  "won": 4,
+  "lost": 11
+ },
+ "sleep on 300, old tasks fit30_vote2": {
+  "value": 49.733333333333334,
+  "against": 52.8,
+  "difference": -3.066666666666667,
+  "ci": [
+   -4.6,
+   -1.4666666666666666
+  ],
+  "won": 6,
+  "lost": 12
+ }
+}
