@@ -404,7 +404,7 @@ def main() -> None:
     # sleep on ARC demonstrations has) or with all of them (about 240, as a teacher generating variations would give). The other half
     # of tasks 100 to 202 is the probe of new tasks; two folds swap the halves. The control replays the first 100 alone as long.
     for fold, (lo, hi) in (("a", (100, 150)), ("b", (150, 203))):
-        for kind in ("k4", "k16", "k64", "all", "pseudo", "pseudoverified", "pseudoloo"):
+        for kind in ("k4", "k16", "k64", "all", "pseudo", "pseudoverified", "pseudoloo", "more"):
             stage = codes(1, 0)
             stage["data"] = {**stage["data"], "train": [f"{DATA}/rearc16_t{lo}to{hi}_{kind}.npz", f"{DATA}/rearc16_first100.npz"], "shares": [0.5, 0.5], "named": [False, False]}
             stage["method"] = {**stage["method"], "lr": 1.0e-4, "total_steps": 8000, "warmup_ratio": 0.05}
