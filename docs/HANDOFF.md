@@ -1,5 +1,17 @@
 # 인수인계
 
+## 2026-12-12 22:35, 자율 연구의 끝
+
+Claude Code가 썼다. 12일 23:59까지의 자율 연구를 마무리한다. 먼저 `docs/reports/2026-12-11-stream.md`의 7절 결론, 18절 오후 결과, 19절 사후 학습과 벤치마크를 읽는다. 지금까지의 결과와 흐름을 한 번에 정리한 글은 `docs/reports/2026-12-12-summary.md`이고 17절 이전까지다. 포스터 초안은 16절이고 그림은 `docs/reports/2026-12-11-stream/poster/`의 `known.png`, `main.png`, `replay.png`, `stacked.png`, `reuse.png`가 중심이다.
+
+- 결론. 잠의 replay가 옛것을 지키고, 재운 과제는 싸지고, 아는 것이 많을수록 새 과제를 예시 4개로 더 배운다. 모델은 규칙이 아니라 본 state를 저장하고 이것이 ARC 평가 과제 40%의 병목이다. 40% 모델의 실패 4분의 3이 예시를 다 재현하고도 test를 틀린 과제다.
+- 벤치마크. 40% 모델 하나 38.9%, 사후 학습 모델 36.4와 37.4%, 11월의 열세 결과 다수결 46.2%, 물체 encoder 사후 학습 모델을 더하면 47.1%다. 다수결은 `scripts/arc/vote_together.py`에 `runs/queue/pool13.txt`의 파일과 새 결과를 넣는다.
+- 끝나지 않은 것. re-ARC만 더 학습한 대조의 벤치마크 두 절반이 `runs/arc30_post_control_s0/sleep/`에 23시쯤 들어온다. 30칸 메인 흐름의 마지막 모델과 대조의 벤치마크 짝수 절반이 `runs/arc30_main_all_s3/sleep/`와 `runs/arc30_main_control_s3/sleep/`에 23시 10분쯤 들어온다. 로그는 `runs/queue/bench_*.log`다.
+- 표 도구. `scripts/arc/main30_table.py`, `known_table.py`, `known30_table.py`, `rule_table.py`, `stack30_table.py`, `scale30_table.py`.
+- 새 부품. `src/components/object_encoder.py`의 `object_token_embed`. 물체 안에서의 위치를 칸마다 더하고 0에서 시작한다.
+- 다음 방향. 사전 학습의 규칙 종류를 늘리는 것과 규칙이 예시보다 싸게 저장되게 하는 것. 언어 모델이 쓴 생성기 과제 데이터 BARC의 파일 하나를 `/data/minjun_dev/toy-NEO/arc/barc/`에 받아 두었다. 그 안의 코드는 실행하지 않았다.
+- push는 권한 분류기가 막는다. 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
+
 ## 2026-12-12 14:25, 30칸 메인 흐름
 
 Claude Code가 썼다. 사용자가 곁가지 대신 메인 실험을 다 돌리자고 해서 30칸 메인 흐름을 걸었다. 설계와 까닭은 `docs/decisions.md`의 같은 날짜 항목에 있다.
