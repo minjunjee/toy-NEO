@@ -1,5 +1,14 @@
 # 인수인계
 
+## 2026-12-12 14:25, 30칸 메인 흐름
+
+Claude Code가 썼다. 사용자가 곁가지 대신 메인 실험을 다 돌리자고 해서 30칸 메인 흐름을 걸었다. 설계와 까닭은 `docs/decisions.md`의 같은 날짜 항목에 있다.
+
+- 도는 것. `runs/queue/main_chain.sh`가 GPU 1에 예시 전부 줄, GPU 4에 예시 4개 줄, GPU 2에 대조 줄을 돌린다. 과제 100개 사전 학습이 15시 40분쯤 끝나면 시작해서 잠 하나에 한 시간쯤, 19시쯤 끝난다. 로그는 `runs/queue/main_*.log`다. 평가는 `runs/queue/eval_worker.sh`가 GPU 5와 400개 사전 학습 뒤의 GPU 3에서 맡는다. 로그는 `eval_worker_gpu*.log`다.
+- 기준선. 30칸 사전 학습 100, 200, 300, 350 둘, 400개. 400개는 GPU 3에서 17시쯤 끝난다.
+- 표와 그림은 아직 없다. `scripts/arc/scale30_table.py`와 `poster_figures.py`의 `scale.png`를 메인 흐름에 맞게 고쳐야 한다.
+- push는 권한 분류기가 막는다.
+
 ## 2026-12-12 12:35, 자율 연구 중간 셋째
 
 Claude Code가 썼다. 자율 연구는 12일 23:59까지다. 보고서 `docs/reports/2026-12-11-stream.md`의 17절이 30칸 확인이고, `docs/reports/2026-12-12-summary.md`가 지금까지의 결과와 흐름을 한 번에 정리한 글이다.
