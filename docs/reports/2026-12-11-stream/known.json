@@ -1,0 +1,67 @@
+{
+ "0": {
+  "batch": 99.140625,
+  "zero_vote2": {
+   "after": 1.2,
+   "before": 0.0,
+   "evaluation": 0.0
+  },
+  "fit30_vote2": {
+   "after": 4.4,
+   "before": 0.0,
+   "evaluation": 0.23809523809523808
+  }
+ },
+ "25": {
+  "batch": 98.515625,
+  "zero_vote2": {
+   "after": 4.4,
+   "before": 0.0,
+   "evaluation": 2.380952380952381
+  },
+  "fit30_vote2": {
+   "after": 10.4,
+   "before": 0.8,
+   "evaluation": 5.0
+  }
+ },
+ "50": {
+  "batch": 97.421875,
+  "zero_vote2": {
+   "after": 10.4,
+   "before": 0.4,
+   "evaluation": 3.3333333333333335
+  },
+  "fit30_vote2": {
+   "after": 17.6,
+   "before": 0.8,
+   "evaluation": 7.857142857142857
+  }
+ },
+ "100": {
+  "batch": 98.7109375,
+  "zero_vote2": {
+   "after": 18.0,
+   "before": 8.8,
+   "evaluation": 2.857142857142857
+  },
+  "fit30_vote2": {
+   "after": 28.4,
+   "before": 10.4,
+   "evaluation": 8.80952380952381
+  }
+ },
+ "150": {
+  "batch": 97.265625,
+  "zero_vote2": {
+   "after": 22.4,
+   "before": 6.8,
+   "evaluation": 3.0952380952380953
+  },
+  "fit30_vote2": {
+   "after": 30.0,
+   "before": 12.8,
+   "evaluation": 10.238095238095237
+  }
+ }
+}
