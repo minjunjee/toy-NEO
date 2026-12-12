@@ -206,6 +206,27 @@ def main() -> None:
             fig.savefig(args.out / "stack_examples.png", dpi=200)
             plt.close(fig)
 
+    # sequential sleeps at proxy size: new ARC tasks after each sleep
+    seq = load(REPORT / "seq16.json")
+    if seq and all(f"fit30_vote2 all {k}" in seq for k in (1, 2, 3)):
+        fig, ax = plt.subplots(figsize=(6.5, 3.8))
+        xs = [0, 34, 68, 103]
+        first = seq["fit30_vote2 all 1"]
+        base = 6.7
+        for kind, color, label in (("all", BLUE, "stacked with all examples"), ("k4", ORANGE, "stacked with 4 examples per task")):
+            ys = [base] + [seq[f"fit30_vote2 {kind} {k}"]["value"] for k in (1, 2, 3)]
+            ax.plot(xs, ys, "-o", color=color, lw=2, ms=5, label=label)
+        ax.plot(xs, [base] + [seq[f"fit30_vote2 all {k}"]["control"] for k in (1, 2, 3)], "--o", color=GRAY, lw=1.5, ms=4, mfc="white", label="control, same training on old tasks")
+        ax.set_xticks(xs)
+        ax.set_xlabel("tasks stacked in sleep (three sleeps)", color=MUTED, fontsize=9)
+        ax.set_ylabel("new ARC tasks solved, code fitting (%)", color=MUTED, fontsize=9)
+        ax.set_ylim(0, 16)
+        ax.legend(frameon=False, fontsize=8, loc="upper left")
+        style(ax, "Each sleep makes new tasks cheaper, with many examples")
+        fig.tight_layout()
+        fig.savefig(args.out / "seq_examples.png", dpi=200)
+        plt.close(fig)
+
     # new tasks
     if folds or arc2:
         fig, axes = plt.subplots(1, 3, figsize=(11, 3.4), sharey=True)
