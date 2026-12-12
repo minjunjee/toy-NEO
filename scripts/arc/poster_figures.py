@@ -214,8 +214,9 @@ def main() -> None:
         first = seq["fit30_vote2 all 1"]
         base = 6.7
         for kind, color, label in (("all", BLUE, "stacked with all examples"), ("k4", ORANGE, "stacked with 4 examples per task")):
-            ys = [base] + [seq[f"fit30_vote2 {kind} {k}"]["value"] for k in (1, 2, 3)]
-            ax.plot(xs, ys, "-o", color=color, lw=2, ms=5, label=label)
+            both = [kind, "r" + kind] if all(f"fit30_vote2 r{kind} {k}" in seq for k in (1, 2, 3)) else [kind]
+            ys = [base] + [float(np.mean([seq[f"fit30_vote2 {o} {k}"]["value"] for o in both])) for k in (1, 2, 3)]
+            ax.plot(xs, ys, "-o", color=color, lw=2, ms=5, label=label + (", mean of two task orders" if len(both) > 1 else ""))
         ax.plot(xs, [base] + [seq[f"fit30_vote2 all {k}"]["control"] for k in (1, 2, 3)], "--o", color=GRAY, lw=1.5, ms=4, mfc="white", label="control, same training on old tasks")
         ax.set_xticks(xs)
         ax.set_xlabel("tasks stacked in sleep (three sleeps)", color=MUTED, fontsize=9)

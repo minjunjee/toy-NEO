@@ -33,8 +33,8 @@ def main() -> None:
                 continue
             cv = 100 * np.asarray(c[key], dtype=float)
             line = f"  after sleep {k} ({CUTS[k] - 100} tasks stacked): control {cv.mean():5.1f}"
-            for kind in ("all", "k4"):
-                d = detail(f"arc16_seq{k}_{kind}_s0", "evaluation")
+            for kind in ("all", "k4", "rall", "rk4"):
+                d = detail(f"arc16_rseq{k}_{kind[1:]}_s0" if kind.startswith("r") else f"arc16_seq{k}_{kind}_s0", "evaluation")
                 if d is None:
                     continue
                 v = 100 * np.asarray(d[key], dtype=float)
