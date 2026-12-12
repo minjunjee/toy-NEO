@@ -1,4 +1,14 @@
 {
+ "pretraining 300": {
+  "zero_vote2": {
+   "evaluation": 1.5,
+   "probe": 6.4
+  },
+  "fit30_vote2": {
+   "evaluation": 6.25,
+   "probe": 9.6
+  }
+ },
  "sleep on 300, new re-ARC 350-399 zero_vote2": {
   "value": 5.2,
   "against": 7.6,
@@ -86,5 +96,27 @@
   ],
   "won": 6,
   "lost": 12
+ },
+ "sleep on 300, all 100 stacked, ARC evaluation zero_vote2": {
+  "value": 3.125,
+  "against": 2.125,
+  "difference": 1.0,
+  "ci": [
+   -0.25312499999999893,
+   2.375
+  ],
+  "won": 6,
+  "lost": 2
+ },
+ "sleep on 300, all 100 stacked, ARC evaluation fit30_vote2": {
+  "value": 9.25,
+  "against": 8.375,
+  "difference": 0.875,
+  "ci": [
+   -0.875,
+   2.625
+  ],
+  "won": 10,
+  "lost": 5
  }
 }
