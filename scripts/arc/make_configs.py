@@ -651,6 +651,17 @@ def main() -> None:
         sl["model"] = {**sl["model"], "encoder": {**sl["model"]["encoder"], "type": "object_token_embed"}}
         sl["train"] = {**sl["train"], "init_from": f"runs/arc16_ntasks{n}obj_s0/ckpt/step-020000.pt"}
         configs[f"arc16_known{n}obj_new4_s0"] = sl
+    # One-step pairs from the re-ARC solution programs (scripts/arc/trace_steps.py): every grid-to-grid step whose grid depends on
+    # one grid only is a pseudo-task of its own. Steps of tasks 0-149 (the first 257) are trained, those of tasks 150-202 are new.
+    # The question is whether a code fitted to single operations means the operation: do steps of the same primitive in
+    # different tasks share their codes, and can a new task's steps be done with codes of known ones. Free codes and a codebook of
+    # 512 closed in from step 2,000 to 12,000.
+    for name, book in (("free", 0), ("book", 512)):
+        config = codes(1, book)
+        config["data"] = {**config["data"], "train": f"{DATA}/steps16_train.npz", "tasks": 257,
+                          "evals": {"heldout": f"{DATA}/steps16_heldout.npz", "evaluation": f"{DATA}/arc_evaluation_16.npz"}}
+        config["evals"] = [e for e in config["evals"] if e["split"] != "training"]
+        configs[f"arc16_steps_{name}_s0"] = config
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k

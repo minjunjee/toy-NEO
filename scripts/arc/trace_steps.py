@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""One-step pairs from the solution programs of re-ARC: the grid-to-grid steps a task's program takes.
+
+re-ARC ships, for each ARC-AGI-1 training task, a straight-line program in a hand-made language of grid primitives
+(verifiers.py on dsl.py). This runs the program of every task of a re-ARC train file on that task's examples, statement by
+statement, and follows where every value comes from. A value that is a grid of colours is a state. A statement that makes a
+grid B is a step from grid A when every grid B depends on, directly or through values that are not grids, is A alone (and
+constants): then B is a function of A. Such a step is written as a pair (A, B). Steps whose grid depends on two grids (the input
+and a canvas, say) are counted but not written.
+
+Every step is a pseudo-task of its own: all the examples of a task give pairs of the same step. A step is named by its task and
+the variable it assigns, and labelled by the primitives its computation calls from A: the function of the statement that makes
+B (its head) and every primitive called on the way from A.
+
+Written: a train file (inputs, outputs, shapes, task, names) where task numbers the steps; with `head` (the head primitive of
+every step, as an index into `primitives`), `source_task` (the re-ARC task of the step), `position` (how many steps of the same
+task come before it), `chain` (whether the step lies on a chain of one-source steps from the task's input to its output). The
+program's output is checked against the stored output; examples where it differs are dropped.
+
+    python scripts/arc/trace_steps.py --dsl /data/minjun_dev/toy-NEO/arc/re-arc --train data/arc/rearc_train_16.npz --out data/arc/steps16.npz
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import numpy as np
+
+PAD = 10
+
+
+def is_grid(v) -> bool:
+    return (isinstance(v, tuple) and len(v) > 0 and all(isinstance(r, tuple) and len(r) == len(v[0]) and len(r) > 0 for r in v)
+            and all(isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 9 for r in v for c in r))
+
+
+def names_in(node) -> set[str]:
+    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+
+
+def calls_in(node) -> list[str]:
+    return [n.func.id for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dsl", type=Path, required=True)
+    parser.add_argument("--train", type=Path, required=True)
+    parser.add_argument("--per-task", type=int, default=200)
+    parser.add_argument("--min-pairs", type=int, default=8)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    namespace: dict = {}
+    exec(compile((args.dsl / "dsl.py").read_text(), str(args.dsl / "dsl.py"), "exec"), namespace)
+    primitives_known = {k for k, v in namespace.items() if callable(v)}
+    programs = {node.name[len("verify_"):]: node for node in ast.parse((args.dsl / "verifiers.py").read_text()).body
+                if isinstance(node, ast.FunctionDef) and node.name.startswith("verify_")}
+    with np.load(args.train) as f:
+        inputs, outputs, shapes, task, names = f["inputs"], f["outputs"], f["shapes"], f["task"], [str(n) for n in f["names"]]
+    size = inputs.shape[-1]
+    pairs = defaultdict(list)            # (task, variable) -> [(A, B)]
+    info: dict = {}                      # (task, variable) -> (head, calls, position, chain)
+    stats = Counter()
+    for t in range(len(names)):
+        body = programs[names[t]].body
+        rows = np.flatnonzero(task == t)[: args.per_task]
+        for i in rows:
+            h, w, ho, wo = (int(v) for v in shapes[i])
+            grid = tuple(tuple(int(c) for c in r) for r in inputs[i, :h, :w])
+            scope = dict(namespace)
+            scope["I"] = grid
+            sources = {"I": {"I"}}       # for every variable: the grid variables it comes from (itself if it is a grid)
+            calls = {"I": []}            # the primitives called on the way from its sources
+            grids = {"I": True}
+            ok = True
+            steps = []
+            try:
+                for statement in body:
+                    if isinstance(statement, ast.Return):
+                        result = eval(compile(ast.Expression(statement.value), "<return>", "eval"), scope)
+                        out_name = statement.value.id if isinstance(statement.value, ast.Name) else None
+                        break
+                    exec(compile(ast.Module([statement], type_ignores=[]), "<step>", "exec"), scope)
+                    if not isinstance(statement, ast.Assign):
+                        continue
+                    var = statement.targets[0].id
+                    used = [n for n in names_in(statement.value) if n in sources]
+                    src = set().union(*(sources[n] for n in used)) if used else set()
+                    path = calls_in(statement.value) + [c for n in used if not grids[n] for c in calls[n]]
+                    value = scope[var]
+                    if is_grid(value):
+                        grids[var] = True
+                        head = statement.value.func.id if isinstance(statement.value, ast.Call) and isinstance(statement.value.func, ast.Name) else "?"
+                        steps.append((var, frozenset(src), head, [c for c in path if c in primitives_known], value))
+                        sources[var] = {var}
+                        calls[var] = []
+                    else:
+                        grids[var] = False
+                        sources[var] = src
+                        calls[var] = path
+            except Exception:
+                ok = False
+            stats["examples"] += 1
+            target = tuple(tuple(int(c) for c in r) for r in outputs[i, :ho, :wo])
+            if not ok or result != target:
+                continue
+            stats["matched"] += 1
+            values = {"I": grid}
+            for var, src, head, path, value in steps:
+                values[var] = value
+            # one-source steps, and whether they chain from I to the output
+            one = {var: next(iter(src)) for var, src, _, _, _ in steps if len(src) == 1}
+            chain, node = set(), out_name
+            while node in one:
+                chain.add(node)
+                node = one[node]
+            on_chain = node == "I"
+            for position, (var, src, head, path, value) in enumerate(steps):
+                if len(src) != 1:
+                    stats["steps with two or more source grids"] += 1
+                    if len(src) == 2 and "I" in src:
+                        stats["  of them: the input and one other grid"] += 1
+                    continue
+                a = values[next(iter(src))]
+                if a == value:
+                    stats["steps that change nothing"] += 1
+                    continue
+                if max(len(a), len(a[0]), len(value), len(value[0])) > size:
+                    stats["steps too large"] += 1
+                    continue
+                stats["one-source steps"] += 1
+                pairs[(t, var)].append((a, value))
+                info[(t, var)] = (head, path, position, on_chain and var in chain)
+    keep = [k for k, v in pairs.items() if len(v) >= args.min_pairs]
+    heads = sorted({info[k][0] for k in keep})
+    xs, ys, sh, owner, head_of, source_task, positions, chains, step_names = [], [], [], [], [], [], [], [], []
+    for s, k in enumerate(sorted(keep)):
+        head, path, position, on_chain = info[k]
+        step_names.append(f"{names[k[0]]}:{k[1]}")
+        head_of.append(heads.index(head)); source_task.append(k[0]); positions.append(position); chains.append(on_chain)
+        for a, b in pairs[k]:
+            ca, cb = np.full((size, size), PAD, np.uint8), np.full((size, size), PAD, np.uint8)
+            ca[: len(a), : len(a[0])], cb[: len(b), : len(b[0])] = np.asarray(a), np.asarray(b)
+            xs.append(ca); ys.append(cb); sh.append((len(a), len(a[0]), len(b), len(b[0]))); owner.append(s)
+    np.savez_compressed(args.out, inputs=np.stack(xs), outputs=np.stack(ys), shapes=np.asarray(sh, np.uint8), task=np.asarray(owner, np.int32),
+                        names=np.asarray(step_names), head=np.asarray(head_of, np.int32), primitives=np.asarray(heads),
+                        source_task=np.asarray(source_task, np.int32), position=np.asarray(positions, np.int32), chain=np.asarray(chains))
+    tasks_with_steps = len({k[0] for k in keep})
+    tasks_with_chain = len({k[0] for k in keep if info[k][3]})
+    print(f"{args.out}: {dict(stats)}")
+    print(f"steps kept {len(keep)} from {tasks_with_steps} tasks, {len(xs)} pairs; heads {len(heads)}; tasks whose input reaches the output "
+          f"through one-source steps {tasks_with_chain}")
+    print("most common heads:", Counter(info[k][0] for k in keep).most_common(15))
+
+
+if __name__ == "__main__":
+    main()
