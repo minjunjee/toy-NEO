@@ -617,6 +617,16 @@ def main() -> None:
     obj["model"] = {**obj["model"], "encoder": {**obj["model"]["encoder"], "type": "object_token_embed"}}
     obj["train"] = {**obj["train"], "init_from": "runs/arc16_rule_objects_all_s0/ckpt/step-020000.pt"}
     configs["arc16_known100obj_new4_s0"] = obj
+    # the object encoder pretrained on 50 and 150 tasks (as arc16_ntasks50/150_s0), and the same sleep on them: does knowledge that is
+    # fitted better (150 tasks: 52% of training batches without it) keep learning from 4 examples rising?
+    for n in (50, 150):
+        pre = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs[f"arc16_ntasks{n}_s0"].items()}
+        pre["model"] = {**pre["model"], "encoder": {**pre["model"]["encoder"], "type": "object_token_embed"}}
+        configs[f"arc16_ntasks{n}obj_s0"] = pre
+        sl = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs[f"arc16_known{n}_new4_s0"].items()}
+        sl["model"] = {**sl["model"], "encoder": {**sl["model"]["encoder"], "type": "object_token_embed"}}
+        sl["train"] = {**sl["train"], "init_from": f"runs/arc16_ntasks{n}obj_s0/ckpt/step-020000.pt"}
+        configs[f"arc16_known{n}obj_new4_s0"] = sl
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
