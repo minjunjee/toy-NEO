@@ -324,6 +324,24 @@ def main() -> None:
         fig.savefig(args.out / "main.png", dpi=200)
         plt.close(fig)
 
+    # a new task from 4 examples, by how much is known, at 16 and 30 cells
+    k16, k30 = load(REPORT / "known.json"), load(REPORT / "known30.json")
+    if k16 and k30:
+        fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
+        for ax, data, title in ((axes[0], k16, "16-cell model, 50 new tasks"), (axes[1], k30, "30-cell model, 50 new tasks")):
+            xs = sorted(int(k) for k in data if k.isdigit())
+            ax.plot(xs, [data[str(x)]["fit30_vote2"]["after"] for x in xs], "-o", color=BLUE, lw=2, ms=5, label="after one sleep on 4 examples each")
+            ax.plot(xs, [data[str(x)]["fit30_vote2"]["before"] for x in xs], "--o", color=GRAY, lw=1.5, ms=4, mfc="white", label="before the sleep")
+            ax.set_xticks(xs)
+            ax.set_xlabel("re-ARC tasks known before", color=MUTED, fontsize=9)
+            style(ax, title)
+        axes[0].set_ylabel("new inputs of the new tasks solved (%)", color=MUTED, fontsize=9)
+        axes[0].legend(frameon=False, fontsize=8, loc="upper left")
+        fig.suptitle("The more is known, the more is learned from 4 examples", x=0.01, ha="left", fontsize=12, color=INK)
+        fig.tight_layout()
+        fig.savefig(args.out / "known.png", dpi=200)
+        plt.close(fig)
+
     # new tasks
     if folds or arc2:
         fig, axes = plt.subplots(1, 3, figsize=(11, 3.4), sharey=True)
