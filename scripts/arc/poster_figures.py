@@ -275,6 +275,55 @@ def main() -> None:
         fig.savefig(args.out / "scale.png", dpi=200)
         plt.close(fig)
 
+    # the main 30-cell stream: tasks known from 100 to 400 by three sleeps, against control and pretraining
+    main30 = load(REPORT / "main30.json")
+    if main30 and main30["points"]:
+        pts = main30["points"]
+        fig, axes = plt.subplots(1, 3, figsize=(13, 3.9))
+        key = "fit30_vote2"
+        xs = [100, 200, 300, 400]
+        for line, color, ls, label in (("all", BLUE, "-", "stacked in sleep, all examples"), ("k4", ORANGE, "-", "stacked in sleep, 4 examples per task"),
+                                       ("control", GRAY, "--", "control: same steps on the first 100")):
+            got = [(x, pts[f"{line} {k}"][key]["evaluation"]) for k, x in enumerate(xs) if f"{line} {k}" in pts]
+            if got:
+                axes[0].plot([x for x, _ in got], [v for _, v in got], ls + "o", color=color, lw=2 if line != "control" else 1.5, ms=5,
+                             mfc="white" if line == "control" else color, label=label)
+        pre = [(n, pts[f"pretraining {n}"][key]["evaluation"]) for n in xs if f"pretraining {n}" in pts]
+        if pre:
+            axes[0].plot([n for n, _ in pre], [v for _, v in pre], "-s", color=INK, lw=1.2, ms=4, label="pretraining on as many tasks")
+        axes[0].set_xticks(xs)
+        axes[0].set_xlabel("re-ARC tasks known", color=MUTED, fontsize=9)
+        axes[0].set_ylabel("new ARC tasks solved, code fitting (%)", color=MUTED, fontsize=9)
+        axes[0].legend(frameon=False, fontsize=7.5, loc="upper left")
+        style(axes[0], "New tasks as knowledge grows")
+        shades = ["#8ab4f8", "#4285f4", "#174ea6"]
+        for k in (1, 2, 3):
+            c = main30["learning"].get(f"all {k}")
+            if c:
+                steps, acc = np.array(c["steps"]), 100 * np.array(c["accuracy"])
+                smooth = np.convolve(acc, np.ones(10) / 10, mode="valid")
+                axes[1].plot(steps[9:], smooth, color=shades[k - 1], lw=1.8, label=f"sleep {k}: tasks {100 * k}-{100 * k + 99}")
+        axes[1].set_xlabel("steps of the sleep", color=MUTED, fontsize=9)
+        axes[1].set_ylabel("new block, training batches (%)", color=MUTED, fontsize=9)
+        axes[1].legend(frameon=False, fontsize=7.5, loc="lower right")
+        style(axes[1], "Does each new block converge faster?")
+        for line, color in (("all", BLUE), ("k4", ORANGE), ("control", GRAY)):
+            got = [(x, pts[f"{line} {k}"][key]["first100"]) for k, x in enumerate(xs) if f"{line} {k}" in pts]
+            if got:
+                axes[2].plot([x for x, _ in got], [v for _, v in got], ("--" if line == "control" else "-") + "o", color=color, lw=1.8, ms=4,
+                             mfc="white" if line == "control" else color)
+            got = [(x, pts[f"{line} {k}"][key]["stacked"]) for k, x in enumerate(xs) if f"{line} {k}" in pts and pts[f"{line} {k}"][key]["stacked"] is not None]
+            if got and line != "control":
+                axes[2].plot([x for x, _ in got], [v for _, v in got], ":o", color=color, lw=1.8, ms=4)
+        axes[2].text(0.02, 0.04, "solid: the first 100 tasks, unseen examples\ndotted: tasks stacked so far", transform=axes[2].transAxes, fontsize=7.5, color=MUTED)
+        axes[2].set_xticks(xs)
+        axes[2].set_xlabel("re-ARC tasks known", color=MUTED, fontsize=9)
+        axes[2].set_ylabel("solved, code fitting (%)", color=MUTED, fontsize=9)
+        style(axes[2], "Old and stacked tasks")
+        fig.tight_layout()
+        fig.savefig(args.out / "main.png", dpi=200)
+        plt.close(fig)
+
     # new tasks
     if folds or arc2:
         fig, axes = plt.subplots(1, 3, figsize=(11, 3.4), sharey=True)

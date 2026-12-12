@@ -1,0 +1,15 @@
+{
+ "points": {
+  "pretraining 300": {
+   "zero_vote2": {
+    "evaluation": 1.5
+   },
+   "fit30_vote2": {
+    "evaluation": 6.25
+   }
+  }
+ },
+ "against_control": {},
+ "against_pretraining": {},
+ "learning": {}
+}
