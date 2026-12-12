@@ -11,6 +11,18 @@
    "evaluation": 7.0
   }
  },
+ "200": {
+  "zero_vote2": {
+   "after": 15.6,
+   "before": 4.4,
+   "evaluation": 2.25
+  },
+  "fit30_vote2": {
+   "after": 18.4,
+   "before": 8.4,
+   "evaluation": 5.75
+  }
+ },
  "300": {
   "zero_vote2": {
    "after": 17.6,
