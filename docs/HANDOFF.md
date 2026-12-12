@@ -9,7 +9,7 @@ Claude Code가 썼다. 12일 23:59까지의 자율 연구를 마무리한다. �
 - 끝나지 않은 것. re-ARC만 더 학습한 대조의 벤치마크 두 절반이 `runs/arc30_post_control_s0/sleep/`에 23시쯤 들어온다. 30칸 메인 흐름의 마지막 모델과 대조의 벤치마크 짝수 절반이 `runs/arc30_main_all_s3/sleep/`와 `runs/arc30_main_control_s3/sleep/`에 23시 10분쯤 들어온다. 로그는 `runs/queue/bench_*.log`다.
 - 표 도구. `scripts/arc/main30_table.py`, `known_table.py`, `known30_table.py`, `rule_table.py`, `stack30_table.py`, `scale30_table.py`.
 - 새 부품. `src/components/object_encoder.py`의 `object_token_embed`. 물체 안에서의 위치를 칸마다 더하고 0에서 시작한다.
-- 다음 방향. 사전 학습의 규칙 종류를 늘리는 것과 규칙이 예시보다 싸게 저장되게 하는 것. 언어 모델이 쓴 생성기 과제 데이터 BARC의 파일 하나를 `/data/minjun_dev/toy-NEO/arc/barc/`에 받아 두었다. 그 안의 코드는 실행하지 않았다.
+- 다음 방향. 사전 학습의 규칙 종류를 늘리는 것과 규칙이 예시보다 싸게 저장되게 하는 것. 언어 모델이 쓴 생성기 과제 데이터 BARC의 `data_100k.jsonl`을 `/data/minjun_dev/toy-NEO/arc/barc/`에 받다가 336MB에서 멈췄다. 마지막 줄이 잘려 있으니 다시 받아야 한다. 과제마다 입력 생성 코드와 풀이 코드가 있고, 그 코드는 아직 실행하지 않았다. 실행할 때는 격리된 환경에서 한다.
 - push는 권한 분류기가 막는다. 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
 
 ## 2026-12-12 14:25, 30칸 메인 흐름
