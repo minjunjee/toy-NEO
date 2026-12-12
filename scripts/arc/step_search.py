@@ -27,6 +27,31 @@ from evals.arc import predict, read_codes  # noqa: E402
 from evaluate import load_run  # noqa: E402
 
 
+def with_context(model, contexts):
+    """Set the context grids the next encodings use (models/neo_arc_context.py); a model without contexts ignores it."""
+    if hasattr(model.encoder, "current"):
+        model.encoder.current = contexts
+
+
+def read_ctx(model, x, y, c, batch):
+    with_context(model, c)
+    try:
+        return read_codes(model, x, y, batch)
+    finally:
+        with_context(model, None)
+
+
+def predict_ctx(model, x, code, c, batch):
+    if c is None or not hasattr(model.encoder, "current"):
+        return predict(model, x, code, batch)
+    out = []
+    for i in range(0, len(x), batch):
+        with_context(model, c[i: i + batch])
+        out.append(predict(model, x[i: i + batch], code[i: i + batch], batch))
+    with_context(model, None)
+    return torch.cat(out)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", type=Path, required=True)
@@ -34,6 +59,7 @@ def main() -> None:
     parser.add_argument("--tasks", type=int, nargs=2, default=None, help="task range [lo, hi) of the file")
     parser.add_argument("--steps", type=Path, default=REPO / "data" / "arc" / "steps16.npz")
     parser.add_argument("--steps-heldout", type=Path, default=REPO / "data" / "arc" / "steps16_heldout.npz")
+    # for a context model pass --steps data/arc/csteps16.npz --steps-heldout data/arc/csteps16_heldout.npz; the task's input is the context of every step
     parser.add_argument("--new-from", type=int, default=150)
     parser.add_argument("--length", type=int, default=3)
     parser.add_argument("--beam", type=int, default=16)
@@ -46,7 +72,8 @@ def main() -> None:
     t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
     s, sh = np.load(args.steps), np.load(args.steps_heldout)
     trained = np.flatnonzero(s["source_task"] < args.new_from)
-    pool = torch.stack([read_codes(model, t(sh["demo_inputs"][d]), t(sh["demo_outputs"][d]), 64).mean(dim=0)
+    ctx = "demo_contexts" in sh.files
+    pool = torch.stack([read_ctx(model, t(sh["demo_inputs"][d]), t(sh["demo_outputs"][d]), t(sh["demo_contexts"][d]) if ctx else None, 64).mean(dim=0)
                         for d in (np.flatnonzero(sh["demo_task"] == k) for k in trained)])
     if args.book and getattr(model, "book", None) is not None:
         pool = torch.cat([pool, model.book.weight.float()])
@@ -61,8 +88,8 @@ def main() -> None:
             continue
         dx, dy, qx, qy = t(f["demo_inputs"][d]), t(f["demo_outputs"][d]), t(f["test_inputs"][q]), t(f["test_outputs"][q])
         m = len(d)
-        own = read_codes(model, dx, dy, 64).mean(dim=0, keepdim=True).to(dtype)
-        own_test = float((predict(model, qx, own.expand(len(q), -1), 64) == qy).flatten(1).all(dim=1).float().mean())
+        own = read_ctx(model, dx, dy, dx, 64).mean(dim=0, keepdim=True).to(dtype)
+        own_test = float((predict_ctx(model, qx, own.expand(len(q), -1), qx, 64) == qy).flatten(1).all(dim=1).float().mean())
         beams = [((), dx)]                      # program, its outputs on the demonstrations
         found = None
         for length in range(1, args.length + 1):
@@ -70,7 +97,7 @@ def main() -> None:
             for prog, state in beams:
                 x = state.repeat(K, 1, 1)
                 c = pool.repeat_interleave(m, dim=0)
-                outs = predict(model, x, c, 512).view(K, m, *state.shape[1:])
+                outs = predict_ctx(model, x, c, dx.repeat(K, 1, 1), 512).view(K, m, *state.shape[1:])
                 agree = (outs == dy[None]).float().flatten(2).mean(dim=2).mean(dim=1)
                 exact = (outs == dy[None]).flatten(2).all(dim=2).all(dim=1)
                 for i in torch.nonzero(exact).flatten().tolist():
@@ -86,7 +113,7 @@ def main() -> None:
         if found is not None:
             state = qx
             for i in found:
-                state = predict(model, state, pool[i].expand(len(state), -1), 64)
+                state = predict_ctx(model, state, pool[i].expand(len(state), -1), qx, 64)
             test_right = float((state == qy).flatten(1).all(dim=1).float().mean())
         results.append({"task": int(k), "name": str(f["names"][k]), "own_read_test": own_test, "program": list(found) if found else None,
                         "demos_solved": found is not None, "test_right": test_right})

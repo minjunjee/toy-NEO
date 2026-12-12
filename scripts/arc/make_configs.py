@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
@@ -662,6 +663,16 @@ def main() -> None:
                           "evals": {"heldout": f"{DATA}/steps16_heldout.npz", "evaluation": f"{DATA}/arc_evaluation_16.npz"}}
         config["evals"] = [e for e in config["evals"] if e["split"] != "training"]
         configs[f"arc16_steps_{name}_s0"] = config
+    # The same with the task's input as context (scripts/arc/trace_steps.py --context, models/neo_arc_context.py): steps whose grid
+    # reads the input and at most one other grid; 489 steps, those of tasks 0-149 trained. Evaluation by scripts/arc/step_search.py.
+    for name, book in (("free", 0), ("book", 512)):
+        config = codes(1, book)
+        trained = int((np.load(f"{DATA}/csteps16.npz")["source_task"] < 150).sum()) if Path(f"{DATA}/csteps16.npz").exists() else 1
+        config["data"] = {**config["data"], "type": "arc_tasks_context", "train": f"{DATA}/csteps16_train.npz", "tasks": trained,
+                          "evals": {"heldout": f"{DATA}/csteps16_heldout.npz"}}
+        config["model"] = {**config["model"], "type": "neo_arc_context"}
+        config["evals"] = []
+        configs[f"arc16_csteps_{name}_s0"] = config
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k

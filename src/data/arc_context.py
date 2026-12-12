@@ -1,0 +1,61 @@
+"""ARC episodes whose pairs carry a context grid. Registered as DATASETS["arc_tasks_context"].
+
+As DATASETS["arc_tasks"], for train files that hold `contexts` (N, S, S) and `context_shapes` (N, 2) next to the pairs
+(scripts/arc/trace_steps.py --context: the task's input of every one-step pair). The context of a pair is seen through the
+same symmetry and colour permutation as its input and output. Batches carry `contexts` (B, N, S, S). No enlargement or shift.
+A file without contexts gives padding as context.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+from torch.utils.data import Dataset
+
+from core.registry import DATASETS
+from data.arc_tasks import PAD, ArcEpisodes, ArcMixedEpisodes, ArcTasks, transform
+
+
+class ArcContextEpisodes(ArcEpisodes):
+    def __init__(self, path: str, pairs: int, tables: np.ndarray, symmetries: int, seed: int, tasks: int | None = None, named: bool = True,
+                 plain_share: float = 0.0, scale_max: int = 1, shift: bool = False) -> None:
+        super().__init__(path, pairs, tables, symmetries, seed, tasks, named, plain_share, 1, False)
+        with np.load(path) as f:
+            keep = f["task"] < tasks if tasks is not None else np.ones(len(f["task"]), dtype=bool)
+            if "contexts" in f.files:
+                self.contexts, self.context_shapes = f["contexts"][keep], f["context_shapes"][keep]
+            else:
+                self.contexts = np.full_like(self.inputs, PAD)
+                self.context_shapes = np.zeros((len(self.inputs), 2), dtype=np.uint8)
+
+    def rows(self, indices, rng: np.random.Generator) -> dict:
+        n, k, size = len(indices), self.pairs, self.size
+        grids = np.full((n, k, 3, size, size), PAD, dtype=np.uint8)
+        mask = np.zeros((n, k), dtype=bool)
+        variant = rng.integers(0, self.variants, size=n)
+        for row, index in enumerate(indices):
+            members = self.members[self.task[index]]
+            others = rng.choice(len(members) - 1, size=min(k - 1, len(members) - 1), replace=False)
+            others = members[others + (others >= self.place[index])]
+            symmetry, table = int(variant[row] % self.symmetries), self.tables[variant[row] // self.symmetries]
+            for slot, example in enumerate([index, *others]):
+                h_in, w_in, h_out, w_out = (int(v) for v in self.shapes[example])
+                grids[row, slot, 0] = transform(self.inputs[example], h_in, w_in, symmetry, table, size)
+                grids[row, slot, 1] = transform(self.outputs[example], h_out, w_out, symmetry, table, size)
+                h_c, w_c = (int(v) for v in self.context_shapes[example])
+                if h_c:
+                    grids[row, slot, 2] = transform(self.contexts[example], h_c, w_c, symmetry, table, size)
+                mask[row, slot] = True
+        task = self.task[np.asarray(indices)] if self.named else np.full(n, -1, dtype=np.int64)
+        return {"inputs": grids[:, :, 0], "outputs": grids[:, :, 1], "contexts": grids[:, :, 2], "mask": mask, "task": task, "variant": variant}
+
+
+class ArcTasksContext(ArcTasks):
+    def episodes(self) -> Dataset:
+        if self._train is None:
+            sources = [ArcContextEpisodes(path, self.pairs, self.tables, self.symmetries, self.seed, self.tasks, named, self.plain_share)
+                       for path, named in zip(self.train_paths, self.named)]
+            self._train = sources[0] if len(sources) == 1 else ArcMixedEpisodes(sources, self.shares or [1 / len(sources)] * len(sources), self.seed)
+        return self._train
+
+
+DATASETS["arc_tasks_context"] = ArcTasksContext

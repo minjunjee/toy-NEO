@@ -48,6 +48,7 @@ def import_all() -> None:
     import data.arc_tasks  # noqa: F401
     import data.arc_paired  # noqa: F401
     import data.arc_process  # noqa: F401
+    import data.arc_context  # noqa: F401
     import components.codes  # noqa: F401
     import components.codes_growable  # noqa: F401
     import components.codes_restart  # noqa: F401
@@ -76,6 +77,7 @@ def import_all() -> None:
     import models.neo_arc_codebook  # noqa: F401
     import models.neo_arc_taught  # noqa: F401
     import models.neo_arc_sketch  # noqa: F401
+    import models.neo_arc_context  # noqa: F401
     import models.vae  # noqa: F401
     import methods.neo  # noqa: F401
     import methods.neo_warm  # noqa: F401

@@ -51,6 +51,8 @@ def main() -> None:
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--per-task", type=int, default=200)
     parser.add_argument("--min-pairs", type=int, default=8)
+    parser.add_argument("--context", action="store_true", help="keep steps whose grid depends on the input and at most one other grid, "
+                        "and write the task's input as the context of every pair (contexts); otherwise one-source steps only")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     namespace: dict = {}
@@ -111,6 +113,18 @@ def main() -> None:
             values = {"I": grid}
             for var, src, head, path, value in steps:
                 values[var] = value
+            # steps that read the input and at most one other grid, and whether they chain from I to the output
+            two = {}
+            for var, src, _, _, _ in steps:
+                rest = set(src) - {"I"}
+                if len(rest) <= 1:
+                    two[var] = next(iter(rest)) if rest else "I"
+            node2, length2, chain2 = out_name, 0, set()
+            while node2 in two:
+                chain2.add(node2)
+                node2, length2 = two[node2], length2 + 1
+            if node2 == "I":
+                stats[f"examples chaining through input-and-one steps, length {min(length2, 6)}"] += 1
             # one-source steps, and whether they chain from I to the output
             one = {var: next(iter(src)) for var, src, _, _, _ in steps if len(src) == 1}
             chain, node = set(), out_name
@@ -119,6 +133,22 @@ def main() -> None:
                 node = one[node]
             on_chain = node == "I"
             for position, (var, src, head, path, value) in enumerate(steps):
+                if args.context:
+                    rest = set(src) - {"I"}
+                    if len(rest) > 1:
+                        stats["steps with two or more source grids besides the input"] += 1
+                        continue
+                    a = values[next(iter(rest))] if rest else grid
+                    if a == value:
+                        stats["steps that change nothing"] += 1
+                        continue
+                    if max(len(a), len(a[0]), len(value), len(value[0])) > size:
+                        stats["steps too large"] += 1
+                        continue
+                    stats["input-and-one steps"] += 1
+                    pairs[(t, var)].append((a, value, grid))
+                    info[(t, var)] = (head, path, position, node2 == "I" and var in chain2)
+                    continue
                 if len(src) != 1:
                     stats["steps with two or more source grids"] += 1
                     if len(src) == 2 and "I" in src:
@@ -137,17 +167,25 @@ def main() -> None:
     keep = [k for k, v in pairs.items() if len(v) >= args.min_pairs]
     heads = sorted({info[k][0] for k in keep})
     xs, ys, sh, owner, head_of, source_task, positions, chains, step_names = [], [], [], [], [], [], [], [], []
+    ctx, ctx_shapes = [], []
     for s, k in enumerate(sorted(keep)):
         head, path, position, on_chain = info[k]
         step_names.append(f"{names[k[0]]}:{k[1]}")
         head_of.append(heads.index(head)); source_task.append(k[0]); positions.append(position); chains.append(on_chain)
-        for a, b in pairs[k]:
+        for item in pairs[k]:
+            a, b = item[0], item[1]
             ca, cb = np.full((size, size), PAD, np.uint8), np.full((size, size), PAD, np.uint8)
             ca[: len(a), : len(a[0])], cb[: len(b), : len(b[0])] = np.asarray(a), np.asarray(b)
             xs.append(ca); ys.append(cb); sh.append((len(a), len(a[0]), len(b), len(b[0]))); owner.append(s)
+            if args.context:
+                g = item[2]
+                cc = np.full((size, size), PAD, np.uint8)
+                cc[: len(g), : len(g[0])] = np.asarray(g)
+                ctx.append(cc); ctx_shapes.append((len(g), len(g[0])))
     np.savez_compressed(args.out, inputs=np.stack(xs), outputs=np.stack(ys), shapes=np.asarray(sh, np.uint8), task=np.asarray(owner, np.int32),
                         names=np.asarray(step_names), head=np.asarray(head_of, np.int32), primitives=np.asarray(heads),
-                        source_task=np.asarray(source_task, np.int32), position=np.asarray(positions, np.int32), chain=np.asarray(chains))
+                        source_task=np.asarray(source_task, np.int32), position=np.asarray(positions, np.int32), chain=np.asarray(chains),
+                        **({"contexts": np.stack(ctx), "context_shapes": np.asarray(ctx_shapes, np.uint8)} if args.context else {}))
     tasks_with_steps = len({k[0] for k in keep})
     tasks_with_chain = len({k[0] for k in keep if info[k][3]})
     print(f"{args.out}: {dict(stats)}")

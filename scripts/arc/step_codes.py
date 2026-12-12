@@ -32,6 +32,31 @@ from evals.arc import predict, read_codes  # noqa: E402
 from evaluate import load_run  # noqa: E402
 
 
+def with_context(model, contexts):
+    """Set the context grids the next encodings use (models/neo_arc_context.py); a model without contexts ignores it."""
+    if hasattr(model.encoder, "current"):
+        model.encoder.current = contexts
+
+
+def read_ctx(model, x, y, c, batch):
+    with_context(model, c)
+    try:
+        return read_codes(model, x, y, batch)
+    finally:
+        with_context(model, None)
+
+
+def predict_ctx(model, x, code, c, batch):
+    if c is None or not hasattr(model.encoder, "current"):
+        return predict(model, x, code, batch)
+    out = []
+    for i in range(0, len(x), batch):
+        with_context(model, c[i: i + batch])
+        out.append(predict(model, x[i: i + batch], code[i: i + batch], batch))
+    with_context(model, None)
+    return torch.cat(out)
+
+
 def nmi(a, b) -> float:
     a, b = np.asarray(a), np.asarray(b)
     n = len(a)
@@ -47,6 +72,7 @@ def main() -> None:
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--steps", type=Path, default=REPO / "data" / "arc" / "steps16.npz")
     parser.add_argument("--heldout", type=Path, default=REPO / "data" / "arc" / "steps16_heldout.npz")
+    parser.add_argument("--name", default="step_codes")
     parser.add_argument("--new-from", type=int, default=150, help="source tasks from this number on are new")
     args = parser.parse_args()
     device = torch.device("cuda")
@@ -59,7 +85,8 @@ def main() -> None:
     t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
     demos = [np.flatnonzero(h["demo_task"] == k) for k in range(n)]
     X = t(h["demo_inputs"]); Y = t(h["demo_outputs"])
-    codes = torch.stack([read_codes(model, X[d], Y[d], 64).mean(dim=0) for d in demos])
+    C = t(h["demo_contexts"]) if "demo_contexts" in h.files else None
+    codes = torch.stack([read_ctx(model, X[d], Y[d], C[d] if C is not None else None, 64).mean(dim=0) for d in demos])
     # does code i reproduce all demonstrations of step j
     does = np.zeros((n, n), dtype=bool)
     dtype = next(model.parameters()).dtype
@@ -69,7 +96,8 @@ def main() -> None:
         m = len(d)
         x = xj.repeat(n, 1, 1)
         c = codes.repeat_interleave(m, dim=0)
-        right = (predict(model, x, c.to(dtype), 512) == yj.repeat(n, 1, 1)).flatten(1).all(dim=1).view(n, m).all(dim=1)
+        cx = C[d].repeat(n, 1, 1) if C is not None else None
+        right = (predict_ctx(model, x, c.to(dtype), cx, 512) == yj.repeat(n, 1, 1)).flatten(1).all(dim=1).view(n, m).all(dim=1)
         does[:, j] = right.cpu().numpy()
     own = np.diag(does)
     new = source >= args.new_from
@@ -100,7 +128,7 @@ def main() -> None:
         out["nmi(entry, source task)"] = nmi(entry, source)
     for k, v in out.items():
         print(f"{k}: {v}")
-    (args.run / "eval" / "step_codes.json").write_text(json.dumps(out, indent=1))
+    (args.run / "eval" / f"{args.name}.json").write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
