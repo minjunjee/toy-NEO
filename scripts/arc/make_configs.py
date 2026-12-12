@@ -388,6 +388,30 @@ def main() -> None:
         stage["data"] = data
         stage["evals"] = []
         configs[f"arc30_known{known}_new4_s0"] = stage
+    # Post-training of the best model (arc30_refine3_given_moved_more_s0, the 40% model): it was pretrained on re-ARC alone, whose
+    # generated grids are large with random backgrounds; the ARC evaluation tasks look like the original ARC examples (small,
+    # mostly black). 10,000 steps from its last checkpoint at lr 1e-4, half re-ARC replayed with its table, a third the original
+    # pairs of the ARC-AGI-1 training tasks (demonstrations and tests, without 40853293 that repeats evaluation task 070dd51e),
+    # a sixth the 233 ARC-AGI-2 training tasks that are not ARC-AGI-1 tasks (scripts/arc/prepare_arc2_new.py). With the state
+    # encoder that sees objects (started at zero, so it starts as the model), without it, and the control: re-ARC alone as long.
+    best = configs["arc30_refine3_given_moved_more_s0"] if "arc30_refine3_given_moved_more_s0" in configs else None
+    if best is not None:
+        def post(name: str, mix: bool, objects: bool) -> None:
+            stage = {key: (dict(value) if isinstance(value, dict) else value) for key, value in best.items()}
+            data = {**stage["data"]}
+            if mix:
+                data.update(train=[f"{DATA}/rearc_train_30.npz", f"{DATA}/post_arc1train_30.npz", f"{DATA}/post_arc2new_30.npz"],
+                            shares=[0.5, 1 / 3, 1 / 6], named=[True, False, False])
+            stage["data"] = data
+            if objects:
+                stage["model"] = {**stage["model"], "encoder": {**stage["model"]["encoder"], "type": "object_token_embed"}}
+            stage["method"] = {**stage["method"], "lr": 1.0e-4, "total_steps": 10000, "warmup_ratio": 0.05}
+            stage["train"] = {**stage["train"], "steps": 10000, "ckpt_every": 10000, "init_from": "runs/arc30_refine3_given_moved_more_s0/ckpt/step-030000.pt"}
+            stage["evals"] = []
+            configs[name] = stage
+        post("arc30_post_objects_s0", True, True)
+        post("arc30_post_s0", True, False)
+        post("arc30_post_control_s0", False, False)
     # The main stream at 30 cells: from the model pretrained on the first 100 re-ARC tasks, three sleeps of 12,000 steps each
     # stack tasks 100-199, 200-299 and 300-399, half new block and half every task known so far. One line gives the new tasks
     # all their examples, one gives 4 per task as an ARC task has, and the control spends the same steps on the first 100 alone.
