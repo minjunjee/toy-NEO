@@ -42,6 +42,20 @@
     "first100": 75.0
    }
   },
+  "all 3": {
+   "zero_vote2": {
+    "evaluation": 5.625,
+    "unstacked": null,
+    "stacked": 53.2,
+    "first100": 75.2
+   },
+   "fit30_vote2": {
+    "evaluation": 9.125,
+    "unstacked": null,
+    "stacked": 52.733333333333334,
+    "first100": 75.0
+   }
+  },
   "k4 0": {
    "zero_vote2": {
     "evaluation": 3.25,
@@ -313,6 +327,24 @@
    ],
    "value": 8.125,
    "against": 6.25
+  },
+  "all 3 ARC evaluation zero_vote2": {
+   "difference": 2.375,
+   "ci": [
+    0.875,
+    4.125
+   ],
+   "value": 5.625,
+   "against": 3.25
+  },
+  "all 3 ARC evaluation fit30_vote2": {
+   "difference": 2.5,
+   "ci": [
+    0.24687500000000107,
+    4.875
+   ],
+   "value": 9.125,
+   "against": 6.625
   }
  },
  "learning": {
