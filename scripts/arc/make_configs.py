@@ -539,6 +539,33 @@ def main() -> None:
     configs["arc16_codes_three_book_32_s0"] = codes(3, 32)
     configs["arc16_codes_three_book_fine16_s0"] = {**codes(3, 16), "model": {**codes(3, 16)["model"], "groups": 4}}
     configs["arc16_codes_three_book_fine64_s0"] = {**codes(3, 64), "model": {**codes(3, 64)["model"], "groups": 4}}
+    # Rule or stored states. With 16 examples per task the model solves 97.8% of its training batches but 23.8% of new inputs of
+    # the same tasks: it stores the outputs of the inputs it saw instead of the rule. Three ways to make a rule cheaper than
+    # storing, each one change from arc16_ntasks100_k16_s0 (100 tasks, 16 examples each), with a "seen" split (new inputs of the
+    # 100 trained tasks) evaluated every 2,000 steps:
+    #   small_exec  a small executor (one layer) run six times, each time under its own code: a program of six codes;
+    #   wd          weight decay 1.0 instead of 0.01 for 40,000 steps, a pressure towards the simplest weights that fit;
+    #   objects     a state encoder that tells every cell where it is inside its objects (components/object_encoder.py);
+    #   long        the control of wd: 40,000 steps at weight decay 0.01.
+    k16 = configs["arc16_ntasks100_k16_s0"]
+
+    def rule(name: str, model: dict | None = None, method: dict | None = None, steps: int = 20000) -> None:
+        config = {key: (dict(value) if isinstance(value, dict) else value) for key, value in k16.items()}
+        config["data"] = {**k16["data"], "evals": {**k16["data"]["evals"], "seen": f"{DATA}/rearc_heldout_16_first100.npz"}}
+        config["model"] = {**k16["model"], **(model or {})}
+        config["method"] = {**k16["method"], **(method or {}), "total_steps": steps}
+        config["train"] = {**k16["train"], "steps": steps, "ckpt_every": steps}
+        evals = [{**e, "every": steps} for e in k16["evals"] if e["name"] == "final"]
+        evals.append({"type": "arc_tasks", "name": "during", "every": 2000, "split": "seen", "batch_size": 256, "table": False})
+        evals.append({"type": "arc_tasks", "name": "final", "every": steps, "split": "seen", "batch_size": 256, "table": False,
+                      "fit_steps": 30, "fit_lr": 0.05, "fit_report": [10, 30], "votes": 8})
+        config["evals"] = evals
+        configs[f"arc16_rule_{name}_s0"] = config
+    rule("small_exec", model={"code_dim": 128 * 6, "steps": 6, "loops": 6, "programmer": {**k16["model"]["programmer"], "action_dim": 128 * 6},
+                              "executor": {**k16["model"]["executor"], "num_layers": 1}})
+    rule("wd", method={"weight_decay": 1.0}, steps=40000)
+    rule("objects", model={"encoder": {**k16["model"]["encoder"], "type": "object_token_embed"}})
+    rule("long", steps=40000)
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
