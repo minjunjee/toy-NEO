@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""The wake phase of the complete method on ARC tasks, for a step-program model (models/neo_arc_l2t.py). The model's weights
+are the confirmed snapshot; every task is met once and handled in the order of the method:
+
+  1. reuse   weights frozen, known codes only: in every view the programmer's program (codes of the codebook) is run on the
+             demonstration pairs. The task is explained by known codes when the program reproduces every pair in at least
+             `--accept` of the views.
+  2. new     weights frozen, a fast memory of new codes: per view one free code per step, started at the programmer's
+             proposals, is fitted to the demonstration pairs (Adam on the codes only). Accepted as in 1. The fitted codes of
+             the plain view are the task's new codes, to be put into the codebook before the sleep.
+  3. weights the benchmark protocol, for tasks no code explains (on ARC nearly every new task holds one unknown step): a copy
+             of all parts is trained on the task's pairs through random views, then every view answers. The copy is thrown
+             away; what stays is the task in the memory, for the sleep to consolidate.
+
+Every stage is run for every task, so that one run shows what each stage alone would have answered; the answer of the method
+is the first accepted stage's (stage 3 when none is). Answers of the views are mapped back and voted: two guesses. Test
+answers are read only to score. Saved: per task the stage that answered, whether each stage's two guesses hold the answer,
+its ballots (as scripts/arc/task_adapt.py), and the new codes; the demonstration pairs of the block as a train file.
+
+    python scripts/arc/wake_block.py --run runs/x --checkpoint runs/x/ckpt/step-018000.pt --file data/arc/arc_evaluation_16.npz \
+        --every 4 --offset 0 --out runs/stream/wake0.json
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO / "scripts" / "arc"))
+from data.arc_tasks import PAD, color_tables, transform  # noqa: E402
+from evals.arc import autocast, crop  # noqa: E402
+from evaluate import load_run  # noqa: E402
+from task_adapt import on30, shape, undo  # noqa: E402
+
+
+@torch.no_grad()
+def reading(model, dx, dy, qx):
+    """The programmer's program in one view, with known codes: per step the mean proposal, the answers to the test inputs at
+    the chosen length, that length, and whether the program reproduces every demonstration pair."""
+    with autocast(dx.device):
+        cur_d, tgt_d, cur_q = model.encoder(dx), model.encoder(dy), model.encoder(qx)
+        outs_d, outs_q, losses, proposals = [], [], [], []
+        for _ in range(model.max_steps):
+            prop = model.proposals(cur_d, tgt_d, dx).mean(dim=0, keepdim=True)
+            proposals.append(prop[0].float())
+            cur_d, cur_q = model.step(cur_d, prop.expand(len(dx), -1), dx), model.step(cur_q, prop.expand(len(qx), -1), qx)
+            ld = model.decoder(cur_d)
+            outs_d.append(ld.argmax(dim=-1)); outs_q.append(model.decoder(cur_q).argmax(dim=-1))
+            losses.append(float(F.cross_entropy(ld.float().flatten(1, 2).transpose(1, 2), dy.flatten(1))))
+    exact = [bool((o == dy).flatten(1).all(dim=1).all()) for o in outs_d]
+    length = exact.index(True) if any(exact) else int(np.argmin([l * model.mdl ** (t + 1) for t, l in enumerate(losses)]))
+    return torch.stack(proposals), outs_q[length], length + 1, any(exact)
+
+
+def free_rollout(model, x, codes):
+    """Grids (n,S,S) run through one free code per step, codes (T,D), with no codebook in between: logits of the last step."""
+    cur = model.encoder(x)
+    for code in codes:
+        cur = model.executor(model.with_context(cur, x), code[None, None, :].expand(len(x), 1, -1).to(cur.dtype))
+    return model.decoder(cur)
+
+
+def fit_new_codes(model, views, steps: int, lr: float):
+    """Per view, free codes fitted to the view's demonstration pairs with the weights untouched. `views` is a list of
+    (dx, dy, qx, start codes (T,D)). Returns per view the fitted codes, the test answers and whether every pair is reproduced."""
+    codes = [start.clone().requires_grad_(True) for _, _, _, start in views]
+    optimizer = torch.optim.Adam(codes, lr=lr)
+    for _ in range(steps):
+        with torch.enable_grad(), autocast(views[0][0].device):
+            loss = sum(F.cross_entropy(free_rollout(model, dx, code).float().flatten(0, 2), dy.flatten()) for (dx, dy, _, _), code in zip(views, codes))
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+    out = []
+    with torch.no_grad(), autocast(views[0][0].device):
+        for (dx, dy, qx, _), code in zip(views, codes):
+            verified = bool((free_rollout(model, dx, code).argmax(dim=-1) == dy).flatten(1).all(dim=1).all())
+            out.append((code.detach().float(), free_rollout(model, qx, code).argmax(dim=-1), verified))
+    return out
+
+
+def train_copy(model, ins, outs, size, tables, rng, device, at, steps: int, views: int, lr: float):
+    """The benchmark protocol's per-task training: all parts, the task's pairs through random views, each pair from the others."""
+    t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    model.train()
+    for _ in range(steps):
+        X = np.full((views, len(ins), size, size), PAD, np.uint8)
+        Y = X.copy()
+        for v in range(views):
+            sym, tab = int(rng.integers(8)), tables[int(rng.integers(len(tables)))]
+            for i in range(len(ins)):
+                X[v, i] = transform(ins[i], *shape(ins[i]), sym, tab, size)
+                Y[v, i] = transform(outs[i], *shape(outs[i]), sym, tab, size)
+        batch = {"inputs": t(X), "outputs": t(Y), "mask": torch.ones(views, len(ins), dtype=torch.bool, device=device),
+                 "task": torch.full((views,), -1, device=device), "variant": torch.zeros(views, dtype=torch.long, device=device)}
+        with autocast(device):
+            out = model(batch, at)
+            loss = sum(F.cross_entropy(lg[out.valid].float().flatten(0, 2), out.targets[out.valid].flatten()) for lg in out.logits_by_loop) / len(out.logits_by_loop)
+            loss = loss + out.tie
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+    model.eval()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--file", type=Path, required=True)
+    parser.add_argument("--every", type=int, default=1, help="the block: tasks whose index is --offset modulo --every")
+    parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--part", type=int, nargs=2, default=[0, 1], help="i n: the i-th of n parts of the block, for several processes")
+    parser.add_argument("--votes", type=int, default=16)
+    parser.add_argument("--accept", type=float, default=0.5, help="the share of views whose program must reproduce every pair")
+    parser.add_argument("--fit-steps", type=int, default=100)
+    parser.add_argument("--fit-lr", type=float, default=0.05)
+    parser.add_argument("--train-steps", type=int, default=100)
+    parser.add_argument("--train-views", type=int, default=16)
+    parser.add_argument("--train-lr", type=float, default=1e-4)
+    parser.add_argument("--stages", default="reuse,new,weights", help="the stages to run; reuse alone measures a slept block with the weights frozen")
+    parser.add_argument("--verified-weight", type=float, default=3.0)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    device = torch.device("cuda")
+    model, config, step = load_run(args.run, device, args.checkpoint)
+    for p in model.parameters():
+        p.requires_grad_(True)
+    base = copy.deepcopy(model.state_dict())
+    at = int(model.at) if hasattr(model, "at") else 0
+    if getattr(model, "revive_every", 0) and at % model.revive_every == 0:
+        at += 1
+    stages = args.stages.split(",")
+    f = np.load(args.file)
+    size = f["demo_inputs"].shape[-1]
+    tables = color_tables(8, 0)
+    rng = np.random.default_rng(args.offset * 1000 + args.part[0])
+    t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
+    block = [k for k in range(len(f["names"])) if k % args.every == args.offset]
+    block = [k for i, k in enumerate(block) if i % args.part[1] == args.part[0]]
+    rows, memory = [], {"inputs": [], "outputs": [], "shapes": [], "task": [], "names": []}
+    for k in block:
+        d, q = np.flatnonzero(f["demo_task"] == k), np.flatnonzero(f["test_task"] == k)
+        if len(d) < 2 or len(q) == 0:
+            continue
+        began = time.time()
+        ins, outs, tests, truth = f["demo_inputs"][d], f["demo_outputs"][d], f["test_inputs"][q], f["test_outputs"][q]
+        keys = []
+        for i in range(len(q)):
+            g = crop(truth[i])
+            keys.append(g.astype(np.uint8).tobytes() + bytes(g.shape))
+
+        def view(v):
+            sym, tab = v % 8, tables[(v // 8) % len(tables)]
+            return (sym, tab, t(np.stack([transform(g, *shape(g), sym, tab, size) for g in ins])),
+                    t(np.stack([transform(g, *shape(g), sym, tab, size) for g in outs])), t(np.stack([transform(g, *shape(g), sym, tab, size) for g in tests])))
+
+        def tally(answers):
+            """answers: (sym, table, grids (tests,S,S), verified) per view -> ballots, right with one and two guesses, the saved ballots"""
+            ballots = [Counter() for _ in q]
+            for sym, tab, guess, verified in answers:
+                guess = guess.cpu().numpy()
+                for i in range(len(q)):
+                    g = undo(guess[i], sym, tab)
+                    if g is not None:
+                        ballots[i][g.astype(np.uint8).tobytes() + bytes(g.shape)] += args.verified_weight if verified else 1
+            top = [[x for x, _ in b.most_common(2)] for b in ballots]
+            one = float(np.mean([top[i][:1] == [keys[i]] for i in range(len(q))]))
+            two = float(np.mean([keys[i] in top[i] for i in range(len(q))]))
+            saved = [[[hashlib.sha1(x).hexdigest()[:16], float(c), x == keys[i], on30(x)] for x, c in ballots[i].most_common(5)] for i in range(len(q))]
+            return {"vote1": one, "vote2": two, "ballots": saved, "verified": float(np.mean([a[3] for a in answers]))}
+
+        model.load_state_dict(base)
+        model.eval()
+        seen = [view(v) for v in range(args.votes)]
+        row = {"task": k, "name": str(f["names"][k])}
+        # 1. reuse: known codes, weights frozen
+        read = [reading(model, dx, dy, qx) for _, _, dx, dy, qx in seen]
+        row["reuse"] = tally([(sym, tab, guess, ok) for (sym, tab, *_), (_, guess, _, ok) in zip(seen, read)])
+        row["length"] = int(read[0][2])
+        accepted = "reuse" if row["reuse"]["verified"] >= args.accept else None
+        # 2. new codes in a fast memory, weights frozen
+        if "new" in stages:
+            for p in model.parameters():
+                p.requires_grad_(False)
+            fitted = fit_new_codes(model, [(dx, dy, qx, props[:length]) for (_, _, dx, dy, qx), (props, _, length, _) in zip(seen, read)], args.fit_steps, args.fit_lr)
+            for p in model.parameters():
+                p.requires_grad_(True)
+            row["new"] = tally([(sym, tab, guess, ok) for (sym, tab, *_), (_, guess, ok) in zip(seen, fitted)])
+            row["new_codes"] = fitted[0][0].cpu().tolist()
+            if accepted is None and row["new"]["verified"] >= args.accept:
+                accepted = "new"
+        # 3. weights: the benchmark protocol on a copy
+        if "weights" in stages:
+            train_copy(model, ins, outs, size, tables, rng, device, at, args.train_steps, args.train_views, args.train_lr)
+            trained = [reading(model, dx, dy, qx) for _, _, dx, dy, qx in seen]
+            row["weights"] = tally([(sym, tab, guess, ok) for (sym, tab, *_), (_, guess, _, ok) in zip(seen, trained)])
+            accepted = accepted or "weights"
+        row["stage"] = accepted or "none"
+        answer = row[accepted] if accepted else row["reuse"]
+        row["vote1"], row["vote2"], row["ballots"] = answer["vote1"], answer["vote2"], answer["ballots"]
+        row["seconds"] = time.time() - began
+        rows.append(row)
+        for i in range(len(d)):
+            memory["inputs"].append(ins[i]); memory["outputs"].append(outs[i])
+            memory["shapes"].append([*shape(ins[i]), *shape(outs[i])]); memory["task"].append(len(memory["names"]))
+        memory["names"].append(row["name"])
+        print(f"{k} {row['name']} stage {row['stage']} vote2 {row['vote2']:.2f}  " + "  ".join(f"{s} {row[s]['vote2']:.2f}/{row[s]['verified']:.2f}" for s in stages if s in row)
+              + f"  running {np.mean([r['vote2'] for r in rows]):.3f}", flush=True)
+    out = {"run": args.run.name, "step": step, "file": args.file.name, "tasks": len(rows), "stages": stages,
+           "vote1": float(np.mean([r["vote1"] for r in rows])), "vote2": float(np.mean([r["vote2"] for r in rows])), "per_task": rows}
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(out))
+    np.savez_compressed(args.out.with_suffix(".memory.npz"), inputs=np.stack(memory["inputs"]), outputs=np.stack(memory["outputs"]),
+                        shapes=np.asarray(memory["shapes"], dtype=np.int64), task=np.asarray(memory["task"], dtype=np.int64), names=np.asarray(memory["names"]))
+    print(f"vote1 {out['vote1']:.3f} vote2 {out['vote2']:.3f} on {len(rows)} tasks; stages " + json.dumps(dict(Counter(r["stage"] for r in rows))))
+
+
+if __name__ == "__main__":
+    main()
