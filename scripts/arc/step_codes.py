@@ -128,6 +128,7 @@ def main() -> None:
         out["nmi(entry, source task)"] = nmi(entry, source)
     for k, v in out.items():
         print(f"{k}: {v}")
+    (args.run / "eval").mkdir(exist_ok=True)
     (args.run / "eval" / f"{args.name}.json").write_text(json.dumps(out, indent=1))
 
 
