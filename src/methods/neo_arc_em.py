@@ -48,7 +48,7 @@ class NEOArcEMMethod(NEOArcMethod):
             right = logits.argmax(dim=-1).eq(targets)
             metrics = {"loss": total, "cell_loss": cells, "tie": out.tie, "code_norm": out.code_norm,
                        "grid_acc": right.flatten(1).all(dim=1).float().mean() if len(targets) else cells,
-                       "trained_share": valid.float().mean(), **unwrap_model(model).last}
+                       **unwrap_model(model).last}
         return TrainingStep(total, metrics)
 
 

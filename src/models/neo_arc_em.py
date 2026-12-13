@@ -139,146 +139,147 @@ class NEOArcEM(NEOArcL2T):
             single = torch.isin(batch["source"], torch.tensor(self.one_step_sources, device=device))
         spread = lambda v: v.repeat_interleave(n)                           # noqa: E731  per episode -> per pair
 
-        # dreams: a random program of codes in use, run on the inputs of some whole-task episodes
-        dream = torch.zeros(b, dtype=torch.bool, device=device)
-        dream_codes = torch.zeros(b, steps, dtype=torch.long, device=device)
-        dream_length = torch.zeros(b, dtype=torch.long, device=device)
-        moved = torch.zeros(b, steps, dtype=torch.bool, device=device)
         across = torch.arange(n, device=device)[None]
-        whole_rows = torch.nonzero(~single).flatten()                      # episodes that are whole tasks
-        whole_pairs = (whole_rows[:, None] * n + across).flatten()
-        if self.dream_share > 0 and step >= self.dream_from and len(whole_rows):
-            with torch.no_grad():
-                w = len(whole_rows)
-                wanted = torch.rand(w, device=device) < self.dream_share
-                lengths = torch.randint(1, steps + 1, (w,), device=device)
-                codes = torch.multinomial(self.usage.float().clamp(min=1e-8), w * steps, replacement=True).view(w, steps)
-                x_w, c_w, here_w = flat_x[whole_pairs], context[whole_pairs], here[whole_rows]
-                grid, last = x_w, x_w
-                changed = torch.zeros(w, steps, dtype=torch.bool, device=device)
-                for t in range(steps):
-                    made = self.run_code(self.encoder(grid), c_w, spread(codes[:, t])).argmax(dim=-1)
-                    changed[:, t] = ((made != grid).flatten(1).any(dim=1).view(w, n) & here_w).any(dim=1)
-                    last = torch.where(spread(lengths == t + 1)[:, None, None], made, last)
-                    grid = made
-                differs = ((last != x_w).flatten(1).any(dim=1).view(w, n) & here_w).float().sum(dim=1) >= 0.5 * here_w.float().sum(dim=1)
-                wanted = wanted & differs
-                dream[whole_rows], dream_codes[whole_rows], dream_length[whole_rows], moved[whole_rows] = wanted, codes, lengths, changed
-                flat_y = flat_y.clone()
-                flat_y[whole_pairs] = torch.where(spread(wanted)[:, None, None], last, flat_y[whole_pairs])
+        pairs_of = lambda rows: (rows[:, None] * n + across).flatten()      # noqa: E731  episodes -> their pairs
+        one_rows, whole_rows = torch.nonzero(single).flatten(), torch.nonzero(~single).flatten()
+        zero = torch.zeros((), device=device)
+        length = torch.zeros(b, dtype=torch.long, device=device)            # the supervised step of every episode
+        learns = single.clone()                                            # episodes the executor is trained on
+        logits_out, targets_out, valid_out = [], [], []
+        naming, weights = [], []                                           # the programmer's losses and their weights, piece by piece
+        report = {"agrees": zero, "one_exact": zero, "verified": zero, "verified_length": zero, "dreams": zero, "dream_named": zero, "whole_codes": 0}
 
-        # the program, step by step; episodes of one operation stop after the first step
-        active = torch.arange(b, device=device)
-        pairs = torch.arange(b * n, device=device)
-        cur, tgt, ctx, th, cnt = self.encoder(flat_x), self.encoder(flat_y), context, there, count
-        grids, naming = [], []
-        executed = torch.zeros(b, steps, dtype=torch.long, device=device)   # the code every step was run with
-        named = torch.zeros(b, steps, dtype=torch.long, device=device)      # the programmer's own names
-        em = torch.zeros(b, dtype=torch.long, device=device)
-        agrees = torch.zeros((), device=device)
-        for t in range(steps):
-            if t == 1:
-                if len(whole_rows) == 0:
-                    break
-                active, pairs = whole_rows, whole_pairs
-                cur, tgt, ctx, th, cnt = cur[pairs], tgt[pairs], ctx[pairs], th[active], cnt[active]
-            own = self.proposals(cur, tgt, ctx).view(len(active), n, -1) * th[..., None]
+        # 1. episodes of one operation: the code is chosen by execution, the executor and the programmer learn it
+        if len(one_rows):
+            at = pairs_of(one_rows)
+            cur, tgt, ctx, th, cnt = self.encoder(flat_x[at]), self.encoder(flat_y[at]), context[at], there[one_rows], count[one_rows]
+            own = self.proposals(cur, tgt, ctx).view(len(one_rows), n, -1) * th[..., None]
             others = (own.sum(dim=1, keepdim=True) - own) / (cnt - 1).clamp(min=1)[..., None]        # the other pairs' mean
             similarity = self.similarity(others.flatten(0, 1))                                        # (pairs,K)
             with torch.no_grad():
                 prefers = self.similarity(own.sum(dim=1) / cnt)                                      # (episodes,K): the whole episode's proposal
-                chosen = prefers.argmax(dim=-1)                                                      # the code the programmer names
-                named[active, t] = chosen
-                if t == 0 and single.any():
-                    rows = torch.nonzero(single).flatten()
-                    if self.candidates and self.candidates < size:
-                        near = prefers[rows].topk(self.candidates // 2, dim=1).indices
-                        tried = torch.cat([near, torch.randint(size, (len(rows), self.candidates - near.shape[1]), device=device)], dim=1)
-                    else:
-                        tried = torch.arange(size, device=device).expand(len(rows), size)
-                    e = min(self.e_pairs, n) if self.e_pairs else n                                  # pairs of an episode the codes are tried on
-                    cost = lambda codes: self.price_scale(step) * (self.usage[codes] * size - 1.0) - self.bonus[codes]   # noqa: E731
-                    def tried_on(first: int, last: int, codes: Tensor) -> Tensor:                    # pairs first..last-1 of every episode, summed
-                        tested = (rows[:, None] * n + across[:, first:last]).flatten()
-                        loss = self.try_codes(self.with_context(cur[tested], ctx[tested]), flat_y[tested], codes.repeat_interleave(last - first, dim=0))
-                        return (loss.view(len(rows), last - first, -1) * there[rows][:, first:last, None]).sum(dim=1)
-                    if self.e_screen and e > 1 and tried.shape[1] > self.e_screen:
-                        # every code on the first pair; only the `e_screen` codes that fit it best are run on the other pairs
-                        loss = tried_on(0, 1, tried)
-                        keep = (loss + cost(tried)).topk(self.e_screen, dim=1, largest=False).indices
-                        tried = tried.gather(1, keep)
-                        loss = loss.gather(1, keep) + tried_on(1, e, tried)
-                    else:
-                        loss = tried_on(0, e, tried)
-                    loss = loss + cost(tried) + self.jitter * torch.rand_like(loss)
-                    best = tried.gather(1, loss.argmin(dim=1, keepdim=True)).squeeze(1)
-                    agrees = (chosen[rows] == best).float().mean()
-                    em[rows] = best
-                    chosen = torch.where(single, em, chosen)
-                    firsts = torch.bincount(best, minlength=size).float() / len(rows)
-                    self.usage.mul_(self.usage_decay).add_((1 - self.usage_decay) * firsts)
-                    dead = self.usage < self.dead_share / size
-                    self.bonus.copy_(torch.where(dead, (self.bonus + self.bonus_step).clamp(max=self.bonus_cap), torch.zeros_like(self.bonus)))
-                chosen = torch.where(dream[active] & (dream_length[active] > t), dream_codes[active, t], chosen)
-                executed[active, t] = chosen
-            named_loss = F.cross_entropy(self.programmer_scale * similarity, spread(chosen), reduction="none")
-            naming.append((pairs, named_loss))
-            if t == 0:                                                      # the executor learns from the first step here
-                first_logits = self.run_code(cur, ctx, spread(chosen))
-                grid = first_logits.argmax(dim=-1)
-                grids.append(grid)
-            else:                                                           # later steps only make the grids; the stopped episodes keep their first
-                with torch.no_grad():
-                    grid = self.run_code(cur, ctx, spread(chosen)).argmax(dim=-1)
-                    grids.append(grids[0].index_copy(0, pairs, grid))
+                if self.candidates and self.candidates < size:
+                    near = prefers.topk(self.candidates // 2, dim=1).indices
+                    tried = torch.cat([near, torch.randint(size, (len(one_rows), self.candidates - near.shape[1]), device=device)], dim=1)
+                else:
+                    tried = torch.arange(size, device=device).expand(len(one_rows), size)
+                e = min(self.e_pairs, n) if self.e_pairs else n                                      # pairs of an episode the codes are tried on
+                cost = lambda codes: self.price_scale(step) * (self.usage[codes] * size - 1.0) - self.bonus[codes]   # noqa: E731
+                source = self.with_context(cur, ctx).view(len(one_rows), n, *cur.shape[1:])
+                goal = flat_y[at].view(len(one_rows), n, *flat_y.shape[1:])
+
+                def tried_on(first: int, last: int, codes: Tensor) -> Tensor:                        # pairs first..last-1 of every episode, summed
+                    loss = self.try_codes(source[:, first:last].flatten(0, 1), goal[:, first:last].flatten(0, 1), codes.repeat_interleave(last - first, dim=0))
+                    return (loss.view(len(one_rows), last - first, -1) * th[:, first:last, None]).sum(dim=1)
+                if self.e_screen and e > 1 and tried.shape[1] > self.e_screen:
+                    # every code on the first pair; only the `e_screen` codes that fit it best are run on the other pairs
+                    loss = tried_on(0, 1, tried)
+                    keep = (loss + cost(tried)).topk(self.e_screen, dim=1, largest=False).indices
+                    tried = tried.gather(1, keep)
+                    loss = loss.gather(1, keep) + tried_on(1, e, tried)
+                else:
+                    loss = tried_on(0, e, tried)
+                loss = loss + cost(tried) + self.jitter * torch.rand_like(loss)
+                best = tried.gather(1, loss.argmin(dim=1, keepdim=True)).squeeze(1)
+                report["agrees"] = (prefers.argmax(dim=-1) == best).float().mean()
+                firsts = torch.bincount(best, minlength=size).float() / len(one_rows)
+                self.usage.mul_(self.usage_decay).add_((1 - self.usage_decay) * firsts)
+                dead = self.usage < self.dead_share / size
+                self.bonus.copy_(torch.where(dead, (self.bonus + self.bonus_step).clamp(max=self.bonus_cap), torch.zeros_like(self.bonus)))
+            logits = self.run_code(cur, ctx, spread(best))
+            logits_out.append(logits); targets_out.append(flat_y[at]); valid_out.append(th.flatten().bool())
+            naming.append(F.cross_entropy(self.programmer_scale * similarity, spread(best), reduction="none")); weights.append(th.flatten())
             with torch.no_grad():
-                cur = self.encoder(grid)                                    # only a grid passes to the next step
-        while len(grids) < steps:
-            grids.append(grids[0])
+                report["one_exact"] = ((logits.argmax(dim=-1) == flat_y[at]).flatten(1).all(dim=1).view(-1, n) | ~th.bool()).all(dim=1).float().mean()
 
-        with torch.no_grad():
-            exact = torch.stack([(g == flat_y).flatten(1).all(dim=1).view(b, n).logical_or(~here).all(dim=1) for g in grids], dim=1)   # (B,T)
-            whole = ~single & ~dream
-            verified = whole & exact.any(dim=1)
-            first = exact.float().argmax(dim=1)                                                       # the shortest verified length - 1
-            length = torch.where(verified, first, torch.zeros_like(first))
-            learns = single | verified                                                                # episodes the executor is trained on
-            at = torch.arange(steps, device=device)[None]
-            taught_dream = dream[:, None] & (at < dream_length[:, None]) & moved
-            teach = (single[:, None] & (at == 0)) | taught_dream | (verified[:, None] & (at <= first[:, None]))
-            weight = teach.float().repeat_interleave(n, dim=0) * there.flatten()[:, None]            # (M,T)
+        # 2. whole tasks. A fixed share of them are dreams; the others are tried with the programmer's own program, without gradient
+        dreaming = self.dream_share > 0 and step >= self.dream_from
+        dreams = int(round(self.dream_share * len(whole_rows))) if dreaming else 0
+        order = whole_rows[torch.randperm(len(whole_rows), device=device)]
+        dream_rows, try_rows = order[:dreams], order[dreams:]
+        if len(dream_rows):
+            d, at = len(dream_rows), pairs_of(dream_rows)
+            x_d, ctx, here_d = flat_x[at], context[at], here[dream_rows]
+            with torch.no_grad():                                           # a random program of codes in use, run on the inputs
+                lengths = torch.randint(1, steps + 1, (d,), device=device)
+                codes = torch.multinomial(self.usage.float().clamp(min=1e-8), d * steps, replacement=True).view(d, steps)
+                grid, last, before = x_d, x_d, []
+                moved = torch.zeros(d, steps, dtype=torch.bool, device=device)
+                for t in range(steps):
+                    before.append(grid)
+                    made = self.run_code(self.encoder(grid), ctx, spread(codes[:, t])).argmax(dim=-1)
+                    moved[:, t] = ((made != grid).flatten(1).any(dim=1).view(d, n) & here_d).any(dim=1)
+                    last = torch.where(spread(lengths == t + 1)[:, None, None], made, last)
+                    grid = made
+                differs = ((last != x_d).flatten(1).any(dim=1).view(d, n) & here_d).float().sum(dim=1) >= 0.5 * here_d.float().sum(dim=1)
+                taught = differs[:, None] & (torch.arange(steps, device=device)[None] < lengths[:, None]) & moved        # (d,T)
+                current = self.encoder(torch.stack(before, dim=1).flatten(0, 1))                  # (d*n*T, L, dim): the grid before every step
+            # the programmer names every step's code from the grid before it and the dream's last grid; no executor is trained
+            target = self.encoder(last).repeat_interleave(steps, dim=0)
+            own = self.proposals(current, target, ctx.repeat_interleave(steps, dim=0)).view(d, n, steps, -1) * here_d[:, :, None, None]
+            cnt = here_d.float().sum(dim=1)[:, None, None, None]
+            others = (own.sum(dim=1, keepdim=True) - own) / (cnt - 1).clamp(min=1)
+            similarity = self.similarity(others.flatten(0, 2)).view(d, n, steps, -1)
+            label = codes[:, None, :].expand(d, n, steps)
+            naming.append(F.cross_entropy(self.programmer_scale * similarity.flatten(0, 2), label.flatten(), reduction="none"))
+            weights.append((taught[:, None, :] & here_d[:, :, None]).float().flatten())
+            with torch.no_grad():
+                names = self.similarity((own.sum(dim=1) / cnt[:, 0]).flatten(0, 1)).argmax(dim=-1).view(d, steps)
+                report["dreams"] = differs.float().sum() / b
+                report["dream_named"] = (names == codes)[taught].float().mean() if taught.any() else zero
+        if len(try_rows):
+            r, at = len(try_rows), pairs_of(try_rows)
+            ctx, th, cnt, goal = context[at], there[try_rows], count[try_rows], flat_y[at]
+            with torch.no_grad():
+                cur, tgt = self.encoder(flat_x[at]), self.encoder(goal)
+                program = torch.zeros(r, steps, dtype=torch.long, device=device)
+                exact = torch.zeros(r, steps, dtype=torch.bool, device=device)
+                for t in range(steps):
+                    own = self.proposals(cur, tgt, ctx).view(r, n, -1) * th[..., None]
+                    program[:, t] = self.similarity(own.sum(dim=1) / cnt).argmax(dim=-1)           # the code the programmer names
+                    grid = self.run_code(cur, ctx, spread(program[:, t])).argmax(dim=-1)
+                    exact[:, t] = ((grid == goal).flatten(1).all(dim=1).view(r, n) | ~th.bool()).all(dim=1)
+                    cur = self.encoder(grid)                                # only a grid passes to the next step
+                verified = exact.any(dim=1)
+                first = exact.float().argmax(dim=1)                         # the shortest verified length - 1
+                report["verified"] = verified.float().mean()
+                report["verified_length"] = (first[verified].float().mean() + 1) if verified.any() else zero
+                report["whole_codes"] = program.unique().numel()
+            if verified.any():
+                # a verified program is run again with the gradient, the grid passing straight through: the executor learns it
+                # up to its shortest verified length and the programmer learns to name its codes
+                rows = try_rows[verified]
+                at = pairs_of(rows)
+                ctx, th, cnt, goal, ends, codes = context[at], there[rows], count[rows], flat_y[at], first[verified], program[verified]
+                state, tgt, final = self.encoder(flat_x[at]), self.encoder(goal), None
+                for t in range(int(ends.max()) + 1):
+                    own = self.proposals(state, tgt, ctx).view(len(rows), n, -1) * th[..., None]
+                    others = (own.sum(dim=1, keepdim=True) - own) / (cnt - 1).clamp(min=1)[..., None]
+                    naming.append(F.cross_entropy(self.programmer_scale * self.similarity(others.flatten(0, 1)), spread(codes[:, t]), reduction="none"))
+                    weights.append(th.flatten() * spread(ends >= t).float())
+                    logits = self.run_code(state, ctx, spread(codes[:, t]))
+                    final = logits if final is None else torch.where(spread(ends == t)[:, None, None, None], logits, final)
+                    state = self.through_grid(logits)
+                logits_out.append(final); targets_out.append(goal); valid_out.append(th.flatten().bool())
+                length[rows] = ends
+                learns[rows] = True
+
         self.last_lengths = length + 1
-        # a verified program longer than one step is run again with the gradient, the grid passing straight through
-        chosen_logits = first_logits
-        longer = torch.nonzero(verified & (first > 0)).flatten()
-        if len(longer):
-            again = (longer[:, None] * n + across).flatten()
-            state, ends, final = self.encoder(flat_x[again]), spread(first[longer]), None
-            for t in range(int(first[longer].max()) + 1):
-                logits = self.run_code(state, context[again], spread(executed[longer, t]))
-                final = logits if final is None else torch.where((ends == t)[:, None, None, None], logits, final)
-                state = self.through_grid(logits)
-            chosen_logits = first_logits.index_copy(0, again, final.to(first_logits.dtype))
-        total = torch.zeros((), device=device)
-        for t, (where, named_loss) in enumerate(naming):
-            share = weight[where, t]
-            if bool((share > 0).any()):                                     # a step nobody is taught at is left out of the graph
-                total = total + (named_loss * share).sum()
-        programmer_loss = total / weight.sum().clamp(min=1.0)
-        valid = there.flatten().bool() & spread(learns)
-        with torch.no_grad():
-            self.last = {
-                "em_programmer": programmer_loss.detach(), "em_programmer_agrees": agrees, "em_price": self.price_scale(step),
-                "em_codes_in_use": (self.usage > 0.1 / size).float().sum(), "em_usage_max": self.usage.max() * size,
-                "em_one_step_exact": exact[single, 0].float().mean() if single.any() else torch.zeros((), device=device),
-                "em_whole_verified": verified.float().sum() / whole.float().sum().clamp(min=1.0),
-                "em_verified_length": (first[verified].float().mean() + 1) if verified.any() else torch.zeros((), device=device),
-                "em_dreams": dream.float().mean(),
-                "em_dream_named": (named == dream_codes)[taught_dream].float().mean() if taught_dream.any() else torch.zeros((), device=device),
-                "em_whole_codes_named": named[whole].unique().numel() if whole.any() else 0,
-            }
+        weight = torch.cat(weights) if weights else zero[None]
+        programmer_loss = (torch.cat(naming) * weight).sum() / weight.sum().clamp(min=1.0) if naming else zero
+        if logits_out:
+            logits, targets, valid = torch.cat([lg.float() for lg in logits_out]), torch.cat(targets_out), torch.cat(valid_out)
+        else:                                                               # nothing for the executor to learn from in this batch
+            logits = torch.zeros(1, *flat_y.shape[1:], 11, device=device)
+            targets, valid = flat_y[:1], torch.zeros(1, dtype=torch.bool, device=device)
+        self.last = {
+            "em_programmer": programmer_loss.detach(), "em_programmer_agrees": report["agrees"], "em_price": self.price_scale(step),
+            "em_codes_in_use": (self.usage > 0.1 / size).float().sum(), "em_usage_max": self.usage.max() * size,
+            "em_one_step_exact": report["one_exact"], "em_whole_verified": report["verified"], "em_verified_length": report["verified_length"],
+            "em_dreams": report["dreams"], "em_dream_named": report["dream_named"], "em_whole_codes_named": report["whole_codes"],
+            "trained_share": (there.flatten().bool() & spread(learns)).float().mean(),
+        }
         code_norm = self.book.weight.detach().norm(dim=-1).mean()
-        return NEOArcOutput([chosen_logits], flat_y, torch.zeros(len(flat_y), dtype=torch.bool, device=device), programmer_loss, code_norm, valid)
-
+        return NEOArcOutput([logits], targets, torch.zeros(len(targets), dtype=torch.bool, device=device), programmer_loss, code_norm, valid)
 
 MODELS["neo_arc_em"] = NEOArcEM

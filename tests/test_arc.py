@@ -345,8 +345,9 @@ def test_hard_em_chooses_codes_by_execution_dreams_and_trains_only_verified_prog
     model.zero_grad()
     model.dream_share = 1.0                                                  # every whole task becomes a dream: only the one-operation episodes train the executor
     out = method.compute_loss(model, {**batch, "outputs": twice.view_as(x).clone()}, 0)
-    dreamt = float(model.last["em_dreams"])
-    assert float(out.metrics["trained_share"]) == pytest.approx(1.0 - dreamt)
+    assert float(out.metrics["trained_share"]) == pytest.approx(2 / 6) and float(model.last["em_dreams"]) > 0
+    out.total.backward()
+    assert any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.book.parameters())
     model.eval()
     with torch.no_grad():
         answer = model(batch).logits_by_loop[0]
