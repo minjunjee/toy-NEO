@@ -18,6 +18,11 @@ because a step of an ARC program often reads the input as well as the grid the l
 one-step pairs of a solution program do; otherwise the pair's own input is the context); the state encoder may see objects
 (components/object_encoder.py). A grounding term pulls every step's state towards the encoding of the grid it decodes to, so that
 a step leaves a state the next step can read as a grid; the paper calls this transition consistency.
+
+With `reencode` (off by default) nothing but a grid passes from one step to the next: the state a step leaves is decoded, the
+most likely grid is encoded again, and the next step starts from that encoding (as models/neo.py does with reencode_hard). The
+gradient reaches the earlier steps through the expected embedding of the decoded cells (straight through). A step can then leave
+no continuous note for the next one; what it hands on has to be a grid.
 """
 
 from __future__ import annotations
@@ -33,7 +38,7 @@ from models.neo_arc_codebook import NEOArcCodebook
 
 class NEOArcL2T(NEOArcCodebook):
     def __init__(self, *args, steps: int = 4, mdl: float = 0.95, grounding: float = 0.1, explore: float = 0.0,
-                 one_step_sources: list[int] | None = None, **kwargs) -> None:
+                 one_step_sources: list[int] | None = None, reencode: bool = False, **kwargs) -> None:
         kwargs.pop("loops", None)
         super().__init__(*args, steps=1, loops=1, **kwargs)
         self.max_steps, self.mdl, self.grounding = steps, mdl, grounding
@@ -41,7 +46,7 @@ class NEOArcL2T(NEOArcCodebook):
         # Only the chosen length is supervised, so a length never chosen is never trained: with `explore` a task's length is
         # drawn at random that often in training. Episodes of the train files in `one_step_sources` show a single operation
         # (one statement of a solution program) and are explained by exactly one code.
-        self.explore, self.one_step_sources = explore, list(one_step_sources or [])
+        self.explore, self.one_step_sources, self.reencode = explore, list(one_step_sources or []), reencode
         dim = self.encoder.embedding.embedding_dim
         self.context = nn.Embedding(11, dim)
         nn.init.zeros_(self.context.weight)
@@ -58,6 +63,12 @@ class NEOArcL2T(NEOArcCodebook):
         """(M,L,d) state, (M,D) operation, contexts -> the next state."""
         parts = self.compose(code)                                         # (M,1,d): quantized
         return self.executor(self.with_context(current, context), parts)
+
+    def through_grid(self, logits: Tensor) -> Tensor:
+        """Logits of a step (M,S,S,V) -> the encoding of the grid they decode to, with a straight-through gradient."""
+        clean = self.encoder(logits.argmax(dim=-1))
+        soft = (torch.softmax(logits.float(), dim=-1) @ self.encoder.embedding.weight.float()).flatten(1, 2)
+        return clean.detach() + (soft - soft.detach()).to(clean.dtype)
 
     def forward(self, batch: dict, step: int = 0) -> NEOArcOutput:
         if self.training:
@@ -82,6 +93,8 @@ class NEOArcL2T(NEOArcCodebook):
             logits = self.decoder(current)
             logits_by_step.append(logits)
             states.append(current)
+            if self.reencode:
+                current = self.through_grid(logits)
         # explanation length per task
         valid = there.flatten().bool()
         with torch.no_grad():

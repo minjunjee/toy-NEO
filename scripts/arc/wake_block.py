@@ -57,6 +57,8 @@ def reading(model, dx, dy, qx):
             cur_d, cur_q = model.step(cur_d, prop.expand(len(dx), -1), dx), model.step(cur_q, prop.expand(len(qx), -1), qx)
             ld = model.decoder(cur_d)
             outs_d.append(ld.argmax(dim=-1)); outs_q.append(model.decoder(cur_q).argmax(dim=-1))
+            if getattr(model, "reencode", False):          # only a grid passes to the next step
+                cur_d, cur_q = model.encoder(outs_d[-1]), model.encoder(outs_q[-1])
             losses.append(float(F.cross_entropy(ld.float().flatten(1, 2).transpose(1, 2), dy.flatten(1))))
     exact = [bool((o == dy).flatten(1).all(dim=1).all()) for o in outs_d]
     length = exact.index(True) if any(exact) else int(np.argmin([l * model.mdl ** (t + 1) for t, l in enumerate(losses)]))
@@ -66,8 +68,10 @@ def reading(model, dx, dy, qx):
 def free_rollout(model, x, codes):
     """Grids (n,S,S) run through one free code per step, codes (T,D), with no codebook in between: logits of the last step."""
     cur = model.encoder(x)
-    for code in codes:
+    for index, code in enumerate(codes):
         cur = model.executor(model.with_context(cur, x), code[None, None, :].expand(len(x), 1, -1).to(cur.dtype))
+        if getattr(model, "reencode", False) and index < len(codes) - 1:
+            cur = model.through_grid(model.decoder(cur))
     return model.decoder(cur)
 
 

@@ -41,6 +41,8 @@ def l2t_task(model, dx, dy, qx):
             cur_d, cur_q = model.step(cur_d, code_d, dx), model.step(cur_q, code_q, qx)
             ld, lq = model.decoder(cur_d), model.decoder(cur_q)
             outs_d.append(ld.argmax(dim=-1)); outs_q.append(lq.argmax(dim=-1))
+            if getattr(model, "reencode", False):          # only a grid passes to the next step
+                cur_d, cur_q = model.encoder(outs_d[-1]), model.encoder(outs_q[-1])
             losses.append(float(F.cross_entropy(ld.float().flatten(1, 2).transpose(1, 2), dy.flatten(1))))
     exact = [bool((o == dy).flatten(1).all(dim=1).all()) for o in outs_d]
     if any(exact):
