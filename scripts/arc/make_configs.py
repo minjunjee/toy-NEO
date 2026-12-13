@@ -702,6 +702,15 @@ def main() -> None:
     long["model"] = {**long["model"], "anneal": [6000, 36000], "price_until": 24000}
     long["train"] = {**long["train"], "steps": 60000, "ckpt_every": 20000}
     configs["arc16_l2t_book_long_s0"] = long
+    # Most tasks took all four steps (MDL 0.95 rarely picks a shorter one). A stronger push to short explanations (0.8), and the
+    # continuous four-step model three times as long.
+    configs["arc16_l2t_book_mdl08_s0"] = {**configs["arc16_l2t_book_s0"], "model": {**configs["arc16_l2t_book_s0"]["model"], "mdl": 0.8}}
+    flong = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc16_l2t_free_s0"].items()}
+    flong["method"] = {**flong["method"], "total_steps": 60000}
+    flong["train"] = {**flong["train"], "steps": 60000, "ckpt_every": 20000}
+    configs["arc16_l2t_free_long_s0"] = flong
+    # all 203 tasks that fit 16 cells: more known tasks, the ARC evaluation tasks as the only new tasks
+    configs["arc16_l2t_book_all_s0"] = {**configs["arc16_l2t_book_s0"], "data": {**configs["arc16_l2t_book_s0"]["data"], "tasks": 203}}
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
