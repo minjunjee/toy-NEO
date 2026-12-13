@@ -711,6 +711,12 @@ def main() -> None:
     configs["arc16_l2t_free_long_s0"] = flong
     # all 203 tasks that fit 16 cells: more known tasks, the ARC evaluation tasks as the only new tasks
     configs["arc16_l2t_book_all_s0"] = {**configs["arc16_l2t_book_s0"], "data": {**configs["arc16_l2t_book_s0"]["data"], "tasks": 203}}
+    # the fair control of the three-times-longer step models: the one-code model on the same 150 tasks for 60,000 steps
+    mono_long = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc16_ntasks150_s0"].items()}
+    mono_long["method"] = {**mono_long["method"], "total_steps": 60000}
+    mono_long["train"] = {**mono_long["train"], "steps": 60000, "ckpt_every": 60000}
+    mono_long["evals"] = []
+    configs["arc16_mono_long_s0"] = mono_long
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
