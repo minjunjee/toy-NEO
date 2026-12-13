@@ -45,6 +45,18 @@ FROZEN = [
     ("code moved by gradient, 8 views voted", 18.8), ("small NEO stacked to 400, code fitted 30 steps", 9.1),
     ("small NEO control, code fitted 30 steps", 7.4), ("programmer's reading alone", 5.3), ("16-cell step-program NEO, program read from\nthe demonstrations (210 tasks)", 2.4),
 ]
+# Compute of the benchmark rows in GPU-hours: training plus test-time training on the 400 tasks. Published: as reported (H100 hours;
+# TRM 4 GPUs for 3 days, VARC 8 GPUs for 4.8 h and 70 s per task, transductARC one GPU for about 4 h, CHARM 8 GPUs for about 230 h);
+# None where our notes hold no figure. Ours: estimated from logged step times on one RTX PRO 6000 (30,000 steps of the 30-cell model
+# take 2.75 h, per-task training 34 s per task) and the totals of the reports.
+COMPUTE = {
+    "CHARM": 1840, "Looped mdlARC": None, "transductARC": 4, "LoopSight": None, "Loop-OWM": None, "LoopViT": None, "URM": None, "VARC": 46, "TRM": 288,
+    "NEO, pooled vote of 20 runs": 95, "NEO, pooled vote of 13 runs (29 Nov)": 70, "NEO best model, 5 refining passes": 17, "NEO best single model": 15,
+    "best model + 10k steps on re-ARC": 16, "best model post-trained on original ARC pairs, object encoder": 16, "best model post-trained on original ARC pairs": 16,
+    "NEO, three designs combined": 12, "NEO, enlarged and shifted views": 13, "NEO, given codes per task": 12, "NEO, code with a map": 10,
+    "NEO, first full training": 8, "small NEO, 100 to 400 tasks stacked in sleep": 7, "small NEO, pretrained on 400 tasks": 4,
+    "small NEO, 100 tasks (start)": 4, "small NEO, control: same steps on its 100": 7,
+}
 COLOR = {"ours": BLUE, "ours_small": "#8ab4f8", "pub_tta": DARK, "pub_pre": LIGHT}
 
 
@@ -91,26 +103,46 @@ def main() -> None:
     panel(axes[2], frozen, [ORANGE] * len(frozen))
     axes[2].set_xlabel("test outputs solved (%)", fontsize=9, color=MUTED)
     total = sum(heights)
-    fig.subplots_adjust(left=0.47, right=0.95, top=0.915, bottom=0.05, hspace=0.0)
+    fig.subplots_adjust(left=0.47, right=0.95, top=0.90, bottom=0.07, hspace=0.0)
     # room between the panels for their headings
     gap = 0.062
-    usable = 0.915 - 0.05 - 2 * gap
-    y = 0.915
+    usable = 0.90 - 0.07 - 2 * gap
+    y = 0.90
     for ax, h in zip(axes, heights):
         height = usable * h / total
-        ax.set_position([0.47, y - height, 0.48, height])
+        ax.set_position([0.47, y - height, 0.30, height])
         y -= height + gap
+    # compute of the benchmark rows, on a log scale, beside the accuracy bars
+    box = axes[0].get_position()
+    cax = fig.add_axes([0.80, box.y0, 0.14, box.height])
+    order = sorted(range(len(bench)), key=lambda i: bench[i][1])
+    for y, i in enumerate(order):
+        label, _, kind = bench[i]
+        hours = COMPUTE.get(label)
+        if hours is None:
+            cax.text(1.15, y, "not reported", va="center", fontsize=7.5, color=MUTED, style="italic")
+        else:
+            cax.barh(y, hours, 0.5, left=1, color=COLOR[kind])
+            cax.text(hours * 1.25 + 1, y, f"{hours:,}", va="center", fontsize=8, color=INK)
+    cax.set_xscale("log"); cax.set_xlim(1, 20000); cax.set_ylim(axes[0].get_ylim())
+    cax.set_yticks([]); cax.set_xticks([1, 10, 100, 1000], ["1", "10", "100", "1k"], fontsize=7.5, color=MUTED)
+    cax.spines[["top", "right", "left"]].set_visible(False); cax.spines["bottom"].set_color("#bdc1c6")
+    cax.grid(axis="x", color="#eceff1", lw=0.8); cax.set_axisbelow(True)
+    fig.text(0.80, box.y1 + 0.004, "compute: GPU-hours\n(log scale)", fontsize=8.2, color=INK, fontweight="bold", va="bottom", linespacing=1.25)
+    fig.text(0.47, box.y1 + 0.004, "test outputs solved (%)", fontsize=8.2, color=INK, fontweight="bold", va="bottom")
     heading(fig, axes[0], "BENCHMARK-COMPARABLE", "ARC-AGI-1 evaluation set, all 400 tasks, two guesses. The model is trained on each task's\n"
-            "demonstration pairs before answering; test answers are never used.", gap=0.024)
+            "demonstration pairs before answering; test answers are never used.", gap=0.043)
     heading(fig, axes[1], "SUBSET, NOT COMPARABLE", "Same protocol on the 210 evaluation tasks that fit a 16-cell canvas; 16-cell models\ntrained on 150 re-ARC tasks.")
     heading(fig, axes[2], "DIAGNOSTICS, NOT BENCHMARK NUMBERS", "Weights frozen, no per-task weight training: what the stored knowledge does by itself.\nEvaluation set, two guesses.")
     from matplotlib.patches import Patch
     fig.legend(handles=[Patch(color=BLUE, label="ours"), Patch(color="#8ab4f8", label="ours, small model trained 1 to 3 hours"),
                         Patch(color=DARK, label="published, trains on each task at test time (as ours)"),
                         Patch(color=LIGHT, label="published, evaluation demonstrations in pretraining")],
-               frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(0.015, axes[0].get_position().y1 + 0.026), ncol=2, columnspacing=1.5, handlelength=1.2)
-    fig.text(0.02, 0.008, "Published numbers are as their papers report them (collected in a survey on 29 Nov 2026). TRM, URM, CHARM and the mdlARC family\n"
-             "put the evaluation demonstrations into pretraining; VARC and the Loop family train on each task at test time.", fontsize=7, color=MUTED)
+               frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(0.015, axes[0].get_position().y1 + 0.044), ncol=2, columnspacing=1.5, handlelength=1.2)
+    fig.text(0.02, 0.006, "Published numbers are as their papers report them (collected in a survey on 29 Nov 2026). TRM, URM, CHARM and the mdlARC family\n"
+             "put the evaluation demonstrations into pretraining; VARC and the Loop family train on each task at test time. Compute: GPU-hours of training\n"
+             "plus per-task training on the 400 tasks; published values are H100 hours as reported, ours are estimated from logged step times on one\n"
+             "RTX PRO 6000. FLOPs are not reported by these papers, so GPU-hours stand in for them.", fontsize=7, color=MUTED)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out, dpi=200)
     print(args.out)
