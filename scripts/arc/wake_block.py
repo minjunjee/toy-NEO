@@ -207,7 +207,10 @@ def main() -> None:
             row["new"] = tally([(sym, tab, guess, ok) for (sym, tab, *_), (_, guess, ok) in zip(seen, fitted)])
             row["new_codes"] = fitted[0][0].cpu().tolist()
             passed = row["new"]["verified"]
-            if args.held_out:              # fitting on every pair cannot verify anything: check each pair with codes fitted on the others
+            if args.held_out and passed < args.accept:      # codes that do not even reproduce the pairs they were fitted to need no further check
+                passed = 0.0
+                row["new"]["held_out"] = 0.0
+            elif args.held_out:            # fitting on every pair cannot verify anything: check each pair with codes fitted on the others
                 for p in model.parameters():
                     p.requires_grad_(False)
                 trials = [(dx[[j for j in range(len(dx)) if j != i]], dy[[j for j in range(len(dx)) if j != i]], dx[i: i + 1], props[:length])
