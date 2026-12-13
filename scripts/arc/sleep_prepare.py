@@ -80,6 +80,7 @@ def main() -> None:
     parser.add_argument("--no-dreams", action="store_true")
     parser.add_argument("--color-perms", type=int, help="colour permutations of the sleep's data (the base config's when not given)")
     parser.add_argument("--shift", action="store_true", help="move every pair to a random place on the canvas in the sleep's data")
+    parser.add_argument("--em-candidates", type=int, default=0, help="hard EM models: codes tried per episode in the sleep; 0 keeps the model's own setting")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -208,6 +209,8 @@ def main() -> None:
         # code that reproduces it best (a known one, a code the wake added, or one nothing uses); no price, dreams from the start
         index = len(train_files)
         config["model"].update({"one_step_sources": [*config["model"].get("one_step_sources", []), index], "em_price": 0.0, "dream_from": 0})
+        if args.em_candidates:              # as the faster runs: half the programmer's preferred codes, half random, a quarter kept for the second pair
+            config["model"].update({"candidates": args.em_candidates, "e_screen": max(1, args.em_candidates // 4)})
     config["method"].update({"lr": args.lr, "total_steps": args.steps, "warmup_ratio": 0.05})
     config["evals"] = []
     config["train"].update({"steps": args.steps, "ckpt_every": args.steps, "init_from": str(args.out_dir / "grown.pt"), "wandb_mode": "disabled"})
