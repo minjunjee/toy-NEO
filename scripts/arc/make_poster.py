@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""The poster as one self-contained HTML file (A0 portrait; print to PDF from a browser, the page size is set by the file).
+"""SUPERSEDED on 2026-12-13: the poster is now edited by hand in docs/reports/2026-12-11-stream/poster/poster_src.html and built
+by scripts/arc/build_poster.py (see the README.md of that folder). This script made the first version of that source and is
+kept for the record; running it overwrites poster.html with the old template, which build_poster.py restores.
+
+The poster as one self-contained HTML file (A0 portrait; print to PDF from a browser, the page size is set by the file).
 
 Figures are embedded. The ARC performance block is read from docs/reports/2026-12-11-stream/poster/performance.json when it
 exists: {"rows": [[label, value, note, highlight], ...], "headline": [[number, text], ...], "caption": ".."}.
