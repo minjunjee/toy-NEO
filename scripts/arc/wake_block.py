@@ -237,6 +237,7 @@ def main() -> None:
             memory["inputs"].append(ins[i]); memory["outputs"].append(outs[i])
             memory["shapes"].append([*shape(ins[i]), *shape(outs[i])]); memory["task"].append(len(memory["names"]))
         memory["names"].append(row["name"])
+        torch.cuda.empty_cache()          # several of these processes share a GPU: give back what the largest task so far took
         print(f"{k} {row['name']} stage {row['stage']} vote2 {row['vote2']:.2f}  " + "  ".join(f"{s} {row[s]['vote2']:.2f}/{row[s]['verified']:.2f}" for s in stages if s in row)
               + f"  running {np.mean([r['vote2'] for r in rows]):.3f}", flush=True)
     out = {"run": args.run.name, "step": step, "file": args.file.name, "tasks": len(rows), "stages": stages,

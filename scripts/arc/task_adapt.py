@@ -144,6 +144,7 @@ def main() -> None:
             right1.append(bool(top[:1] == [key])); right2.append(key in top)
             saved.append([[hashlib.sha1(x).hexdigest()[:16], float(c), x == key, on30(x)] for x, c in ballots[i].most_common(5)])
         rows.append({"task": k, "name": str(f["names"][k]), "vote1": float(np.mean(right1)), "vote2": float(np.mean(right2)), "ballots": saved})
+        torch.cuda.empty_cache()          # several of these processes share a GPU: give back what the largest task so far took
         print(f"{k} {rows[-1]['name']} vote2 {rows[-1]['vote2']:.2f}  running {np.mean([r['vote2'] for r in rows]):.3f}", flush=True)
     out = {"run": args.run.name, "step": step, "file": args.file.name, "tasks": len(rows), "adapt_steps": args.steps, "votes": args.votes,
            "vote1": float(np.mean([r["vote1"] for r in rows])), "vote2": float(np.mean([r["vote2"] for r in rows])), "per_task": rows}
