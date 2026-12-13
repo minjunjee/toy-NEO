@@ -1,5 +1,18 @@
 # 인수인계
 
+## 2026-12-14 05:40, 걸음의 code를 실행으로 고르는 모델이 주 실험
+
+Claude Code가 썼다. 먼저 `docs/reports/2026-12-13-for-review.md`의 4.6절 끝과 4.8절, `docs/decisions.md`의 마지막 항목을 읽는다.
+
+- 방향. 사용자가 14일 새벽에 두 가지를 짚었다. 과제마다 code 하나인 모델에 계속 손대는 것은 목표와 반대라는 것, 그리고 grid world에서 transfer를 올린 설정을 ARC에 다 가져오라는 것이다. 과제마다 code 하나인 모델에는 새 실험을 걸지 않는다. 돌고 있는 `arc64_patch_s0`만 이름 붙은 비교 대상으로 남긴다.
+- 새 모델. `src/models/neo_arc_em.py`와 `src/methods/neo_arc_em.py`다. 한 걸음 episode의 code를 executor가 code 전부를 실행해 고르고, programmer는 그 이름을 맞힌다. 과제 전체는 programmer의 program이 모든 pair를 재현했을 때만 학습한다. 꿈은 programmer만 가르친다.
+- 도는 것. GPU 5 `arc16_neo_em_s0`, GPU 6 `arc16_neo_em_s1`, GPU 1 `arc16_neo_em_screen_s0`, GPU 3 `arc16_neo_em_cand_s0`, GPU 4 `arc64_neo_em_s0`. 모두 24,000스텝, 8,000스텝마다 저장한다. 16칸은 07:00에서 07:50, 64칸은 08:10쯤 끝난다. checkpoint마다 `runs/queue/em_after.sh`가 탐색 평가 `scripts/arc/search_eval.py`를, `runs/queue/code_table_after.sh`가 code와 함수의 표 `scripts/arc/code_table.py`를 돌린다. 기록은 `runs/queue/em_after_*.log`와 `runs/queue/code_tables.log`다. GPU 2는 `arc64_patch_s0`, GPU 7은 `arc16_neo_thin_s1`과 `arc16_neo_plain_s0`, GPU 0은 `arc30_barc_objects_s0`의 벤치마크다.
+- 다음. 16칸 hard EM 모델이 끝나면 얼린 측정과 깨어 있기와 잠의 chain을 이 모델 위에서 돌린다. `runs/queue/wake_sleep_chain3.sh`의 weight 학습 단계는 모델의 학습 모드 forward를 부르므로 이 모델에서는 그대로 돌지 않는다. 새 code 단계와 잠부터 맞춘다.
+- 잠을 고친 chain의 결과. 옛 과제를 지키고 만난 과제를 weight에 담지만 다음 과제를 싸게 만들지는 못했다. 4.6절 끝의 표다.
+- 벤치마크. `arc30_barc_slept_s0`이 41.1%로 모델 하나 최고다. 다수결은 49.1%에서 움직이지 않았다. 포스터 숫자는 그대로다.
+- 속도. 새 모델을 걸기 전에 `scripts/arc/profile_step.py`로 한 스텝을 쪼개 잰다. 서버는 256 thread에 메모리 1.5TB이고 전처리는 여러 프로세스로 나눈다.
+- push는 권한 분류기가 막는다. 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
+
 ## 2026-12-13 22:10, 포스터 최종판과 완성품 run
 
 Claude Code가 썼다. 포스터 마감은 13일 23:59이고 사용자가 직접 낸다.
