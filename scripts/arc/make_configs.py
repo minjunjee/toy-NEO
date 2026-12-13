@@ -741,6 +741,18 @@ def main() -> None:
         fixed["method"] = {**full["method"], "total_steps": 20000}
         fixed["train"] = {**full["train"], "steps": 20000, "ckpt_every": 20000, "seed": seed}
         configs[f"arc16_neo_full2_s{seed}"] = fixed
+    # For the performance number (the user's call, 2026-12-13 20:05: no more controls): the two step models trained longest
+    # (60,000 steps on tasks 0-149) go on for 18,000 steps on all 203 tasks that fit 16 cells, half whole tasks and half the
+    # typed one-step pairs of all their programs, with the corrected length choice. The codebook stays closed.
+    for kind, start in (("book", "arc16_l2t_book_long_s0"), ("free", "arc16_l2t_free_long_s0")):
+        final = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs[start].items()}
+        final["data"] = {**{k: v for k, v in final["data"].items() if k != "tasks"}, "type": "arc_tasks_context",
+                         "train": [f"{DATA}/rearc_train_16.npz", f"{DATA}/tsteps16.npz"], "shares": [0.5, 0.5], "named": [False, False]}
+        final["model"] = {**final["model"], "mdl": 1.05, "explore": 0.2, "one_step_sources": [1], "anneal": [0, 1], "price_until": 0}
+        final["method"] = {**final["method"], "lr": 2.0e-4, "total_steps": 18000, "warmup_ratio": 0.03}
+        final["train"] = {**final["train"], "steps": 18000, "ckpt_every": 18000, "init_from": f"runs/{start}/ckpt/step-060000.pt"}
+        final["evals"] = []
+        configs[f"arc16_neo_final_{kind}_s0"] = final
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k

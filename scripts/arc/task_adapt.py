@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import sys
 from collections import Counter
@@ -47,12 +48,14 @@ def undo(grid: np.ndarray, symmetry: int, table: np.ndarray) -> np.ndarray | Non
 
 @torch.no_grad()
 def answer(model, dx, dy, qx):
+    """The answers to the test inputs of one view, and whether the program or code used reproduces every demonstration of the view."""
     if hasattr(model, "max_steps"):
         from l2t_eval import l2t_task
-        out, _, _ = l2t_task(model, dx, dy, qx)
-        return out
+        out, _, verified = l2t_task(model, dx, dy, qx)
+        return out, verified
     code = read_codes(model, dx, dy, 64).mean(dim=0, keepdim=True)
-    return predict(model, qx, code.expand(len(qx), -1), 64)
+    verified = bool((predict(model, dx, code.expand(len(dx), -1), 64) == dy).flatten(1).all(dim=1).all())
+    return predict(model, qx, code.expand(len(qx), -1), 64), verified
 
 
 def main() -> None:
@@ -66,6 +69,7 @@ def main() -> None:
     parser.add_argument("--views", type=int, default=16)
     parser.add_argument("--votes", type=int, default=16)
     parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--verified-weight", type=float, default=3.0, help="the weight of a view's vote when its program reproduces its demonstrations")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     device = torch.device("cuda")
@@ -118,18 +122,20 @@ def main() -> None:
             dx = t(np.stack([transform(g, *shape(g), sym, tab, size) for g in ins]))
             dy = t(np.stack([transform(g, *shape(g), sym, tab, size) for g in outs]))
             qx = t(np.stack([transform(g, *shape(g), sym, tab, size) for g in tests]))
-            guess = answer(model, dx, dy, qx).cpu().numpy()
+            guess, verified = answer(model, dx, dy, qx)
+            guess = guess.cpu().numpy()
             for i in range(len(q)):
                 g = undo(guess[i], sym, tab)
-                if g is not None:
-                    ballots[i][g.astype(np.uint8).tobytes() + bytes(g.shape)] += 1
-        right1, right2 = [], []
+                if g is not None:                  # a view whose program reproduces its demonstrations counts more
+                    ballots[i][g.astype(np.uint8).tobytes() + bytes(g.shape)] += args.verified_weight if verified else 1
+        right1, right2, saved = [], [], []
         for i in range(len(q)):
             g = crop(truth[i])
             key = g.astype(np.uint8).tobytes() + bytes(g.shape)
             top = [x for x, _ in ballots[i].most_common(2)]
             right1.append(bool(top[:1] == [key])); right2.append(key in top)
-        rows.append({"task": k, "name": str(f["names"][k]), "vote1": float(np.mean(right1)), "vote2": float(np.mean(right2))})
+            saved.append([[hashlib.sha1(x).hexdigest()[:16], float(c), x == key] for x, c in ballots[i].most_common(5)])
+        rows.append({"task": k, "name": str(f["names"][k]), "vote1": float(np.mean(right1)), "vote2": float(np.mean(right2)), "ballots": saved})
         print(f"{k} {rows[-1]['name']} vote2 {rows[-1]['vote2']:.2f}  running {np.mean([r['vote2'] for r in rows]):.3f}", flush=True)
     out = {"run": args.run.name, "step": step, "file": args.file.name, "tasks": len(rows), "adapt_steps": args.steps, "votes": args.votes,
            "vote1": float(np.mean([r["vote1"] for r in rows])), "vote2": float(np.mean([r["vote2"] for r in rows])), "per_task": rows}
