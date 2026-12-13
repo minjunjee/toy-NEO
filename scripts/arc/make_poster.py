@@ -2,7 +2,8 @@
 """The poster as one self-contained HTML file (A0 portrait; print to PDF from a browser, the page size is set by the file).
 
 Figures are embedded. The ARC performance block is read from docs/reports/2026-12-11-stream/poster/performance.json when it
-exists: {"rows": [[label, value, note], ...], "headline": "..", "caption": ".."}.
+exists: {"rows": [[label, value, note, highlight], ...], "headline": [[number, text], ...], "caption": ".."}.
+With --preview a second file is written for viewing on a screen: the same sheet scaled to the window's width.
 
     python scripts/arc/make_poster.py --out docs/reports/2026-12-11-stream/poster/poster.html
 """
@@ -18,7 +19,6 @@ P = REPO / "docs" / "reports" / "2026-12-11-stream" / "poster"
 FIG = {
     "arch": REPO / "docs" / "figures" / "neo_architecture.png",
     "rounds": REPO / "docs" / "reports" / "2026-11-27-memory" / "rounds.png",
-    "replay": P / "replay.png",
     "known": P / "known.png",
     "main": P / "main.png",
     "diagnosis": P / "diagnosis.png",
@@ -35,12 +35,21 @@ CSS = """
 * { box-sizing: border-box }
 html, body { margin: 0; padding: 0; background: #ffffff }
 body { font-family: "Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-serif; color: #1c2430 }
-.sheet { width: 841mm; min-height: 1189mm; padding: 22mm 24mm 18mm; display: flex; flex-direction: column; gap: 9mm }
-header { border-bottom: 1.6mm solid #1a56c4; padding-bottom: 8mm }
+.sheet { width: 841mm; min-height: 1189mm; padding: 22mm 24mm 18mm; display: flex; flex-direction: column; gap: 9mm; background: #ffffff }
+header { border-bottom: 1.6mm solid #1a56c4; padding-bottom: 7mm }
 h1 { font-size: 25mm; line-height: 1.08; margin: 0 0 5mm; letter-spacing: -0.3mm; font-weight: 700 }
 .by { font-size: 10.5mm; color: #45505f }
 .by b { color: #1c2430 }
-.lead { font-size: 11mm; line-height: 1.32; margin-top: 5mm; color: #1c2430; max-width: 760mm }
+.intro h2 { font-size: 14mm; margin: 0 0 5mm }
+.steps { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9mm }
+.step { background: #f3f6fb; border-radius: 3mm; padding: 6mm 6mm 5mm }
+.step.last { background: #e6eefc }
+.step svg { width: 100%; height: auto; display: block; margin-bottom: 4mm }
+.step h3 { font-size: 10.5mm; margin: 0 0 2.5mm; font-weight: 700 }
+.step h3 .n { color: #1a56c4; margin-right: 2mm }
+.step p { font-size: 7.9mm; line-height: 1.34; margin: 0 }
+.bridge { font-size: 9.2mm; line-height: 1.36; margin: 6mm 0 0 }
+.bridge b { color: #1a56c4 }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; flex: 1; min-height: 0 }
 .col { display: flex; flex-direction: column; gap: 8mm; min-width: 0 }
 section { border-top: 0.8mm solid #1c2430; padding-top: 4mm }
@@ -56,13 +65,31 @@ th { text-align: left; font-weight: 600; color: #55606e; border-bottom: 0.5mm so
 td { padding: 2.2mm 2mm; border-bottom: 0.25mm solid #d5dae1; vertical-align: top }
 td.v, th.v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
 tr.hi td { background: #eaf1fd; font-weight: 700 }
-.big { display: flex; gap: 10mm; align-items: baseline; margin: 2mm 0 4mm }
+.big { display: flex; gap: 10mm; align-items: center; margin: 2mm 0 4mm }
 .big .num { font-size: 30mm; font-weight: 700; color: #1a56c4; line-height: 1; letter-spacing: -0.6mm }
 .big .lab { font-size: 8.4mm; line-height: 1.3; color: #1c2430 }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm }
 .note { font-size: 6.8mm; color: #55606e; line-height: 1.3 }
-footer { border-top: 0.5mm solid #c3c9d2; padding-top: 4mm; font-size: 6.6mm; color: #55606e; display: flex; justify-content: space-between; gap: 10mm }
+footer { border-top: 0.5mm solid #c3c9d2; padding-top: 4mm; font-size: 6.4mm; color: #55606e; line-height: 1.35 }
 """
+
+
+def strip(hide_state: bool, hide_actions: bool) -> str:
+    """A path of three states and two actions; the middle state and the action labels can be covered."""
+    ink, blue, dark = "#1c2430", "#1a56c4", "#1c2430"
+
+    def box(x: float, arrow: str, hidden: bool) -> str:
+        if hidden:
+            return f'<rect x="{x}" y="9" width="34" height="34" rx="3" fill="{dark}"/><text x="{x + 17}" y="33" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="700">?</text>'
+        return f'<rect x="{x}" y="9" width="34" height="34" rx="3" fill="#ffffff" stroke="{ink}" stroke-width="1.6"/><text x="{x + 17}" y="34" font-size="22" fill="{ink}" text-anchor="middle">{arrow}</text>'
+
+    def act(x: float, label: str) -> str:
+        line = f'<line x1="{x}" y1="26" x2="{x + 58}" y2="26" stroke="{ink}" stroke-width="1.6"/><path d="M{x + 58} 26 l-7 -4 v8 z" fill="{ink}"/>'
+        if hide_actions:
+            return line + f'<rect x="{x + 18}" y="2" width="22" height="16" rx="2" fill="{dark}"/>'
+        return line + f'<text x="{x + 29}" y="17" font-size="15" fill="{blue}" text-anchor="middle" font-weight="700">{label}</text>'
+
+    return (f'<svg viewBox="0 0 250 48" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">'
+            f'{box(4, "&#8593;", False)}{act(44, "L")}{box(108, "&#8592;", hide_state)}{act(148, "R")}{box(212, "&#8593;", False)}</svg>')
 
 
 def performance() -> str:
@@ -75,21 +102,30 @@ def performance() -> str:
     return f'{head}<table><tr><th>Model</th><th class="v">Solved</th><th>Setting</th></tr>{rows}</table><p class="note">{d.get("caption", "")}</p>'
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=P / "poster.html")
-    parser.add_argument("--author", default="Minjun Jee")
-    parser.add_argument("--affiliation", default="MLML Lab, KAIST")
-    args = parser.parse_args()
-    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NEO: knowledge that makes the next task cheaper</title>
-<style>{CSS}</style></head><body><div class="sheet">
+def sheet(author: str, affiliation: str) -> str:
+    return f"""<div class="sheet">
 <header>
-<h1>Knowledge that makes the next task cheaper:<br>wake, sleep and programs of reusable codes in NEO</h1>
-<div class="by"><b>{args.author}</b> &nbsp;·&nbsp; {args.affiliation}</div>
-<div class="lead">A learner should find a new task cheaper the more it already knows. NEO explains a before-and-after observation with a
-program of discrete codes; we add a wake phase that reuses codes without changing weights and a sleep phase that consolidates with replay,
-verify each piece in a controlled grid world, and take the system to ARC-AGI-1.</div>
+<h1>Theories that accumulate:<br>making the next task cheaper with wake and sleep in NEO</h1>
+<div class="by"><b>{author}</b> &nbsp;·&nbsp; {affiliation}</div>
 </header>
+<div class="intro">
+<h2>Show a world model less, and it has to understand more</h2>
+<div class="steps">
+<div class="step">{strip(False, False)}<h3><span class="n">1</span>Predict the next state</h3>
+<p>Told every state and every action, a world model answers every transition it has seen and almost none it has not. A transition that
+follows from the rules it was shown (a right turn undoes a left turn) is answered at chance, at any model size, in any architecture.<sup>1</sup></p></div>
+<div class="step">{strip(True, False)}<h3><span class="n">2</span>Hide the state</h3>
+<p>Same model, same data, one thing taken away: the state in the middle. The model now has to carry its own estimate from step to step,
+so what it learned about each action must fit together. It answers 96% of the held-out transitions.<sup>1</sup></p></div>
+<div class="step last">{strip(True, True)}<h3><span class="n">3</span>Hide the action too: theorize</h3>
+<p>Only before and after remain. Nothing says what happened, how many kinds of change exist, or how many steps it took. The model must
+invent its own primitives and write a program of them that reproduces the change: an explanation it can run. That is a theory.<sup>2</sup></p></div>
+</div>
+<p class="bridge">A theory is judged by whether it transfers: read the program off one pair, run it from another start. NEO answers 93% of
+combinations it never saw and 85% of programs longer than any in training, where one code per change answers none; it ends up with one code
+for each of four moves, and nobody told it there were four.<sup>2</sup> <b>We ask the next question: can theories accumulate, so that the more
+a learner knows, the cheaper its next task becomes?</b></p>
+</div>
 <div class="cols">
 <div class="col">
 <section><h2><span class="n">1</span>Method: wake with frozen weights, sleep through a gate</h2>
@@ -97,52 +133,84 @@ verify each piece in a controlled grid world, and take the system to ARC-AGI-1.<
 (b) Codes are learned by trying every code on both pairs of a task and training the executor on the best one. (c) Asleep, the weights
 are consolidated on replayed and dreamed programs, and an update is kept only if held-out tasks are still reproduced.</figcaption></figure>
 <ul>
-<li><b>Programmer</b> reads the current and target states and proposes the next code; the <b>executor</b> applies one code per step.</li>
-<li><b>Awake:</b> weights are frozen. Existing codes are tried first; a new code is allocated in a fast memory only when none is verified.</li>
-<li><b>Asleep:</b> tasks the model could not explain are learned into the weights, old tasks are replayed.</li>
+<li><b>Awake:</b> weights are frozen. Known codes are tried first; a new code is allocated in a fast memory only when no program of known codes is verified.</li>
+<li><b>Asleep:</b> what could not be explained is learned into the weights while old tasks are replayed, so old theories survive.</li>
 </ul></section>
 <section><h2><span class="n">2</span>Controlled grid world: every sleep makes new tasks cheaper</h2>
 <figure>{img("rounds")}<figcaption>Four wake phases of 800 tasks from 28 new primitives, a sleep between them; thin lines are three seeds.
-Tasks from new primitives are solved 50% before any sleep and 82% after one (mean of three seeds). Known primitives stay above 99%, and the wake
-phase needs fewer new codes each round (150, 49, 40, 33).</figcaption></figure>
+Tasks from new primitives are solved 50% before any sleep and 82% after one (mean of three seeds). Known primitives stay above 99%, and the
+wake phase needs fewer new codes each round (150, 49, 40, 33).</figcaption></figure>
 <table><tr><th>What was checked</th><th class="v">Without</th><th class="v">With</th></tr>
-<tr><td>Four primitives that collapse onto one code, separated by a price on overused codes (two seeds that failed)</td><td class="v">35%, 37%</td><td class="v">95%, 98%</td></tr>
+<tr><td>Four primitives that collapse onto one code, separated by a price on overused codes (the two seeds that failed)</td><td class="v">35%, 37%</td><td class="v">95%, 98%</td></tr>
 <tr><td>Growing from 24 to 52 primitives: accuracy on the new ones after 400 steps, against training from nothing</td><td class="v">0%</td><td class="v">49 to 64%</td></tr>
 <tr><td>Old primitives after growing</td><td class="v"></td><td class="v">98 to 99%</td></tr>
 </table></section>
-<section><h2><span class="n">3</span>What a code means depends on what it is fitted to</h2>
-<figure>{img("diagnosis")}<figcaption>ARC-AGI-1. Left: with one code per task the code only names its task: another task's code solves
-nothing. Right: fitted to single steps of solution programs, a code becomes an operation that other tasks reuse.</figcaption></figure>
-<p>One code for a whole observation pair is the monolithic baseline of Learning to Theorize. Programs of several codes, one per step,
-are what lets knowledge be reused.</p></section>
-<section><h2><span class="n">8</span>Takeaways and limits</h2>
-<ul>
-<li>Replay in sleep keeps knowledge; consolidated tasks become cheap; knowledge makes learning from few examples work.</li>
-<li>Knowledge transfers when codes are operations, not task names: fit codes to steps, compose them into programs.</li>
-<li>Limits: one seed for most ARC runs; the step-program models run on a 16-cell canvas; a new primitive is still hard to learn from three examples.</li>
-</ul></section>
+<section><h2><span class="n">3</span>ARC-AGI-1: what a code means depends on what it is fitted to</h2>
+<figure>{img("diagnosis")}<figcaption>Left: with one code per task the code only names its task; another task's code solves nothing.
+Right: fitted to single steps of solution programs, a code becomes an operation that other tasks reuse.</figcaption></figure>
+<p>One code for a whole change is the monolithic baseline of Learning to Theorize. Knowledge is reusable only as programs of several codes, one per step.</p></section>
 </div>
 <div class="col">
-<section><h2><span class="n">4</span>ARC-AGI-1: old knowledge survives what is replayed</h2>
-<figure>{img("replay")}<figcaption>Tasks are met in blocks of 100 and consolidated in sleep. Without replay the training tasks fall from 81%
-to 4% in three sleeps; with replay they hold near 77% while the stacked tasks become solvable with no adaptation.</figcaption></figure></section>
-<section><h2><span class="n">5</span>The more is known, the more is learned from four examples</h2>
+<section><h2><span class="n">4</span>ARC-AGI-1: the more is known, the more is learned from four examples</h2>
 <figure>{img("known")}<figcaption>Fifty unseen tasks are learned from 4 examples each in one sleep. A model that knows nothing only stores
 the examples (4% on new inputs of the same tasks); knowing 150 tasks it reaches 30%.</figcaption></figure></section>
-<section><h2><span class="n">6</span>Stacking 300 tasks in three sleeps</h2>
-<figure>{img("main")}<figcaption>From 100 known tasks to 400. New blocks are learned faster in each sleep. With per-task training, as the
+<section><h2><span class="n">5</span>Stacking 300 tasks in three sleeps</h2>
+<figure>{img("main")}<figcaption>From 100 known tasks to 400. Each new block is learned faster than the last. With per-task training, as the
 benchmark is run, the stacked model solves 31.9% of the 400 evaluation tasks against 28.5% for a control that spent the same steps on
-its first 100 tasks (+3.4, 95% interval +0.4 to +6.4).</figcaption></figure></section>
-<section><h2><span class="n">7</span>ARC-AGI-1 evaluation set</h2>
+its first 100 tasks (+3.4, 95% interval +0.4 to +6.4). Without replay in sleep, old tasks fall from 81% to 4%; with it they hold.</figcaption></figure></section>
+<section><h2><span class="n">6</span>ARC-AGI-1 evaluation set</h2>
 {performance()}
 </section>
+<section><h2><span class="n">7</span>Takeaways and limits</h2>
+<ul>
+<li>Sleep with replay keeps what is known; consolidated tasks become cheap; knowing more makes learning from few examples work.</li>
+<li>Knowledge transfers when codes are operations and not task names: fit codes to steps and compose them into programs.</li>
+<li>Limits: one seed for most ARC runs; step-program models run on a 16-cell canvas; a new primitive is still hard to learn from three examples.</li>
+</ul></section>
+</div>
+</div>
+<footer><sup>1</sup> Detkov and Thomson. Do World Models Learn Global Understanding? 2026. &nbsp; <sup>2</sup> Baek, Lee, Baek, Lee and Ahn. Learning to Theorize the
+World from Observation. ICML 2026. &nbsp; RE-ARC: Hodel, 2024. &nbsp; ARC-AGI: Chollet, 2019.</footer>
+</div>"""
 
-</div>
-</div>
-<footer><div>NEO: Baek, Lee, Baek, Lee, Ahn. Learning to Theorize the World from Observation. ICML 2026. &nbsp; RE-ARC: Hodel, 2024. &nbsp; ARC-AGI: Chollet, 2019.</div><div>{args.affiliation}</div></footer>
-</div></body></html>"""
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, default=P / "poster.html")
+    parser.add_argument("--preview", type=Path)
+    parser.add_argument("--author", default="Minjun Jee")
+    parser.add_argument("--affiliation", default="MLML Lab, KAIST")
+    args = parser.parse_args()
+    body = sheet(args.author, args.affiliation)
+    html = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Theories that accumulate</title><style>{CSS}</style></head><body>{body}</body></html>'
     args.out.write_text(html)
     print(f"{args.out}: {len(html) / 1e6:.1f} MB")
+    if args.preview:
+        css = CSS.replace("@page { size: 841mm 1189mm; margin: 0 }", "").replace("html, body { margin: 0; padding: 0; background: #ffffff }", "")
+        page = f"""<title>NEO Poster Draft</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root {{ --bg: #e9ecf1; color-scheme: light }}
+body {{ background: var(--bg); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px }}
+#fit {{ overflow: hidden; margin: 0 auto; background: #ffffff; box-shadow: 0 2px 14px rgba(20, 30, 50, .18) }}
+#fit .sheet {{ transform-origin: 0 0 }}
+{css}
+</style>
+<div id="fit">{body}</div>
+<script>
+(function () {{
+  var box = document.getElementById('fit'), sheet = box.querySelector('.sheet');
+  function fit() {{
+    sheet.style.transform = 'none';
+    var w = sheet.offsetWidth, h = sheet.offsetHeight, avail = box.parentElement.clientWidth - 32;
+    var s = Math.min(1, avail / w);
+    sheet.style.transform = 'scale(' + s + ')';
+    box.style.width = (w * s) + 'px'; box.style.height = (h * s) + 'px';
+  }}
+  window.addEventListener('resize', fit); window.addEventListener('load', fit); fit();
+}})();
+</script>"""
+        args.preview.write_text(page)
 
 
 if __name__ == "__main__":
