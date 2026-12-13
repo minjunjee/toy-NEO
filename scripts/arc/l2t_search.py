@@ -40,6 +40,8 @@ def main() -> None:
     parser.add_argument("--file", type=Path, required=True)
     parser.add_argument("--tasks", type=int, nargs=2)
     parser.add_argument("--beam", type=int, default=8)
+    parser.add_argument("--guided", type=int, default=0, help="programmer-guided: at every step the k codebook entries nearest to the "
+                        "programmer's proposal (averaged over the support), every combination run to full length, judged on the support only")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     device = torch.device("cuda")
@@ -56,6 +58,35 @@ def main() -> None:
             continue
         dx, dy, qx, qy = t(f["demo_inputs"][d]), t(f["demo_outputs"][d]), t(f["test_inputs"][q]), t(f["test_outputs"][q])
         m = len(d)
+        if args.guided:
+            with autocast(device):
+                tgt = model.encoder(dy)
+                progs = [((), model.encoder(dx))]
+                found = None
+                for length in range(1, model.max_steps + 1):
+                    new_progs = []
+                    for prog, state in progs:
+                        prop = model.proposals(state, tgt, dx).mean(dim=0)
+                        near = torch.cdist(prop[None].to(book.dtype), book).flatten().topk(args.guided, largest=False).indices.tolist()
+                        x = state.repeat(len(near), 1, 1)
+                        c = book[near].repeat_interleave(m, dim=0)
+                        nxt = apply(model, x, c, dx.repeat(len(near), 1, 1))
+                        exact = (model.decoder(nxt).argmax(dim=-1) == dy.repeat(len(near), 1, 1)).flatten(1).all(dim=1).view(len(near), m).all(dim=1)
+                        nxt = nxt.view(len(near), m, *nxt.shape[1:])
+                        for j, i in enumerate(near):
+                            if found is None and bool(exact[j]):
+                                found = prog + (i,)
+                            new_progs.append((prog + (i,), nxt[j]))
+                    if found is not None:
+                        break
+                    progs = new_progs
+                prog = found if found is not None else ()
+                state = model.encoder(qx)
+                for i in prog:
+                    state = apply(model, state, book[i].expand(len(qx), -1), qx)
+                right = (model.decoder(state).argmax(dim=-1) == qy).flatten(1).all(dim=1).float().mean().item() if prog else 0.0
+            rows.append({"task": k, "name": str(f["names"][k]), "support_reproduced": found is not None, "right": right, "program": list(prog)})
+            continue
         with autocast(device):
             beams = [((), model.encoder(dx))]
             best, found = None, None
@@ -86,7 +117,7 @@ def main() -> None:
                 state = apply(model, state, book[i].expand(len(qx), -1), qx)
             right = (model.decoder(state).argmax(dim=-1) == qy).flatten(1).all(dim=1).float().mean().item()
         rows.append({"task": k, "name": str(f["names"][k]), "support_reproduced": found is not None, "right": right, "program": list(prog)})
-    out = {"run": args.run.name, "file": args.file.name, "tasks": len(rows), "beam": args.beam, "codes": K,
+    out = {"run": args.run.name, "file": args.file.name, "tasks": len(rows), "beam": args.beam, "guided": args.guided, "codes": K,
            "support reproduced by search": float(np.mean([r["support_reproduced"] for r in rows])),
            "tests right": float(np.mean([r["right"] for r in rows])),
            "tests right where the support is reproduced": float(np.mean([r["right"] for r in rows if r["support_reproduced"]])) if any(r["support_reproduced"] for r in rows) else None,
