@@ -170,6 +170,8 @@ def main() -> None:
     parser.add_argument("--max-pairs", type=int, default=64, help="at most this many pairs in a training step: tasks with many demonstration pairs use fewer views per step")
     parser.add_argument("--lr", type=float, default=1.0e-4)
     parser.add_argument("--weight-decay", type=float, default=0.0)
+    parser.add_argument("--anchor", type=float, default=0.0, help="pull the weights back to where the task's training started: this times the summed "
+                        "squared distance of every weight from its starting value is added to the loss (0: off)")
     parser.add_argument("--code", choices=("others", "all", "free", "both"), default="others",
                         help="where a pair's code comes from while training on the task: the programmer's reading of the other pairs (as in pretraining), its "
                              "reading of all the pairs, a free vector per view started from that reading and trained with the weights, or the first two together")
@@ -269,6 +271,7 @@ def main() -> None:
             if free is not None:
                 groups.append({"params": [free], "lr": args.code_lr, "weight_decay": 0.0})
             optimizer = torch.optim.AdamW(groups)
+            anchored = [(p, trained[name].to(device)) for name, p in model.named_parameters() if name in trained] if args.anchor else []
             size = max(2, min(args.batch, args.max_pairs // len(demo_x)))
             for k in range(args.steps):
                 pick = torch.randint(0, len(views), (size,), generator=generator).to(device)
@@ -290,6 +293,8 @@ def main() -> None:
                             whole = model.programmer(state, model.encoder(y)).flatten(1).float().view(size, len(demo_x), -1).mean(dim=1)
                         logits = model.run(state, whole.repeat_interleave(len(demo_x), dim=0))[-1]
                         loss = loss + torch.nn.functional.cross_entropy(logits.float().flatten(0, 2), y.flatten())
+                if anchored:
+                    loss = loss + args.anchor * sum((p.float() - start.float()).pow(2).sum() for p, start in anchored)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 optimizer.step()
