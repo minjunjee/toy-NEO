@@ -98,7 +98,8 @@ def main() -> None:
     print(json.dumps(out, indent=1))
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps({**out, "heads": heads, "named": named, "executed": executed}, indent=1))
+        args.out.write_text(json.dumps({**out, "names": [str(f["names"][k]) for k in steps], "heads": heads, "named": named, "executed": executed,
+                                        "named_right": named_right, "executed_right": executed_right}, indent=1))
 
 
 if __name__ == "__main__":

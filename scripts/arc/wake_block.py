@@ -154,6 +154,9 @@ def main() -> None:
                         "pair, for every pair in turn, and must reproduce the pair left out; 0 accepts on the fitted pairs themselves")
     parser.add_argument("--stages", default="reuse,new,weights", help="the stages to run; reuse alone measures a slept block with the weights frozen")
     parser.add_argument("--verified-weight", type=float, default=3.0)
+    parser.add_argument("--compile", action="store_true", help="compile the programmer and the executor (no gain measured: the shapes change with every task)")
+    parser.add_argument("--train-candidates", type=int, default=0, help="hard EM models: codes tried per view in the per-task training (half the programmer's "
+                        "preferred, half random); 0 tries as the model was trained")
     parser.add_argument("--beam", type=int, default=64, help="the search stage: programs kept at every length")
     parser.add_argument("--branch", type=int, default=16)
     parser.add_argument("--search-length", type=int, default=6)
@@ -164,6 +167,10 @@ def main() -> None:
     for p in model.parameters():
         p.requires_grad_(True)
     base = copy.deepcopy(model.state_dict())
+    if args.compile:                # the same compiled parts as in training; the per-task training is most of the wake's time
+        for name in ("programmer", "executor"):
+            part = getattr(model, name)
+            part.forward = torch.compile(part.forward)
     at = int(model.at) if hasattr(model, "at") else 0
     if getattr(model, "revive_every", 0) and at % model.revive_every == 0:
         at += 1
@@ -211,11 +218,18 @@ def main() -> None:
         model.eval()
         seen = [view(v) for v in range(args.votes)]
         row = {"task": k, "name": str(f["names"][k])}
+        clock, spent = time.time(), {}
+
+        def lap(stage: str) -> None:
+            nonlocal clock
+            torch.cuda.synchronize()
+            spent[stage], clock = round(time.time() - clock, 2), time.time()
         # 1. reuse: known codes, weights frozen
         read = [reading(model, dx, dy, qx) for _, _, dx, dy, qx in seen]
         row["reuse"] = tally([(sym, tab, guess, ok) for (sym, tab, *_), (_, guess, _, ok) in zip(seen, read)])
         row["length"] = int(read[0][2])
         accepted = "reuse" if row["reuse"]["verified"] >= args.accept else None
+        lap("reuse")
         # 1b. search: programs of known codes found by a beam ordered by the programmer's preference and verified on the pairs
         if "search" in stages:
             answers = []
@@ -226,6 +240,7 @@ def main() -> None:
             row["search"] = tally(answers)
             if accepted is None and row["search"]["verified"] >= args.accept:
                 accepted = "search"
+            lap("search")
         # 2. new codes in a fast memory, weights frozen
         if "new" in stages:
             for p in model.parameters():
@@ -254,16 +269,23 @@ def main() -> None:
                 row["new"]["held_out"] = passed
             if accepted is None and passed >= args.accept:
                 accepted = "new"
+            lap("new")
         # 3. weights: the benchmark protocol on a copy
         if "weights" in stages:
+            if args.train_candidates and hasattr(model, "try_codes"):      # a hard EM model: fewer codes tried per view while it trains on one task
+                kept = (model.candidates, model.e_screen)
+                model.candidates, model.e_screen = args.train_candidates, max(1, args.train_candidates // 4)
             train_copy(model, ins, outs, size, tables, rng, device, at, args.train_steps, args.train_views, args.train_lr)
+            if args.train_candidates and hasattr(model, "try_codes"):
+                model.candidates, model.e_screen = kept
             trained = [reading(model, dx, dy, qx) for _, _, dx, dy, qx in seen]
             row["weights"] = tally([(sym, tab, guess, ok) for (sym, tab, *_), (_, guess, _, ok) in zip(seen, trained)])
             accepted = accepted or "weights"
+            lap("weights")
         row["stage"] = accepted or "none"
         answer = row[accepted] if accepted else row["reuse"]
         row["vote1"], row["vote2"], row["ballots"] = answer["vote1"], answer["vote2"], answer["ballots"]
-        row["seconds"] = time.time() - began
+        row["seconds"], row["seconds_by_stage"] = time.time() - began, spent
         rows.append(row)
         for i in range(len(d)):
             memory["inputs"].append(ins[i]); memory["outputs"].append(outs[i])
@@ -271,7 +293,7 @@ def main() -> None:
         memory["names"].append(row["name"])
         torch.cuda.empty_cache()          # several of these processes share a GPU: give back what the largest task so far took
         print(f"{k} {row['name']} stage {row['stage']} vote2 {row['vote2']:.2f}  " + "  ".join(f"{s} {row[s]['vote2']:.2f}/{row[s]['verified']:.2f}" for s in stages if s in row)
-              + f"  running {np.mean([r['vote2'] for r in rows]):.3f}", flush=True)
+              + f"  running {np.mean([r['vote2'] for r in rows]):.3f}  seconds {spent}", flush=True)
     out = {"run": args.run.name, "step": step, "file": args.file.name, "tasks": len(rows), "stages": stages,
            "vote1": float(np.mean([r["vote1"] for r in rows])), "vote2": float(np.mean([r["vote2"] for r in rows])), "per_task": rows}
     args.out.parent.mkdir(parents=True, exist_ok=True)
