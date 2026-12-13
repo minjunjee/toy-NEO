@@ -29,6 +29,14 @@ from evals.arc import autocast, crop, predict, read_codes  # noqa: E402
 from evaluate import load_run  # noqa: E402
 
 
+def on30(key: bytes) -> str:
+    """The digest scripts/arc/sleep_per_task.py gives the same grid on its 30-cell canvas, so that results of both can be voted together."""
+    h, w = key[-2], key[-1]
+    canvas = np.full((30, 30), PAD, dtype=np.uint8)
+    canvas[:h, :w] = np.frombuffer(key[:-2], dtype=np.uint8).reshape(h, w)
+    return hashlib.md5(canvas.tobytes()).hexdigest()[:16]
+
+
 def shape(g):
     m = g != PAD
     return int(m.any(1).sum()), int(m.any(0).sum())
@@ -134,7 +142,7 @@ def main() -> None:
             key = g.astype(np.uint8).tobytes() + bytes(g.shape)
             top = [x for x, _ in ballots[i].most_common(2)]
             right1.append(bool(top[:1] == [key])); right2.append(key in top)
-            saved.append([[hashlib.sha1(x).hexdigest()[:16], float(c), x == key] for x, c in ballots[i].most_common(5)])
+            saved.append([[hashlib.sha1(x).hexdigest()[:16], float(c), x == key, on30(x)] for x, c in ballots[i].most_common(5)])
         rows.append({"task": k, "name": str(f["names"][k]), "vote1": float(np.mean(right1)), "vote2": float(np.mean(right2)), "ballots": saved})
         print(f"{k} {rows[-1]['name']} vote2 {rows[-1]['vote2']:.2f}  running {np.mean([r['vote2'] for r in rows]):.3f}", flush=True)
     out = {"run": args.run.name, "step": step, "file": args.file.name, "tasks": len(rows), "adapt_steps": args.steps, "votes": args.votes,

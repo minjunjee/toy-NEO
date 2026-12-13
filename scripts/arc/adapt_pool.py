@@ -25,8 +25,8 @@ def main() -> None:
         for test in range(len(members[0][k]["ballots"])):
             box, right = Counter(), set()
             for m in members:
-                total = sum(c for _, c, _ in m[k]["ballots"][test]) or 1.0
-                for digest, count, is_answer in m[k]["ballots"][test]:
+                total = sum(b[1] for b in m[k]["ballots"][test]) or 1.0
+                for digest, count, is_answer in (b[:3] for b in m[k]["ballots"][test]):
                     box[digest] += count / total
                     if is_answer:
                         right.add(digest)
