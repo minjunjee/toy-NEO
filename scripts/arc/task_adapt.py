@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""The benchmark protocol for any model of this repo at 16 or 30 cells: for every task, all parts are trained on its demonstration
+pairs seen through random views (symmetries and colour permutations) for --steps steps, each pair predicted from the others as in
+training (the model's own forward: one code per task for neo_arc models, a program of codes for neo_arc_l2t); then every one of
+--votes views of the task is answered and the answers, mapped back, are voted: two guesses. The weights are put back after every
+task. Test answers are read only to score.
+
+    python scripts/arc/task_adapt.py --run runs/arc16_l2t_book_long_s0 --file data/arc/arc_evaluation_16.npz --out runs/arc16_l2t_book_long_s0/eval/adapt_arceval.json
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO / "scripts" / "arc"))
+from data.arc_tasks import PAD, color_tables, transform  # noqa: E402
+from evals.arc import autocast, crop, predict, read_codes  # noqa: E402
+from evaluate import load_run  # noqa: E402
+
+
+def shape(g):
+    m = g != PAD
+    return int(m.any(1).sum()), int(m.any(0).sum())
+
+
+def undo(grid: np.ndarray, symmetry: int, table: np.ndarray) -> np.ndarray | None:
+    g = crop(grid)
+    if g is None:
+        return None
+    inverse = np.argsort(table[:10])
+    g = np.where(g < 10, inverse[np.minimum(g, 9)], g)
+    g = np.rot90(g, -(symmetry % 4))
+    if symmetry >= 4:
+        g = g[:, ::-1]
+    return g
+
+
+@torch.no_grad()
+def answer(model, dx, dy, qx):
+    if hasattr(model, "max_steps"):
+        from l2t_eval import l2t_task
+        out, _, _ = l2t_task(model, dx, dy, qx)
+        return out
+    code = read_codes(model, dx, dy, 64).mean(dim=0, keepdim=True)
+    return predict(model, qx, code.expand(len(qx), -1), 64)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--file", type=Path, required=True)
+    parser.add_argument("--tasks", type=int, nargs=2)
+    parser.add_argument("--every", type=int, default=1)
+    parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--steps", type=int, default=100)
+    parser.add_argument("--views", type=int, default=16)
+    parser.add_argument("--votes", type=int, default=16)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    device = torch.device("cuda")
+    model, config, step = load_run(args.run, device)
+    base = copy.deepcopy(model.state_dict())
+    f = np.load(args.file)
+    size = f["demo_inputs"].shape[-1]
+    tables = color_tables(8, 0)
+    rng = np.random.default_rng(0)
+    t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
+    lo, hi = args.tasks if args.tasks else (0, len(f["names"]))
+    rows = []
+    for k in range(lo, hi):
+        if (k - lo) % args.every != args.offset:
+            continue
+        d, q = np.flatnonzero(f["demo_task"] == k), np.flatnonzero(f["test_task"] == k)
+        if len(d) == 0 or len(q) == 0:
+            continue
+        ins, outs, tests, truth = f["demo_inputs"][d], f["demo_outputs"][d], f["test_inputs"][q], f["test_outputs"][q]
+        model.load_state_dict(base)
+        if args.steps:
+            opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+            model.train()
+            for _ in range(args.steps):
+                X = np.full((args.views, len(d), size, size), PAD, np.uint8)
+                Y = X.copy()
+                for v in range(args.views):
+                    sym, tab = int(rng.integers(8)), tables[int(rng.integers(len(tables)))]
+                    for i in range(len(d)):
+                        X[v, i] = transform(ins[i], *shape(ins[i]), sym, tab, size)
+                        Y[v, i] = transform(outs[i], *shape(outs[i]), sym, tab, size)
+                batch = {"inputs": t(X), "outputs": t(Y), "mask": torch.ones(args.views, len(d), dtype=torch.bool, device=device),
+                         "task": torch.full((args.views,), -1, device=device), "variant": torch.zeros(args.views, dtype=torch.long, device=device)}
+                with autocast(device):
+                    out = model(batch, 10 ** 9)
+                    loss = sum(F.cross_entropy(lg[out.valid].float().flatten(0, 2), out.targets[out.valid].flatten()) for lg in out.logits_by_loop) / len(out.logits_by_loop)
+                    loss = loss + out.tie
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                opt.step()
+            model.eval()
+        ballots = [Counter() for _ in q]
+        for v in range(args.votes):
+            sym, tab = v % 8, tables[(v // 8) % len(tables)]
+            dx = t(np.stack([transform(g, *shape(g), sym, tab, size) for g in ins]))
+            dy = t(np.stack([transform(g, *shape(g), sym, tab, size) for g in outs]))
+            qx = t(np.stack([transform(g, *shape(g), sym, tab, size) for g in tests]))
+            guess = answer(model, dx, dy, qx).cpu().numpy()
+            for i in range(len(q)):
+                g = undo(guess[i], sym, tab)
+                if g is not None:
+                    ballots[i][g.astype(np.uint8).tobytes() + bytes(g.shape)] += 1
+        right1, right2 = [], []
+        for i in range(len(q)):
+            g = crop(truth[i])
+            key = g.astype(np.uint8).tobytes() + bytes(g.shape)
+            top = [x for x, _ in ballots[i].most_common(2)]
+            right1.append(bool(top[:1] == [key])); right2.append(key in top)
+        rows.append({"task": k, "name": str(f["names"][k]), "vote1": float(np.mean(right1)), "vote2": float(np.mean(right2))})
+        print(f"{k} {rows[-1]['name']} vote2 {rows[-1]['vote2']:.2f}  running {np.mean([r['vote2'] for r in rows]):.3f}", flush=True)
+    out = {"run": args.run.name, "step": step, "file": args.file.name, "tasks": len(rows), "adapt_steps": args.steps, "votes": args.votes,
+           "vote1": float(np.mean([r["vote1"] for r in rows])), "vote2": float(np.mean([r["vote2"] for r in rows])), "per_task": rows}
+    print(f"vote1 {out['vote1']:.3f} vote2 {out['vote2']:.3f} on {len(rows)} tasks")
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    main()

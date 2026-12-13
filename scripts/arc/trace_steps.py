@@ -37,6 +37,41 @@ def is_grid(v) -> bool:
             and all(isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 9 for r in v for c in r))
 
 
+def render(v, base):
+    """An index set, an object or a set of objects drawn as a grid of the input's size (index sets take the input's colours,
+    cells outside are padding); None for anything else or an empty set."""
+    if not isinstance(v, frozenset) or len(v) == 0:
+        return None
+    h, w = len(base), len(base[0])
+    cells = {}
+    items = list(v)
+    try:
+        if all(isinstance(e, frozenset) for e in items):                    # a set of objects or of index sets
+            for o in items:
+                for e in o:
+                    if isinstance(e, tuple) and len(e) == 2 and isinstance(e[1], tuple):
+                        cells[e[1]] = e[0]
+                    elif isinstance(e, tuple) and len(e) == 2 and isinstance(e[0], int):
+                        cells[e] = base[e[0]][e[1]] if 0 <= e[0] < h and 0 <= e[1] < w else None
+        elif all(isinstance(e, tuple) and len(e) == 2 and isinstance(e[1], tuple) for e in items):      # an object
+            for c, ij in items:
+                cells[ij] = c
+        elif all(isinstance(e, tuple) and len(e) == 2 and all(isinstance(x, int) and not isinstance(x, bool) for x in e) for e in items):
+            for i, j in items:                                              # an index set
+                cells[(i, j)] = base[i][j] if 0 <= i < h and 0 <= j < w else None
+        else:
+            return None
+    except Exception:
+        return None
+    grid = [[PAD] * w for _ in range(h)]
+    any_cell = False
+    for (i, j), c in cells.items():
+        if isinstance(i, int) and isinstance(j, int) and 0 <= i < h and 0 <= j < w and isinstance(c, int) and 0 <= c <= 9:
+            grid[i][j] = c
+            any_cell = True
+    return tuple(tuple(r) for r in grid) if any_cell else None
+
+
 def names_in(node) -> set[str]:
     return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
 
@@ -53,6 +88,8 @@ def main() -> None:
     parser.add_argument("--min-pairs", type=int, default=8)
     parser.add_argument("--context", action="store_true", help="keep steps whose grid depends on the input and at most one other grid, "
                         "and write the task's input as the context of every pair (contexts); otherwise one-source steps only")
+    parser.add_argument("--typed", action="store_true", help="with --context: index sets, objects and sets of objects are states too, "
+                        "drawn as grids of the input's size (render)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     namespace: dict = {}
@@ -93,7 +130,12 @@ def main() -> None:
                     src = set().union(*(sources[n] for n in used)) if used else set()
                     path = calls_in(statement.value) + [c for n in used if not grids[n] for c in calls[n]]
                     value = scope[var]
-                    if is_grid(value):
+                    rendered = False
+                    if args.typed and not is_grid(value):
+                        drawn = render(value, grid)
+                        if drawn is not None and max(len(drawn), len(drawn[0])) <= size:
+                            value, rendered = drawn, True
+                    if is_grid(value) or rendered:
                         grids[var] = True
                         head = statement.value.func.id if isinstance(statement.value, ast.Call) and isinstance(statement.value.func, ast.Name) else "?"
                         steps.append((var, frozenset(src), head, [c for c in path if c in primitives_known], value))

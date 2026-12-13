@@ -717,6 +717,19 @@ def main() -> None:
     mono_long["train"] = {**mono_long["train"], "steps": 60000, "ckpt_every": 60000}
     mono_long["evals"] = []
     configs["arc16_mono_long_s0"] = mono_long
+    # The complete model for ARC, as toy-NEO and Learning to Theorize together suggest: NEO with programs of up to six codes from a
+    # codebook of 512, chosen step by step, the explanation length by MDL; the input as context; the state encoder that sees objects;
+    # a looped four-layer executor. Trained on whole re-ARC tasks 0-149 (intermediate states hidden) mixed half and half with the
+    # one-step pairs of their solution programs where index sets, objects and object sets are drawn as grids
+    # (scripts/arc/trace_steps.py --context --typed): single operations shown at the grain the programs use. 30,000 steps.
+    # Evaluated with the benchmark protocol (scripts/arc/task_adapt.py).
+    full = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc16_l2t_book_s0"].items()}
+    full["data"] = {**{k: v for k, v in full["data"].items() if k != "tasks"}, "type": "arc_tasks_context",
+                    "train": [f"{DATA}/rearc_train_16_first150.npz", f"{DATA}/tsteps16_train_first150.npz"], "shares": [0.5, 0.5], "named": [False, False]}
+    full["model"] = {**full["model"], "steps": 6, "codebook": 512, "anneal": [3000, 18000], "price_until": 12000}
+    full["method"] = {**full["method"], "total_steps": 30000}
+    full["train"] = {**full["train"], "steps": 30000, "ckpt_every": 30000}
+    configs["arc16_neo_full_s0"] = full
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
