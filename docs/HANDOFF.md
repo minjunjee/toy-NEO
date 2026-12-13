@@ -1,5 +1,17 @@
 # 인수인계
 
+## 2026-12-13 22:10, 포스터 최종판과 완성품 run
+
+Claude Code가 썼다. 포스터 마감은 13일 23:59이고 사용자가 직접 낸다.
+
+- 포스터. `docs/reports/2026-12-11-stream/poster/poster.html`이 원본이고 같은 폴더의 `poster.pdf`가 A0 한 장으로 렌더링한 것이다. `scripts/arc/make_poster.py`가 만들고 `runs/queue/render_poster.sh <폴더>`가 `/data/minjun_dev/toy-NEO/tools/browsers`의 Chromium으로 PNG와 PDF를 낸다. 쪽수가 1인지 꼭 확인한다. 숫자는 `poster/performance.json`에서 읽는다. 저자 줄은 "Minjun Jee, MLML Lab, KAIST"이고 사용자 확인을 받지 못했다.
+- ARC 평가 과제 400개의 최종 값. 스무 결과에 평가 과제 300개의 예시 pair를 잠에서 굳힌 모델 넷을 더한 다수결이 두 번 시도 49.1%, 한 번 시도 45.0%다. 모델 하나는 재운 모델 `arc30_stream_sleep3_s0`의 40.2%가 가장 높다. 후보 다섯 안에 정답이 있는 test는 59.2%다. 다수결은 `runs/queue/final_pool.sh`가 한 번에 계산한다.
+- 16칸 모델, 평가 과제 210개, 벤치마크 방식. 과제마다 code 하나 32.9%, 걸음 넷 codebook 32.1%, 연속 code 34.0%, 완성 모델 seed 셋 평균 25.3%다. 걸음마다 code를 고르는 것이 정답률을 올리지 못했다.
+- 도는 것. 완성품 run이 GPU 1, 2, 3, 4에서 돈다. `runs/queue/wake_sleep_chain.sh`가 평가 과제 210개를 네 묶음으로 만나며 `scripts/arc/wake_block.py`로 깨어 있는 단계를, `scripts/arc/sleep_prepare.py`와 `scripts/train.py`로 잠을 돌린다. 기록은 `runs/queue/stream16_*.log`와 `runs/stream16_*/`에 쌓인다. 0시 반쯤 끝난다. 끝나면 묶음마다의 정답률, 어느 단계가 답했는지, 잠 뒤에 얼린 채 푸는 비율, 문이 받았는지를 이 run에서 분석한다.
+- 일하는 방식. 사용자가 세 번째로 바텀업을 지적했다. 된 방법 전체를 예상되는 문제에만 맞춰 바꿔 바로 돌리고 분석은 그 run에서 한다. 부품별 대조부터 제안하지 않는다.
+- GPU 0, 6, 7은 포스터 작업에만 허락받았다. 완성품 run은 1에서 5만 쓴다.
+- push는 권한 분류기가 막는다. 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
+
 ## 2026-12-13 15:40, NEO를 L2T 방식대로 ARC에
 
 Claude Code가 썼다. 사용자가 13일 16시까지 자율 연구를 맡겼고 그 뒤에도 GPU를 채워 계속 돌리라고 했다. 보고서 `docs/reports/2026-12-11-stream.md`의 20절을 먼저 읽는다.
