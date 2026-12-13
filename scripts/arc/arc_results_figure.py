@@ -85,10 +85,10 @@ def heading(fig, ax, title, note, gap=0.0):
     fig.text(0.02, top + 0.025 + gap, note, fontsize=8.2, color=MUTED, va="top", linespacing=1.35)
 
 
-def compact(out: Path, pooled: float, pooled_label: str, pooled_hours: int) -> None:
+def compact(out: Path, pooled: float, pooled_label: str, pooled_hours: int, single: float = 38.9, single_hours: int = 15) -> None:
     """The benchmark rows a poster needs: the published methods of both kinds, our best single model and our pooled vote, with compute."""
     rows = [("CHARM", 84.0, "pub_pre", 1840), ("LoopViT", 65.8, "pub_tta", None), ("VARC", 54.5, "pub_tta", 46),
-            (pooled_label, pooled, "ours", pooled_hours), ("TRM", 44.6, "pub_pre", 288), ("NEO, best single model", 38.9, "ours", 15)]
+            (pooled_label, pooled, "ours", pooled_hours), ("TRM", 44.6, "pub_pre", 288), ("NEO, best single model", single, "ours", single_hours)]
     rows.sort(key=lambda r: r[1])
     fig = plt.figure(figsize=(10, 2.9))
     ax = fig.add_axes([0.27, 0.13, 0.37, 0.60])
@@ -130,10 +130,12 @@ def main() -> None:
     parser.add_argument("--compact", type=float, help="draw only the poster's benchmark rows; the value is our pooled vote")
     parser.add_argument("--pooled-label", default="NEO, pooled vote")
     parser.add_argument("--pooled-hours", type=int, default=95)
+    parser.add_argument("--single", type=float, default=38.9)
+    parser.add_argument("--single-hours", type=int, default=15)
     parser.add_argument("--extra", type=Path, help='JSON: {"benchmark": [[label, value, kind]], "subset": [[label, value]], "frozen": [[label, value]]}')
     args = parser.parse_args()
     if args.compact:
-        compact(args.out, args.compact, args.pooled_label, args.pooled_hours)
+        compact(args.out, args.compact, args.pooled_label, args.pooled_hours, args.single, args.single_hours)
         return
     bench, subset, frozen = list(BENCHMARK), list(SUBSET), list(FROZEN)
     if args.extra and args.extra.exists():

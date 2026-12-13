@@ -61,6 +61,7 @@ p, li { font-size: 8.4mm; line-height: 1.36; margin: 0 0 3mm }
 ul { margin: 0; padding-left: 9mm }
 figure { margin: 2mm 0 2mm }
 figure img { width: 100%; display: block }
+figure.slim img { width: 90%; margin: 0 auto }
 figcaption { font-size: 6.8mm; color: #55606e; margin-top: 2mm; line-height: 1.3 }
 table { border-collapse: collapse; width: 100%; font-size: 8.2mm; margin: 2mm 0 3mm }
 th { text-align: left; font-weight: 600; color: #55606e; border-bottom: 0.5mm solid #1c2430; padding: 2mm 2mm; font-size: 7.4mm }
@@ -114,10 +115,12 @@ def performance() -> str:
     if not path.exists():
         return "<p><i>Performance numbers pending.</i></p>"
     d = json.loads(path.read_text())
-    rows = "".join(f'<tr class="{"hi" if r[3:] and r[3] else ""}"><td>{r[0]}</td><td class="v">{r[1]}</td><td>{r[2]}</td></tr>' for r in d["rows"])
+    wide = any(r[2] for r in d["rows"])       # a third column only when some row has a setting of its own
+    rows = "".join(f'<tr class="{"hi" if r[3:] and r[3] else ""}"><td>{r[0]}</td><td class="v">{r[1]}</td>{f"<td>{r[2]}</td>" if wide else ""}</tr>' for r in d["rows"])
     head = "".join(f'<div class="big"><div class="num">{n}</div><div class="lab">{t}</div></div>' for n, t in d.get("headline", []))
     context = (f'<figure>{img("bench")}<figcaption>{d["context"]}</figcaption></figure>' if d.get("context") else "")
-    return f'{head}<table><tr><th>Model</th><th class="v">Solved</th><th>Setting</th></tr>{rows}</table><p class="note">{d.get("caption", "")}</p>{context}'
+    top = f'<tr><th>{d.get("rows_head", "Model")}</th><th class="v">Solved</th>{"<th>Setting</th>" if wide else ""}</tr>'
+    return f'{head}<table>{top}{rows}</table><p class="note">{d.get("caption", "")}</p>{context}'
 
 
 def steps_table() -> str:
@@ -158,7 +161,7 @@ a learner knows, the cheaper its next task becomes?</b></p>
 <div class="cols">
 <div class="col">
 <section><h2><span class="n">1</span>Method: wake with frozen weights, sleep through a gate</h2>
-<figure>{img("arch")}<figcaption>(a) Awake, a program is searched one code per step and kept only if it reproduces every support pair.
+<figure class="slim">{img("arch")}<figcaption>(a) Awake, a program is searched one code per step and kept only if it reproduces every support pair.
 (b) Codes are learned by trying every code on both pairs of a task and training the executor on the best one. (c) Asleep, the weights
 are consolidated on replayed and dreamed programs, and an update is kept only if held-out tasks are still reproduced.</figcaption></figure>
 <ul>
@@ -175,9 +178,10 @@ wake phase needs fewer new codes each round (150, 49, 40, 33).</figcaption></fig
 <tr><td>Old primitives after growing</td><td class="v"></td><td class="v">98 to 99%</td></tr>
 </table></section>
 <section><h2><span class="n">3</span>ARC-AGI-1: what a code means depends on what it is fitted to</h2>
-<figure>{img("diagnosis")}<figcaption>Left: with one code per task the code only names its task; another task's code solves nothing.
+<figure class="slim">{img("diagnosis")}<figcaption>Left: with one code per task the code only names its task; another task's code solves nothing.
 Right: fitted to single steps of solution programs, a code becomes an operation that other tasks reuse.</figcaption></figure>
-<p>One code for a whole change is the monolithic baseline of Learning to Theorize. Knowledge is reusable only as programs of several codes, one per step.</p>
+<p>One code for a whole change is the monolithic baseline of Learning to Theorize; codes become reusable only as steps of a program.
+With per-task training, as the benchmark is run, programs of step codes have not yet raised accuracy over one code per task:</p>
 {steps_table()}</section>
 </div>
 <div class="col">
@@ -194,7 +198,7 @@ its first 100 tasks (+3.4, 95% interval +0.4 to +6.4). Without replay in sleep, 
 <section><h2><span class="n">7</span>Takeaways and limits</h2>
 <ul>
 <li>Sleep with replay keeps what is known; consolidated tasks become cheap; knowing more makes learning from few examples work.</li>
-<li>Knowledge transfers when codes are operations and not task names: fit codes to steps and compose them into programs.</li>
+<li>A code fitted to whole tasks names its task; fitted to steps it becomes an operation other tasks reuse. With per-task training the two reach the same accuracy so far.</li>
 <li>Limits: one seed for most ARC runs; step-program models run on a 16-cell canvas; a new primitive is still hard to learn from three examples.</li>
 </ul></section>
 </div>
