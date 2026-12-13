@@ -78,6 +78,8 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--shares", type=float, nargs=3, default=[0.5, 0.3, 0.2], help="old world, memory, dreams")
     parser.add_argument("--no-dreams", action="store_true")
+    parser.add_argument("--color-perms", type=int, help="colour permutations of the sleep's data (the base config's when not given)")
+    parser.add_argument("--shift", action="store_true", help="move every pair to a random place on the canvas in the sleep's data")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -193,6 +195,11 @@ def main() -> None:
     config["data"]["train"] = files
     config["data"]["shares"] = [old_share / len(train_files)] * len(train_files) + [memory_share] + ([dream_share] if have_dreams else [])
     config["data"]["named"] = [False] * len(files)
+    if args.color_perms:
+        config["data"]["color_perms"] = args.color_perms
+        config["model"]["variants"] = config["data"].get("symmetries", 8) * args.color_perms
+    if args.shift:
+        config["data"]["shift"] = True
     config["model"].update({"anneal": [0, 1], "price_until": 0, "revive_every": 0})
     config["method"].update({"lr": args.lr, "total_steps": args.steps, "warmup_ratio": 0.05})
     config["evals"] = []
