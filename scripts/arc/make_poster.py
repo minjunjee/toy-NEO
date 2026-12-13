@@ -22,6 +22,7 @@ FIG = {
     "known": P / "known.png",
     "main": P / "main.png",
     "diagnosis": P / "diagnosis.png",
+    "bench": P / "bench_compact.png",
 }
 
 
@@ -37,7 +38,7 @@ html, body { margin: 0; padding: 0; background: #ffffff }
 body { font-family: "Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-serif; color: #1c2430 }
 .sheet { width: 841mm; min-height: 1189mm; padding: 22mm 24mm 18mm; display: flex; flex-direction: column; gap: 9mm; background: #ffffff }
 header { border-bottom: 1.6mm solid #1a56c4; padding-bottom: 7mm }
-h1 { font-size: 25mm; line-height: 1.08; margin: 0 0 5mm; letter-spacing: -0.3mm; font-weight: 700 }
+h1 { font-size: 22mm; line-height: 1.08; margin: 0 0 5mm; letter-spacing: -0.3mm; font-weight: 700 }
 .by { font-size: 10.5mm; color: #45505f }
 .by b { color: #1c2430 }
 .intro h2 { font-size: 14mm; margin: 0 0 5mm }
@@ -99,7 +100,18 @@ def performance() -> str:
     d = json.loads(path.read_text())
     rows = "".join(f'<tr class="{"hi" if r[3:] and r[3] else ""}"><td>{r[0]}</td><td class="v">{r[1]}</td><td>{r[2]}</td></tr>' for r in d["rows"])
     head = "".join(f'<div class="big"><div class="num">{n}</div><div class="lab">{t}</div></div>' for n, t in d.get("headline", []))
-    return f'{head}<table><tr><th>Model</th><th class="v">Solved</th><th>Setting</th></tr>{rows}</table><p class="note">{d.get("caption", "")}</p>'
+    context = (f'<figure>{img("bench")}<figcaption>{d["context"]}</figcaption></figure>' if d.get("context") else "")
+    return f'{head}<table><tr><th>Model</th><th class="v">Solved</th><th>Setting</th></tr>{rows}</table><p class="note">{d.get("caption", "")}</p>{context}'
+
+
+def steps_table() -> str:
+    """The benchmark-protocol numbers of the 16-cell models, shown under the diagnosis: rows of [model, solved] in performance.json."""
+    path = P / "performance.json"
+    d = json.loads(path.read_text()) if path.exists() else {}
+    if not d.get("steps"):
+        return ""
+    rows = "".join(f'<tr class="{"hi" if r[2:] and r[2] else ""}"><td>{r[0]}</td><td class="v">{r[1]}</td></tr>' for r in d["steps"])
+    return f'<table><tr><th>{d.get("steps_head", "Model")}</th><th class="v">Solved</th></tr>{rows}</table>'
 
 
 def sheet(author: str, affiliation: str) -> str:
@@ -148,7 +160,8 @@ wake phase needs fewer new codes each round (150, 49, 40, 33).</figcaption></fig
 <section><h2><span class="n">3</span>ARC-AGI-1: what a code means depends on what it is fitted to</h2>
 <figure>{img("diagnosis")}<figcaption>Left: with one code per task the code only names its task; another task's code solves nothing.
 Right: fitted to single steps of solution programs, a code becomes an operation that other tasks reuse.</figcaption></figure>
-<p>One code for a whole change is the monolithic baseline of Learning to Theorize. Knowledge is reusable only as programs of several codes, one per step.</p></section>
+<p>One code for a whole change is the monolithic baseline of Learning to Theorize. Knowledge is reusable only as programs of several codes, one per step.</p>
+{steps_table()}</section>
 </div>
 <div class="col">
 <section><h2><span class="n">4</span>ARC-AGI-1: the more is known, the more is learned from four examples</h2>

@@ -85,11 +85,56 @@ def heading(fig, ax, title, note, gap=0.0):
     fig.text(0.02, top + 0.025 + gap, note, fontsize=8.2, color=MUTED, va="top", linespacing=1.35)
 
 
+def compact(out: Path, pooled: float, pooled_label: str, pooled_hours: int) -> None:
+    """The benchmark rows a poster needs: the published methods of both kinds, our best single model and our pooled vote, with compute."""
+    rows = [("CHARM", 84.0, "pub_pre", 1840), ("LoopViT", 65.8, "pub_tta", None), ("VARC", 54.5, "pub_tta", 46),
+            (pooled_label, pooled, "ours", pooled_hours), ("TRM", 44.6, "pub_pre", 288), ("NEO, best single model", 38.9, "ours", 15)]
+    rows.sort(key=lambda r: r[1])
+    fig = plt.figure(figsize=(10, 3.2))
+    ax = fig.add_axes([0.27, 0.13, 0.37, 0.60])
+    ax.barh(range(len(rows)), [r[1] for r in rows], 0.7, color=[COLOR[r[2]] for r in rows])
+    for y, r in enumerate(rows):
+        ax.text(r[1] + 1.2, y, f"{r[1]:.1f}", va="center", fontsize=11.5, color=INK, fontweight="bold" if r[2] == "ours" else "normal")
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=11.5, color=INK)
+    for tick, r in zip(ax.get_yticklabels(), rows):
+        tick.set_fontweight("bold" if r[2] == "ours" else "normal")
+    ax.set_xlim(0, 100); ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.spines[["top", "right", "left"]].set_visible(False); ax.spines["bottom"].set_color("#bdc1c6")
+    ax.tick_params(axis="x", colors=MUTED, labelsize=10); ax.tick_params(axis="y", length=0)
+    ax.grid(axis="x", color="#eceff1", lw=0.8); ax.set_axisbelow(True)
+    cax = fig.add_axes([0.70, 0.13, 0.26, 0.60])
+    for y, r in enumerate(rows):
+        if r[3] is None:
+            cax.text(1.2, y, "not reported", va="center", fontsize=10, color=MUTED, style="italic")
+        else:
+            cax.barh(y, r[3], 0.45, left=1, color=COLOR[r[2]])
+            cax.text(r[3] * 1.25 + 1, y, f"{r[3]:,}", va="center", fontsize=11, color=INK)
+    cax.set_xscale("log"); cax.set_xlim(1, 20000); cax.set_ylim(ax.get_ylim())
+    cax.set_yticks([]); cax.set_xticks([1, 10, 100, 1000], ["1", "10", "100", "1k"], fontsize=10, color=MUTED); cax.minorticks_off()
+    cax.spines[["top", "right", "left"]].set_visible(False); cax.spines["bottom"].set_color("#bdc1c6")
+    cax.grid(axis="x", color="#eceff1", lw=0.8); cax.set_axisbelow(True)
+    fig.text(0.27, 0.755, "evaluation tasks solved (%), two guesses", fontsize=11, color=INK, fontweight="bold", va="bottom")
+    fig.text(0.70, 0.755, "compute, GPU-hours (log scale)", fontsize=11, color=INK, fontweight="bold", va="bottom")
+    from matplotlib.patches import Patch
+    fig.legend(handles=[Patch(color=BLUE, label="ours"), Patch(color=DARK, label="published, trains on each task at test time (as ours)"),
+                        Patch(color=LIGHT, label="published, evaluation demonstrations in pretraining")],
+               frameon=False, fontsize=10.5, loc="upper left", bbox_to_anchor=(0.005, 1.0), ncol=3, columnspacing=1.6, handlelength=1.2)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=220)
+    print(out)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--compact", type=float, help="draw only the poster's benchmark rows; the value is our pooled vote")
+    parser.add_argument("--pooled-label", default="NEO, pooled vote")
+    parser.add_argument("--pooled-hours", type=int, default=95)
     parser.add_argument("--extra", type=Path, help='JSON: {"benchmark": [[label, value, kind]], "subset": [[label, value]], "frozen": [[label, value]]}')
     args = parser.parse_args()
+    if args.compact:
+        compact(args.out, args.compact, args.pooled_label, args.pooled_hours)
+        return
     bench, subset, frozen = list(BENCHMARK), list(SUBSET), list(FROZEN)
     if args.extra and args.extra.exists():
         extra = json.loads(args.extra.read_text())

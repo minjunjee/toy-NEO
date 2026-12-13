@@ -25,5 +25,6 @@
    false
   ]
  ],
- "caption": "Demonstration pairs of an evaluation task are used only to train on that task; test answers are used only for scoring. The ARC-AGI-2 tasks that repeat ARC-AGI-1 evaluation tasks were excluded from training."
+ "caption": "Demonstration pairs of an evaluation task are used only to train on that task; test answers are used only for scoring. The ARC-AGI-2 tasks that repeat ARC-AGI-1 evaluation tasks were excluded from training.",
+ "context": "Where this stands. Published results as their papers report them; CHARM is the value of its arXiv table (its conference abstract gives 80.5). Light gray methods put the evaluation demonstrations into pretraining; dark gray ones, like ours, train on each task only at test time. Compute is training plus per-task training in GPU-hours; ours is estimated from logged step times."
 }
