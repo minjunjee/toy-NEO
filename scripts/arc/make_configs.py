@@ -730,6 +730,17 @@ def main() -> None:
     full["method"] = {**full["method"], "total_steps": 30000}
     full["train"] = {**full["train"], "steps": 30000, "ckpt_every": 30000}
     configs["arc16_neo_full_s0"] = full
+    # The same corrected after a review (2026-12-13 19:40): in the mixed model one-step pairs were explained by four-step programs
+    # 82% of the time, so they taught no single operation, and the length weight 0.95 favours longer programs. Now one-step pairs
+    # are explained by exactly one code, a shorter program wins ties (1.05), and a fifth of the tasks train a random length. Up to
+    # four steps, 20,000 steps, three seeds.
+    for seed in (0, 1, 2):
+        fixed = {key: (dict(value) if isinstance(value, dict) else value) for key, value in full.items()}
+        fixed["model"] = {**full["model"], "steps": 4, "anneal": [2000, 12000], "price_until": 8000, "mdl": 1.05, "explore": 0.2, "one_step_sources": [1]}
+        fixed["data"] = {**full["data"], "seed": seed}
+        fixed["method"] = {**full["method"], "total_steps": 20000}
+        fixed["train"] = {**full["train"], "steps": 20000, "ckpt_every": 20000, "seed": seed}
+        configs[f"arc16_neo_full2_s{seed}"] = fixed
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k

@@ -71,6 +71,11 @@ def main() -> None:
     device = torch.device("cuda")
     model, config, step = load_run(args.run, device)
     base = copy.deepcopy(model.state_dict())
+    # the step the model is told: its own last training step, so that a codebook model keeps its closed codebook and does not
+    # move unused codes onto the task's proposals (a step that is a multiple of revive_every would do that at every update)
+    at = int(model.at) if hasattr(model, "at") else 0
+    if hasattr(model, "revive_every") and model.revive_every and at % model.revive_every == 0:
+        at += 1
     f = np.load(args.file)
     size = f["demo_inputs"].shape[-1]
     tables = color_tables(8, 0)
@@ -100,7 +105,7 @@ def main() -> None:
                 batch = {"inputs": t(X), "outputs": t(Y), "mask": torch.ones(args.views, len(d), dtype=torch.bool, device=device),
                          "task": torch.full((args.views,), -1, device=device), "variant": torch.zeros(args.views, dtype=torch.long, device=device)}
                 with autocast(device):
-                    out = model(batch, 10 ** 9)
+                    out = model(batch, at)
                     loss = sum(F.cross_entropy(lg[out.valid].float().flatten(0, 2), out.targets[out.valid].flatten()) for lg in out.logits_by_loop) / len(out.logits_by_loop)
                     loss = loss + out.tie
                 opt.zero_grad(set_to_none=True)

@@ -32,10 +32,16 @@ from models.neo_arc_codebook import NEOArcCodebook
 
 
 class NEOArcL2T(NEOArcCodebook):
-    def __init__(self, *args, steps: int = 4, mdl: float = 0.95, grounding: float = 0.1, **kwargs) -> None:
+    def __init__(self, *args, steps: int = 4, mdl: float = 0.95, grounding: float = 0.1, explore: float = 0.0,
+                 one_step_sources: list[int] | None = None, **kwargs) -> None:
         kwargs.pop("loops", None)
         super().__init__(*args, steps=1, loops=1, **kwargs)
         self.max_steps, self.mdl, self.grounding = steps, mdl, grounding
+        # `mdl` multiplies the loss once per step: below 1 a longer program wins ties (the paper's 0.95), above 1 a shorter one.
+        # Only the chosen length is supervised, so a length never chosen is never trained: with `explore` a task's length is
+        # drawn at random that often in training. Episodes of the train files in `one_step_sources` show a single operation
+        # (one statement of a solution program) and are explained by exactly one code.
+        self.explore, self.one_step_sources = explore, list(one_step_sources or [])
         dim = self.encoder.embedding.embedding_dim
         self.context = nn.Embedding(11, dim)
         nn.init.zeros_(self.context.weight)
@@ -88,6 +94,12 @@ class NEOArcL2T(NEOArcCodebook):
                                  for lg in logits_by_step], dim=1)                              # (B,T)
             for t in range(self.max_steps - 1, -1, -1):                                         # the shortest exact length wins
                 length = torch.where(exact[:, t], torch.full_like(length, t), length)
+            if self.training and self.explore > 0:
+                random = torch.rand(b, device=x.device) < self.explore
+                length = torch.where(random, torch.randint(0, self.max_steps, (b,), device=x.device), length)
+            if self.one_step_sources and "source" in batch:
+                single = torch.isin(batch["source"], torch.tensor(self.one_step_sources, device=x.device))
+                length = torch.where(single, torch.zeros_like(length), length)
         self.last_lengths = length + 1
         pick = length.repeat_interleave(n)                                                     # (M,)
         stacked = torch.stack(logits_by_step, dim=1)                                           # (M,T,S,S,V)
