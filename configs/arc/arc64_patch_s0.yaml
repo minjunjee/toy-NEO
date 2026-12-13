@@ -1,0 +1,101 @@
+data:
+  type: arc_tasks
+  train:
+  - data/arc/rearc_train_64.npz
+  - data/arc/barc_64.npz
+  evals:
+    heldout: data/arc/rearc_heldout_64.npz
+    evaluation: data/arc/arc_evaluation_64.npz
+    training: data/arc/arc_training_64.npz
+  pairs: 4
+  color_perms: 8
+  symmetries: 8
+  seed: 0
+  scale_max: 4
+  shift: true
+  shares:
+  - 0.5
+  - 0.5
+  named:
+  - true
+  - false
+model:
+  type: neo_arc
+  encoder:
+    type: patch_embed
+    vocab: 11
+    d_model: 128
+    patch: 2
+  decoder:
+    type: patch_head
+    d_model: 128
+    vocab: 11
+    spatial:
+    - 64
+    - 64
+    patch: 2
+    layer_norm_eps: 1.0e-06
+  programmer:
+    type: token_pair_transformer
+    state_dim: 128
+    action_dim: 256
+    grid_dim: 32
+    layer_norm_eps: 1.0e-06
+    d_model: 256
+    num_heads: 8
+    d_ff: 1024
+    num_layers: 4
+    dropout: 0.0
+  executor:
+    type: adaln_transformer
+    state_dim: 128
+    cond_dim: 256
+    grid_dim: 32
+    d_model: 384
+    num_heads: 8
+    d_ff: 1536
+    num_layers: 4
+    dropout: 0.0
+  code_dim: 256
+  tasks: 400
+  variants: 64
+  table_share: 1.0
+  loops: 6
+  tie_table: 0.0
+  loop_detach: false
+method:
+  type: neo_arc
+  lr: 0.0003
+  weight_decay: 0.01
+  warmup_ratio: 0.02
+  min_lr_ratio: 0.1
+  grad_clip: 1.0
+  total_steps: 100000
+  tie_weight: 0.02
+  table_lr_scale: 10.0
+  pad_weight: 1.0
+evals:
+- type: arc_tasks
+  name: during
+  every: 20000
+  split: heldout
+  batch_size: 128
+  table: true
+- type: arc_tasks
+  name: during
+  every: 20000
+  split: evaluation
+  batch_size: 128
+  table: true
+train:
+  steps: 100000
+  batch_size: 32
+  seed: 0
+  precision: bf16
+  ckpt_every: 20000
+  log_every: 50
+  num_workers: 8
+  init_from: null
+  wandb_project: toy-neo
+  wandb_mode: disabled
+  compile: parts
