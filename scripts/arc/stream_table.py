@@ -32,7 +32,8 @@ def main() -> None:
         print(f"\n== {chain.name} (base {base.name})")
         print("block tasks | method | reuse  new  weights | plain  weights-plain | answered by | new codes: fitted, held-out | gate | old world | slept blocks frozen after this sleep | next block frozen")
         for k in range(4):
-            parts = [load(chain / f"wake{k}_p{i}.json") for i in range(3)]
+            count = len(list(chain.glob(f"wake{k}_p*.json")))
+            parts = [load(chain / f"wake{k}_p{i}.json") for i in range(max(count, 3))]
             if any(p is None for p in parts):
                 break
             rows = [r for p in parts for r in p["per_task"]]
@@ -46,7 +47,8 @@ def main() -> None:
             nxt = load(chain / f"next{k + 1}_after{k}.json")
             prep = load(chain / f"sleep{k}" / "prepare.json") or {}
             before = gate.get("before", gate.get("anchor")) if gate else None
-            print(f"{k}  {len(rows):3d} | {mean('vote2'):5.1f} | {mean('reuse'):4.1f} {mean('new'):5.1f} {mean('weights'):5.1f} | {base_here:5.1f}  {mean('weights') - base_here:+5.1f} | "
+            searched = f" search alone {mean('search'):.1f}, verified programs {sum(r['search']['verified'] >= 0.5 for r in rows)} |" if "search" in rows[0] else ""
+            print(f"{k}  {len(rows):3d} | {mean('vote2'):5.1f} | {mean('reuse'):4.1f} {mean('new'):5.1f} {mean('weights'):5.1f} |{searched} {base_here:5.1f}  {mean('weights') - base_here:+5.1f} | "
                   f"{dict(stages)} | {fitted}, {held if held is not None else '-'} | {gate['verdict'] if gate else '-':8s} | "
                   f"{100 * before:.1f} -> {100 * gate['after']:.1f}" if gate else "", end="")
             print(" | " + " ".join(f"{100 * m['vote2']:.1f}" if m else "-" for m in met) + " | " + (f"{100 * nxt['vote2']:.1f}" if nxt else "-")
