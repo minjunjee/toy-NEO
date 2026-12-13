@@ -1,5 +1,14 @@
 # 인수인계
 
+## 2026-12-13 15:40, NEO를 L2T 방식대로 ARC에
+
+Claude Code가 썼다. 사용자가 13일 16시까지 자율 연구를 맡겼고 그 뒤에도 GPU를 채워 계속 돌리라고 했다. 보고서 `docs/reports/2026-12-11-stream.md`의 20절을 먼저 읽는다.
+
+- 바뀐 방향. 과제마다 code 하나를 쓰는 모델은 Learning to Theorize 논문의 비교 기준이었다. 랩 NEO의 rollout을 ARC로 옮긴 `src/models/neo_arc_l2t.py`를 만들었다. 걸음마다 programmer가 지금 state와 목표 state로 operation을 내고, codebook으로 양자화해 executor가 한 걸음 적용하며, 길이는 MDL로 고른다. 평가는 `scripts/arc/l2t_eval.py`로 weight를 얼리고 예시를 support로 test에 옮긴다.
+- 진단 도구. `scripts/arc/code_role.py`, `code_nearest.py`는 과제 단위 code가 과제 이름이라는 것을, `trace_steps.py`, `step_codes.py`, `step_search.py`는 단계 단위로 학습하면 code가 조작이 되는 것을 잰다. 단계 데이터는 `data/arc/steps16*.npz`와 입력을 맥락으로 단 `csteps16*.npz`다.
+- 도는 것. GPU 1 `arc16_l2t_free_long_s0`, GPU 2 `arc16_l2t_mix_s0`, GPU 3 `arc16_l2t_book_mdl08_s0`, GPU 4 `arc16_l2t_book_long_s0`, GPU 5 `arc16_l2t_book_all_s0`. 20,000스텝짜리는 16시 40분쯤, 60,000스텝짜리는 18시 40분쯤 끝난다. 끝나면 `runs/queue/l2t_eval_after.sh`가 평가한다. 로그는 `runs/queue/l2t_eval_*.log`다. 긴 두 run은 평가 줄을 아직 걸지 않았다.
+- push는 권한 분류기가 막는다. 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
+
 ## 2026-12-12 22:35, 자율 연구의 끝
 
 Claude Code가 썼다. 12일 23:59까지의 자율 연구를 마무리한다. 먼저 `docs/reports/2026-12-11-stream.md`의 7절 결론, 18절 오후 결과, 19절 사후 학습과 벤치마크를 읽는다. 지금까지의 결과와 흐름을 한 번에 정리한 글은 `docs/reports/2026-12-12-summary.md`이고 17절 이전까지다. 포스터 초안은 16절이고 그림은 `docs/reports/2026-12-11-stream/poster/`의 `known.png`, `main.png`, `replay.png`, `stacked.png`, `reuse.png`가 중심이다.
