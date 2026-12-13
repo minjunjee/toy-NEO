@@ -673,6 +673,23 @@ def main() -> None:
         config["model"] = {**config["model"], "type": "neo_arc_context"}
         config["evals"] = []
         configs[f"arc16_csteps_{name}_s0"] = config
+    # NEO as Learning to Theorize builds it (models/neo_arc_l2t.py): a program of codes chosen step by step from the current and
+    # target states, the explanation length chosen by MDL, intermediate states hidden. re-ARC tasks 0-149 with all examples, as
+    # arc16_ntasks150_s0 (the one-code baseline). Three runs that differ in one thing each: up to four steps with a codebook of 256,
+    # one step only (the same parts as a one-code model), four steps with continuous codes. Executor of four layers applied once per
+    # step; object encoder; the input as context. Evaluation by scripts/arc/l2t_eval.py.
+    def l2t(name: str, steps: int, book: int) -> None:
+        config = codes(1, book)
+        config["data"] = {**config["data"], "tasks": 150, "evals": {"heldout": f"{DATA}/rearc_heldout_16.npz", "evaluation": f"{DATA}/arc_evaluation_16.npz"}}
+        model = {k: v for k, v in config["model"].items() if k not in ("loops", "loop_detach")}
+        model.update(type="neo_arc_l2t", steps=steps, mdl=0.95, grounding=0.1,
+                     encoder={**model["encoder"], "type": "object_token_embed"}, executor={**model["executor"], "num_layers": 4})
+        config["model"] = model
+        config["evals"] = []
+        configs[f"arc16_l2t_{name}_s0"] = config
+    l2t("book", 4, 256)
+    l2t("one", 1, 256)
+    l2t("free", 4, 0)
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k
