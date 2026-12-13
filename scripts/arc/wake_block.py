@@ -41,6 +41,7 @@ sys.path.insert(0, str(REPO / "scripts" / "arc"))
 from data.arc_tasks import PAD, color_tables, transform  # noqa: E402
 from evals.arc import autocast, crop  # noqa: E402
 from evaluate import load_run  # noqa: E402
+from search_eval import search, vote  # noqa: E402
 from task_adapt import on30, shape, undo  # noqa: E402
 
 
@@ -55,6 +56,8 @@ def reading(model, dx, dy, qx):
             prop = model.proposals(cur_d, tgt_d, dx).mean(dim=0, keepdim=True)
             proposals.append(prop[0].float())
             cur_d, cur_q = model.step(cur_d, prop.expand(len(dx), -1), dx), model.step(cur_q, prop.expand(len(qx), -1), qx)
+            if hasattr(model, "similarity"):               # a model whose programmer names a code: new codes start from the named code, not from its vector
+                proposals[-1] = model.book.weight[model.last_indices[0, 0]].float()
             ld = model.decoder(cur_d)
             outs_d.append(ld.argmax(dim=-1)); outs_q.append(model.decoder(cur_q).argmax(dim=-1))
             if getattr(model, "reencode", False):          # only a grid passes to the next step
@@ -120,6 +123,8 @@ def train_copy(model, ins, outs, size, tables, rng, device, at, steps: int, view
         pick = torch.from_numpy(rng.integers(len(every), size=views)).to(device)
         batch = {"inputs": all_x[pick], "outputs": all_y[pick], "mask": torch.ones(views, len(ins), dtype=torch.bool, device=device),
                  "task": torch.full((views,), -1, device=device), "variant": torch.zeros(views, dtype=torch.long, device=device)}
+        if hasattr(model, "try_codes"):                # a hard EM model: every view is an episode of one operation, its code chosen by execution
+            batch["source"] = torch.full((views,), model.one_step_sources[0], device=device)
         with autocast(device):
             out = model(batch, at)
             loss = sum(F.cross_entropy(lg[out.valid].float().flatten(0, 2), out.targets[out.valid].flatten()) for lg in out.logits_by_loop) / len(out.logits_by_loop)
@@ -149,6 +154,9 @@ def main() -> None:
                         "pair, for every pair in turn, and must reproduce the pair left out; 0 accepts on the fitted pairs themselves")
     parser.add_argument("--stages", default="reuse,new,weights", help="the stages to run; reuse alone measures a slept block with the weights frozen")
     parser.add_argument("--verified-weight", type=float, default=3.0)
+    parser.add_argument("--beam", type=int, default=64, help="the search stage: programs kept at every length")
+    parser.add_argument("--branch", type=int, default=16)
+    parser.add_argument("--search-length", type=int, default=6)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     device = torch.device("cuda")
@@ -208,6 +216,16 @@ def main() -> None:
         row["reuse"] = tally([(sym, tab, guess, ok) for (sym, tab, *_), (_, guess, _, ok) in zip(seen, read)])
         row["length"] = int(read[0][2])
         accepted = "reuse" if row["reuse"]["verified"] >= args.accept else None
+        # 1b. search: programs of known codes found by a beam ordered by the programmer's preference and verified on the pairs
+        if "search" in stages:
+            answers = []
+            for (sym, tab, dx, dy, qx), (_, guess, _, _) in zip(seen, read):
+                found = search(model, dx, dy, qx, args.beam, args.branch, args.search_length)
+                best = [g[0] for g in vote(found, len(qx))] if found else None
+                answers.append((sym, tab, torch.stack(best) if best else guess, bool(found)))
+            row["search"] = tally(answers)
+            if accepted is None and row["search"]["verified"] >= args.accept:
+                accepted = "search"
         # 2. new codes in a fast memory, weights frozen
         if "new" in stages:
             for p in model.parameters():

@@ -115,6 +115,8 @@ def main() -> None:
         extra = torch.stack(added).to(state["book.weight"].dtype)
         state["book.weight"] = torch.cat([state["book.weight"], extra])
         state["usage"] = torch.cat([state["usage"], torch.full((len(added),), float(state["usage"].mean()))])
+        if "bonus" in state:
+            state["bonus"] = torch.cat([state["bonus"], torch.zeros(len(added), dtype=state["bonus"].dtype)])
         config["model"]["codebook"] = int(len(state["book.weight"]))
     grown = {**saved, "config": config, "model": state}
     torch.save(grown, args.out_dir / "grown.pt")
@@ -201,6 +203,11 @@ def main() -> None:
     if args.shift:
         config["data"]["shift"] = True
     config["model"].update({"anneal": [0, 1], "price_until": 0, "revive_every": 0})
+    if config["model"]["type"] == "neo_arc_em":
+        # a hard EM model sleeps by hard EM: the memory's tasks are episodes of one operation, so every view of a task gets the
+        # code that reproduces it best (a known one, a code the wake added, or one nothing uses); no price, dreams from the start
+        index = len(train_files)
+        config["model"].update({"one_step_sources": [*config["model"].get("one_step_sources", []), index], "em_price": 0.0, "dream_from": 0})
     config["method"].update({"lr": args.lr, "total_steps": args.steps, "warmup_ratio": 0.05})
     config["evals"] = []
     config["train"].update({"steps": args.steps, "ckpt_every": args.steps, "init_from": str(args.out_dir / "grown.pt"), "wandb_mode": "disabled"})
