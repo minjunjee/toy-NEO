@@ -28,6 +28,7 @@ BENCHMARK = [
     ("CHARM", 84.0, "pub_pre"), ("Looped mdlARC", 81.4, "pub_pre"), ("transductARC", 76.0, "pub_pre"),
     ("LoopSight", 69.6, "pub_tta"), ("Loop-OWM", 68.5, "pub_tta"), ("LoopViT", 65.8, "pub_tta"), ("URM", 61.8, "pub_pre"),
     ("VARC", 54.5, "pub_tta"), ("TRM", 44.6, "pub_pre"),
+    ("NEO, pooled vote of 24 runs: four slept models added", 49.1, "ours"), ("NEO slept on the pairs of 300 evaluation tasks, best of four", 40.2, "ours"),
     ("NEO, pooled vote of 20 runs", 47.0, "ours"), ("NEO, pooled vote of 13 runs (29 Nov)", 46.6, "ours"),
     ("NEO best model, 5 refining passes", 40.1, "ours"), ("NEO best single model", 38.9, "ours"),
     ("best model + 10k steps on re-ARC", 38.6, "ours"), ("best model post-trained on original ARC pairs, object encoder", 37.4, "ours"),
@@ -38,7 +39,9 @@ BENCHMARK = [
     ("small NEO, 100 tasks (start)", 28.7, "ours_small"), ("small NEO, control: same steps on its 100", 28.5, "ours_small"),
 ]
 SUBSET = [
-    ("step-program NEO, 4 steps, 60k training steps", 34.8), ("one code per task, 20k", 30.5), ("step-program NEO, 1 step, 20k", 24.8),
+    ("pooled vote of eight 16-cell models", 42.1), ("step programs, continuous codes, 78k steps, all 203 tasks", 34.0),
+    ("one code per task, 60k steps", 32.9), ("step programs, codebook, 78k steps, all 203 tasks", 32.1), ("step programs, codebook, 60k steps", 31.9),
+    ("one code per task, 20k steps", 30.5), ("one step, free code, 20k steps", 28.8), ("complete step-program model, 20k steps, mean of 3 seeds", 25.3),
 ]
 FROZEN = [
     ("tasks consolidated in sleep, no per-task training", 26.4), ("wake: reuse stored codes, else fit a new code", 19.8),
@@ -51,6 +54,7 @@ FROZEN = [
 # take 2.75 h, per-task training 34 s per task) and the totals of the reports.
 COMPUTE = {
     "CHARM": 1840, "Looped mdlARC": None, "transductARC": 4, "LoopSight": None, "Loop-OWM": None, "LoopViT": None, "URM": None, "VARC": 46, "TRM": 288,
+    "NEO, pooled vote of 24 runs: four slept models added": 115, "NEO slept on the pairs of 300 evaluation tasks, best of four": 16,
     "NEO, pooled vote of 20 runs": 95, "NEO, pooled vote of 13 runs (29 Nov)": 70, "NEO best model, 5 refining passes": 17, "NEO best single model": 15,
     "best model + 10k steps on re-ARC": 16, "best model post-trained on original ARC pairs, object encoder": 16, "best model post-trained on original ARC pairs": 16,
     "NEO, three designs combined": 12, "NEO, enlarged and shifted views": 13, "NEO, given codes per task": 12, "NEO, code with a map": 10,
@@ -179,7 +183,7 @@ def main() -> None:
     fig.text(0.47, box.y1 + 0.004, "test outputs solved (%)", fontsize=8.2, color=INK, fontweight="bold", va="bottom")
     heading(fig, axes[0], "BENCHMARK-COMPARABLE", "ARC-AGI-1 evaluation set, all 400 tasks, two guesses. The model is trained on each task's\n"
             "demonstration pairs before answering; test answers are never used.", gap=0.043)
-    heading(fig, axes[1], "SUBSET, NOT COMPARABLE", "Same protocol on the 210 evaluation tasks that fit a 16-cell canvas; 16-cell models\ntrained on 150 re-ARC tasks.")
+    heading(fig, axes[1], "SUBSET, NOT COMPARABLE", "Same protocol on the 210 evaluation tasks that fit a 16-cell canvas; 16-cell models\ntrained on 150 re-ARC tasks unless the row says all 203.")
     heading(fig, axes[2], "DIAGNOSTICS, NOT BENCHMARK NUMBERS", "Weights frozen, no per-task weight training: what the stored knowledge does by itself.\nEvaluation set, two guesses.")
     from matplotlib.patches import Patch
     fig.legend(handles=[Patch(color=BLUE, label="ours"), Patch(color="#8ab4f8", label="ours, small model trained 1 to 3 hours"),
