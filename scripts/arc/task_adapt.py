@@ -106,15 +106,13 @@ def main() -> None:
         if args.steps:
             opt = torch.optim.Adam(model.parameters(), lr=args.lr)
             model.train()
+            # every symmetry and colour table of the task once, on the GPU; a step draws its views from them
+            every = [(sym, tab) for sym in range(8) for tab in tables]
+            all_x = t(np.stack([[transform(g, *shape(g), sym, tab, size) for g in ins] for sym, tab in every]))
+            all_y = t(np.stack([[transform(g, *shape(g), sym, tab, size) for g in outs] for sym, tab in every]))
             for _ in range(args.steps):
-                X = np.full((args.views, len(d), size, size), PAD, np.uint8)
-                Y = X.copy()
-                for v in range(args.views):
-                    sym, tab = int(rng.integers(8)), tables[int(rng.integers(len(tables)))]
-                    for i in range(len(d)):
-                        X[v, i] = transform(ins[i], *shape(ins[i]), sym, tab, size)
-                        Y[v, i] = transform(outs[i], *shape(outs[i]), sym, tab, size)
-                batch = {"inputs": t(X), "outputs": t(Y), "mask": torch.ones(args.views, len(d), dtype=torch.bool, device=device),
+                pick = torch.from_numpy(rng.integers(len(every), size=args.views)).to(device)
+                batch = {"inputs": all_x[pick], "outputs": all_y[pick], "mask": torch.ones(args.views, len(d), dtype=torch.bool, device=device),
                          "task": torch.full((args.views,), -1, device=device), "variant": torch.zeros(args.views, dtype=torch.long, device=device)}
                 with autocast(device):
                     out = model(batch, at)

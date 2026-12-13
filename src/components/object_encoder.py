@@ -37,7 +37,7 @@ def _components(grid: Tensor, connect: Tensor, diagonal: bool) -> Tensor:
     shifts = [(0, 1), (0, -1), (1, 0), (-1, 0)] + ([(1, 1), (1, -1), (-1, 1), (-1, -1)] if diagonal else [])
     padded_grid = F.pad(grid, (1, 1, 1, 1), value=-1)
     padded_on = F.pad(connect, (1, 1, 1, 1), value=False)
-    for _ in range(h + w):
+    for round_index in range(h + w):
         padded = F.pad(label, (1, 1, 1, 1), value=big)
         best = label
         for dy, dx in shifts:
@@ -46,7 +46,7 @@ def _components(grid: Tensor, connect: Tensor, diagonal: bool) -> Tensor:
             if not diagonal:
                 on = on & (padded_grid[:, 1 + dy: 1 + dy + h, 1 + dx: 1 + dx + w] == grid)
             best = torch.where(on & (other < best), other, best)
-        if torch.equal(best, label):
+        if round_index % 4 == 3 and torch.equal(best, label):      # looked at every fourth round only: each look makes the GPU wait
             break
         label = best
     return torch.where(connect, label, torch.full_like(label, -1))

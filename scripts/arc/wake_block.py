@@ -65,33 +65,46 @@ def reading(model, dx, dy, qx):
     return torch.stack(proposals), outs_q[length], length + 1, any(exact)
 
 
-def free_rollout(model, x, codes):
-    """Grids (n,S,S) run through one free code per step, codes (T,D), with no codebook in between: logits of the last step."""
-    cur = model.encoder(x)
-    for index, code in enumerate(codes):
-        cur = model.executor(model.with_context(cur, x), code[None, None, :].expand(len(x), 1, -1).to(cur.dtype))
-        if getattr(model, "reencode", False) and index < len(codes) - 1:
-            cur = model.through_grid(model.decoder(cur))
-    return model.decoder(cur)
+def free_rollout(model, x, codes, lengths):
+    """Grids of K views (K,n,S,S) run through free codes, one per step and view: codes (K,T,D), of which view k uses the first
+    lengths[k]. No codebook in between. Logits of each view's last step, (K,n,S,S,V). All views in one batch."""
+    k, n = x.shape[:2]
+    flat = x.flatten(0, 1)
+    cur = model.encoder(flat)
+    last = cur
+    for t in range(codes.shape[1]):
+        running = (lengths > t).repeat_interleave(n)[:, None, None]
+        raw = model.executor(model.with_context(cur, flat), codes[:, t].repeat_interleave(n, dim=0)[:, None, :].to(cur.dtype))
+        last = torch.where(running, raw, last)
+        step = model.through_grid(model.decoder(raw)) if getattr(model, "reencode", False) else raw
+        cur = torch.where(running, step, cur)
+    logits = model.decoder(last)
+    return logits.view(k, n, *logits.shape[1:])
 
 
 def fit_new_codes(model, views, steps: int, lr: float):
     """Per view, free codes fitted to the view's demonstration pairs with the weights untouched. `views` is a list of
-    (dx, dy, qx, start codes (T,D)). Returns per view the fitted codes, the test answers and whether every pair is reproduced."""
-    codes = [start.clone().requires_grad_(True) for _, _, _, start in views]
-    optimizer = torch.optim.Adam(codes, lr=lr)
+    (dx, dy, qx, start codes (T,D)) whose grids have the same counts. Returns per view the fitted codes, the test answers and
+    whether every pair is reproduced. The views are fitted together in one batch; each has its own codes and its own loss."""
+    device = views[0][0].device
+    dx, dy, qx = (torch.stack([v[i] for v in views]) for i in range(3))
+    lengths = torch.tensor([len(v[3]) for v in views], device=device)
+    codes = torch.zeros(len(views), int(lengths.max()), views[0][3].shape[-1], device=device)
+    for i, v in enumerate(views):
+        codes[i, : len(v[3])] = v[3]
+    codes.requires_grad_(True)
+    optimizer = torch.optim.Adam([codes], lr=lr)
     for _ in range(steps):
-        with torch.enable_grad(), autocast(views[0][0].device):
-            loss = sum(F.cross_entropy(free_rollout(model, dx, code).float().flatten(0, 2), dy.flatten()) for (dx, dy, _, _), code in zip(views, codes))
+        with torch.enable_grad(), autocast(device):
+            logits = free_rollout(model, dx, codes, lengths)
+            loss = F.cross_entropy(logits.float().flatten(0, 3), dy.flatten(), reduction="none").view(len(views), -1).mean(dim=1).sum()
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         optimizer.step()
-    out = []
-    with torch.no_grad(), autocast(views[0][0].device):
-        for (dx, dy, qx, _), code in zip(views, codes):
-            verified = bool((free_rollout(model, dx, code).argmax(dim=-1) == dy).flatten(1).all(dim=1).all())
-            out.append((code.detach().float(), free_rollout(model, qx, code).argmax(dim=-1), verified))
-    return out
+    with torch.no_grad(), autocast(device):
+        verified = (free_rollout(model, dx, codes, lengths).argmax(dim=-1) == dy).flatten(1).all(dim=1)
+        guesses = free_rollout(model, qx, codes, lengths).argmax(dim=-1)
+    return [(codes[i, : int(lengths[i])].detach().float(), guesses[i], bool(verified[i])) for i in range(len(views))]
 
 
 def train_copy(model, ins, outs, size, tables, rng, device, at, steps: int, views: int, lr: float):
@@ -99,15 +112,13 @@ def train_copy(model, ins, outs, size, tables, rng, device, at, steps: int, view
     t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     model.train()
+    # every symmetry and colour table of the task once, on the GPU; a step draws its views from them
+    every = [(sym, tab) for sym in range(8) for tab in tables]
+    all_x = t(np.stack([[transform(g, *shape(g), sym, tab, size) for g in ins] for sym, tab in every]))
+    all_y = t(np.stack([[transform(g, *shape(g), sym, tab, size) for g in outs] for sym, tab in every]))
     for _ in range(steps):
-        X = np.full((views, len(ins), size, size), PAD, np.uint8)
-        Y = X.copy()
-        for v in range(views):
-            sym, tab = int(rng.integers(8)), tables[int(rng.integers(len(tables)))]
-            for i in range(len(ins)):
-                X[v, i] = transform(ins[i], *shape(ins[i]), sym, tab, size)
-                Y[v, i] = transform(outs[i], *shape(outs[i]), sym, tab, size)
-        batch = {"inputs": t(X), "outputs": t(Y), "mask": torch.ones(views, len(ins), dtype=torch.bool, device=device),
+        pick = torch.from_numpy(rng.integers(len(every), size=views)).to(device)
+        batch = {"inputs": all_x[pick], "outputs": all_y[pick], "mask": torch.ones(views, len(ins), dtype=torch.bool, device=device),
                  "task": torch.full((views,), -1, device=device), "variant": torch.zeros(views, dtype=torch.long, device=device)}
         with autocast(device):
             out = model(batch, at)
