@@ -36,7 +36,7 @@ CSS = """
 * { box-sizing: border-box }
 html, body { margin: 0; padding: 0; background: #ffffff }
 body { font-family: "Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-serif; color: #1c2430 }
-.sheet { width: 841mm; min-height: 1189mm; padding: 22mm 24mm 18mm; display: flex; flex-direction: column; gap: 9mm; background: #ffffff }
+.sheet { width: 841mm; min-height: 1189mm; padding: 20mm 24mm 14mm; display: flex; flex-direction: column; gap: 9mm; background: #ffffff }
 header { border-bottom: 1.6mm solid #1a56c4; padding-bottom: 7mm }
 h1 { font-size: 22mm; line-height: 1.08; margin: 0 0 5mm; letter-spacing: -0.3mm; font-weight: 700 }
 .by { font-size: 10.5mm; color: #45505f }
@@ -49,10 +49,11 @@ h1 { font-size: 22mm; line-height: 1.08; margin: 0 0 5mm; letter-spacing: -0.3mm
 .step h3 { font-size: 10.5mm; margin: 0 0 2.5mm; font-weight: 700 }
 .step h3 .n { color: #1a56c4; margin-right: 2mm }
 .step p { font-size: 7.9mm; line-height: 1.34; margin: 0 }
-.bridge { font-size: 9.2mm; line-height: 1.36; margin: 6mm 0 0 }
+.aside { font-size: 6.4mm; color: #55606e; margin: 2.5mm 0 0 }
+.bridge { font-size: 9.2mm; line-height: 1.36; margin: 4mm 0 0 }
 .bridge b { color: #1a56c4 }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; flex: 1; min-height: 0 }
-.col { display: flex; flex-direction: column; gap: 8mm; min-width: 0 }
+.col { display: flex; flex-direction: column; gap: 7mm; min-width: 0 }
 section { border-top: 0.8mm solid #1c2430; padding-top: 4mm }
 h2 { font-size: 12.5mm; margin: 0 0 3mm; font-weight: 700; letter-spacing: -0.1mm }
 h2 .n { color: #1a56c4; margin-right: 3mm }
@@ -75,22 +76,37 @@ footer { border-top: 0.5mm solid #c3c9d2; padding-top: 4mm; font-size: 6.4mm; co
 
 
 def strip(hide_state: bool, hide_actions: bool) -> str:
-    """A path of three states and two actions; the middle state and the action labels can be covered."""
-    ink, blue, dark = "#1c2430", "#1a56c4", "#1c2430"
+    """Three states of a one-object grid world and the two moves between them (up, then right); the middle state and the move
+    labels can be covered. The last grid marks the cell the object started from, so the change is visible at a glance."""
+    ink, blue, dark, faint = "#1c2430", "#1a56c4", "#1c2430", "#c3c9d2"
+    cell, top = 12, 8
 
-    def box(x: float, arrow: str, hidden: bool) -> str:
-        if hidden:
-            return f'<rect x="{x}" y="9" width="34" height="34" rx="3" fill="{dark}"/><text x="{x + 17}" y="33" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="700">?</text>'
-        return f'<rect x="{x}" y="9" width="34" height="34" rx="3" fill="#ffffff" stroke="{ink}" stroke-width="1.6"/><text x="{x + 17}" y="34" font-size="22" fill="{ink}" text-anchor="middle">{arrow}</text>'
+    def grid(x: float, at: tuple[int, int] | None, start: tuple[int, int] | None = None) -> str:
+        if at is None:
+            return (f'<rect x="{x}" y="{top}" width="36" height="36" rx="2" fill="{dark}"/>'
+                    f'<text x="{x + 18}" y="{top + 25}" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="700">?</text>')
+        out = f'<rect x="{x}" y="{top}" width="36" height="36" rx="2" fill="#ffffff" stroke="{ink}" stroke-width="1.4"/>'
+        for i in (1, 2):
+            out += f'<line x1="{x + i * cell}" y1="{top}" x2="{x + i * cell}" y2="{top + 36}" stroke="{faint}" stroke-width="0.7"/>'
+            out += f'<line x1="{x}" y1="{top + i * cell}" x2="{x + 36}" y2="{top + i * cell}" stroke="{faint}" stroke-width="0.7"/>'
+        if start is not None:
+            out += (f'<rect x="{x + start[1] * cell + 2.2}" y="{top + start[0] * cell + 2.2}" width="{cell - 4.4}" height="{cell - 4.4}" rx="1.5" fill="none" '
+                    f'stroke="{blue}" stroke-width="0.9" stroke-dasharray="1.8 1.4"/>')
+        return out + f'<rect x="{x + at[1] * cell + 2}" y="{top + at[0] * cell + 2}" width="{cell - 4}" height="{cell - 4}" rx="1.5" fill="{ink}"/>'
 
-    def act(x: float, label: str) -> str:
-        line = f'<line x1="{x}" y1="26" x2="{x + 58}" y2="26" stroke="{ink}" stroke-width="1.6"/><path d="M{x + 58} 26 l-7 -4 v8 z" fill="{ink}"/>'
+    def move(x: float, label: str) -> str:
+        line = f'<line x1="{x}" y1="26" x2="{x + 52}" y2="26" stroke="{ink}" stroke-width="1.5"/><path d="M{x + 53} 26 l-7 -4 v8 z" fill="{ink}"/>'
         if hide_actions:
-            return line + f'<rect x="{x + 18}" y="2" width="22" height="16" rx="2" fill="{dark}"/>'
-        return line + f'<text x="{x + 29}" y="17" font-size="15" fill="{blue}" text-anchor="middle" font-weight="700">{label}</text>'
+            return line + f'<rect x="{x + 13}" y="6" width="26" height="14" rx="2" fill="{dark}"/>'
+        return line + f'<text x="{x + 26}" y="19" font-size="12.5" fill="{blue}" text-anchor="middle" font-weight="700">{label}</text>'
 
-    return (f'<svg viewBox="0 0 250 48" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">'
-            f'{box(4, "&#8593;", False)}{act(44, "L")}{box(108, "&#8592;", hide_state)}{act(148, "R")}{box(212, "&#8593;", False)}</svg>')
+    head = '<svg viewBox="0 0 250 50" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">'
+    if hide_state and hide_actions:      # only before and after: what lies between, and how many steps, is unknown
+        between = (f'<line x1="47" y1="26" x2="202" y2="26" stroke="{ink}" stroke-width="1.5"/><path d="M203 26 l-7 -4 v8 z" fill="{ink}"/>'
+                   f'<rect x="80" y="12" width="90" height="28" rx="3" fill="{dark}"/>'
+                   f'<text x="125" y="33" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="700" letter-spacing="7">???</text>')
+        return f'{head}{grid(4, (2, 0))}{between}{grid(210, (1, 1), start=(2, 0))}</svg>'
+    return f'{head}{grid(4, (2, 0))}{move(47, "up")}{grid(107, None if hide_state else (1, 0))}{move(150, "right")}{grid(210, (1, 1), start=(2, 0))}</svg>'
 
 
 def performance() -> str:
@@ -125,7 +141,7 @@ def sheet(author: str, affiliation: str) -> str:
 <div class="steps">
 <div class="step">{strip(False, False)}<h3><span class="n">1</span>Predict the next state</h3>
 <p>Told every state and every action, a world model answers every transition it has seen and almost none it has not. A transition that
-follows from the rules it was shown (a right turn undoes a left turn) is answered at chance, at any model size, in any architecture.<sup>1</sup></p></div>
+follows from the rules it was shown (a step left undoes a step right) is answered at chance, at any model size, in any architecture.<sup>1</sup></p></div>
 <div class="step">{strip(True, False)}<h3><span class="n">2</span>Hide the state</h3>
 <p>Same model, same data, one thing taken away: the state in the middle. The model now has to carry its own estimate from step to step,
 so what it learned about each action must fit together. It answers 96% of the held-out transitions.<sup>1</sup></p></div>
@@ -133,6 +149,7 @@ so what it learned about each action must fit together. It answers 96% of the he
 <p>Only before and after remain. Nothing says what happened, how many kinds of change exist, or how many steps it took. The model must
 invent its own primitives and write a program of them that reproduces the change: an explanation it can run. That is a theory.<sup>2</sup></p></div>
 </div>
+<p class="aside">The pictures are an illustration in a grid world with one object, where the dashed cell is the start; each paper runs its own environments.</p>
 <p class="bridge">A theory is judged by whether it transfers: read the program off one pair, run it from another start. NEO answers 93% of
 combinations it never saw and 85% of programs longer than any in training, where one code per change answers none; it ends up with one code
 for each of four moves, and nobody told it there were four.<sup>2</sup> <b>We ask the next question: can theories accumulate, so that the more

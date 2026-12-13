@@ -90,7 +90,7 @@ def compact(out: Path, pooled: float, pooled_label: str, pooled_hours: int) -> N
     rows = [("CHARM", 84.0, "pub_pre", 1840), ("LoopViT", 65.8, "pub_tta", None), ("VARC", 54.5, "pub_tta", 46),
             (pooled_label, pooled, "ours", pooled_hours), ("TRM", 44.6, "pub_pre", 288), ("NEO, best single model", 38.9, "ours", 15)]
     rows.sort(key=lambda r: r[1])
-    fig = plt.figure(figsize=(10, 3.2))
+    fig = plt.figure(figsize=(10, 2.9))
     ax = fig.add_axes([0.27, 0.13, 0.37, 0.60])
     ax.barh(range(len(rows)), [r[1] for r in rows], 0.7, color=[COLOR[r[2]] for r in rows])
     for y, r in enumerate(rows):
