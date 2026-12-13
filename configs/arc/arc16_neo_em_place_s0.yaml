@@ -66,7 +66,7 @@ model:
   one_step_sources:
   - 1
   grounding: 0.0
-  candidates: 0
+  candidates: 64
   programmer_scale: 10.0
   em_price: 2.0
   price_hold: 3000
@@ -76,7 +76,7 @@ model:
   dream_share: 0.5
   dream_from: 8000
   e_pairs: 2
-  e_screen: 32
+  e_screen: 16
 method:
   type: neo_arc_em
   lr: 0.0003
