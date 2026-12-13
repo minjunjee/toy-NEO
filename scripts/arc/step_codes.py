@@ -129,6 +129,7 @@ def main() -> None:
     for k, v in out.items():
         print(f"{k}: {v}")
     (args.run / "eval").mkdir(exist_ok=True)
+    np.savez_compressed(args.run / "eval" / f"{args.name}_does.npz", does=does, heads=heads, source=source)
     (args.run / "eval" / f"{args.name}.json").write_text(json.dumps(out, indent=1))
 
 
