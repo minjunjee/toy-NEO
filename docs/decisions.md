@@ -116,3 +116,13 @@
 왜. 12일 밤의 진단에서 40% 모델의 code는 과제 전체의 이름이었다. 다른 과제의 code나 평균 code로는 학습한 과제도 0%이고, programmer는 아는 과제를 96% 알아보지만 새 과제는 이름들 사이에 놓아 5%를 푼다. 같은 NEO가 BabyTheorist에서 primitive를 배운 것은 pair 하나가 primitive 하나였기 때문이고, ARC의 pair 하나는 과제 전체라서 code의 단위가 과제가 됐다는 것이 진단이다. 이산화나 공유 압력은 이 단위를 바꾸지 못했다. 사용자가 이 진단과 방안을 받아들이고 13일 16시까지 자율 연구를 맡겼다.
 
 신호. 과제 단위 모델에서 code 바꿔 넣기 0%, 저장 code와의 cosine, 열세 실험의 code 공유 0.7%. 원리에서 나온 변경이다. 랩 NEO가 잘 되던 데이터의 단위를 ARC에 만들어 주는 것이다.
+
+## 2026-12-14 05:00, 걸음의 code를 실행으로 고르기
+
+무엇을. ARC의 걸음별 code 모델에 grid world에서 transfer를 올린 설정을 옮긴 새 모델 `neo_arc_em`을 주 실험으로 둔다. 한 걸음 episode의 code는 programmer의 vector가 아니라 실행으로 고른다. executor가 codebook의 code를 전부 실행하고, episode의 pair 둘에서 cell 오차의 합이 가장 작은 code가 그 episode의 code다. executor는 그 code로 episode의 모든 pair를 학습하고 programmer는 그 code의 이름을 맞힌다. programmer는 executor에서 gradient를 받지 않는다. 초반의 가격, 쓰이지 않는 code의 할인, programmer 학습률 4분의 1, 걸음 사이에 격자만 넘기기, programmer만 배우는 꿈을 함께 옮겼다. 과제 전체는 긴 program을 끝에서 끝까지 학습하지 않는다. programmer가 이름 붙인 program이 모든 pair를 재현했을 때만 그 program을 학습하고, 재현하지 못한 과제는 버린다. 평가는 예시 pair로 확인하는 탐색이다.
+
+왜. 사용자가 14일 새벽에 hard EM을 쓰고 있는지, grid world에서 transfer를 올린 설정을 다 가져왔는지 물었고 둘 다 아니었다. 지금까지의 걸음별 code 모델에서는 어떤 pair들이 code를 나눠 쓰는지를 programmer의 vector가 정했다. grid world에서 비슷해 보이는 primitive가 한 code에 섞여 굳던 구조와 같다. 14일의 측정에서 아는 code만으로 푸는 평가 과제는 9%이고 새 code는 맞춘 pair만 외웠다. code가 여러 과제에서 같은 일을 하는 단위가 아니라는 신호다. 원칙에서 나온 변경이다. 어떤 code를 부를지는 확인으로 정하는 이산 결정이고, programmer는 그 선택을 따라 한다.
+
+ARC에 맞춰 달라진 곳과 빚. 첫째, state encoder와 decoder를 얼리지 않는다. grid world에서는 미리 학습한 것을 얼렸지만 여기서는 칸마다 embedding 하나와 선형 head라 함께 학습한다. 둘째, E step을 줄였다. code 전부를 첫 pair에 실행하고 잘 맞는 것만 둘째 pair에 실행한다. 64칸에서는 후보를 programmer가 선호하는 32개와 무작위 32개로 줄였다. grid world에서 후보를 16개로 줄였을 때는 배정이 굳었으므로 같은 설정의 16칸 실행으로 확인한다. 속도 때문에 넣은 땜질이다. 셋째, 한 걸음 pair는 re-ARC 풀이 프로그램의 문장에서 뽑았고, 입력 말고 격자 둘 이상에 기대는 문장은 한 걸음으로 표현되지 않는다. 학습 과제 가운데 한 걸음들만으로 입력에서 출력까지 이어지는 것은 30칸 기준 400개 중 111개다. 나머지 과제의 연산은 깨어 있는 단계의 새 code와 잠으로 들어와야 한다.
+
+바꿔도 되는 신호. 한 걸음 pair를 고른 code로 재현하는 비율이 걸음별 code 모델의 같은 데이터 정확도보다 낮게 멈출 때. 후보를 줄인 실행에서만 code 배정이 굳을 때는 후보 제한을 푼다. 확인된 program으로 푸는 평가 과제가 programmer 혼자 읽을 때보다 많지 않으면 탐색의 순서 규칙을 다시 본다.

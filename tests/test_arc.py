@@ -306,6 +306,53 @@ def test_a_guess_scored_by_a_view_is_the_log_probability_of_the_guess_drawn_in_t
     assert set(kept) == {(3, 4), (2, 2), (5, 3)} and set(score_guesses(logp, placed, tables, grids, keep_shapes=1, also=((2, 2),))[1]) == {(3, 4), (2, 2)}
 
 
+def test_hard_em_chooses_codes_by_execution_dreams_and_trains_only_verified_programs() -> None:
+    """MODELS["neo_arc_em"]: episodes of one operation are trained with the code the E step chose; a whole task is trained only when
+    the programmer's program reproduces its pairs (here a forced two-step program), and a dreamed episode trains no executor."""
+
+    import_all()
+    from core.registry import MODELS
+
+    torch.manual_seed(0)
+    size, n = 8, 4
+    spec = {"type": "neo_arc_em", "encoder": {"type": "token_embed", "vocab": 11, "d_model": 32},
+            "decoder": {"type": "linear_head", "d_model": 32, "vocab": 11, "layer_norm_eps": 1e-6, "spatial": [size, size]},
+            "programmer": {"type": "token_pair_transformer", "state_dim": 32, "action_dim": 8, "grid_dim": size, "layer_norm_eps": 1e-6, "d_model": 32,
+                           "num_heads": 2, "d_ff": 64, "num_layers": 1, "dropout": 0.0},
+            "executor": {"type": "adaln_transformer", "state_dim": 32, "cond_dim": 8, "grid_dim": size, "d_model": 32, "num_heads": 2, "d_ff": 64,
+                         "num_layers": 1, "dropout": 0.0},
+            "code_dim": 8, "tasks": 0, "variants": 1, "steps": 3, "codebook": 12, "price": 0.0, "grounding": 0.0, "one_step_sources": [1],
+            "e_screen": 4, "rows": 64, "dream_share": 0.0}
+    model = build(MODELS, spec).train()
+    method = build(METHODS, {"type": "neo_arc_em", "lr": 1e-3, "weight_decay": 0.0, "warmup_ratio": 0.0, "min_lr_ratio": 1.0, "grad_clip": 1.0, "total_steps": 10})
+    x = torch.randint(0, 10, (6, n, size, size))
+    source = torch.tensor([1, 1, 0, 0, 2, 2])
+    fixed = model.book.weight[5].detach().clone()
+    real = model.proposals
+    model.proposals = lambda cur, tgt, ctx: fixed[None].expand(len(cur), -1) + 0 * real(cur, tgt, ctx)     # the programmer always names code 5
+    with torch.no_grad():
+        flat = x.flatten(0, 1)
+        five = torch.full((len(flat),), 5)
+        once = model.run_code(model.encoder(flat), flat, five).argmax(dim=-1)
+        twice = model.run_code(model.encoder(once), flat, five).argmax(dim=-1)
+    assert (once != twice).flatten(1).any(dim=1).all()
+    batch = {"inputs": x, "outputs": twice.view_as(x), "contexts": x.clone(), "mask": torch.ones(6, n, dtype=torch.bool), "source": source}
+    out = method.compute_loss(model, batch, 0)
+    assert model.last_lengths.tolist() == [1, 1, 2, 2, 2, 2]                 # one step for the one-operation episodes, the forced program for the rest
+    assert float(model.last["em_whole_verified"]) == 1.0 and float(out.metrics["trained_share"]) == 1.0
+    out.total.backward()
+    assert any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.executor.parameters())
+    model.zero_grad()
+    model.dream_share = 1.0                                                  # every whole task becomes a dream: only the one-operation episodes train the executor
+    out = method.compute_loss(model, {**batch, "outputs": twice.view_as(x).clone()}, 0)
+    dreamt = float(model.last["em_dreams"])
+    assert float(out.metrics["trained_share"]) == pytest.approx(1.0 - dreamt)
+    model.eval()
+    with torch.no_grad():
+        answer = model(batch).logits_by_loop[0]
+    assert answer.shape == (6 * n, size, size, 11)
+
+
 @pytest.mark.parametrize("path", CONFIGS, ids=[p.stem for p in CONFIGS])
 def test_config_builds_steps_and_evaluates(path: Path, tmp_path: Path) -> None:
     import_all()
