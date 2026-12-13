@@ -130,6 +130,8 @@ def main() -> None:
     parser.add_argument("--train-steps", type=int, default=100)
     parser.add_argument("--train-views", type=int, default=16)
     parser.add_argument("--train-lr", type=float, default=1e-4)
+    parser.add_argument("--held-out", type=int, default=0, help="accept new codes by a held-out pair: in this many views the codes are fitted without one "
+                        "pair, for every pair in turn, and must reproduce the pair left out; 0 accepts on the fitted pairs themselves")
     parser.add_argument("--stages", default="reuse,new,weights", help="the stages to run; reuse alone measures a slept block with the weights frozen")
     parser.add_argument("--verified-weight", type=float, default=3.0)
     parser.add_argument("--out", type=Path, required=True)
@@ -200,7 +202,21 @@ def main() -> None:
                 p.requires_grad_(True)
             row["new"] = tally([(sym, tab, guess, ok) for (sym, tab, *_), (_, guess, ok) in zip(seen, fitted)])
             row["new_codes"] = fitted[0][0].cpu().tolist()
-            if accepted is None and row["new"]["verified"] >= args.accept:
+            passed = row["new"]["verified"]
+            if args.held_out:              # fitting on every pair cannot verify anything: check each pair with codes fitted on the others
+                for p in model.parameters():
+                    p.requires_grad_(False)
+                trials = [(dx[[j for j in range(len(dx)) if j != i]], dy[[j for j in range(len(dx)) if j != i]], dx[i: i + 1], props[:length])
+                          for (_, _, dx, dy, _), (props, _, length, _) in list(zip(seen, read))[: args.held_out] for i in range(len(dx))]
+                guesses = [g for _, g, _ in fit_new_codes(model, trials, args.fit_steps, args.fit_lr)]
+                for p in model.parameters():
+                    p.requires_grad_(True)
+                truths = [dy[i] for (_, _, _, dy, _) in seen[: args.held_out] for i in range(len(dy))]
+                hits = [bool((g[0] == y).all()) for g, y in zip(guesses, truths)]
+                pairs = len(ins)
+                passed = float(np.mean([all(hits[v * pairs: (v + 1) * pairs]) for v in range(args.held_out)]))
+                row["new"]["held_out"] = passed
+            if accepted is None and passed >= args.accept:
                 accepted = "new"
         # 3. weights: the benchmark protocol on a copy
         if "weights" in stages:
