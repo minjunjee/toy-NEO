@@ -690,6 +690,18 @@ def main() -> None:
     l2t("book", 4, 256)
     l2t("one", 1, 256)
     l2t("free", 4, 0)
+    # Whole tasks mixed half and half with the one-step pairs of their programs (scripts/arc/trace_steps.py --context; steps of
+    # tasks 0-149 only, the input as their context): the steps show single operations, the whole tasks ask for programs of them
+    # with the intermediate states hidden. And the four-step model three times as long.
+    mix = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc16_l2t_book_s0"].items()}
+    mix["data"] = {**{k: v for k, v in mix["data"].items() if k != "tasks"}, "type": "arc_tasks_context",
+                   "train": [f"{DATA}/rearc_train_16_first150.npz", f"{DATA}/csteps16_train_first150.npz"], "shares": [0.5, 0.5], "named": [False, False]}
+    configs["arc16_l2t_mix_s0"] = mix
+    long = {key: (dict(value) if isinstance(value, dict) else value) for key, value in configs["arc16_l2t_book_s0"].items()}
+    long["method"] = {**long["method"], "total_steps": 60000}
+    long["model"] = {**long["model"], "anneal": [6000, 36000], "price_until": 24000}
+    long["train"] = {**long["train"], "steps": 60000, "ckpt_every": 20000}
+    configs["arc16_l2t_book_long_s0"] = long
     # Why the training tasks are not fitted. With the same model and 20,000 steps the training batches are solved 99% of the time
     # with 25 tasks and 52% with 150, 99.7% with 4 examples per task and 70% with all: the data outgrows either the number of
     # times each example is seen or the model. Same 100 tasks with all examples: three times the steps (ends at 20k, 40k and 60k

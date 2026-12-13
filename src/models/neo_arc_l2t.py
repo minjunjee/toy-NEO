@@ -14,7 +14,8 @@ Differences from the paper's draft, chosen for ARC: states are grid tokens (a ce
 transformers) and not a variational latent; the programmer is a transformer over the current and target grids cell by cell, not an
 MLP on flattened latents; the executor is a code-conditioned transformer applied once per step with shared weights (a looped
 block); every encoding adds the task's input as context (an embedding of the input cell at the same place, started at zero),
-because a step of an ARC program often reads the input as well as the grid the last step made; the state encoder may see objects
+because a step of an ARC program often reads the input as well as the grid the last step made (a batch may give `contexts`, as
+one-step pairs of a solution program do; otherwise the pair's own input is the context); the state encoder may see objects
 (components/object_encoder.py). A grounding term pulls every step's state towards the encoding of the grid it decodes to, so that
 a step leaves a state the next step can read as a grid; the paper calls this transition consistency.
 """
@@ -61,14 +62,15 @@ class NEOArcL2T(NEOArcCodebook):
         mask = batch.get("mask")
         there = torch.ones(b, n, device=x.device) if mask is None else mask.float()
         flat_x, flat_y = x.flatten(0, 1), y.flatten(0, 1)
+        context = batch["contexts"].flatten(0, 1) if "contexts" in batch else flat_x            # the task's input
         current = self.encoder(flat_x)
         target = self.encoder(flat_y)
         count = there.sum(dim=1, keepdim=True)
         logits_by_step, states, aux_terms = [], [], []
         for _ in range(self.max_steps):
-            own = self.proposals(current, target, flat_x).view(b, n, -1) * there[..., None]
+            own = self.proposals(current, target, context).view(b, n, -1) * there[..., None]
             code = (own.sum(dim=1, keepdim=True) - own) / (count - 1).clamp(min=1)[..., None]      # the other pairs' mean
-            current = self.step(current, code.flatten(0, 1), flat_x)
+            current = self.step(current, code.flatten(0, 1), context)
             if self.aux is not None:
                 aux_terms.append(self.aux)
             logits = self.decoder(current)

@@ -3,7 +3,7 @@
 As DATASETS["arc_tasks"], for train files that hold `contexts` (N, S, S) and `context_shapes` (N, 2) next to the pairs
 (scripts/arc/trace_steps.py --context: the task's input of every one-step pair). The context of a pair is seen through the
 same symmetry and colour permutation as its input and output. Batches carry `contexts` (B, N, S, S). No enlargement or shift.
-A file without contexts gives padding as context.
+A file without contexts gives every pair its own input as context.
 """
 
 from __future__ import annotations
@@ -23,9 +23,9 @@ class ArcContextEpisodes(ArcEpisodes):
             keep = f["task"] < tasks if tasks is not None else np.ones(len(f["task"]), dtype=bool)
             if "contexts" in f.files:
                 self.contexts, self.context_shapes = f["contexts"][keep], f["context_shapes"][keep]
-            else:
-                self.contexts = np.full_like(self.inputs, PAD)
-                self.context_shapes = np.zeros((len(self.inputs), 2), dtype=np.uint8)
+            else:                                  # whole-task pairs: the pair's own input is its context
+                self.contexts = self.inputs
+                self.context_shapes = self.shapes[:, :2]
 
     def rows(self, indices, rng: np.random.Generator) -> dict:
         n, k, size = len(indices), self.pairs, self.size
