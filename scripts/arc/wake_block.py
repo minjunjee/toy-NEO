@@ -123,7 +123,9 @@ def train_copy(model, ins, outs, size, tables, rng, device, at, steps: int, view
         pick = torch.from_numpy(rng.integers(len(every), size=views)).to(device)
         batch = {"inputs": all_x[pick], "outputs": all_y[pick], "mask": torch.ones(views, len(ins), dtype=torch.bool, device=device),
                  "task": torch.full((views,), -1, device=device), "variant": torch.zeros(views, dtype=torch.long, device=device)}
-        if hasattr(model, "try_codes"):                # a hard EM model: every view is an episode of one operation, its code chosen by execution
+        if hasattr(model, "try_codes") and not getattr(model, "whole_beam", 0):
+            # a hard EM model that explains a whole task by one code: every view is an episode of one operation, its code chosen by
+            # execution. A model that chooses programs by execution (whole_beam) is given the views as whole tasks instead.
             batch["source"] = torch.full((views,), model.one_step_sources[0], device=device)
         with autocast(device):
             out = model(batch, at)
@@ -275,7 +277,12 @@ def main() -> None:
             if args.train_candidates and hasattr(model, "try_codes"):      # a hard EM model: fewer codes tried per view while it trains on one task
                 kept = (model.candidates, model.e_screen)
                 model.candidates, model.e_screen = args.train_candidates, max(1, args.train_candidates // 4)
+            dreams = getattr(model, "dream_share", 0.0)
+            if dreams:                                   # no dreams while one task is trained: every view is the task itself
+                model.dream_share = 0.0
             train_copy(model, ins, outs, size, tables, rng, device, at, args.train_steps, args.train_views, args.train_lr)
+            if dreams:
+                model.dream_share = dreams
             if args.train_candidates and hasattr(model, "try_codes"):
                 model.candidates, model.e_screen = kept
             trained = [reading(model, dx, dy, qx) for _, _, dx, dy, qx in seen]
