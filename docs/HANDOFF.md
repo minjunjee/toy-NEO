@@ -1,5 +1,17 @@
 # 인수인계
 
+## 2026-12-14 09:25, hard EM 모델의 첫 결과와 chain
+
+Claude Code가 썼다. 먼저 `docs/reports/2026-12-13-for-review.md`의 4.8절과 주장 표, `docs/insights-by-experiment.md`의 마지막 절을 읽는다.
+
+- 결과 한 줄씩. code를 실행으로 고르면 한 걸음 816개의 재현이 24,000스텝에 56%, 72,000스텝에 74%이고 기존 방식은 37%다. 학습한 과제의 새 입력에서 탐색으로 확인된 program은 7에서 14%다. 평가 과제 210개에서는 0에서 4개다. 얼린 채 새 code를 맞추는 값은 5에서 6%로 기존 방식의 22%보다 낮다. 과제 전체를 code 하나로 배우는 변형 `whole_as_one`은 얼린 지표를 올리지 못했다.
+- 가장 중요한 값. hard EM 모델 위의 chain 셋, 잠 뒤에 만난 과제 419개에서 과제별 학습이 잠 없는 같은 모델보다 +4.9점, 구간 +1.9에서 +8.0이다. 기존 방식 chain에서는 -0.2였다. 도구는 `scripts/arc/stream_gain.py`다. 이 모델이 과제 전체를 잠에서 처음 배운다는 설명과 갈리지 않았다.
+- 도는 것. 대조 chain `stream16em_whole_s0`은 GPU 5, `stream16em_whole_s1`은 GPU 3, 그 기준값은 GPU 2와 GPU 0에서 `runs/queue/em_member_whole_s*.log`로 나온다. 가려내기 모델 위의 chain `stream16em_screen_s0`은 GPU 7, 그 기준값은 GPU 1이고 둘 다 code 전부를 시도하는 설정이라 10시 반쯤 끝난다. seed 1 chain은 GPU 6에서 넷째 묶음이다. 64칸 code 표가 GPU 4에서 돈다. 다 끝나면 `python scripts/arc/stream_gain.py`에 chain과 바탕 모델을 `runs/stream16em_X=runs/arc16_neo_em_X` 꼴로 넣어 다시 계산한다.
+- 다음 설계의 후보. 과제 전체에서도 code 하나가 아니라 program을 실행으로 고르는 E step. 색 같은 인자를 따로 받는 code. 더 길고 깊은 학습. 사용자가 정한다.
+- 규칙. 1시간 넘는 실행은 걸기 전에 몇 스텝을 부분별로 잰다. 학습은 `scripts/arc/profile_step.py --parts`, 깨어 있는 단계는 `wake_block.py`가 단계별 초를 찍는다. 설정이 다른 모델은 따로 잰다. 평가를 학습과 같은 GPU에 두지 않는다. GPU 하나에 프로세스를 넷 넘게 두지 않는다.
+- 결과 페이지는 `scripts/arc/em_report_page.py`가 만들고 https://claude.ai/artifact/B1Z3pmxK17mkyubmSCRfsP 에 올린다.
+- push는 권한 분류기가 막는다. 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
+
 ## 2026-12-14 05:40, 걸음의 code를 실행으로 고르는 모델이 주 실험
 
 Claude Code가 썼다. 먼저 `docs/reports/2026-12-13-for-review.md`의 4.6절 끝과 4.8절, `docs/decisions.md`의 마지막 항목을 읽는다.
