@@ -21,7 +21,9 @@ M step: the executor is trained on every pair with its sequence, end to end thro
 
 So a pair that shows two transformations has to be explained with the codes that explain the episode's simpler pairs, which is
 what makes a code a part. A batch that carries `program` (the transformations of every pair are named, DATASETS["named_programs"])
-skips the E step: a name is a code and only the M step runs. The programmer is not used: at test time the codes of an episode are found the same way
+skips the E step: a name is a code and only the M step runs. With `step_context` "current" a step's context is the grid it starts from, not the
+pair's first input: nothing but the decoded grid then passes between steps (with the first input in view a later step can learn
+what to do from which step came before, and a sequence never seen together fails). The programmer is not used: at test time the codes of an episode are found the same way
 (scripts/carc/theory.py) and which of them apply to an object is the prior's job (scripts/carc/prior.py).
 """
 
@@ -37,9 +39,10 @@ from models.neo_arc_em import NEOArcEM
 
 
 class NEOCarcTheory(NEOArcEM):
-    def __init__(self, *args, pool: int = 4, longer: float = 0.5, explore: float = 0.25, **kwargs) -> None:
+    def __init__(self, *args, pool: int = 4, longer: float = 0.5, explore: float = 0.25, step_context: str = "input", **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.pool, self.longer, self.explore_pool = pool, longer, explore
+        self.step_context = step_context            # what a step sees next to its grid: the pair's first input at every step, or the grid itself
 
     @torch.no_grad()
     def attempt(self, grid: Tensor, context: Tensor, code: Tensor, goal: Tensor) -> tuple[Tensor, Tensor]:
@@ -64,6 +67,8 @@ class NEOCarcTheory(NEOArcEM):
             logits = made if logits is None else logits.index_put((torch.nonzero(on).flatten(),), made.to(logits.dtype))
             if t + 1 < program.shape[1] and (length > t + 1).any():
                 state = state.index_put((torch.nonzero(on).flatten(),), self.through_grid(made).to(state.dtype))
+                if self.step_context == "current":                       # the next step sees nothing of the first input: only the grid just made
+                    cf = cf.index_put((torch.nonzero(on).flatten(),), made.argmax(dim=-1).detach())
         return logits
 
     def given(self, batch: dict) -> NEOArcOutput:

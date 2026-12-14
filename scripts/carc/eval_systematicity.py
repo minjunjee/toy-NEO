@@ -170,8 +170,9 @@ def cut_learned(model, sx, sy, qx, supports: int = 5, seed: int = 0):
     generator = torch.Generator(device="cpu").manual_seed(seed)
     order = torch.stack([torch.stack([torch.tensor([j for j in torch.randperm(count, generator=generator).tolist() if j != i][:supports]) for i in range(count)]) for _ in range(e)]).to(sx.device)
     others = every[torch.arange(e, device=sx.device)[:, None, None], order]                   # (E,22,K,S,S)
-    with torch.autocast("cuda", dtype=torch.bfloat16):
-        weight = model.select(every.flatten(0, 1), others.flatten(0, 1)).view(e, count, size, size)
+    grids, beside = every.flatten(0, 1), others.flatten(0, 1)
+    with torch.autocast("cuda", dtype=torch.bfloat16):                                         # in pieces: the selector's attention over a cell's views takes at most 65,535 sequences
+        weight = torch.cat([model.select(grids[a: a + 256], beside[a: a + 256]) for a in range(0, len(grids), 256)]).view(e, count, size, size)
     keep = (weight > 0.5) & (every != 0)
     layer, rest = every * keep, every * (~keep)
     study = sx.shape[1]

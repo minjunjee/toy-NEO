@@ -27,11 +27,12 @@ def answer(model, x, program, piece: int = 2048):
     out = []
     for s in range(0, len(x), piece):
         grid, ctx, codes = x[s: s + piece], x[s: s + piece], program[s: s + piece]
+        current = getattr(model, "step_context", "input") == "current"
         for t in range(codes.shape[1]):
             on = codes[:, t] >= 0
             if on.any():
                 with autocast(grid.device):
-                    made = model.run_code(model.encoder(grid[on]), ctx[on], codes[on, t]).argmax(dim=-1)
+                    made = model.run_code(model.encoder(grid[on]), (grid if current else ctx)[on], codes[on, t]).argmax(dim=-1)
                 grid = grid.clone()
                 grid[on] = made
         out.append(grid)
