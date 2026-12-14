@@ -1,5 +1,15 @@
 # 인수인계
 
+## 2026-12-14 19:16, Compositional-ARC 98.7%와 남은 빚 하나
+
+Claude Code가 썼다. 먼저 `docs/reports/2026-12-13-for-review.md`의 4.9절과 `docs/insights-by-experiment.md`의 마지막 절을 읽는다.
+
+- 값. 네 split 평균 98.72%, 논문 기준 86.73%. prior가 code를 골라도 기본 split 97.94%. 전체 격자를 넣은 대조 78.09%. 표와 그림은 `python scripts/carc/summary.py --out docs/reports/2026-12-14-carc/summary.json` 뒤에 `bash runs/queue/page.sh "<설명>"`으로 다시 만든다.
+- 도는 것. 나머지 세 split의 prior와 그 test가 `runs/queue/carc_prior_chain.sh`로 GPU 4, 5, 6에서 돈다. 결과는 `runs/queue/carc_prior.log`의 TESTPRIOR 줄이다.
+- 남은 빚. 학습에서 앞의 study pair 여섯이 변환 하나라는 구조를 쓴다. 표시 없이 섞은 학습은 실패했다. 다음 시도는 episode 단위의 E step이다. episode의 pair 전부를 code 셋 이하의 한 이론이 부분 순서로 설명하게 고르고 그 배정으로 학습한다.
+- 그다음. 사용자가 붙여 준 검토자의 순서로는 변환을 차례로 만나며 잠으로 쌓는 실험이다. 설계를 사용자에게 먼저 말하고 시작한다.
+- 평가 명령. `python scripts/carc/eval_systematicity.py --run runs/<이름> --file data/carc/carc1860_test_episodes.npz --pool 12 --keep 12 --merge`에 `--prior runs/carc_prior_1860_s0/prior.pt`를 붙이면 prior가 code를 고른다. `--leave-one-out`은 study pair를 하나씩 빼고 묻는다.
+
 ## 2026-12-14 16:45, Compositional-ARC로 옮김
 
 Claude Code가 썼다. 먼저 `docs/decisions.md`의 마지막 항목을 읽는다.

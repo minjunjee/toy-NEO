@@ -1,0 +1,82 @@
+{
+ "paper, split 1860": {
+  "GPT-4o": 0.99,
+  "Gemini 2.0 Flash": 2.66,
+  "o3-mini (low)": 0.53,
+  "Llama-3.2-3B-ReARC, test-time training": 73.7,
+  "Mistral-NeMO-Minitron-8B, test-time training": 78.2,
+  "MLC transformer, 5.7M": 78.26
+ },
+ "paper, mean of four splits, MLC transformer": 86.73,
+ "splits, codebook 16": {
+  "1860": {
+   "whole theory": 97.98,
+   "prior": 97.94,
+   "episodes": 8546
+  },
+  "1870": {
+   "whole theory": 99.83,
+   "prior": null,
+   "episodes": 8260
+  },
+  "1880": {
+   "whole theory": 99.35,
+   "prior": null,
+   "episodes": 9983
+  },
+  "1890": {
+   "whole theory": 97.73,
+   "prior": null,
+   "episodes": 9722
+  }
+ },
+ "mean of four splits": {
+  "whole theory": {
+   "mean": 98.72,
+   "sd": 1.03,
+   "splits": 4
+  },
+  "prior": null
+ },
+ "split 1860": {
+  "codebook 16, seeds 0 1 2": [
+   97.98,
+   98.24,
+   null
+  ],
+  "codebook 16, seeds 0 1, prior": [
+   97.94,
+   null
+  ],
+  "codebook 32, seeds 0 1 2": [
+   96.77,
+   97.31,
+   95.43
+  ],
+  "codebook 64": 95.91,
+  "3.45M model": 97.75,
+  "3.45M model, prior": null,
+  "one-transformation pairs only": 96.67,
+  "one-transformation pairs only, prior": null,
+  "whole grids, no attention": 78.09,
+  "no pair marked as one transformation, seeds 0 1 2": [
+   null,
+   null,
+   null
+  ]
+ },
+ "study pairs left out, split 1860": {
+  "prior": {
+   "one transformation": 99.0,
+   "codes run": 1.01,
+   "two transformations": 97.2,
+   "codes run on two": 1.99
+  },
+  "whole theory": {
+   "one transformation": 1.0,
+   "codes run": 2.99,
+   "two transformations": 2.7,
+   "codes run on two": 2.99
+  }
+ }
+}

@@ -63,8 +63,50 @@ def forms_section(inside: Path, read: Path) -> str:
 <p class="muted">식이 글자 그대로 같아야 같은 연산으로 세므로 조립되는 비율은 낮게 잡힌 값이다. 반대로 재료가 있다는 뜻이지 탐색이 그 program을 찾는다는 뜻은 아니다.</p>"""
 
 
+def carc_section(path: Path) -> str:
+    """Compositional-ARC (scripts/carc/summary.py): bars of the systematicity task on the default split, and the tables."""
+    d = json.loads(path.read_text())
+    ours = d["split 1860"]
+    first = lambda v: v[0] if isinstance(v, list) else v  # noqa: E731
+    bars = [(name, value, False) for name, value in d["paper, split 1860"].items()]
+    bars += [("우리: 전체 격자, 주의 없음", ours["whole grids, no attention"], True), ("우리: 변환 하나짜리 예시만으로 학습", ours["one-transformation pairs only"], True),
+             ("우리: 3.45M 모델", ours["3.45M model"], True), ("우리: codebook 16, prior가 code를 고름", first(ours["codebook 16, seeds 0 1, prior"]), True),
+             ("우리: codebook 16", first(ours["codebook 16, seeds 0 1 2"]), True)]
+    bars = [b for b in bars if b[1] is not None]
+    row, left, width = 30, 8, 464
+    parts = []
+    for i, (name, value, mine) in enumerate(bars):
+        top = 8 + i * row
+        long = max(2.0, value / 100 * (width - 60))
+        parts.append(f'<text class="lab" x="{left}" y="{top + 11}">{name}</text>')
+        parts.append(f'<rect class="{"b1" if mine else "b0"}" x="{left}" y="{top + 15}" width="{long:.1f}" height="9" rx="4"><title>{name}: {value:.2f}%</title></rect>')
+        parts.append(f'<text class="num" x="{left + long + 6:.1f}" y="{top + 24}">{value:.1f}%</text>')
+    height = 16 + len(bars) * row
+    splits = "".join(f"<tr><td>{k}</td><td>{v['episodes']:,}</td><td>{v['whole theory']:.2f}</td><td>{'–' if v['prior'] is None else format(v['prior'], '.2f')}</td></tr>" for k, v in d["splits, codebook 16"].items())
+    mean = d["mean of four splits"]
+    show = lambda m: "–" if m is None else f"{m['mean']:.2f}, 표준편차 {m['sd']:.2f}" + ("" if m["splits"] == 4 else f", split {m['splits']}개")  # noqa: E731
+    seeds = lambda v: ", ".join("도는 중" if x is None else f"{x:.2f}" for x in v)  # noqa: E731
+    left_out = d["study pairs left out, split 1860"]
+    rows = "".join(f"<tr><td>{label}</td><td>{'–' if r is None else format(r['one transformation'], '.1f')}</td><td>{'–' if r is None else format(r['codes run'], '.2f')}</td>"
+                   f"<td>{'–' if r is None else format(r['two transformations'], '.1f')}</td><td>{'–' if r is None else format(r['codes run on two'], '.2f')}</td></tr>"
+                   for label, r in (("prior가 고름", left_out["prior"]), ("이론 전체를 적용", left_out["whole theory"])))
+    return f"""<h2>Compositional-ARC, 처음 보는 조합</h2>
+<p>ICLR 2026의 공개 벤치마크다. episode마다 변환 하나를 보이는 예시 여섯과 둘을 함께 보이는 여섯을 주고, 학습 때 묻지 않은 세 변환의 조합을 묻는다. 우리 모델은 weight를 얼린 채 과제별 학습 없이 답한다. 아래는 기본 split의 test 8,546 episode다.</p>
+<div class="card"><svg class="chart" viewBox="0 0 480 {height}" role="img" aria-label="systematicity task, query accuracy by model">{''.join(parts)}</svg>
+<p class="muted"><span class="key k1"></span>우리 모델 <span class="key k0"></span>논문이 보고한 다른 모델. 과제별 학습을 붙인 두 모델은 test의 예시로 weight를 다시 학습한다.</p></div>
+<h2>네 split</h2>
+<div class="card"><table><tr><th>split</th><th>test episode</th><th>이론 전체를 적용 %</th><th>prior가 code를 고름 %</th></tr>{splits}
+<tr><td>평균</td><td></td><td>{show(mean['whole theory'])}</td><td>{show(mean['prior'])}</td></tr></table></div>
+<p class="muted">논문의 5.7M 모델은 네 split 평균 {d['paper, mean of four splits, MLC transformer']}%다. 기본 split에서 codebook 16의 seed 셋은 {seeds(ours['codebook 16, seeds 0 1 2'])}%, codebook 32의 seed 셋은 {seeds(ours['codebook 32, seeds 0 1 2'])}%다.</p>
+<h2>prior는 물체마다 다르게 고르는가</h2>
+<p>벤치마크가 묻지 않는 질문이다. 예시를 하나씩 빼고 나머지 열하나로 이론을 찾아 뺀 예시의 출력을 묻는다. 변환 하나짜리 예시에는 code 하나만 실행해야 맞는다.</p>
+<div class="card"><table><tr><th></th><th>변환 하나짜리 %</th><th>실행한 code</th><th>변환 둘짜리 %</th><th>실행한 code</th></tr>{rows}</table></div>
+<p class="muted">남은 빚: 학습에서 앞의 예시 여섯이 변환 하나를 보인다는 벤치마크의 구조를 쓴다. 표시 없이 섞어 학습한 seed 셋은 {seeds(ours['no pair marked as one transformation, seeds 0 1 2'])}%로 실패했다. 전체 격자를 넣은 대조가 보이듯 변한 물체에 주의를 두는 전처리의 몫이 20점이다.</p>"""
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--carc", type=Path, help="the summary written by scripts/carc/summary.py")
     parser.add_argument("--forms", type=Path, nargs=2, help="outputs of scripts/arc/trace_memory.py: constants inside the operation, constants read from the state")
     parser.add_argument("runs", type=Path, nargs="+")
     parser.add_argument("--compare", type=Path, nargs="*", default=[])
@@ -96,6 +138,7 @@ def main() -> None:
                              f"<td>–</td><td>{pct(named['steps reproduced'])}</td><td>–</td></tr>")
     empty = "<tr><td colspan='8'>아직 checkpoint가 없다</td></tr>"
     forms = forms_section(*args.forms) if args.forms else ""
+    carc = carc_section(args.carc) if args.carc else ""
     page = f"""<title>Hard EM on ARC</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -106,6 +149,8 @@ def main() -> None:
 .chart .grid {{ stroke: var(--line); stroke-width: 1; }} .chart .ax {{ fill: var(--muted); font-size: 13px; }} .chart .lab {{ fill: var(--fg); font-size: 13.5px; }}
 .chart .l1 {{ stroke: var(--s1); fill: none; stroke-width: 2; }} .chart .l2 {{ stroke: var(--s2); fill: none; stroke-width: 2; }}
 .chart .p1 {{ fill: var(--s1); stroke: var(--card); stroke-width: 2; }} .chart .p2 {{ fill: var(--s2); stroke: var(--card); stroke-width: 2; }}
+.chart .b1 {{ fill: var(--s1); }} .chart .b0 {{ fill: var(--muted); }} .chart .num {{ fill: var(--fg); font-size: 12.5px; font-variant-numeric: tabular-nums; }}
+.k0 {{ background: var(--muted); }}
 .key {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 5px 0 10px; }} .k1 {{ background: var(--s1); }} .k2 {{ background: var(--s2); }}
 body {{ background: var(--bg); color: var(--fg); font: 15px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }}
 main {{ max-width: 980px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }}
@@ -119,8 +164,9 @@ th:first-child, td:first-child {{ text-align: left; }} th {{ color: var(--muted)
 tr.other td {{ color: var(--muted); }}
 </style>
 <main>
-<h1>걸음의 code를 실행으로 고르는 모델, ARC</h1>
+<h1>걸음의 code를 실행으로 고르는 모델</h1>
 <p class="muted">{args.note}</p>
+{carc}
 {forms}
 <h2>학습 곡선</h2>
 <div class="card"><img alt="training curves of the hard EM runs" src="data:image/png;base64,{image}"></div>
