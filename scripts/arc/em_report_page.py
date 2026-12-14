@@ -169,6 +169,75 @@ def evening_section(path: Path) -> str:
 <p class="muted">섞기만 한 방식보다는 크게 높지만 길게 학습해도 붙지 않고 흔들린다. 표시를 준 학습은 98%다.</p>"""
 
 
+def night_section(path: Path) -> str:
+    """The night of 15 December (docs/reports/2026-12-15-night/summary.json): the step without the original input, phases with
+    the selector, the harder variant, and where the fourth phase breaks."""
+    d = json.loads(path.read_text())
+    mean = lambda v: sum(v) / len(v)  # noqa: E731
+    cells = lambda v: ", ".join(f"{x:.1f}" if isinstance(x, (int, float)) else ("거절" if x == "rejected" else "받아들임") for x in v)  # noqa: E731
+    sel = d["selector, test, seeds 0 1 2"]
+    # bars: per split, the selector seeing the original input against not
+    bars, x0 = [], 70
+    y = lambda v: 210 - v * 1.8  # noqa: E731
+    bars += [f'<line class="grid" x1="50" x2="590" y1="{y(t):.0f}" y2="{y(t):.0f}"/><text class="ax" x="44" y="{y(t) + 4:.0f}" text-anchor="end">{t}%</text>' for t in (0, 50, 100)]
+    for k, (split, row) in enumerate(sel.items()):
+        x = x0 + k * 135
+        for j, (key, cls) in enumerate((("original input seen", "b0"), ("no original input", "b1"))):
+            v = mean(row[key])
+            bars.append(f'<rect class="{cls}" x="{x + j * 48}" y="{y(v):.1f}" width="42" height="{210 - y(v):.1f}" rx="3"/>')
+            bars.append(f'<text class="num" x="{x + j * 48 + 21}" y="{y(v) - 6:.1f}" text-anchor="middle">{v:.1f}</text>')
+        bars.append(f'<text class="ax" x="{x + 45}" y="230" text-anchor="middle">{split}</text>')
+    sel_rows = "".join(f"<tr><td>{split}</td><td>{cells(r['no original input'])}</td><td>{mean(r['no original input']):.2f}</td><td>{cells(r['original input seen'])}</td><td>{mean(r['original input seen']):.2f}</td></tr>" for split, r in sel.items())
+    allmean = mean([mean(r["no original input"]) for r in sel.values()])
+    rc = d["rule cut, split 1860 seed 0, test"]
+    rc_rows = "".join(f"<tr><td>{k}</td><td>{v['original input seen']:.2f}</td><td>{v['no original input']:.2f}</td></tr>" for k, v in rc.items())
+    ph = d["selector met in phases, split 1860, test after each phase, seeds 0 1 2"]
+    ph_rows = "".join(f"<tr><td>{'code 지키기' if arm == 'held codes' else 'code 지키기와 마스크 유지'}</td><td>{cells(r['phase 2'])}</td><td>{cells(r['phase 3'])}</td><td>{cells(r['phase 4 weights'])}</td><td>{cells(r['phase 4 sleep'])}</td></tr>" for arm, r in ph.items())
+    hv = d["harder variant, 20 transformations, single training, seeds 0 1 2"]
+    hp = d["harder variant met in phases, codebook 32, test, seeds 0 1 2"]
+    hv_rows = "".join(f"<tr><td>한꺼번에, codebook {k[-2:]}</td><td>{cells(hv[k]['validation'])}</td><td>{cells(hv[k]['test'])}</td><td>{mean(hv[k]['test']):.2f}</td></tr>" for k in ("codebook 24", "codebook 32"))
+    names = {"held codes": "단계별, code 지키기", "no rule": "단계별, 규칙 없음", "no memory": "단계별, 기억 없음"}
+    hp_rows = "".join(f"<tr><td>{names[arm]}</td><td>셋째 단계 {cells(r['phase 3'])}</td><td>넷째 단계 {cells(r['phase 4'])}</td><td>{mean(r['phase 4']):.2f}</td></tr>" for arm, r in hp.items())
+    # scatter: the two-code chain against the test after the fourth phase
+    ch = d["fourth phase, split 1860: two-code chain on validation and test"]
+    sx = lambda v: 60 + (v - 91) * 55  # noqa: E731
+    sy = lambda v: 210 - (v - 78) * 9  # noqa: E731
+    sc = [f'<line class="grid" x1="55" x2="560" y1="{sy(t):.0f}" y2="{sy(t):.0f}"/><text class="ax" x="50" y="{sy(t) + 4:.0f}" text-anchor="end">{t}%</text>' for t in (80, 90, 100)]
+    sc += [f'<text class="ax" x="{sx(t):.0f}" y="230" text-anchor="middle">{t}%</text>' for t in (92, 94, 96, 98, 100)]
+    for label, chain, test in ch:
+        cls = "p1" if "held" in label else "p2"
+        sc.append(f'<circle class="{cls}" cx="{sx(chain):.1f}" cy="{sy(test):.1f}" r="6"><title>{label}: chain {chain}%, test {test}%</title></circle>')
+    ch_rows = "".join(f"<tr><td>{label.replace('codebook', 'codebook').replace('held codes', 'code 지키기').replace('no rule', '규칙 없음')}</td><td>{chain:.1f}</td><td>{test:.2f}</td></tr>" for label, chain, test in ch)
+    un = d["unmarked training, validation"]
+    un_rows = "".join(f"<tr><td>{'원래 입력을 봄' if k == 'original input seen' else '원래 입력 없음'}</td><td>{v['8000']:.2f}</td><td>{v['16000']:.2f}</td><td>{v['final']:.2f}</td></tr>" for k, v in un.items())
+    mlc = d["MLC on single-rule data"]
+    return f"""<h2>15일 밤: 매 걸음이 원래 입력을 보지 않을 때</h2>
+<p>code를 실행하는 쪽이 매 걸음 지금 격자만 보고 pair의 원래 입력은 보지 않게 했다. 규칙 없이 칸을 고르는 선택기에서 효과가 크다. 마스크 정답도, 사람이 만든 자르기 규칙도 없다. 네 split, seed 셋, test.</p>
+<div class="card"><svg class="chart" viewBox="0 0 600 240" role="img" aria-label="selector test accuracy per split with and without the original input">{''.join(bars)}</svg>
+<p class="muted"><span class="key" style="background: var(--muted)"></span>원래 입력을 봄 <span class="key k1"></span>원래 입력 없음. 막대는 seed 셋의 평균이다. 원래 입력 없이 네 split 평균 {allmean:.2f}%.</p></div>
+<div class="card"><table><tr><th>split</th><th>원래 입력 없음, seed별 %</th><th>평균</th><th>원래 입력을 봄, seed별 %</th><th>평균</th></tr>{sel_rows}</table></div>
+<p class="muted">규칙으로 자르는 모델에서는 원래 입력을 빼도 그대로다. 변한 물체가 이미 잘려 들어오므로 원래 입력에서 다시 읽을 것이 없다.</p>
+<div class="card"><table><tr><th>규칙으로 자름, 기본 split seed 0, test</th><th>원래 입력을 봄 %</th><th>원래 입력 없음 %</th></tr>{rc_rows}</table></div>
+<h2>선택기로 순서대로 쌓기</h2>
+<p>같은 선택기 모델로 변환 종류를 넷 단계로 만난다. 조합은 보지 않는다. 잠을 받아들이는 문도 선택기가 자른 예시로 잰다. code만 지키면 넷째 단계에서 선택기가 움직여 세 seed 모두 문에서 거절된다. 기억의 예시에서 선택기의 마스크를 잠이 시작한 선택기의 마스크 가까이 두는 항을 더하면 셋 다 받아들여진다.</p>
+<div class="card"><table><tr><th>기본 split test %, seed 셋</th><th>둘째 단계</th><th>셋째 단계</th><th>넷째 단계 weight</th><th>넷째 잠</th></tr>{ph_rows}</table></div>
+<p class="muted">마스크 유지 항이 있으면 넷째 단계 뒤 평균 97.67%, 한꺼번에 학습한 선택기의 97.66%와 같다. 대가는 둘째 단계에 있고 셋째 단계에서 회복한다. 항의 가중치 1.0은 고르지 않은 값이다.</p>
+<h2>변환 20개의 어려운 변형</h2>
+<p>논문 5.3절의 변형이다. 이동이 네 칸 폭, 늘리기가 네 방향, 색이 넷이다. 논문의 MLC는 {hv['paper MLC']}%다.</p>
+<div class="card"><table><tr><th></th><th>검증 %</th><th>test %</th><th>test 평균</th></tr>{hv_rows}</table>
+<table><tr><th></th><th></th><th></th><th>넷째 단계 평균</th></tr>{hp_rows}</table></div>
+<p class="muted">codebook은 검증 평균으로 32를 골랐다. 조합을 보지 않고 넷 단계로 쌓아도 96% 안팎이다. 기억이 없으면 0%다.</p>
+<h2>넷째 단계는 어디서 무너지나</h2>
+<p>넷째 단계에서 색 바꾸기를 배운 뒤 code는 처음 입력에서 여전히 맞는데 test가 떨어지는 실행이 있다. 검증 episode 1,000개에서 맞는 code 둘을 이어 두 변환 예시를 재현하는 비율을 쟀다. 가로가 그 비율, 세로가 test다.</p>
+<div class="card"><svg class="chart" viewBox="0 0 600 240" role="img" aria-label="two-code chain against test after the fourth phase">{''.join(sc)}</svg>
+<p class="muted"><span class="key k1"></span>code 지키기 <span class="key k2"></span>규칙 없음. 점 하나가 실행 하나다.</p></div>
+<div class="card"><table><tr><th>넷째 단계 뒤, 기본 split</th><th>code 둘 사슬 %</th><th>test %</th></tr>{ch_rows}</table></div>
+<p class="muted">test는 사슬을 따라간다. 하락은 기존 code가 다른 code가 만든 중간 격자에서 틀리게 되는 만큼이다. code 지키기는 codebook 16에서만 사슬을 지키고, codebook 24와 어려운 변형에서는 도움이 되지 않는다. 문이 한 걸음 재현만 재므로 이 하락을 보지 못한다.</p>
+<h2>닫은 것과 도는 것</h2>
+<div class="card"><table><tr><th>표시 없는 학습, 검증 %</th><th>8,000스텝</th><th>16,000스텝</th><th>마지막</th></tr>{un_rows}</table></div>
+<p class="muted">원래 입력을 빼도 오르지 않아 닫았다. MLC: 학습률 일정을 15 epoch으로 줄이면 {mlc['15-epoch schedule']}. 저자 일정에서는 {mlc["authors' 300-epoch schedule, stopped at 60, a third of each epoch"]}.</p>"""
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--carc", type=Path, help="the summary written by scripts/carc/summary.py")
@@ -176,6 +245,7 @@ def main() -> None:
     parser.add_argument("runs", type=Path, nargs="+")
     parser.add_argument("--compare", type=Path, nargs="*", default=[])
     parser.add_argument("--steps", type=int, nargs="+", default=[8000, 16000, 24000])
+    parser.add_argument("--night", type=Path, help="docs/reports/2026-12-15-night/summary.json")
     parser.add_argument("--note", default="")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -204,6 +274,7 @@ def main() -> None:
     empty = "<tr><td colspan='8'>아직 checkpoint가 없다</td></tr>"
     forms = forms_section(*args.forms) if args.forms else ""
     carc = (carc_section(args.carc) + evening_section(args.carc)) if args.carc else ""
+    carc = (night_section(args.night) if args.night else "") + carc
     page = f"""<title>Hard EM on ARC</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>

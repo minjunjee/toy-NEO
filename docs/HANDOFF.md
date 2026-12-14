@@ -1,5 +1,17 @@
 # 인수인계
 
+## 2026-12-15 06:50, 72시간 자율 연구 첫 밤의 끝
+
+Claude Code가 썼다. 먼저 `docs/reports/2026-12-15-autoresearch-log.md`의 15일 02:40 이후 절들을 읽는다. 밤의 숫자는 `docs/reports/2026-12-15-night/summary.json`에 모았고 `bash runs/queue/page.sh "<설명>"`이 결과 페이지의 맨 위 절로 그린다.
+
+- 된 것. 매 걸음 executor가 원래 입력을 보지 않게 하자 비지도 선택기가 네 split, seed 셋에서 test 평균 98.32%다. 원래 입력을 볼 때 83.03%였다. 같은 선택기로 순서대로 넷 단계를 쌓는 실행은 기억 예시의 마스크를 잠이 시작한 선택기의 마스크 가까이 두는 항을 더해 세 seed 모두 넷째 잠을 통과했고 97.67%다. 변환 20개의 어려운 변형에서 codebook 32 단일 학습 97.39%, 넷 단계로 쌓아 96% 안팎, 논문 MLC 88.10%.
+- 바뀐 결론. 기억의 code 지키기는 codebook 16에서만 돕는다. codebook 24에서 세 seed 평균 90.81%로 규칙 없는 94.67%보다 낮고, 어려운 변형에서는 차이가 없다. 순서를 뒤집은 사슬은 세 seed 95.7, 54.6, 44.8%다. 넷째 단계의 test 하락은 언제나 맞는 code 둘의 사슬이 중간 격자에서 틀리는 만큼이다. `scripts/carc/chain_codes.py`.
+- 닫은 것. 표시 없는 학습은 원래 입력을 빼도 56.33%로 오르지 않는다.
+- 도는 것. MLC를 단일 규칙 자료로 저자의 300 epoch 일정에서 60 epoch까지, seed 셋, GPU 0, 1, 4. 10시에서 12시 사이에 끝나고 `runs/mlc_joint_long_s*/result.json`에 test query 정답률이 남는다. seed 0의 단일 규칙 검증이 epoch 24에 84.9%다.
+- 사용자가 정할 것. 문이 code 둘의 사슬도 재게 할지. 기억의 code 지키기를 code 수에 맞춰 켜고 끌지, 아니면 새 종류가 남은 code를 얻지 못하는 경우를 막는 다른 규칙을 둘지. 같은 크기의 단일 Transformer에 같은 넷 단계 replay를 붙인 대조군을 만들지.
+- push는 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
+
+
 ## 2026-12-14 21:28, 저녁 실행이 모두 끝남
 
 Claude Code가 썼다. 먼저 `docs/reports/2026-12-13-for-review.md`의 4.9절과 4.10절, `docs/insights-by-experiment.md`의 마지막 두 절을 읽는다.
