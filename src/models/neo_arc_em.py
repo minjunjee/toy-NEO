@@ -14,7 +14,9 @@ more than one input. With `e_screen` = s every code is run on the first pair and
 other pairs: the choice is the same unless the best code is not among the s best on the first pair, at about half the executions. Early in training a code used more than its
 even share costs `em_price` nats per multiple (held for `price_hold` steps, zero from `price_off`), so operations the executor
 cannot tell apart yet are spread over codes before they can pile onto one; a code nothing chooses gets cheaper step by step
-(`dead_share`, `bonus_step`, `bonus_cap`). M step: the executor is trained on the episode's pairs with the chosen code (the code
+(`dead_share`, `bonus_step`, `bonus_cap`). With `protect_sources` (the train files that are a memory of earlier tasks), a code the
+memory's episodes choose in a batch is held: an episode from another file may take it only when it already reproduces that
+episode's pairs to within `reuse_nats` per pair, else it gets a code the memory does not use. M step: the executor is trained on the episode's pairs with the chosen code (the code
 vector learns as the executor's conditioning input), and the programmer is trained to name that code: cross-entropy over a
 softmax of `programmer_scale` times the cosine similarity between its proposal and every code. A pair's proposal is the mean of
 the other pairs' proposals, as in neo_arc_l2t. The programmer gets no gradient from the executor.
@@ -65,7 +67,7 @@ from models.neo_arc_l2t import NEOArcL2T
 class NEOArcEM(NEOArcL2T):
     def __init__(self, *args, candidates: int = 0, programmer_scale: float = 10.0, em_price: float = 2.0, price_hold: int = 3000,
                  price_off: int = 8000, dead_share: float = 0.1, bonus_step: float = 0.05, bonus_cap: float = 20.0, jitter: float = 1.0e-3,
-                 usage_decay: float = 0.99, rows: int = 4096, e_pairs: int = 2, e_screen: int = 0, whole_as_one: bool = False, whole_beam: int = 0, whole_branch: int = 4, whole_random: int = 2, dream_share: float = 0.0, dream_from: int = 0, **kwargs) -> None:
+                 usage_decay: float = 0.99, rows: int = 4096, e_pairs: int = 2, e_screen: int = 0, whole_as_one: bool = False, whole_beam: int = 0, whole_branch: int = 4, whole_random: int = 2, dream_share: float = 0.0, dream_from: int = 0, protect_sources: list | None = None, reuse_nats: float = 2.0, **kwargs) -> None:
         kwargs["reencode"] = True
         super().__init__(*args, **kwargs)
         if self.book is None or self.groups != 1:
@@ -74,6 +76,7 @@ class NEOArcEM(NEOArcL2T):
         self.dead_share, self.bonus_step, self.bonus_cap, self.jitter, self.usage_decay, self.rows = dead_share, bonus_step, bonus_cap, jitter, usage_decay, rows
         self.dream_share, self.dream_from, self.e_pairs, self.e_screen, self.whole_as_one = dream_share, dream_from, e_pairs, e_screen, whole_as_one
         self.whole_beam, self.whole_branch, self.whole_random = whole_beam, whole_branch, whole_random
+        self.protect_sources, self.reuse_nats = list(protect_sources or []), reuse_nats
         self.ready.fill_(True)                                             # the codebook is not put on the programmer's vectors
         self.register_buffer("bonus", torch.zeros(self.size))
         patch = getattr(self.encoder, "patch", 1)
@@ -219,7 +222,7 @@ class NEOArcEM(NEOArcL2T):
         learns = single.clone()                                            # episodes the executor is trained on
         logits_out, targets_out, valid_out = [], [], []
         naming, weights = [], []                                           # the programmer's losses and their weights, piece by piece
-        report = {"agrees": zero, "one_exact": zero, "whole_as_one_exact": zero, "verified": zero, "verified_length": zero, "dreams": zero, "dream_named": zero,
+        report = {"held_codes": zero, "agrees": zero, "one_exact": zero, "whole_as_one_exact": zero, "verified": zero, "verified_length": zero, "dreams": zero, "dream_named": zero,
                   "whole_codes": 0, "whole_exact": zero}
 
         # 1. whole tasks. A fixed share of them are dreams; the others are tried with the programmer's own program, without gradient
@@ -288,8 +291,20 @@ class NEOArcEM(NEOArcL2T):
                     loss = loss.gather(1, keep) + tried_on(1, e, tried)
                 else:
                     loss = tried_on(0, e, tried)
+                raw = loss
                 loss = loss + cost(tried) + self.jitter * torch.rand_like(loss)
                 best = tried.gather(1, loss.argmin(dim=1, keepdim=True)).squeeze(1)
+                if self.protect_sources and "source" in batch:
+                    # a code the memory's episodes choose is held: another episode may take it only when it already reproduces that
+                    # episode (reuse), never to be bent into something else; otherwise it gets a code the memory does not use
+                    memory = torch.isin(batch["source"][one_rows], torch.tensor(self.protect_sources, device=device))
+                    if memory.any() and (~memory).any():
+                        held = torch.zeros(size, dtype=torch.bool, device=device)
+                        held[best[memory]] = True
+                        taken = held[tried] & (raw > self.reuse_nats * e) & ~memory[:, None]
+                        loss = loss.masked_fill(taken, float("inf"))
+                        best = tried.gather(1, loss.argmin(dim=1, keepdim=True)).squeeze(1)
+                        report["held_codes"] = held.float().sum()
                 report["agrees"] = (prefers.argmax(dim=-1) == best).float().mean()
                 firsts = torch.bincount(best, minlength=size).float() / len(one_rows)
                 self.usage.mul_(self.usage_decay).add_((1 - self.usage_decay) * firsts)
@@ -370,7 +385,7 @@ class NEOArcEM(NEOArcL2T):
             "em_one_step_exact": report["one_exact"], "em_whole_as_one_exact": report["whole_as_one_exact"],
             "em_whole_verified": report["verified"], "em_verified_length": report["verified_length"], "em_whole_exact": report["whole_exact"],
             "em_dreams": report["dreams"], "em_dream_named": report["dream_named"], "em_whole_codes_named": report["whole_codes"],
-            "trained_share": (there.flatten().bool() & spread(learns)).float().mean(),
+            "trained_share": (there.flatten().bool() & spread(learns)).float().mean(), "em_held_codes": report["held_codes"],
         }
         code_norm = self.book.weight.detach().norm(dim=-1).mean()
         return NEOArcOutput([logits], targets, torch.zeros(len(targets), dtype=torch.bool, device=device), programmer_loss, code_norm, valid)
