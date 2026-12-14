@@ -16,17 +16,17 @@
   },
   "1870": {
    "whole theory": 99.83,
-   "prior": null,
+   "prior": 99.75,
    "episodes": 8260
   },
   "1880": {
    "whole theory": 99.35,
-   "prior": null,
+   "prior": 99.39,
    "episodes": 9983
   },
   "1890": {
    "whole theory": 97.73,
-   "prior": null,
+   "prior": 97.7,
    "episodes": 9722
   }
  },
@@ -36,17 +36,21 @@
    "sd": 1.03,
    "splits": 4
   },
-  "prior": null
+  "prior": {
+   "mean": 98.69,
+   "sd": 1.03,
+   "splits": 4
+  }
  },
  "split 1860": {
   "codebook 16, seeds 0 1 2": [
    97.98,
    98.24,
-   null
+   98.06
   ],
   "codebook 16, seeds 0 1, prior": [
    97.94,
-   null
+   98.22
   ],
   "codebook 32, seeds 0 1 2": [
    96.77,
@@ -55,14 +59,14 @@
   ],
   "codebook 64": 95.91,
   "3.45M model": 97.75,
-  "3.45M model, prior": null,
+  "3.45M model, prior": 97.73,
   "one-transformation pairs only": 96.67,
-  "one-transformation pairs only, prior": null,
+  "one-transformation pairs only, prior": 96.63,
   "whole grids, no attention": 78.09,
   "no pair marked as one transformation, seeds 0 1 2": [
-   null,
-   null,
-   null
+   0.45,
+   0.7,
+   0.48
   ]
  },
  "study pairs left out, split 1860": {

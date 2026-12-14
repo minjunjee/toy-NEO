@@ -15,6 +15,8 @@ Written files (10 x 10 canvases):
   <name>_steps.npz   pairs that show one transformation, two pairs to a task: the one-operation episodes of the hard EM model.
                      `head` holds the true transformation of every task, for the table of codes only, never for training.
   <name>_tasks.npz   pairs that show two or three transformations: two pairs to a task (study), ten to a task (queries).
+  <name>_train_pairs.npz  (--episodes) the 22 pairs of every episode together (layers, targets, contexts): DATASETS["carc_episodes"]
+                     draws some of them in a random order, so nothing says how many transformations a pair shows.
   <name>_train_mixed.npz  (--mixed) every pair a task of its own, shuffled: nothing says how many transformations a pair shows.
   <name>w_train_*.npz  (--whole) the steps and tasks files with whole grids, nothing cut out: the comparison without attention.
   <name>_episodes.npz  the episodes as given (study_x, study_y, query_x, query_y) and the three true transformations,
@@ -103,6 +105,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--processes", type=int, default=96)
+    parser.add_argument("--episodes", action="store_true", help="also write <name>_train_pairs.npz: the 22 pairs of every episode together, in the file's order")
     parser.add_argument("--mixed", action="store_true", help="also write <name>_train_mixed.npz: every pair a task of its own, shuffled")
     parser.add_argument("--whole", action="store_true", help="also write <name>w_train_steps.npz and <name>w_train_tasks.npz: whole grids, nothing cut out")
     args = parser.parse_args()
@@ -145,6 +148,10 @@ def main() -> None:
                 whole_out = np.stack([(d[4] + d[5])[m][1] for d in done for members in slots for m in members])
                 np.savez(args.out / f"{args.name}w_train_{kind}.npz", inputs=whole_in, outputs=whole_out, contexts=whole_in,
                          shapes=np.tile(ten, (len(inputs), 1)), context_shapes=np.tile(ten[:2], (len(inputs), 1)), task=np.array(task, dtype=np.int32), **extra)
+        if args.episodes:                           # every episode's 22 pairs together, for choosing codes by the episode
+            np.savez(args.out / f"{args.name}_train_pairs.npz", layers=np.stack([np.stack([r[0] for r in d[0]]) for d in done]),
+                     targets=np.stack([np.stack([r[1] for r in d[0]]) for d in done]), contexts=np.stack([np.stack([r[2] for r in d[0]]) for d in done]))
+            print(f"  pairs by episode: {len(done)} episodes of {len(done[0][0])} pairs", flush=True)
         if args.mixed:                              # every pair a task of its own, in no order: nothing says how many transformations a pair shows
             rows = [r for d in done for r in d[0]]
             order = np.random.default_rng(0).permutation(len(rows))
