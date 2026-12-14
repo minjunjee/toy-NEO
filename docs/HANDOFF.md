@@ -1,5 +1,14 @@
 # 인수인계
 
+## 2026-12-14 16:45, Compositional-ARC로 옮김
+
+Claude Code가 썼다. 먼저 `docs/decisions.md`의 마지막 항목을 읽는다.
+
+- 사용자가 검토자와의 대화를 붙여 주었다. 우리 모델이 잘하는 것을 숫자로 보일 벤치마크가 필요하다는 것이고, 검토자가 권한 Compositional-ARC를 원문과 데이터로 확인한 뒤 올렸다. 넘을 값은 논문의 5.7M 모델 78.26%, 네 split 평균 86.73%다.
+- 데이터는 `/data/minjun_dev/toy-NEO/arc/carc/split_seed_1860`에 받았고 `python scripts/carc/prepare_carc.py --root <그 폴더> --out data/carc --name carc1860`이 변환한다. config는 `configs/carc/`, 학습은 `bash runs/queue/carc_train.sh <GPU uuid> <config 이름>`, 평가는 `python scripts/carc/eval_systematicity.py --run runs/<이름> --file data/carc/carc1860_test_episodes.npz`다.
+- 도는 것. GPU 여덟에 seed 셋과 변형 다섯. 24,000스텝이 31분이고 배치 256만 93분이다. 끝나면 `runs/queue/carc_eval_after.sh`가 test 전체로 채점해 `runs/queue/carc_eval.log`에 적는다.
+- 다음. seed 평균이 78.26%를 넘으면 나머지 세 split을 받아 같은 설정으로 돌린다. 그다음은 빚 첫째, 곧 query에 어떤 code가 걸리는지를 배우는 prior다.
+
 ## 2026-12-14 13:40, 풀이 program으로 센 천장과 다음 설계의 갈림
 
 Claude Code가 썼다. 먼저 `docs/insights-by-experiment.md`의 마지막 절과 `docs/reports/2026-12-13-for-review.md` 4.8절의 끝을 읽는다.

@@ -1,4 +1,4 @@
-"""ARC task data, model and evaluation; every config under configs/arc builds, takes one step and evaluates on CPU."""
+"""ARC task data, model and evaluation; every config under configs/arc and configs/carc builds, takes one step and evaluates on CPU."""
 
 from pathlib import Path
 
@@ -12,7 +12,7 @@ from data.arc_tasks import PAD, color_tables, transform
 from evals.arc import crop, undo, view
 from training.trainer import run_evals
 
-CONFIGS = sorted((Path(__file__).resolve().parents[1] / "configs" / "arc").glob("*.yaml"))
+CONFIGS = [path for folder in ("arc", "carc") for path in sorted((Path(__file__).resolve().parents[1] / "configs" / folder).glob("*.yaml"))]
 
 
 def canvas(grid: np.ndarray, size: int) -> np.ndarray:
