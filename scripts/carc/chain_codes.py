@@ -10,10 +10,10 @@ sys.path.insert(0, str(REPO / "src")); sys.path.insert(0, str(REPO / "scripts" /
 from evaluate import load_run
 from theory import cut, run
 
-def main(name, episodes=1000):
+def main(name, episodes=1000, file="data/carc/carc1860_val_episodes.npz"):
     device = torch.device("cuda")
     model, _, step = load_run(REPO / "runs" / name, device, REPO / "runs" / name / "ckpt" / "step-006000.pt")
-    with np.load(REPO / "data/carc/carc1860_val_episodes.npz") as f:
+    with np.load(REPO / file) as f:
         sx, sy, qx, true, names = f["study_x"][:episodes], f["study_y"][:episodes], f["query_x"][:episodes], f["transformations"][:episodes], [str(n) for n in f["names"]]
     with Pool(32) as pool:
         parts = pool.map(cut, [(a, b, c, False) for a, b, c in zip(sx, sy, qx)], chunksize=32)
@@ -48,4 +48,4 @@ def main(name, episodes=1000):
                             "by kinds": {kk: round(a / b, 3) for kk, (a, b) in by_kind.items()}}))
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], file=sys.argv[2] if len(sys.argv) > 2 else "data/carc/carc1860_val_episodes.npz")
