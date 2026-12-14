@@ -193,6 +193,7 @@ def main() -> None:
     parser.add_argument("--prior", type=Path, help="a prior written by scripts/carc/train_prior.py: it chooses which of a theory's codes are run on an object")
     parser.add_argument("--leave-one-out", action="store_true", help="ask for every study pair in turn, left out of its episode, instead of the queries")
     parser.add_argument("--whole", action="store_true", help="whole grids, nothing cut out (for a model trained that way)")
+    parser.add_argument("--no-context", action="store_true", help="a step sees nothing of the original input (for a model trained with empty contexts)")
     parser.add_argument("--processes", type=int, default=64)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
@@ -209,19 +210,20 @@ def main() -> None:
         with Pool(args.processes) as pool:
             parts = pool.map(cut, [(a, b, c, args.whole) for a, b, c in zip(sx, sy, qx)], chunksize=32)
     t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
+    context = (lambda a: torch.zeros_like(t(a))) if args.no_context else t  # noqa: E731
 
     def pieces(s: int):
         if args.selector:
             return cut_learned(model, t(sx[s: s + args.batch]), t(sy[s: s + args.batch]), t(qx[s: s + args.batch]), seed=s)
         block = parts[s: s + args.batch]
         return tuple(t(np.stack([b[i] for b in block])) for i in range(5))
-    base = {"run": args.run.name, "step": step, "file": args.file.name, "episodes": len(sx), "pool": args.pool, "keep": args.keep, "merge": args.merge, "selector": args.selector,
+    base = {"run": args.run.name, "step": step, "file": args.file.name, "episodes": len(sx), "pool": args.pool, "keep": args.keep, "merge": args.merge, "selector": args.selector, "no context": args.no_context,
             "prior": str(args.prior) if args.prior else None}
     if args.leave_one_out:
         right, used = [], []
         for s in range(0, len(sx), args.batch):
             sl, st, sb = pieces(s)[:3]
-            r, u = left_out(model, prior, sl, st, sb, t(sx[s: s + args.batch]), args.pool, args.keep, args.merge)
+            r, u = left_out(model, prior, sl, st, sb, context(sx[s: s + args.batch]), args.pool, args.keep, args.merge)
             right.append(r); used.append(u)
         right, used = torch.cat(right).numpy(), torch.cat(used).numpy()
         out = {**base, "asked": "every study pair, left out of its episode",
@@ -235,7 +237,7 @@ def main() -> None:
     right, explained, lengths, singles, ties, used = [], [], [], [], [], []
     for s in range(0, len(sx), args.batch):
         sl, st, sb, ql, qr = pieces(s)
-        made, expl, length, single, tie, count = answer(model, prior, sl, st, sb, t(sx[s: s + args.batch]), ql, qr, t(qx[s: s + args.batch]), args.pool, args.keep, args.merge)
+        made, expl, length, single, tie, count = answer(model, prior, sl, st, sb, context(sx[s: s + args.batch]), ql, qr, context(qx[s: s + args.batch]), args.pool, args.keep, args.merge)
         final = torch.where(qr != 0, qr, made)
         right.append((final == t(qy[s: s + args.batch])).flatten(2).all(dim=2).cpu())
         explained.append(expl); lengths.append(length); singles.append(single); ties.append(tie); used.append(count)

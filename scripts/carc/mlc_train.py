@@ -53,6 +53,7 @@ def main() -> None:
     data = LitDataModule(data_dir=str(ours.data), data_file_name=ours.name, tokenizer=tokenizer, batch_size=small, p_noise=args.p_noise,
                          with_copy_task=args.with_copy_task, num_workers=ours.workers, prefetch_factor=2)
     data.setup()
+    start = time.time()
     model = LitModel(hidden_size=args.emb_size, output_size=tokenizer.vocab_size, PAD_idx_input=tokenizer.PAD_idx, PAD_idx_output=tokenizer.PAD_idx,
                      nlayers_encoder=args.nlayers_encoder, nlayers_decoder=args.nlayers_decoder, ff_mult=args.ff_mult, dropout_p=args.dropout, activation=args.act,
                      grid_size=(10, 10), patch_size=(args.patch_size, args.patch_size), num_support=12, lr=args.lr, lr_end_factor=args.lr_end_factor,
@@ -60,10 +61,13 @@ def main() -> None:
                      zero_token_weight=args.zero_token_weight)
     if ours.init:
         model.load_state_dict(torch.load(ours.init, map_location="cpu"))
-    trainer = pl.Trainer(max_epochs=args.nepochs, accelerator="gpu", devices=1, precision=ours.precision, logger=False, enable_checkpointing=False, enable_progress_bar=False,
+    class EveryEpoch(pl.Callback):                       # the metrics at the end of every epoch, to see whether and when training moves
+        def on_train_epoch_end(self, trainer, module):
+            m = {k: round(float(v), 5) for k, v in trainer.callback_metrics.items() if k.endswith(("loss", "query_acc"))}
+            print(json.dumps({"epoch": trainer.current_epoch, "seconds": round(time.time() - start), **m}), flush=True)
+    trainer = pl.Trainer(callbacks=[EveryEpoch()], max_epochs=args.nepochs, accelerator="gpu", devices=1, precision=ours.precision, logger=False, enable_checkpointing=False, enable_progress_bar=False,
                          accumulate_grad_batches=args.batch_hold_update * ours.split_batch, check_val_every_n_epoch=ours.val_every, num_sanity_val_steps=0,
                          limit_train_batches=ours.limit_batches)
-    start = time.time()
     trainer.fit(model, datamodule=data)
     seconds = time.time() - start
     ours.out.mkdir(parents=True, exist_ok=True)

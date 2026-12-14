@@ -57,10 +57,10 @@ class Selector(nn.Module):
 
 
 class NEOCarcMasked(NEOArcEM):
-    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, **kwargs) -> None:
+    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, context_zero: bool = False, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.sparsity, self.decide, self.decide_from, self.decide_over, self.hard, self.hard_fixed = sparsity, decide, decide_from, decide_over, hard, hard_fixed
-        self.cut_target = cut_target
+        self.cut_target, self.context_zero = cut_target, context_zero
         self.selector = Selector(self.decoder.spatial[0] if hasattr(self.decoder, "spatial") else kwargs["decoder"]["spatial"][0], selector_width)
 
     def select(self, grid: Tensor, others: Tensor) -> Tensor:
@@ -94,7 +94,7 @@ class NEOCarcMasked(NEOArcEM):
         else:
             compose = self.recompose
         state = mix * self.encoder(xf) + (1 - mix) * self.encoder(torch.zeros_like(xf))
-        source = self.with_context(state.to(self.encoder(xf).dtype), xf)
+        source = self.with_context(state.to(self.encoder(xf).dtype), torch.zeros_like(xf) if self.context_zero else xf)   # with `context_zero` a step sees nothing of the original input
         with torch.no_grad():                                                                         # E step: every code, on the recomposed output
             rows = len(xf)
             code = torch.arange(k, device=device).repeat(rows)
@@ -107,8 +107,18 @@ class NEOCarcMasked(NEOArcEM):
                 logp = compose(logits, grow(m.detach())[piece], grow(xf)[piece])
                 cost.append(F.nll_loss(logp.flatten(0, 2), grow(yf)[piece].flatten(), reduction="none").view(logp.shape[0], -1).sum(dim=1))
             cost = torch.cat(cost).view(b, n, k).sum(dim=1)                                           # (B,K)
+            raw = cost
             cost = cost + self.price_scale(step) * (self.usage * k - 1.0) - self.bonus + self.jitter * torch.rand_like(cost)
             best = cost.argmin(dim=1)
+            if self.protect_sources and "source" in batch:
+                # as in neo_arc_em: a code the memory's groups choose is held; another group may take it only when it already
+                # reproduces that group to within `reuse_nats` per pair, otherwise it gets a code the memory does not use
+                memory = torch.isin(batch["source"].to(device), torch.tensor(self.protect_sources, device=device))
+                if memory.any() and (~memory).any():
+                    held = torch.zeros(k, dtype=torch.bool, device=device)
+                    held[best[memory]] = True
+                    taken = held[None, :] & (raw > self.reuse_nats * n) & ~memory[:, None]
+                    best = cost.masked_fill(taken, float("inf")).argmin(dim=1)
             firsts = torch.bincount(best, minlength=k).float() / b
             self.usage.mul_(self.usage_decay).add_((1 - self.usage_decay) * firsts)
             dead = self.usage < self.dead_share / k

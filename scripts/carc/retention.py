@@ -29,15 +29,26 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--file", type=Path, required=True)
     parser.add_argument("--episodes", type=int, default=2000)
+    parser.add_argument("--selector", action="store_true", help="the model's own selector cuts the grids (MODELS[neo_carc_masked]), not the rule")
+    parser.add_argument("--no-context", action="store_true", help="a step sees nothing of the original input")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     device = torch.device("cuda")
     model, config, step = load_run(args.run, device, args.checkpoint)
     with np.load(args.file) as f:
         sx, sy, qx, true, names = f["study_x"][: args.episodes], f["study_y"][: args.episodes], f["query_x"][: args.episodes], f["transformations"][: args.episodes], [str(n) for n in f["names"]]
-    with Pool(32) as pool:
-        parts = pool.map(cut, [(a, b, c, False) for a, b, c in zip(sx, sy, qx)], chunksize=32)
     t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
+    if args.selector:
+        from eval_systematicity import cut_learned
+        parts = []
+        for s in range(0, len(sx), 64):
+            layer, goal = cut_learned(model, t(sx[s: s + 64]), t(sy[s: s + 64]), t(qx[s: s + 64]), seed=s)[:2]
+            parts += list(zip(layer.cpu().numpy(), goal.cpu().numpy()))
+    else:
+        with Pool(32) as pool:
+            parts = pool.map(cut, [(a, b, c, False) for a, b, c in zip(sx, sy, qx)], chunksize=32)
+    if args.no_context:
+        sx = np.zeros_like(sx)
     k, got = model.size, []
     for s in range(0, len(sx), 64):
         block = parts[s: s + 64]
