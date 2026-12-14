@@ -241,7 +241,7 @@ def night_section(path: Path) -> str:
 <tr><td>넷째 단계 뒤 test %</td><td>{rev['test'][0]:.1f}</td><td>{rev['test'][1]:.1f}</td><td>{rev['test'][2]:.1f}</td></tr>
 <tr><td>y 방향 +1칸 이동을 재현하는 code가 있는 예시 %</td><td>{rev['translation y+1 has a code'][0]:.1f}</td><td>{rev['translation y+1 has a code'][1]:.1f}</td><td>{rev['translation y+1 has a code'][2]:.1f}</td></tr></table></div>
 <p class="muted">색 바꾸기부터 배우고 이동과 늘리기를 마지막에 배우면, seed 둘에서 y 방향 이동이 남은 code를 얻지 못했다. seed 하나로 낸 95.7%는 세 seed로는 서지 않는다.</p>
-<p class="muted">MLC를 단일 규칙 예시로 학습한 기준. 학습률 일정을 15 epoch으로 줄이면 loss가 2.86에 멈춰 아무것도 배우지 못한다. 저자의 300 epoch 일정을 두고 60 epoch에서 멈추는 실행 셋이 돈다. seed 0의 단일 규칙 검증이 epoch 4, 10, 19, 24에 3.3, 14.2, 80.9, 84.9%다.</p>"""
+<p class="muted">MLC를 단일 규칙 예시로 학습한 기준. 학습률 일정을 15 epoch으로 줄이면 loss가 2.86에 멈춰 아무것도 배우지 못한다. 저자의 300 epoch 일정을 두고 60 epoch에서 멈추면 seed 0의 단일 규칙 검증이 97.9%인데, 처음 보는 세 변환 조합의 test query는 0.88%다. query의 색은 99.1% 맞히고 모양과 위치는 2.0%만 맞힌다. 같은 단일 규칙 예시로 학습한 우리 모델은 같은 test에서 96.67%, 원래 입력을 빼면 97.56%다. seed 1과 2가 돈다.</p>"""
 
 
 def main() -> None:
