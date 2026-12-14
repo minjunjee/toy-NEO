@@ -118,6 +118,7 @@ class NEOCarcMasked(NEOArcEM):
                     held = torch.zeros(k, dtype=torch.bool, device=device)
                     held[best[memory]] = True
                     taken = held[None, :] & (raw > self.reuse_nats * n) & ~memory[:, None]
+                    taken = taken & ~taken.all(dim=1, keepdim=True)              # a group every code is barred from keeps its own best
                     best = cost.masked_fill(taken, float("inf")).argmin(dim=1)
             firsts = torch.bincount(best, minlength=k).float() / b
             self.usage.mul_(self.usage_decay).add_((1 - self.usage_decay) * firsts)

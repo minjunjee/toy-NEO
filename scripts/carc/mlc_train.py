@@ -31,6 +31,7 @@ def main() -> None:
     parser.add_argument("--precision", default="32", help="'32' as the authors, or 'bf16-mixed'")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--val-every", type=int, default=5, help="epochs between validations (single-rule queries of held-out episodes)")
+    parser.add_argument("--stop-after", type=int, help="stop after this many epochs while the schedules run for --epochs: the first epochs of a longer run, as the authors' 300-epoch run had them")
     parser.add_argument("--split-batch", type=int, default=2, help="the authors' batch of 200 is run as this many smaller batches with the gradient accumulated, to fit in memory")
     ours = parser.parse_args()
     sys.path.insert(0, str(ours.repo)); sys.path.insert(0, str(ours.repo / "scripts"))
@@ -64,7 +65,9 @@ def main() -> None:
     class EveryEpoch(pl.Callback):                       # the metrics at the end of every epoch, to see whether and when training moves
         def on_train_epoch_end(self, trainer, module):
             m = {k: round(float(v), 5) for k, v in trainer.callback_metrics.items() if k.endswith(("loss", "query_acc"))}
-            print(json.dumps({"epoch": trainer.current_epoch, "seconds": round(time.time() - start), **m}), flush=True)
+            print(json.dumps({"epoch": trainer.current_epoch, "seconds": round(time.time() - start), "lr": trainer.optimizers[0].param_groups[0]["lr"], **m}), flush=True)
+            if ours.stop_after and trainer.current_epoch + 1 >= ours.stop_after:
+                trainer.should_stop = True
     trainer = pl.Trainer(callbacks=[EveryEpoch()], max_epochs=args.nepochs, accelerator="gpu", devices=1, precision=ours.precision, logger=False, enable_checkpointing=False, enable_progress_bar=False,
                          accumulate_grad_batches=args.batch_hold_update * ours.split_batch, check_val_every_n_epoch=ours.val_every, num_sanity_val_steps=0,
                          limit_train_batches=ours.limit_batches)

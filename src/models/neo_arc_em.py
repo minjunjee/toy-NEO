@@ -302,6 +302,7 @@ class NEOArcEM(NEOArcL2T):
                         held = torch.zeros(size, dtype=torch.bool, device=device)
                         held[best[memory]] = True
                         taken = held[tried] & (raw > self.reuse_nats * e) & ~memory[:, None]
+                        taken = taken & ~taken.all(dim=1, keepdim=True)          # an episode every code is barred from keeps its own best
                         loss = loss.masked_fill(taken, float("inf"))
                         best = tried.gather(1, loss.argmin(dim=1, keepdim=True)).squeeze(1)
                         report["held_codes"] = held.float().sum()
