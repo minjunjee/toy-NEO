@@ -51,6 +51,7 @@ def import_all() -> None:
     import data.arc_context  # noqa: F401
     import data.carc_episodes  # noqa: F401
     import data.named_programs  # noqa: F401
+    import data.carc_groups  # noqa: F401
     import components.codes  # noqa: F401
     import components.codes_growable  # noqa: F401
     import components.codes_restart  # noqa: F401
@@ -85,6 +86,7 @@ def import_all() -> None:
     import models.neo_arc_l2t  # noqa: F401
     import models.neo_arc_em  # noqa: F401
     import models.neo_carc_theory  # noqa: F401
+    import models.neo_carc_masked  # noqa: F401
     import models.vae  # noqa: F401
     import methods.neo  # noqa: F401
     import methods.neo_warm  # noqa: F401

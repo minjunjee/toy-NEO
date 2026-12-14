@@ -159,8 +159,28 @@ def left_out(model, prior, sl, st, sb, sc, pool: int, keep: int, merge: bool):
     return right, used
 
 
+@torch.no_grad()
+def cut_learned(model, sx, sy, qx, supports: int = 5, seed: int = 0):
+    """Study inputs and outputs (E,12,S,S), query inputs (E,10,S,S) -> what `cut` gives, with the model's own selector in place of
+    the rule: every input is split into the cells the selector gives a weight above one half and the rest. The selector sees
+    the input and `supports` other inputs of the same episode, drawn at random. No output is used to make a mask."""
+    e, size = sx.shape[0], sx.shape[-1]
+    every = torch.cat([sx, qx], dim=1)                                                        # (E,22,S,S)
+    count = every.shape[1]
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    order = torch.stack([torch.stack([torch.tensor([j for j in torch.randperm(count, generator=generator).tolist() if j != i][:supports]) for i in range(count)]) for _ in range(e)]).to(sx.device)
+    others = every[torch.arange(e, device=sx.device)[:, None, None], order]                   # (E,22,K,S,S)
+    with torch.autocast("cuda", dtype=torch.bfloat16):
+        weight = model.select(every.flatten(0, 1), others.flatten(0, 1)).view(e, count, size, size)
+    keep = (weight > 0.5) & (every != 0)
+    layer, rest = every * keep, every * (~keep)
+    study = sx.shape[1]
+    return layer[:, :study], torch.where(rest[:, :study] != 0, torch.zeros_like(sy), sy), rest[:, :study], layer[:, study:], rest[:, study:]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--selector", action="store_true", help="the model's own selector says what is attended (MODELS[neo_carc_masked]); no rule cuts the grids")
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--file", type=Path, required=True)
@@ -183,16 +203,23 @@ def main() -> None:
         prior.load_state_dict(torch.load(args.prior, map_location="cpu")["state"])
     with np.load(args.file) as f:
         sx, sy, qx, qy, true, names = (f[k][: args.episodes] if k != "names" else f[k] for k in ("study_x", "study_y", "query_x", "query_y", "transformations", "names"))
-    with Pool(args.processes) as pool:
-        parts = pool.map(cut, [(a, b, c, args.whole) for a, b, c in zip(sx, sy, qx)], chunksize=32)
+    parts = []
+    if not args.selector:
+        with Pool(args.processes) as pool:
+            parts = pool.map(cut, [(a, b, c, args.whole) for a, b, c in zip(sx, sy, qx)], chunksize=32)
     t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
-    base = {"run": args.run.name, "step": step, "file": args.file.name, "episodes": len(sx), "pool": args.pool, "keep": args.keep, "merge": args.merge,
+
+    def pieces(s: int):
+        if args.selector:
+            return cut_learned(model, t(sx[s: s + args.batch]), t(sy[s: s + args.batch]), t(qx[s: s + args.batch]), seed=s)
+        block = parts[s: s + args.batch]
+        return tuple(t(np.stack([b[i] for b in block])) for i in range(5))
+    base = {"run": args.run.name, "step": step, "file": args.file.name, "episodes": len(sx), "pool": args.pool, "keep": args.keep, "merge": args.merge, "selector": args.selector,
             "prior": str(args.prior) if args.prior else None}
     if args.leave_one_out:
         right, used = [], []
         for s in range(0, len(sx), args.batch):
-            block = parts[s: s + args.batch]
-            sl, st, sb = (t(np.stack([b[i] for b in block])) for i in range(3))
+            sl, st, sb = pieces(s)[:3]
             r, u = left_out(model, prior, sl, st, sb, t(sx[s: s + args.batch]), args.pool, args.keep, args.merge)
             right.append(r); used.append(u)
         right, used = torch.cat(right).numpy(), torch.cat(used).numpy()
@@ -206,8 +233,7 @@ def main() -> None:
         return
     right, explained, lengths, singles, ties, used = [], [], [], [], [], []
     for s in range(0, len(sx), args.batch):
-        block = parts[s: s + args.batch]
-        sl, st, sb, ql, qr = (t(np.stack([b[i] for b in block])) for i in range(5))
+        sl, st, sb, ql, qr = pieces(s)
         made, expl, length, single, tie, count = answer(model, prior, sl, st, sb, t(sx[s: s + args.batch]), ql, qr, t(qx[s: s + args.batch]), args.pool, args.keep, args.merge)
         final = torch.where(qr != 0, qr, made)
         right.append((final == t(qy[s: s + args.batch])).flatten(2).all(dim=2).cpu())

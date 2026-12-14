@@ -1,0 +1,116 @@
+"""Hard EM on whole grids with a learned mask of what a step attends to, in place of the rule that cuts grids into objects.
+Registered as MODELS["neo_carc_masked"].
+
+MODELS["neo_arc_em"] on Compositional-ARC is given, by a rule (scripts/carc/prepare_carc.py), the object of a grid that changed.
+Here nothing is cut by a rule. A selector reads the grid and a few other inputs of the same episode and gives every cell a
+weight m in [0,1]. The step then
+  sees only what is selected:  state = m * E(x) + (1 - m) * E(background);
+  leaves the rest where it was: where the executor's output says background, the cell takes what was not selected,
+      p = (1 - p_bg) * p_out + p_bg * ((1 - m) * onehot(x) + m * p_out).
+The selector is trained by nothing but the cell cross-entropy of the output and a small cost on selected cells (`sparsity`):
+no mask is ever given, neither a change mask nor connected components. `decide` adds a cost on weights between 0 and 1,
+rising from step `decide_from` over `decide_over` steps (from the start it pushes every weight to 1 before a mask has formed). Why a mask should form: an object that stays is copied
+exactly by leaving it unselected, which costs nothing, and an object that moves has to be selected or its old place is laid
+back over the answer.
+
+Episodes are pairs that show one transformation (DATASETS["carc_groups"]); the code of an episode is chosen by execution over
+the whole codebook, as in neo_arc_em, with the recomposed output. At test time the mask is made hard and the selected part is
+what the model's steps run on (scripts/carc/eval_systematicity.py --selector).
+"""
+
+from __future__ import annotations
+
+import torch
+from torch import Tensor, nn
+from torch.nn import functional as F
+
+from core.registry import MODELS
+from models.neo_arc import NEOArcOutput
+from models.neo_arc_em import NEOArcEM
+
+
+class Selector(nn.Module):
+    """(N,S,S) grids and (N,K,S,S) other inputs of their episodes -> (N,S,S) logits of the cells a step attends to."""
+
+    def __init__(self, size: int, width: int = 64, heads: int = 4, layers: int = 2) -> None:
+        super().__init__()
+        self.own, self.other = nn.Embedding(11, width), nn.Embedding(11, width)
+        self.place = nn.Parameter(torch.zeros(size * size, width))
+        nn.init.normal_(self.place, std=0.02)
+        block = lambda: nn.TransformerEncoderLayer(width, heads, 4 * width, dropout=0.0, batch_first=True, norm_first=True)  # noqa: E731
+        self.views = nn.TransformerEncoder(block(), 1, enable_nested_tensor=False)       # one cell seen in the grid and in the other inputs
+        self.cells = nn.TransformerEncoder(block(), layers, enable_nested_tensor=False)  # the cells of the grid
+        self.head = nn.Linear(width, 1)
+        nn.init.constant_(self.head.bias, 2.0)                                           # start by selecting everything
+
+    def forward(self, grid: Tensor, others: Tensor) -> Tensor:
+        n, size = grid.shape[0], grid.shape[-1]
+        seen = torch.cat([self.own(grid.flatten(1))[:, :, None], self.other(others.flatten(2)).transpose(1, 2)], dim=2)   # (N,L,1+K,w)
+        cell = self.views(seen.flatten(0, 1))[:, 0].view(n, size * size, -1) + self.place
+        return self.head(self.cells(cell)).view(n, size, size)
+
+
+class NEOCarcMasked(NEOArcEM):
+    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.sparsity, self.decide, self.decide_from, self.decide_over = sparsity, decide, decide_from, decide_over
+        self.selector = Selector(self.decoder.spatial[0] if hasattr(self.decoder, "spatial") else kwargs["decoder"]["spatial"][0], selector_width)
+
+    def select(self, grid: Tensor, others: Tensor) -> Tensor:
+        """The weight of every cell, in [0,1]."""
+        return torch.sigmoid(self.selector(grid, others).float())
+
+    def recompose(self, logits: Tensor, m: Tensor, grid: Tensor) -> Tensor:
+        """Logits of a step (R,S,S,V), weights (R,S,S), the whole input (R,S,S) -> log-probabilities with the unselected part laid back."""
+        p = torch.softmax(logits.float(), dim=-1)
+        stays = (1 - m)[..., None] * F.one_hot(grid, p.shape[-1]).float() + m[..., None] * p
+        background = p[..., :1]
+        return torch.log(((1 - background) * p + background * stays).clamp(min=1e-8))
+
+    def forward(self, batch: dict, step: int = 0) -> NEOArcOutput:
+        if not self.training:
+            return super().forward(batch, step)
+        x, y, others = batch["inputs"], batch["outputs"], batch["supports"]
+        b, n, size = x.shape[0], x.shape[1], x.shape[-1]
+        k, device = self.size, x.device
+        xf, yf = x.flatten(0, 1), y.flatten(0, 1)
+        m = self.select(xf, others.repeat_interleave(n, dim=0))                                       # (M,S,S)
+        mix = m.flatten(1)[..., None]
+        state = mix * self.encoder(xf) + (1 - mix) * self.encoder(torch.zeros_like(xf))
+        source = self.with_context(state.to(self.encoder(xf).dtype), xf)
+        with torch.no_grad():                                                                         # E step: every code, on the recomposed output
+            rows = len(xf)
+            code = torch.arange(k, device=device).repeat(rows)
+            grow = lambda t: t.repeat_interleave(k, dim=0)                                            # noqa: E731
+            cost = []
+            for start in range(0, rows * k, self.rows):
+                piece = slice(start, start + self.rows)
+                src = grow(source.detach())[piece]
+                logits = self.decoder(self.executor(src, self.book.weight[code[piece]][:, None].to(src.dtype)))
+                logp = self.recompose(logits, grow(m.detach())[piece], grow(xf)[piece])
+                cost.append(F.nll_loss(logp.flatten(0, 2), grow(yf)[piece].flatten(), reduction="none").view(logp.shape[0], -1).sum(dim=1))
+            cost = torch.cat(cost).view(b, n, k).sum(dim=1)                                           # (B,K)
+            cost = cost + self.price_scale(step) * (self.usage * k - 1.0) - self.bonus + self.jitter * torch.rand_like(cost)
+            best = cost.argmin(dim=1)
+            firsts = torch.bincount(best, minlength=k).float() / b
+            self.usage.mul_(self.usage_decay).add_((1 - self.usage_decay) * firsts)
+            dead = self.usage < self.dead_share / k
+            self.bonus.copy_(torch.where(dead, (self.bonus + self.bonus_step).clamp(max=self.bonus_cap), torch.zeros_like(self.bonus)))
+        logits = self.decoder(self.executor(source, self.book.weight[best.repeat_interleave(n)][:, None].to(source.dtype)))
+        logp = self.recompose(logits, m, xf)
+        there = xf != 0
+        selected = (m * there).sum() / there.sum().clamp(min=1)
+        between = (m * (1 - m) * there).sum() / there.sum().clamp(min=1)                              # 0 when every cell is selected or not
+        with torch.no_grad():
+            right = (logp.argmax(dim=-1) == yf).flatten(1).all(dim=1)
+            changed = (xf != yf) & there                                                              # cells of the input that the output changes
+            kept = (xf == yf) & there
+            self.last = {"em_one_step_exact": right.float().mean(), "em_codes_in_use": (self.usage > 0.1 / k).float().sum(), "em_price": logp.new_tensor(self.price_scale(step)),
+                         "mask_selected": selected.detach(), "mask_on_changed": (m * changed).sum() / changed.sum().clamp(min=1), "mask_on_kept": (m * kept).sum() / kept.sum().clamp(min=1),
+                         "mask_undecided": (((m > 0.1) & (m < 0.9)) & there).float().sum() / there.sum().clamp(min=1)}
+        code_norm = self.book.weight.detach().norm(dim=-1).mean()
+        rows = len(xf)
+        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
+
+
+MODELS["neo_carc_masked"] = NEOCarcMasked
