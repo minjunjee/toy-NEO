@@ -57,10 +57,11 @@ class Selector(nn.Module):
 
 
 class NEOCarcMasked(NEOArcEM):
-    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, context_zero: bool = False, **kwargs) -> None:
+    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, context_zero: bool = False, keep_masks: float = 0.0, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.sparsity, self.decide, self.decide_from, self.decide_over, self.hard, self.hard_fixed = sparsity, decide, decide_from, decide_over, hard, hard_fixed
         self.cut_target, self.context_zero = cut_target, context_zero
+        self.keep_masks = keep_masks          # with a memory (`protect_sources`): its groups keep the masks of the selector the sleep started from
         self.selector = Selector(self.decoder.spatial[0] if hasattr(self.decoder, "spatial") else kwargs["decoder"]["spatial"][0], selector_width)
 
     def select(self, grid: Tensor, others: Tensor) -> Tensor:
@@ -82,6 +83,20 @@ class NEOCarcMasked(NEOArcEM):
         k, device = self.size, x.device
         xf, yf = x.flatten(0, 1), y.flatten(0, 1)
         soft = self.select(xf, others.repeat_interleave(n, dim=0))                                    # (M,S,S)
+        keep = soft.new_zeros(())
+        if self.keep_masks and self.protect_sources and "source" in batch:
+            # the selector is shared by every kind, as the executor is; on the memory's groups its cut is held near the cut of
+            # the selector this sleep started from (a copy taken at the first step, outside the state_dict), so learning a new kind
+            # cannot move how the objects of the old kinds are picked
+            if not hasattr(self, "_start_selector"):
+                import copy
+                object.__setattr__(self, "_start_selector", copy.deepcopy(self.selector).eval().requires_grad_(False))
+            memory = torch.isin(batch["source"].to(x.device), torch.tensor(self.protect_sources, device=x.device)).repeat_interleave(n)
+            if memory.any():
+                with torch.no_grad():
+                    before = torch.sigmoid(self._start_selector(xf[memory], others.repeat_interleave(n, dim=0)[memory]).float())
+                now = soft[memory].float().clamp(1e-6, 1 - 1e-6)                                      # cross-entropy written out: the fused one refuses autocast
+                keep = self.keep_masks * -(before * now.log() + (1 - before) * (1 - now).log()).mean()
         # with `hard` a step sees exactly what it sees at test time, the cells above one half, and the gradient passes as if it were soft
         if self.hard_fixed:                      # the selector is left as it is; the step learns from exactly what it sees at test time
             m = (soft.detach() > 0.5).float()
@@ -135,10 +150,10 @@ class NEOCarcMasked(NEOArcEM):
             kept = (xf == yf) & there
             self.last = {"em_one_step_exact": right.float().mean(), "em_codes_in_use": (self.usage > 0.1 / k).float().sum(), "em_price": logp.new_tensor(self.price_scale(step)),
                          "mask_selected": selected.detach(), "mask_on_changed": (m * changed).sum() / changed.sum().clamp(min=1), "mask_on_kept": (m * kept).sum() / kept.sum().clamp(min=1),
-                         "mask_undecided": (((m > 0.1) & (m < 0.9)) & there).float().sum() / there.sum().clamp(min=1)}
+                         "mask_undecided": (((m > 0.1) & (m < 0.9)) & there).float().sum() / there.sum().clamp(min=1), "mask_keep": keep.detach()}
         code_norm = self.book.weight.detach().norm(dim=-1).mean()
         rows = len(xf)
-        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
+        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between + keep, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
 
 
 MODELS["neo_carc_masked"] = NEOCarcMasked
