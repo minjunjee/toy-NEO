@@ -11,7 +11,10 @@ The selector is trained by nothing but the cell cross-entropy of the output and 
 no mask is ever given, neither a change mask nor connected components. `decide` adds a cost on weights between 0 and 1,
 rising from step `decide_from` over `decide_over` steps (from the start it pushes every weight to 1 before a mask has formed).
 With `hard`, the step and the recomposition use the cells whose weight is above one half, as at test time, with the gradient of
-the soft weights (straight through): trained with soft weights, the executor saw 0.9 of a cell where the test shows all of it. Why a mask should form: an object that stays is copied
+the soft weights (straight through): trained with soft weights, the executor saw 0.9 of a cell where the test shows all of it.
+With `hard_fixed` the same cut cells are used but no gradient reaches the selector: for a short second stage started from a model
+trained with soft weights, so the executor adapts to the test-time input once the selector has formed (straight through from
+the start let one seed stop selecting the changing object). Why a mask should form: an object that stays is copied
 exactly by leaving it unselected, which costs nothing, and an object that moves has to be selected or its old place is laid
 back over the answer.
 
@@ -53,9 +56,9 @@ class Selector(nn.Module):
 
 
 class NEOCarcMasked(NEOArcEM):
-    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, **kwargs) -> None:
+    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.sparsity, self.decide, self.decide_from, self.decide_over, self.hard = sparsity, decide, decide_from, decide_over, hard
+        self.sparsity, self.decide, self.decide_from, self.decide_over, self.hard, self.hard_fixed = sparsity, decide, decide_from, decide_over, hard, hard_fixed
         self.selector = Selector(self.decoder.spatial[0] if hasattr(self.decoder, "spatial") else kwargs["decoder"]["spatial"][0], selector_width)
 
     def select(self, grid: Tensor, others: Tensor) -> Tensor:
@@ -78,7 +81,10 @@ class NEOCarcMasked(NEOArcEM):
         xf, yf = x.flatten(0, 1), y.flatten(0, 1)
         soft = self.select(xf, others.repeat_interleave(n, dim=0))                                    # (M,S,S)
         # with `hard` a step sees exactly what it sees at test time, the cells above one half, and the gradient passes as if it were soft
-        m = ((soft > 0.5).float() + soft - soft.detach()) if self.hard else soft
+        if self.hard_fixed:                      # the selector is left as it is; the step learns from exactly what it sees at test time
+            m = (soft.detach() > 0.5).float()
+        else:
+            m = ((soft > 0.5).float() + soft - soft.detach()) if self.hard else soft
         mix = m.flatten(1)[..., None]
         state = mix * self.encoder(xf) + (1 - mix) * self.encoder(torch.zeros_like(xf))
         source = self.with_context(state.to(self.encoder(xf).dtype), xf)
