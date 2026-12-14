@@ -7,7 +7,7 @@ Claude Code가 썼다. 먼저 `docs/insights-by-experiment.md`의 마지막 절�
 - 가장 중요한 값. state가 격자만 넘기는 걸음별 모델로는 학습 과제 400개 가운데 39개만 다른 과제의 연산으로 조립된다. 평가 과제에서 code 둘까지 전수 탐색하면 210개 중 3개, 48,000스텝 모델의 탐색은 12개다. 이 형태로 처음 보는 과제를 더 푸는 실험은 더 걸지 않는다.
 - state가 넘기는 것을 늘리면 27에서 67%까지 오르지만 program이 12에서 22걸음이 된다. 어느 형태에서도 과제마다 그 과제에만 있는 연산이 한두 개다. 도구는 `python scripts/arc/trace_memory.py --dsl /data/minjun_dev/toy-NEO/arc/re-arc --train data/arc/rearc_train_30.npz`이고 `--load-constants`가 상수를 state에서 읽는 쪽이다. CPU로 1분이 안 걸린다.
 - 사용자가 정할 것. 객체별 값을 든 state와 객체마다 도는 걸음을 가진 모델을 지을지, 과제마다 새 code를 싸게 배우는 쪽을 주 경로로 둘지. 사용자의 답을 받기 전에는 새 모델을 짓지 않고 새 학습을 걸지 않는다.
-- 도는 것. `arc16_neo_em_prog_long_s0`은 GPU 6에서 72,000스텝까지, `arc16_neo_em_prog_deep_s0`은 GPU 3, `arc16_neo_em_prog_d128_s0`과 `arc16_neo_em_prog_short_d128_s0`은 GPU 2와 4에서 24,000스텝까지 돈다. 끝나면 `runs/queue/em_after.sh`가 걸어 둔 평가가 이어 돈다. `arc16_neo_em_prog_short_s0`의 과제별 학습은 GPU 0이다.
+- 도는 것은 없다. 14:47에 이 계열의 실행이 모두 끝났다. 긴 실행의 72,000스텝은 학습 episode의 pair 재현 24.3%, 평가 과제에서 확인된 program 15개, 얼린 채 아는 code만으로 8.8%, 새 code로 11.2%다. 깊은 executor와 128차원 code 변형은 얼린 값을 움직이지 못했다. ARC 테스트는 `OMP_NUM_THREADS=32`로 23분이 걸리고 289개가 통과한다.
 - 결과 페이지는 `bash runs/queue/page.sh "<첫 줄 설명>"`으로 다시 만들고 같은 경로로 https://claude.ai/artifact/B1Z3pmxK17mkyubmSCRfsP 에 올린다.
 - push는 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
 
