@@ -9,7 +9,9 @@ weight m in [0,1]. The step then
       p = (1 - p_bg) * p_out + p_bg * ((1 - m) * onehot(x) + m * p_out).
 The selector is trained by nothing but the cell cross-entropy of the output and a small cost on selected cells (`sparsity`):
 no mask is ever given, neither a change mask nor connected components. `decide` adds a cost on weights between 0 and 1,
-rising from step `decide_from` over `decide_over` steps (from the start it pushes every weight to 1 before a mask has formed). Why a mask should form: an object that stays is copied
+rising from step `decide_from` over `decide_over` steps (from the start it pushes every weight to 1 before a mask has formed).
+With `hard`, the step and the recomposition use the cells whose weight is above one half, as at test time, with the gradient of
+the soft weights (straight through): trained with soft weights, the executor saw 0.9 of a cell where the test shows all of it. Why a mask should form: an object that stays is copied
 exactly by leaving it unselected, which costs nothing, and an object that moves has to be selected or its old place is laid
 back over the answer.
 
@@ -51,9 +53,9 @@ class Selector(nn.Module):
 
 
 class NEOCarcMasked(NEOArcEM):
-    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, **kwargs) -> None:
+    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.sparsity, self.decide, self.decide_from, self.decide_over = sparsity, decide, decide_from, decide_over
+        self.sparsity, self.decide, self.decide_from, self.decide_over, self.hard = sparsity, decide, decide_from, decide_over, hard
         self.selector = Selector(self.decoder.spatial[0] if hasattr(self.decoder, "spatial") else kwargs["decoder"]["spatial"][0], selector_width)
 
     def select(self, grid: Tensor, others: Tensor) -> Tensor:
@@ -74,7 +76,9 @@ class NEOCarcMasked(NEOArcEM):
         b, n, size = x.shape[0], x.shape[1], x.shape[-1]
         k, device = self.size, x.device
         xf, yf = x.flatten(0, 1), y.flatten(0, 1)
-        m = self.select(xf, others.repeat_interleave(n, dim=0))                                       # (M,S,S)
+        soft = self.select(xf, others.repeat_interleave(n, dim=0))                                    # (M,S,S)
+        # with `hard` a step sees exactly what it sees at test time, the cells above one half, and the gradient passes as if it were soft
+        m = ((soft > 0.5).float() + soft - soft.detach()) if self.hard else soft
         mix = m.flatten(1)[..., None]
         state = mix * self.encoder(xf) + (1 - mix) * self.encoder(torch.zeros_like(xf))
         source = self.with_context(state.to(self.encoder(xf).dtype), xf)
@@ -99,8 +103,8 @@ class NEOCarcMasked(NEOArcEM):
         logits = self.decoder(self.executor(source, self.book.weight[best.repeat_interleave(n)][:, None].to(source.dtype)))
         logp = self.recompose(logits, m, xf)
         there = xf != 0
-        selected = (m * there).sum() / there.sum().clamp(min=1)
-        between = (m * (1 - m) * there).sum() / there.sum().clamp(min=1)                              # 0 when every cell is selected or not
+        selected = (soft * there).sum() / there.sum().clamp(min=1)
+        between = (soft * (1 - soft) * there).sum() / there.sum().clamp(min=1)                       # 0 when every cell is selected or not
         with torch.no_grad():
             right = (logp.argmax(dim=-1) == yf).flatten(1).all(dim=1)
             changed = (xf != yf) & there                                                              # cells of the input that the output changes
