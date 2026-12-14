@@ -7,7 +7,8 @@ stay); the objects that stay are laid back over the answer. Then, per episode:
 
   1. every code of the codebook is run on every study pair; a code that reproduces a pair exactly explains it;
   2. the `--pool` codes that explain the most study pairs are the episode's codes, and every ordered pair of them is run on every
-     study pair as well;
+     study pair as well. With `--merge`, codes that make the same grids from every study input of the episode count as one code,
+     so that several codes of one transformation do not fill the pool;
   3. a theory is a sequence of up to three different codes of the pool. It explains a study pair when one of its codes, or two
      of them in the theory's order, reproduce the pair. The theories that explain the most study pairs are kept, the shortest
      of those;
@@ -67,7 +68,7 @@ def run(model, grid, context, code, piece: int = 16384):
 
 
 @torch.no_grad()
-def answer(model, sl, st, sc, ql, qc, pool: int, keep: int):
+def answer(model, sl, st, sc, ql, qc, pool: int, keep: int, merge: bool = False):
     """Study layers, targets, contexts (E,12,S,S); query layers and contexts (E,10,S,S) -> answers for the attended object
     (E,10,S,S), per episode the study pairs the theory explains and its length, and the code that explains each study pair alone."""
     e, n, size = sl.shape[0], sl.shape[1], sl.shape[-1]
@@ -77,6 +78,11 @@ def answer(model, sl, st, sc, ql, qc, pool: int, keep: int):
                 torch.arange(k, device=device).repeat(e * n)).view(e, n, k, size, size)
     alone = (first == st[:, :, None]).flatten(3).all(dim=3)                                   # (E,n,K)
     count = alone.sum(dim=1)                                                                  # (E,K)
+    if merge:                                                                                 # codes that make the same grids from every study input are one code here
+        weight = torch.randn(n * size * size, device=device, dtype=torch.float64)
+        mark = torch.round((first.permute(0, 2, 1, 3, 4).reshape(e, k, -1).double() * weight).sum(dim=2) * 1e6)
+        twin = (mark[:, :, None] == mark[:, None, :]) & torch.tril(torch.ones(k, k, dtype=torch.bool, device=device), diagonal=-1)
+        count = count.masked_fill(twin.any(dim=2), 0)
     top = count.topk(p, dim=1)
     codes, live = top.indices, top.values > 0                                                 # (E,p)
     kept = first.gather(2, codes[:, None, :, None, None].expand(-1, n, -1, size, size))       # (E,n,p,S,S)
@@ -145,6 +151,7 @@ def main() -> None:
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--pool", type=int, default=6)
     parser.add_argument("--keep", type=int, default=6)
+    parser.add_argument("--merge", action="store_true", help="codes that make the same grids from every study input of an episode count as one code of its pool")
     parser.add_argument("--processes", type=int, default=64)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
@@ -159,7 +166,7 @@ def main() -> None:
     for s in range(0, len(sx), args.batch):
         block = parts[s: s + args.batch]
         sl, st, ql, qr = (t(np.stack([b[i] for b in block])) for i in range(4))
-        made, expl, length, single, tie = answer(model, sl, st, t(sx[s: s + args.batch]), ql, t(qx[s: s + args.batch]), args.pool, args.keep)
+        made, expl, length, single, tie = answer(model, sl, st, t(sx[s: s + args.batch]), ql, t(qx[s: s + args.batch]), args.pool, args.keep, args.merge)
         final = torch.where(qr != 0, qr, made)
         right.append((final == t(qy[s: s + args.batch])).flatten(2).all(dim=2).cpu())
         explained.append(expl); lengths.append(length); singles.append(single); ties += tie
@@ -175,7 +182,7 @@ def main() -> None:
             if code[slot] >= 0:
                 table[int(code[slot])][int(row[slot // 2])] += 1
     seen = sum(sum(c.values()) for c in table.values())
-    out = {"run": args.run.name, "step": step, "file": args.file.name, "episodes": len(sx), "pool": args.pool, "keep": args.keep,
+    out = {"run": args.run.name, "step": step, "file": args.file.name, "episodes": len(sx), "pool": args.pool, "keep": args.keep, "merge": args.merge,
            "queries right": float(right.mean()), "first query of an episode right": float(right[:, 0].mean()),
            "episodes with every query right": float(right.all(axis=1).mean()),
            "by the kinds of the three transformations": {k: float(np.mean(v)) for k, v in sorted(by_kind.items())},
