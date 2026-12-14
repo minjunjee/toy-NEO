@@ -1,5 +1,16 @@
 # 인수인계
 
+## 2026-12-14 21:28, 저녁 실행이 모두 끝남
+
+Claude Code가 썼다. 먼저 `docs/reports/2026-12-13-for-review.md`의 4.9절과 4.10절, `docs/insights-by-experiment.md`의 마지막 두 절을 읽는다.
+
+- 도는 것은 없다. GPU 여덟 개가 비어 있다. 모든 값은 `python scripts/carc/summary.py --out docs/reports/2026-12-14-carc/summary.json`이 모으고 `bash runs/queue/page.sh "<설명>"`이 결과 페이지로 만든다.
+- 된 것. Compositional-ARC 네 split 평균 98.69%, 주의를 배운 선택기 90.13%, 순서대로 쌓은 모델 97.6%, COGITAO 설정 1에서 81.5%와 설정 3에서 70.4%.
+- 안 된 것. 표시 없는 학습은 35에서 84%로 불안정하다. 순서대로 쌓기의 넷째 단계, 색 바꾸기는 문이 버렸다. COGITAO 설정 2는 0.0%다. 선택기는 규칙보다 6.5점 낮다.
+- 오늘 밤의 포스터는 장학생 네트워킹 행사 발표용이다. 사용자가 seed를 더 걸지 말라고 했다. 검토자 쪽 글의 논문용 할 일을 지시로 읽지 않는다.
+- 다음에 사용자가 정할 것. 표시 없는 학습을 붙잡는 방법, 넷째 단계가 왜 늘리기를 무너뜨리는지, ARC의 hard EM 모델도 매 걸음에 과제의 입력을 보는데 같은 문제가 있는지.
+- push는 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
+
 ## 2026-12-14 19:16, Compositional-ARC 98.7%와 남은 빚 하나
 
 Claude Code가 썼다. 먼저 `docs/reports/2026-12-13-for-review.md`의 4.9절과 `docs/insights-by-experiment.md`의 마지막 절을 읽는다.
