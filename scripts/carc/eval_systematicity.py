@@ -3,7 +3,7 @@
 
 An episode gives 12 study pairs and asks for the outputs of 10 query inputs. Of every pair only the attended object passes
 through the model (scripts/carc/prepare_carc.py: the object that changed; for a query, the object the episode has not shown to
-stay); the objects that stay are laid back over the answer. Then, per episode:
+stay); the objects that stay are laid back over the answer. Then, per episode (scripts/carc/theory.py):
 
   1. every code of the codebook is run on every study pair; a code that reproduces a pair exactly explains it;
   2. the `--pool` codes that explain the most study pairs are the episode's codes, and every ordered pair of them is run on every
@@ -12,16 +12,21 @@ stay); the objects that stay are laid back over the answer. Then, per episode:
   3. a theory is a sequence of up to three different codes of the pool. It explains a study pair when one of its codes, or two
      of them in the theory's order, reproduce the pair. The theories that explain the most study pairs are kept, the shortest
      of those;
-  4. each kept theory (at most `--keep`) is run in full on the query's attended object, and the answers vote.
+  4. each kept theory (at most `--keep`) is run on the query's attended object, and the answers vote.
 
-Step 4 applies the whole theory to the query: that every rule of the episode applies to the query's object is how this
-benchmark's queries are built, and is not inferred here. Nothing uses which study pair shows which transformation.
+Which of a theory's codes are run on a query in step 4:
+  without `--prior`  all of them. That every rule of an episode applies to its query's object is how this benchmark's queries
+                     are built; it is not inferred.
+  with `--prior`     the codes the prior (scripts/carc/prior.py) says apply to the query's object, from the study pairs and
+                     which codes each shows. Nothing of the benchmark's query format is used.
 
-Reported: queries answered exactly, per query and for the first query of every episode (the paper scores language models on
-one query an episode); the same by the kinds of the three transformations; how many study pairs the chosen theory explains;
-and, from the true transformations (never used above), how pure the codes are on the pairs that show one transformation.
+`--leave-one-out` asks the same of every study pair in turn instead of the queries: the pair is left out, the theories come from
+the other eleven, and the model must give the pair's output. The benchmark does not ask this; it shows whether the codes that
+apply are chosen per object (a pair that shows one transformation must get one code, not the whole theory).
 
-    python scripts/carc/eval_systematicity.py --run runs/carc10_neo_em_s0 --file data/carc/carc1860_test_episodes.npz
+Nothing uses which study pair shows which transformation, except to report the leave-one-out result in two groups.
+
+    python scripts/carc/eval_systematicity.py --run runs/carc10_neo_em_k16_s0 --file data/carc/carc1860_test_episodes.npz --pool 12 --keep 12 --merge
 """
 from __future__ import annotations
 
@@ -39,107 +44,119 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "scripts" / "arc"))
 sys.path.insert(0, str(REPO / "scripts" / "carc"))
-from evals.arc import autocast  # noqa: E402
 from evaluate import load_run  # noqa: E402
-from prepare_carc import attend, stays  # noqa: E402
-
-
-def cut(args):
-    """One episode's grids as the model sees them."""
-    sx, sy, qx = args
-    known = stays(list(zip(sx, sy)))
-    layers, targets, picked, rest = [], [], [], []
-    for x, y in zip(sx, sy):
-        layer, other, _ = attend(x, y, known)
-        layers.append(layer); targets.append(np.where(other != 0, 0, y))
-    for x in qx:
-        layer, other, _ = attend(x, None, known)
-        picked.append(layer); rest.append(other)
-    return np.stack(layers), np.stack(targets), np.stack(picked), np.stack(rest)
+from prior import Prior  # noqa: E402
+from theory import cut, explain, member, own_frame, run, theories  # noqa: E402
 
 
 @torch.no_grad()
-def run(model, grid, context, code, piece: int = 16384):
-    out = []
-    for s in range(0, len(grid), piece):
-        with autocast(grid.device):
-            out.append(model.run_code(model.encoder(grid[s: s + piece]), context[s: s + piece], code[s: s + piece]).argmax(dim=-1))
-    return torch.cat(out)
+def execute(model, grid, context, program):
+    """(R,S,S) grids and contexts, (R,3) codes with -1 for a code that is not run -> the grids after the programs."""
+    for step in range(program.shape[1]):
+        code = program[:, step]
+        on = code >= 0
+        if on.any():
+            grid = grid.clone()
+            grid[on] = run(model, grid[on], context[on], code[on])
+    return grid
+
+
+def vote(block: np.ndarray) -> np.ndarray:
+    """(T,S,S) answers of the kept theories -> the most common one."""
+    return np.frombuffer(Counter(g.tobytes() for g in block).most_common(1)[0][0], dtype=block.dtype).reshape(block.shape[1:])
 
 
 @torch.no_grad()
-def answer(model, sl, st, sc, ql, qc, pool: int, keep: int, merge: bool = False):
-    """Study layers, targets, contexts (E,12,S,S); query layers and contexts (E,10,S,S) -> answers for the attended object
-    (E,10,S,S), per episode the study pairs the theory explains and its length, and the code that explains each study pair alone."""
-    e, n, size = sl.shape[0], sl.shape[1], sl.shape[-1]
-    k, device = model.size, sl.device
-    p = min(pool, k)
-    first = run(model, sl[:, :, None].expand(-1, -1, k, -1, -1).reshape(-1, size, size), sc[:, :, None].expand(-1, -1, k, -1, -1).reshape(-1, size, size),
-                torch.arange(k, device=device).repeat(e * n)).view(e, n, k, size, size)
-    alone = (first == st[:, :, None]).flatten(3).all(dim=3)                                   # (E,n,K)
-    count = alone.sum(dim=1)                                                                  # (E,K)
-    if merge:                                                                                 # codes that make the same grids from every study input are one code here
-        weight = torch.randn(n * size * size, device=device, dtype=torch.float64)
-        mark = torch.round((first.permute(0, 2, 1, 3, 4).reshape(e, k, -1).double() * weight).sum(dim=2) * 1e6)
-        twin = (mark[:, :, None] == mark[:, None, :]) & torch.tril(torch.ones(k, k, dtype=torch.bool, device=device), diagonal=-1)
-        count = count.masked_fill(twin.any(dim=2), 0)
-    top = count.topk(p, dim=1)
-    codes, live = top.indices, top.values > 0                                                 # (E,p)
-    kept = first.gather(2, codes[:, None, :, None, None].expand(-1, n, -1, size, size))       # (E,n,p,S,S)
-    second = run(model, kept[:, :, :, None].expand(-1, -1, -1, p, -1, -1).reshape(-1, size, size),
-                 sc[:, :, None, None].expand(-1, -1, p, p, -1, -1).reshape(-1, size, size),
-                 codes[:, None, None, :].expand(-1, n, p, -1).reshape(-1)).view(e, n, p, p, size, size)
-    one = alone.gather(2, codes[:, None, :].expand(-1, n, -1)) & live[:, None, :]             # (E,n,p)
-    two = (second == st[:, :, None, None]).flatten(4).all(dim=4) & live[:, None, :, None] & live[:, None, None, :]
-    eye = torch.eye(p, dtype=torch.bool, device=device)
-    s1 = one.sum(dim=1).masked_fill(~live, -1)                                                # (E,p)
-    s2 = (one[:, :, :, None] | one[:, :, None, :] | two).sum(dim=1).masked_fill(~(live[:, :, None] & live[:, None, :]) | eye, -1)
-    three = (one[:, :, :, None, None] | one[:, :, None, :, None] | one[:, :, None, None, :] | two[:, :, :, :, None] | two[:, :, :, None, :] | two[:, :, None, :, :])
-    same = eye[:, :, None] | eye[:, None, :] | eye[None, :, :]
-    s3 = three.sum(dim=1).masked_fill(~(live[:, :, None, None] & live[:, None, :, None] & live[:, None, None, :]) | same, -1)
-    best = torch.maximum(torch.maximum(s1.flatten(1).max(dim=1).values, s2.flatten(1).max(dim=1).values), s3.flatten(1).max(dim=1).values)
-    rows_grid, rows_ctx, rows_code, owner, lengths = [], [], [], [], torch.zeros(e, dtype=torch.long)
-    theories = []
-    for i in range(e):
-        chosen = []
-        if best[i] > 0:
-            for length, score in ((1, s1[i]), (2, s2[i]), (3, s3[i])):
-                hits = torch.nonzero(score == best[i])
-                if len(hits):
-                    chosen = [codes[i][h].tolist() for h in hits[:keep]]
-                    lengths[i] = length
-                    break
-        theories.append(chosen)
-    width = max((len(t) for t in theories), default=0)
-    out = ql.clone()
-    if width:
-        q = ql.shape[1]
-        # every kept theory of every episode on its ten queries, step by step
-        index = [(i, j) for i, t in enumerate(theories) for j in range(len(t))]
-        ep = torch.tensor([i for i, _ in index], device=device)
-        grid = ql[ep].reshape(-1, size, size)
-        ctx = qc[ep].reshape(-1, size, size)
-        longest = int(lengths.max())
-        program = torch.tensor([theories[i][j] + [-1] * (longest - len(theories[i][j])) for i, j in index], device=device)   # (T,longest)
-        for step in range(longest):
-            code = program[:, step].repeat_interleave(q)
-            on = code >= 0
-            if on.any():
-                grid = grid.clone()
-                grid[on] = run(model, grid[on], ctx[on], code[on])
-        made = grid.view(len(index), q, size, size).cpu().numpy()
+def applies(prior, examples, shows, asked, there=None):
+    """Encoded study pairs of one episode (12,d), what they show for a theory (12,3), encoded objects asked about (q,d) ->
+    (q,3) whether each of the theory's codes applies, by the prior."""
+    q, length = asked.shape[0], shows.shape[1]
+    labels = torch.where(shows < 0, torch.full_like(shows, 2), shows).long()                  # (12,3)
+    rows_examples = examples[None, None].expand(q, length, -1, -1).reshape(q * length, *examples.shape)
+    rows_labels = labels.T[None].expand(q, -1, -1).reshape(q * length, -1)
+    rows_asked = asked[:, None].expand(-1, length, -1).reshape(q * length, -1)
+    rows_there = torch.ones_like(rows_labels, dtype=torch.bool) if there is None else there[None].expand(q * length, -1)
+    with torch.autocast("cuda", dtype=torch.bfloat16):
+        return (prior.decide(rows_examples, rows_labels, rows_asked, rows_there).float() > 0).view(q, length)
+
+
+@torch.no_grad()
+def answer(model, prior, sl, st, sb, sc, ql, qb, qc, pool: int, keep: int, merge: bool):
+    """-> answers for the queries' attended objects (E,q,S,S), study pairs the theory explains (E,), its length (E,), the code
+    that explains each study pair alone (E,12), theories tied (E,), codes run on a query, mean (E,)."""
+    e, n, size, q, device = sl.shape[0], sl.shape[1], sl.shape[-1], ql.shape[1], sl.device
+    codes, live, one, two = explain(model, sl, st, sc, pool, merge)
+    chosen, best = theories(one, two, live, keep)
+    one_c, two_c = one.cpu().numpy(), two.cpu().numpy()
+    if prior is not None:
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            enc_s = prior.encode(own_frame(sl.flatten(0, 1)), sb.flatten(0, 1)).view(e, n, -1)
+            enc_q = prior.encode(own_frame(ql.flatten(0, 1)), qb.flatten(0, 1)).view(e, q, -1)
+    programs, owner = [], []
+    for i, found in enumerate(chosen):
+        for theory in found:
+            program = torch.full((q, 3), -1, dtype=torch.long, device=device)
+            program[:, : len(theory)] = codes[i][list(theory)]
+            if prior is not None:
+                shows = torch.from_numpy(member(one_c[i], two_c[i], theory)).to(device)[:, : len(theory)]
+                program[:, : len(theory)] = torch.where(applies(prior, enc_s[i], shows, enc_q[i]), program[:, : len(theory)], torch.full_like(program[:, : len(theory)], -1))
+            programs.append(program); owner.append(i)
+    out, used = ql.clone(), torch.zeros(e)
+    if programs:
+        program = torch.cat(programs)                                                         # (T*q,3)
+        ep = torch.tensor(owner, device=device)
+        made = execute(model, ql[ep].reshape(-1, size, size), qc[ep].reshape(-1, size, size), program).view(len(owner), q, size, size).cpu().numpy()
+        run_count = (program >= 0).sum(dim=1).float().view(len(owner), q).mean(dim=1).cpu()
         at = 0
-        for i, t in enumerate(theories):
-            if not t:
-                continue
-            block = made[at: at + len(t)]; at += len(t)
-            for j in range(q):
-                tally = Counter(block[c, j].tobytes() for c in range(len(t)))
-                winner = tally.most_common(1)[0][0]
-                out[i, j] = torch.from_numpy(np.frombuffer(winner, dtype=block.dtype).reshape(size, size).copy()).to(device)
-    explained = best.clamp(min=0)
-    single = torch.where(alone.any(dim=2), alone.float().argmax(dim=2), torch.full_like(alone[:, :, 0], -1, dtype=torch.long))
-    return out, explained.cpu(), lengths, single.cpu(), [len(t) for t in theories]
+        for i, found in enumerate(chosen):
+            if found:
+                block = made[at: at + len(found)]
+                used[i] = run_count[at: at + len(found)].mean()
+                at += len(found)
+                out[i] = torch.from_numpy(np.stack([vote(block[:, j]) for j in range(q)]).copy()).to(device)
+    alone = one.any(dim=2)
+    single = torch.where(alone, codes.gather(1, one.float().argmax(dim=2)), torch.full_like(alone, -1, dtype=torch.long))
+    lengths = torch.tensor([len(f[0]) if f else 0 for f in chosen])
+    return out, best.cpu(), lengths, single.cpu(), torch.tensor([len(f) for f in chosen]), used
+
+
+@torch.no_grad()
+def left_out(model, prior, sl, st, sb, sc, pool: int, keep: int, merge: bool):
+    """Every study pair in turn left out and asked: (E,12) whether the model gives its output, with the prior choosing the codes
+    (or, with no prior, the whole theory run); and the mean number of codes run (E,12)."""
+    e, n, size, device = sl.shape[0], sl.shape[1], sl.shape[-1], sl.device
+    codes, live, one, two = explain(model, sl, st, sc, pool, merge)
+    one_c, two_c = one.cpu().numpy(), two.cpu().numpy()
+    if prior is not None:
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            enc_s = prior.encode(own_frame(sl.flatten(0, 1)), sb.flatten(0, 1)).view(e, n, -1)
+    right, used = torch.zeros(e, n, dtype=torch.bool), torch.zeros(e, n)
+    for h in range(n):
+        counted = torch.ones(e, n, dtype=torch.bool, device=device)
+        counted[:, h] = False
+        chosen, _ = theories(one, two, live, keep, counted)
+        programs, owner = [], []
+        for i, found in enumerate(chosen):
+            for theory in found:
+                program = torch.full((1, 3), -1, dtype=torch.long, device=device)
+                program[:, : len(theory)] = codes[i][list(theory)]
+                if prior is not None:
+                    shows = torch.from_numpy(member(one_c[i], two_c[i], theory)).to(device)[:, : len(theory)]
+                    on = applies(prior, enc_s[i], shows, enc_s[i, h][None], counted[i])
+                    program[:, : len(theory)] = torch.where(on, program[:, : len(theory)], torch.full_like(program[:, : len(theory)], -1))
+                programs.append(program); owner.append(i)
+        if not programs:
+            continue
+        program, ep = torch.cat(programs), torch.tensor(owner, device=device)
+        made = execute(model, sl[ep, h], sc[ep, h], program).cpu().numpy()
+        goal, count = st[:, h].cpu().numpy(), (program >= 0).sum(dim=1).float().cpu()
+        at = 0
+        for i, found in enumerate(chosen):
+            if found:
+                right[i, h] = bool((vote(made[at: at + len(found)]) == goal[i]).all())
+                used[i, h] = count[at: at + len(found)].mean()
+                at += len(found)
+    return right, used
 
 
 def main() -> None:
@@ -152,25 +169,51 @@ def main() -> None:
     parser.add_argument("--pool", type=int, default=6)
     parser.add_argument("--keep", type=int, default=6)
     parser.add_argument("--merge", action="store_true", help="codes that make the same grids from every study input of an episode count as one code of its pool")
+    parser.add_argument("--prior", type=Path, help="a prior written by scripts/carc/train_prior.py: it chooses which of a theory's codes are run on an object")
+    parser.add_argument("--leave-one-out", action="store_true", help="ask for every study pair in turn, left out of its episode, instead of the queries")
+    parser.add_argument("--whole", action="store_true", help="whole grids, nothing cut out (for a model trained that way)")
     parser.add_argument("--processes", type=int, default=64)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     device = torch.device("cuda")
     model, config, step = load_run(args.run, device, args.checkpoint)
+    prior = None
+    if args.prior:
+        prior = Prior().to(device).eval()
+        prior.load_state_dict(torch.load(args.prior, map_location="cpu")["state"])
     with np.load(args.file) as f:
         sx, sy, qx, qy, true, names = (f[k][: args.episodes] if k != "names" else f[k] for k in ("study_x", "study_y", "query_x", "query_y", "transformations", "names"))
     with Pool(args.processes) as pool:
-        parts = pool.map(cut, zip(sx, sy, qx), chunksize=32)
+        parts = pool.map(cut, [(a, b, c, args.whole) for a, b, c in zip(sx, sy, qx)], chunksize=32)
     t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
-    right, explained, lengths, singles, ties = [], [], [], [], []
+    base = {"run": args.run.name, "step": step, "file": args.file.name, "episodes": len(sx), "pool": args.pool, "keep": args.keep, "merge": args.merge,
+            "prior": str(args.prior) if args.prior else None}
+    if args.leave_one_out:
+        right, used = [], []
+        for s in range(0, len(sx), args.batch):
+            block = parts[s: s + args.batch]
+            sl, st, sb = (t(np.stack([b[i] for b in block])) for i in range(3))
+            r, u = left_out(model, prior, sl, st, sb, t(sx[s: s + args.batch]), args.pool, args.keep, args.merge)
+            right.append(r); used.append(u)
+        right, used = torch.cat(right).numpy(), torch.cat(used).numpy()
+        out = {**base, "asked": "every study pair, left out of its episode",
+               "pairs that show one transformation, right": float(right[:, :6].mean()), "codes run on them, mean": float(used[:, :6].mean()),
+               "pairs that show two transformations, right": float(right[:, 6:].mean()), "codes run on those, mean": float(used[:, 6:].mean())}
+        print(json.dumps(out, indent=1))
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(out))
+        return
+    right, explained, lengths, singles, ties, used = [], [], [], [], [], []
     for s in range(0, len(sx), args.batch):
         block = parts[s: s + args.batch]
-        sl, st, ql, qr = (t(np.stack([b[i] for b in block])) for i in range(4))
-        made, expl, length, single, tie = answer(model, sl, st, t(sx[s: s + args.batch]), ql, t(qx[s: s + args.batch]), args.pool, args.keep, args.merge)
+        sl, st, sb, ql, qr = (t(np.stack([b[i] for b in block])) for i in range(5))
+        made, expl, length, single, tie, count = answer(model, prior, sl, st, sb, t(sx[s: s + args.batch]), ql, qr, t(qx[s: s + args.batch]), args.pool, args.keep, args.merge)
         final = torch.where(qr != 0, qr, made)
         right.append((final == t(qy[s: s + args.batch])).flatten(2).all(dim=2).cpu())
-        explained.append(expl); lengths.append(length); singles.append(single); ties += tie
+        explained.append(expl); lengths.append(length); singles.append(single); ties.append(tie); used.append(count)
     right, explained, lengths, singles = torch.cat(right).numpy(), torch.cat(explained).numpy(), torch.cat(lengths).numpy(), torch.cat(singles).numpy()
+    ties, used = torch.cat(ties).numpy(), torch.cat(used).numpy()
     kinds = [" + ".join(sorted(str(names[k]).split(":")[0] for k in row)) for row in true]
     by_kind = defaultdict(list)
     for kind, r in zip(kinds, right):
@@ -182,13 +225,12 @@ def main() -> None:
             if code[slot] >= 0:
                 table[int(code[slot])][int(row[slot // 2])] += 1
     seen = sum(sum(c.values()) for c in table.values())
-    out = {"run": args.run.name, "step": step, "file": args.file.name, "episodes": len(sx), "pool": args.pool, "keep": args.keep, "merge": args.merge,
-           "queries right": float(right.mean()), "first query of an episode right": float(right[:, 0].mean()),
+    out = {**base, "queries right": float(right.mean()), "first query of an episode right": float(right[:, 0].mean()),
            "episodes with every query right": float(right.all(axis=1).mean()),
            "by the kinds of the three transformations": {k: float(np.mean(v)) for k, v in sorted(by_kind.items())},
            "study pairs the theory explains, mean of 12": float(explained.mean()), "episodes whose theory explains all 12": float((explained == 12).mean()),
            "length of the theory": {int(k): int(v) for k, v in sorted(Counter(lengths.tolist()).items())},
-           "theories tied, mean": float(np.mean(ties)),
+           "theories tied, mean": float(ties.mean()), "codes run on a query, mean": float(used.mean()),
            "pairs of one transformation explained by one code": float((singles[:, :6] >= 0).mean()),
            "codes used on them": len(table), "purity of those codes": float(sum(max(c.values()) for c in table.values()) / max(1, seen))}
     print(json.dumps(out, indent=1))
