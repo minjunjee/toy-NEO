@@ -35,8 +35,12 @@ from l2t_eval import l2t_task  # noqa: E402
 
 
 @torch.no_grad()
-def search(model, dx, dy, qx, beam: int, branch: int, length: int) -> list[dict]:
-    """Verified programs for one task: [{"length", "program", "answers" (q,S,S), "score"}], in the order they were found."""
+def search(model, dx, dy, qx, beam: int, branch: int, length: int, critic=None, critic_weight: float = 1.0) -> list[dict]:
+    """Verified programs for one task: [{"length", "program", "answers" (q,S,S), "score"}], in the order they were found.
+
+    With a critic (scripts/arc/train_critic.py) every extension is run before the beam is cut, and an extension's rank is its
+    preference score minus `critic_weight` times the steps the critic expects to be left from the grids it makes (the mean over
+    the demonstration pairs): where a step lands counts, not only how much the programmer liked it."""
     n, q, size = len(dx), len(qx), dx.shape[-1]
     found = []
     with autocast(dx.device):
@@ -51,7 +55,17 @@ def search(model, dx, dy, qx, beam: int, branch: int, length: int) -> list[dict]
             preference = F.log_softmax(model.programmer_scale * model.similarity(proposal), dim=-1)       # (W,K)
             top = preference.topk(min(branch, preference.shape[1]), dim=1)
             total = (score[:, None] + top.values).flatten()
-            keep = total.topk(min(beam, len(total))).indices
+            if critic is not None:
+                # run every extension, then rank by preference and by where it lands
+                parent = torch.arange(w, device=dx.device).repeat_interleave(top.values.shape[1])
+                code = top.indices.flatten()
+                made = model.run_code(model.encoder(grid_d[parent].flatten(0, 1)), dx.repeat(len(parent), 1, 1), code.repeat_interleave(n)).argmax(dim=-1)
+                left = critic(model.with_context(model.encoder(made), dx.repeat(len(parent), 1, 1)), model.with_context(target.repeat(len(parent), 1, 1), dx.repeat(len(parent), 1, 1)))
+                left = torch.softmax(left.flatten(1).float(), dim=1)
+                expected = (left * torch.arange(left.shape[1], device=dx.device)).sum(dim=1).view(len(parent), n).mean(dim=1)
+                keep = (total - critic_weight * expected).topk(min(beam, len(total))).indices
+            else:
+                keep = total.topk(min(beam, len(total))).indices
             parent, code = keep // top.values.shape[1], top.indices.flatten()[keep]
             score, program = total[keep], torch.cat([program[parent], code[:, None]], dim=1)
             w = len(keep)
@@ -90,10 +104,18 @@ def main() -> None:
     parser.add_argument("--beam", type=int, default=64)
     parser.add_argument("--branch", type=int, default=16)
     parser.add_argument("--length", type=int, default=6)
+    parser.add_argument("--critic", type=Path, help="a remaining-steps critic written by scripts/arc/train_critic.py, added to the ranking")
+    parser.add_argument("--critic-weight", type=float, default=1.0)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     device = torch.device("cuda")
     model, config, step = load_run(args.run, device, args.checkpoint)
+    critic = None
+    if args.critic:
+        from core.registry import PROGRAMMERS, build
+        saved = torch.load(args.critic, map_location="cpu", weights_only=False)
+        critic = build(PROGRAMMERS, dict(saved["config"])).to(device).eval()
+        critic.load_state_dict(saved["state"])
     f = np.load(args.file)
     t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).long().to(device)  # noqa: E731
     lo, hi = args.tasks if args.tasks else (0, len(f["names"]))
@@ -106,7 +128,7 @@ def main() -> None:
         if len(d) == 0 or len(q) == 0:
             continue
         dx, dy, qx, qy = t(f["demo_inputs"][d]), t(f["demo_outputs"][d]), t(f["test_inputs"][q]), t(f["test_outputs"][q])
-        found = search(model, dx, dy, qx, args.beam, args.branch, args.length)
+        found = search(model, dx, dy, qx, args.beam, args.branch, args.length, critic, args.critic_weight)
         guesses = vote(found, len(qx))
         first = float(np.mean([bool(g and (g[0] == qy[j]).all()) for j, g in enumerate(guesses)]))
         two = float(np.mean([any(bool((a == qy[j]).all()) for a in g) for j, g in enumerate(guesses)]))
