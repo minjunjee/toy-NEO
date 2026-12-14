@@ -190,7 +190,8 @@ def night_section(path: Path) -> str:
     sel_rows = "".join(f"<tr><td>{split}</td><td>{cells(r['no original input'])}</td><td>{mean(r['no original input']):.2f}</td><td>{cells(r['original input seen'])}</td><td>{mean(r['original input seen']):.2f}</td></tr>" for split, r in sel.items())
     allmean = mean([mean(r["no original input"]) for r in sel.values()])
     rc = d["rule cut, split 1860 seed 0, test"]
-    rc_rows = "".join(f"<tr><td>{k}</td><td>{v['original input seen']:.2f}</td><td>{v['no original input']:.2f}</td></tr>" for k, v in rc.items())
+    rc_names = {"one-transformation pairs, codebook 32": "변환 하나짜리 예시만, codebook 32", "with task pairs, codebook 16": "과제 예시도 함께, codebook 16"}
+    rc_rows = "".join(f"<tr><td>{rc_names.get(k, k)}</td><td>{v['original input seen']:.2f}</td><td>{v['no original input']:.2f}</td></tr>" for k, v in rc.items())
     ph = d["selector met in phases, split 1860, test after each phase, seeds 0 1 2"]
     ph_rows = "".join(f"<tr><td>{'code 지키기' if arm == 'held codes' else 'code 지키기와 마스크 유지'}</td><td>{cells(r['phase 2'])}</td><td>{cells(r['phase 3'])}</td><td>{cells(r['phase 4 weights'])}</td><td>{cells(r['phase 4 sleep'])}</td></tr>" for arm, r in ph.items())
     hv = d["harder variant, 20 transformations, single training, seeds 0 1 2"]
@@ -210,7 +211,7 @@ def night_section(path: Path) -> str:
     ch_rows = "".join(f"<tr><td>{label.replace('codebook', 'codebook').replace('held codes', 'code 지키기').replace('no rule', '규칙 없음')}</td><td>{chain:.1f}</td><td>{test:.2f}</td></tr>" for label, chain, test in ch)
     un = d["unmarked training, validation"]
     un_rows = "".join(f"<tr><td>{'원래 입력을 봄' if k == 'original input seen' else '원래 입력 없음'}</td><td>{v['8000']:.2f}</td><td>{v['16000']:.2f}</td><td>{v['final']:.2f}</td></tr>" for k, v in un.items())
-    mlc = d["MLC on single-rule data"]
+    rev = d["reversed order, held codes, codebook 16, split 1860, test after the fourth phase, seeds 0 1 2"]
     return f"""<h2>15일 밤: 매 걸음이 원래 입력을 보지 않을 때</h2>
 <p>code를 실행하는 쪽이 매 걸음 지금 격자만 보고 pair의 원래 입력은 보지 않게 했다. 규칙 없이 칸을 고르는 선택기에서 효과가 크다. 마스크 정답도, 사람이 만든 자르기 규칙도 없다. 네 split, seed 셋, test.</p>
 <div class="card"><svg class="chart" viewBox="0 0 600 240" role="img" aria-label="selector test accuracy per split with and without the original input">{''.join(bars)}</svg>
@@ -235,7 +236,12 @@ def night_section(path: Path) -> str:
 <p class="muted">test는 사슬을 따라간다. 하락은 기존 code가 다른 code가 만든 중간 격자에서 틀리게 되는 만큼이다. code 지키기는 codebook 16에서만 사슬을 지키고, codebook 24와 어려운 변형에서는 도움이 되지 않는다. 문이 한 걸음 재현만 재므로 이 하락을 보지 못한다.</p>
 <h2>닫은 것과 도는 것</h2>
 <div class="card"><table><tr><th>표시 없는 학습, 검증 %</th><th>8,000스텝</th><th>16,000스텝</th><th>마지막</th></tr>{un_rows}</table></div>
-<p class="muted">원래 입력을 빼도 오르지 않아 닫았다. MLC: 학습률 일정을 15 epoch으로 줄이면 {mlc['15-epoch schedule']}. 저자 일정에서는 {mlc["authors' 300-epoch schedule, stopped at 60, a third of each epoch"]}.</p>"""
+<p class="muted">원래 입력을 빼도 오르지 않아 닫았다.</p>
+<div class="card"><table><tr><th>순서를 뒤집은 사슬, codebook 16, code 지키기</th><th>seed 0</th><th>seed 1</th><th>seed 2</th></tr>
+<tr><td>넷째 단계 뒤 test %</td><td>{rev['test'][0]:.1f}</td><td>{rev['test'][1]:.1f}</td><td>{rev['test'][2]:.1f}</td></tr>
+<tr><td>y 방향 +1칸 이동을 재현하는 code가 있는 예시 %</td><td>{rev['translation y+1 has a code'][0]:.1f}</td><td>{rev['translation y+1 has a code'][1]:.1f}</td><td>{rev['translation y+1 has a code'][2]:.1f}</td></tr></table></div>
+<p class="muted">색 바꾸기부터 배우고 이동과 늘리기를 마지막에 배우면, seed 둘에서 y 방향 이동이 남은 code를 얻지 못했다. seed 하나로 낸 95.7%는 세 seed로는 서지 않는다.</p>
+<p class="muted">MLC를 단일 규칙 예시로 학습한 기준. 학습률 일정을 15 epoch으로 줄이면 loss가 2.86에 멈춰 아무것도 배우지 못한다. 저자의 300 epoch 일정을 두고 60 epoch에서 멈추는 실행 셋이 돈다. seed 0의 단일 규칙 검증이 epoch 4, 10, 19, 24에 3.3, 14.2, 80.9, 84.9%다.</p>"""
 
 
 def main() -> None:
