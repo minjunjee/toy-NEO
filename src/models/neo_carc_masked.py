@@ -14,7 +14,8 @@ With `hard`, the step and the recomposition use the cells whose weight is above 
 the soft weights (straight through): trained with soft weights, the executor saw 0.9 of a cell where the test shows all of it.
 With `hard_fixed` the same cut cells are used but no gradient reaches the selector: for a short second stage started from a model
 trained with soft weights, so the executor adapts to the test-time input once the selector has formed (straight through from
-the start let one seed stop selecting the changing object). Why a mask should form: an object that stays is copied
+the start let one seed stop selecting the changing object). With `cut_target` the step is trained on the output the test compares
+with: the cells the selector left out are cleared, nothing is laid back. Why a mask should form: an object that stays is copied
 exactly by leaving it unselected, which costs nothing, and an object that moves has to be selected or its old place is laid
 back over the answer.
 
@@ -56,9 +57,10 @@ class Selector(nn.Module):
 
 
 class NEOCarcMasked(NEOArcEM):
-    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, **kwargs) -> None:
+    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.sparsity, self.decide, self.decide_from, self.decide_over, self.hard, self.hard_fixed = sparsity, decide, decide_from, decide_over, hard, hard_fixed
+        self.cut_target = cut_target
         self.selector = Selector(self.decoder.spatial[0] if hasattr(self.decoder, "spatial") else kwargs["decoder"]["spatial"][0], selector_width)
 
     def select(self, grid: Tensor, others: Tensor) -> Tensor:
@@ -86,6 +88,11 @@ class NEOCarcMasked(NEOArcEM):
         else:
             m = ((soft > 0.5).float() + soft - soft.detach()) if self.hard else soft
         mix = m.flatten(1)[..., None]
+        if self.cut_target:                      # the output the test compares with: what the selector left out is cleared, nothing is laid back
+            yf = torch.where((xf != 0) & (m.detach() < 0.5), torch.zeros_like(yf), yf)
+            compose = lambda logits, weights, grid: torch.log_softmax(logits.float(), dim=-1)  # noqa: E731
+        else:
+            compose = self.recompose
         state = mix * self.encoder(xf) + (1 - mix) * self.encoder(torch.zeros_like(xf))
         source = self.with_context(state.to(self.encoder(xf).dtype), xf)
         with torch.no_grad():                                                                         # E step: every code, on the recomposed output
@@ -97,7 +104,7 @@ class NEOCarcMasked(NEOArcEM):
                 piece = slice(start, start + self.rows)
                 src = grow(source.detach())[piece]
                 logits = self.decoder(self.executor(src, self.book.weight[code[piece]][:, None].to(src.dtype)))
-                logp = self.recompose(logits, grow(m.detach())[piece], grow(xf)[piece])
+                logp = compose(logits, grow(m.detach())[piece], grow(xf)[piece])
                 cost.append(F.nll_loss(logp.flatten(0, 2), grow(yf)[piece].flatten(), reduction="none").view(logp.shape[0], -1).sum(dim=1))
             cost = torch.cat(cost).view(b, n, k).sum(dim=1)                                           # (B,K)
             cost = cost + self.price_scale(step) * (self.usage * k - 1.0) - self.bonus + self.jitter * torch.rand_like(cost)
@@ -107,7 +114,7 @@ class NEOCarcMasked(NEOArcEM):
             dead = self.usage < self.dead_share / k
             self.bonus.copy_(torch.where(dead, (self.bonus + self.bonus_step).clamp(max=self.bonus_cap), torch.zeros_like(self.bonus)))
         logits = self.decoder(self.executor(source, self.book.weight[best.repeat_interleave(n)][:, None].to(source.dtype)))
-        logp = self.recompose(logits, m, xf)
+        logp = compose(logits, m, xf)
         there = xf != 0
         selected = (soft * there).sum() / there.sum().clamp(min=1)
         between = (soft * (1 - soft) * there).sum() / there.sum().clamp(min=1)                       # 0 when every cell is selected or not
