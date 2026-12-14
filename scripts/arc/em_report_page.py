@@ -104,6 +104,71 @@ def carc_section(path: Path) -> str:
 <p class="muted">남은 빚: 학습에서 앞의 예시 여섯이 변환 하나를 보인다는 벤치마크의 구조를 쓴다. 표시 없이 섞어 학습한 seed 셋은 {seeds(ours['no pair marked as one transformation, seeds 0 1 2'])}%로 실패했다. 전체 격자를 넣은 대조가 보이듯 변한 물체에 주의를 두는 전처리의 몫이 20점이다.</p>"""
 
 
+def evening_section(path: Path) -> str:
+    """What came after the first Compositional-ARC table (scripts/carc/summary.py): phases, COGITAO, the selector, the second debt."""
+    d = json.loads(path.read_text())
+    show = lambda v: "도는 중" if v is None else f"{v:.1f}"  # noqa: E731
+    # phases: test accuracy after every phase, with a sleep and a memory against without
+    phases = d["met in phases, split 1860, 3,000 test episodes"]
+    kept, best = [], None
+    for k, row in enumerate(phases["replay"]):                    # the accepted weights: a sleep that loses what was held is not taken
+        value = None if row is None else row["test"]
+        held = None if row is None else row["has a code for"]
+        if best is not None and held is not None and any(held.get(kind, 0) < before - 2 for kind, before in best[1].items() if before > 50):
+            kept.append(best[0])
+        else:
+            kept.append(value); best = (value, held) if value is not None else best
+    without = [None if r is None else r["test"] for r in phases["none"]]
+    x = lambda k: 60 + k * 120  # noqa: E731
+    y = lambda v: 200 - v * 1.7  # noqa: E731
+    parts = [f'<line class="grid" x1="44" x2="470" y1="{y(t):.0f}" y2="{y(t):.0f}"/><text class="ax" x="38" y="{y(t) + 4:.0f}" text-anchor="end">{t}%</text>' for t in (0, 50, 100)]
+    names = ("이동, 늘리기", "뒤집기", "회전", "색 바꾸기")
+    parts += [f'<text class="ax" x="{x(k)}" y="222" text-anchor="middle">{k + 1}. {name}</text>' for k, name in enumerate(names)]
+    for cls, series in (("1", kept), ("2", without)):
+        pts = [(x(k), y(v)) for k, v in enumerate(series) if v is not None]
+        parts.append(f'<polyline class="l{cls}" points="' + " ".join(f"{a},{b:.1f}" for a, b in pts) + '"/>')
+        parts += [f'<circle class="p{cls}" cx="{a}" cy="{b:.1f}" r="5.5"/>' for a, b in pts]
+    parts += [f'<text class="lab" x="{x(k)}" y="{y(v) - 10:.1f}" text-anchor="middle">{v:.1f}%</text>' for k, v in enumerate(kept) if v is not None and v > 5]
+    rows = "".join(f"<tr><td>{k + 1}. {names[k]}</td><td>{'–' if a is None else ', '.join(f'{kind} {v}' for kind, v in a['has a code for'].items())}</td><td>{show(None if a is None else a['test'])}</td>"
+                   f"<td>{'–' if b is None else ', '.join(f'{kind} {v}' for kind, v in b['has a code for'].items())}</td><td>{show(None if b is None else b['test'])}</td></tr>"
+                   for k, (a, b) in enumerate(zip(phases["replay"], phases["none"])))
+    cog = d["COGITAO"]
+    def cog_rows(setting: int) -> str:
+        own, seen = cog.get(f"a step sees only its own grid, 8,000 steps, setting {setting}"), cog.get(f"the first input visible at every step, 24,000 steps, setting {setting}")
+        if not own:
+            return ""
+        cells = lambda block, key: "–" if not block else ", ".join(f"{v[key]:.1f}" for v in block["experiments"].values())  # noqa: E731
+        return (f"<tr><td>설정 {setting}, 걸음이 지금 격자만 봄</td><td>{cells(own, 'unseen')}</td><td>{own['mean unseen']:.1f}</td><td>{own['mean in distribution']:.1f}</td></tr>"
+                + (f"<tr><td>설정 {setting}, 매 걸음이 원래 입력도 봄</td><td>{cells(seen, 'unseen')}</td><td>{seen['mean unseen']:.1f}</td><td>{seen['mean in distribution']:.1f}</td></tr>" if seen else ""))
+    paper = d["COGITAO, paper (arXiv 2509.05249 Table 1), unseen"]
+    sel = d["selector on whole grids"]
+    sel_rows = "".join(f"<tr><td>{label}</td><td>{show(v['validation'])}</td><td>{show(v['test'])}</td></tr>" for label, v in
+                       (("전체 격자, 선택 없음", sel["whole grids, no selector"]), ("선택기, 고른 칸의 비용 0.02", sel["cost 0.02 on selected cells"]), ("선택기, 비용 0.005", sel["cost 0.005"]),
+                        ("선택기, 비용 0.02에 0과 1로 미는 항", sel["cost 0.02, undecided weights cost 0.2 from step 8,000"]), ("선택기, 비용 0.01에 같은 항", sel["cost 0.01, the same"])))
+    debt = d["no pair marked, codes chosen by the episode"]
+    seeds = lambda v: ", ".join(show(x) for x in v)  # noqa: E731
+    return f"""<h2>순서대로 만나며 쌓기</h2>
+<p>변환 하나짜리 예시만으로 배우고, 변환의 종류를 네 단계로 만난다. 조합은 한 번도 보지 않는다. 한쪽은 단계마다 새 예시와 앞 단계의 기억으로 잠을 자고, 앞서 가진 변환이 떨어지면 그 잠을 버린다. 다른 쪽은 기억 없이 이어 학습한다. 세로는 test의 세 변환 조합을 푼 비율이다.</p>
+<div class="card"><svg class="chart" viewBox="0 0 480 232" role="img" aria-label="test accuracy after every phase">{''.join(parts)}</svg>
+<p class="muted"><span class="key k1"></span>잠과 기억, 받아들인 weight <span class="key k2"></span>기억 없이 이어 학습</p></div>
+<div class="card"><table><tr><th>단계</th><th>잠과 기억: code가 있는 변환 %</th><th>test %</th><th>기억 없이</th><th>test %</th></tr>{rows}</table></div>
+<p class="muted">넷째 단계에서는 색 바꾸기를 배우다 늘리기가 무너져 그 잠을 버렸다. 받아들인 것은 셋째 단계의 weight다. seed 하나, test episode 3,000개다.</p>
+<h2>COGITAO, 학습에 없는 순서</h2>
+<p>변환의 이름을 순서대로 주고 출력을 묻는 공개 벤치마크다. 이름 하나가 code 하나이고 한 걸음씩 실행한다. 전처리는 없다. 논문의 기준 모델 넷은 학습에 없는 순서쌍에서 {paper['setting 1']}%, 세 변환에서 {paper['setting 3']}%, 학습에 있는 조합에서 {paper['setting 1 in distribution']}%다.</p>
+<div class="card"><table><tr><th></th><th>실험별, 학습에 없는 순서 %</th><th>평균</th><th>학습에 있는 조합 평균</th></tr>{cog_rows(1)}{cog_rows(2)}{cog_rows(3)}</table></div>
+<p class="muted">설정 1은 학습에 변환 하나와 둘이 있고 빠진 순서쌍 하나를 묻는다. 설정 2는 학습에 둘짜리만 있다. 설정 3은 세 변환을 묻는다. 매 걸음이 원래 입력도 보면 뒤 걸음이 앞에 무엇이 왔는지를 배워서 처음 보는 순서가 풀리지 않는다.</p>
+<h2>주의를 배우기</h2>
+<p>변한 물체를 규칙으로 자르는 대신, 선택기가 격자와 같은 episode의 다른 입력을 보고 칸마다 무게를 낸다. 마스크의 정답은 주지 않고 출력의 오차와 고른 칸의 작은 비용만으로 학습한다. 기본 split, 변환 하나짜리 예시만으로 학습한 모델이다.</p>
+<div class="card"><table><tr><th></th><th>검증 split %</th><th>test %</th></tr>{sel_rows}<tr><td>규칙으로 자름, 같은 학습</td><td>–</td><td>{show(d['split 1860']['one-transformation pairs only'])}</td></tr></table></div>
+<h2>표시 없이 배우기</h2>
+<p>어떤 예시가 변환 하나짜리인지 알리지 않고 episode의 예시를 순서 없이 준다. episode의 예시 전부를 code 셋 이하의 한 이론이 설명하도록 code를 함께 고른다.</p>
+<div class="card"><table><tr><th></th><th>검증 split, seed 셋 %</th><th>test, seed 셋 %</th></tr>
+<tr><td>예시 하나씩 길이만 고름</td><td>0.4, 0.7, 0.6</td><td>{seeds(d['split 1860']['no pair marked as one transformation, seeds 0 1 2'])}</td></tr>
+<tr><td>episode 단위, 6,000스텝</td><td>{seeds(debt['6,000 steps, validation'])}</td><td>{seeds(debt['6,000 steps, test'])}</td></tr>
+<tr><td>episode 단위, 24,000스텝</td><td>{seeds(debt['24,000 steps, validation'])}</td><td>{seeds(debt['24,000 steps, test'])}</td></tr></table></div>
+<p class="muted">섞기만 한 방식보다는 크게 높지만 길게 학습해도 붙지 않고 흔들린다. 표시를 준 학습은 98%다.</p>"""
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--carc", type=Path, help="the summary written by scripts/carc/summary.py")
@@ -138,7 +203,7 @@ def main() -> None:
                              f"<td>–</td><td>{pct(named['steps reproduced'])}</td><td>–</td></tr>")
     empty = "<tr><td colspan='8'>아직 checkpoint가 없다</td></tr>"
     forms = forms_section(*args.forms) if args.forms else ""
-    carc = carc_section(args.carc) if args.carc else ""
+    carc = (carc_section(args.carc) + evening_section(args.carc)) if args.carc else ""
     page = f"""<title>Hard EM on ARC</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>

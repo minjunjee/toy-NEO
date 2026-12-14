@@ -52,6 +52,38 @@ def main() -> None:
            "study pairs left out, split 1860": {k: None if v is None else {"one transformation": round(100 * v["pairs that show one transformation, right"], 1), "codes run": round(v["codes run on them, mean"], 2),
                                                                            "two transformations": round(100 * v["pairs that show two transformations, right"], 1), "codes run on two": round(v["codes run on those, mean"], 2)}
                                                 for k, v in left.items()}}
+    # what came after: the second debt, the selector, the phases, COGITAO
+    def scores(runs, name):
+        return [score(r, name) for r in runs]
+    out["no pair marked, codes chosen by the episode"] = {
+        "6,000 steps, validation": scores([f"carc10_theory_k16_s{k}" for k in range(3)], "val_merge_pool12"), "6,000 steps, test": scores([f"carc10_theory_k16_s{k}" for k in range(3)], "test_merge_pool12"),
+        "24,000 steps, validation": scores([f"carc10_theory24_k16_s{k}" for k in range(3)], "val_merge_pool12"), "24,000 steps, test": scores([f"carc10_theory24_k16_s{k}" for k in range(3)], "test_merge_pool12")}
+    out["selector on whole grids"] = {"whole grids, no selector": {"validation": score("carc10_neo_em_k16_whole_s0", "val_merge_pool12"), "test": score("carc10_neo_em_k16_whole_s0", "test_merge_pool12")},
+                                      **{label: {"validation": score(f"carc10_masked_{tag}_s0", "val_selector"), "test": score(f"carc10_masked_{tag}_s0", "test_selector")}
+                                         for tag, label in (("a", "cost 0.02 on selected cells"), ("d", "cost 0.005"), ("g", "cost 0.02, undecided weights cost 0.2 from step 8,000"), ("h", "cost 0.01, the same"))}}
+    phases = {}
+    for branch in ("replay", "none"):
+        rows = []
+        for k in (1, 2, 3, 4):
+            run = "cont1860_p1_s0" if k == 1 else f"cont1860_{branch}_p{k}_s0"
+            r, t = read(run, "retention"), read(run, "test3000")
+            rows.append(None if r is None or t is None else {"has a code for": {kind: round(100 * v) for kind, v in r["by kind"].items()}, "test": round(100 * t["queries right"], 1),
+                                                           "by kinds": {kind: round(100 * v, 1) for kind, v in t["by the kinds of the three transformations"].items()}})
+        phases[branch] = rows
+    out["met in phases, split 1860, 3,000 test episodes"] = phases
+    cog = {}
+    for kind, label in (("cog_cur", "a step sees only its own grid, 8,000 steps"), ("cog_named", "the first input visible at every step, 24,000 steps")):
+        for setting in (1, 2, 3):
+            rows = {}
+            for e in range(1, 6):
+                d = read(f"{kind}_s{setting}e{e}_s0", "named")
+                if d:
+                    rows[str(e)] = {"in distribution": round(100 * d[f"s{setting}e{e}_test"]["exact"], 1), "unseen": round(100 * d[f"s{setting}e{e}_test_ood"]["exact"], 1), "unseen rows": d[f"s{setting}e{e}_test_ood"]["rows"]}
+            if rows:
+                cog[f"{label}, setting {setting}"] = {"experiments": rows, "mean in distribution": round(float(np.mean([r["in distribution"] for r in rows.values()])), 1),
+                                                      "mean unseen": round(float(np.mean([r["unseen"] for r in rows.values()])), 1)}
+    out["COGITAO"] = cog
+    out["COGITAO, paper (arXiv 2509.05249 Table 1), unseen"] = {"setting 1": "0.0 to 0.1", "setting 2": "0.0 to 0.1", "setting 3": "4.0 to 8.3", "setting 1 in distribution": "16.5 to 81.0"}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
