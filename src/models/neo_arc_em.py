@@ -28,7 +28,15 @@ are for (scripts/arc/wake_block.py). With `whole_as_one` such an episode is not 
 chosen by execution as for the one-step episodes and the executor learns the whole task under that code. That is the rule the
 sleep applies to the memory's tasks (a new resource where known codes fail), moved into training; the first runs without it
 left the executor unable to do anything but one-step operations, and a new code fitted with the weights frozen reproduced the
-pairs of 5 evaluation tasks of 210 (2026-12-14).
+pairs of 5 evaluation tasks of 210 (2026-12-14). It did not work: 256 codes cannot tell 7,350 tasks apart, whole tasks taken as one
+operation were reproduced 0 to 2% of the time in training and the one-step operations lost 7 points.
+
+With `whole_beam` > 0 a whole task gets what an episode of one operation gets, a choice by execution, but of a program and not
+of one code (`find_programs`): a beam of programs, extended by the codes the programmer prefers and by a few random ones, is
+run on the episode's pairs; the shortest program that reproduces every pair is chosen, or else the one that comes closest. The
+executor is trained on that program end to end (the grid passing straight through between steps) and the programmer on naming
+its codes. A sequence of codes has the capacity one code lacks, and which sequence a task gets is decided by what the sequences
+do. Every tried episode is trained, verified or not.
 
 Dreams (`dream_share` of the whole-task episodes from step `dream_from`). The episode's outputs are replaced by what a random
 program of one to `steps` codes in use (drawn by their share of first places) makes of its inputs, run by the executor without
@@ -57,7 +65,7 @@ from models.neo_arc_l2t import NEOArcL2T
 class NEOArcEM(NEOArcL2T):
     def __init__(self, *args, candidates: int = 0, programmer_scale: float = 10.0, em_price: float = 2.0, price_hold: int = 3000,
                  price_off: int = 8000, dead_share: float = 0.1, bonus_step: float = 0.05, bonus_cap: float = 20.0, jitter: float = 1.0e-3,
-                 usage_decay: float = 0.99, rows: int = 4096, e_pairs: int = 2, e_screen: int = 0, whole_as_one: bool = False, dream_share: float = 0.0, dream_from: int = 0, **kwargs) -> None:
+                 usage_decay: float = 0.99, rows: int = 4096, e_pairs: int = 2, e_screen: int = 0, whole_as_one: bool = False, whole_beam: int = 0, whole_branch: int = 4, whole_random: int = 2, dream_share: float = 0.0, dream_from: int = 0, **kwargs) -> None:
         kwargs["reencode"] = True
         super().__init__(*args, **kwargs)
         if self.book is None or self.groups != 1:
@@ -65,6 +73,7 @@ class NEOArcEM(NEOArcL2T):
         self.candidates, self.programmer_scale, self.em_price, self.price_hold, self.price_off = candidates, programmer_scale, em_price, price_hold, price_off
         self.dead_share, self.bonus_step, self.bonus_cap, self.jitter, self.usage_decay, self.rows = dead_share, bonus_step, bonus_cap, jitter, usage_decay, rows
         self.dream_share, self.dream_from, self.e_pairs, self.e_screen, self.whole_as_one = dream_share, dream_from, e_pairs, e_screen, whole_as_one
+        self.whole_beam, self.whole_branch, self.whole_random = whole_beam, whole_branch, whole_random
         self.ready.fill_(True)                                             # the codebook is not put on the programmer's vectors
         self.register_buffer("bonus", torch.zeros(self.size))
         patch = getattr(self.encoder, "patch", 1)
@@ -123,6 +132,65 @@ class NEOArcEM(NEOArcL2T):
             out.append(cells.view(piece, -1).sum(dim=1))
         return torch.cat(out)[:total].view(p, m)
 
+    @torch.no_grad()
+    def find_programs(self, x: Tensor, goal: Tensor, ctx: Tensor, th: Tensor, cnt: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        """The E step of a whole task: programs are tried by execution and the one that explains the task best is returned.
+
+        x, goal, ctx (r*n,S,S): the inputs, outputs and contexts of r episodes of n pairs; th (r,n) which pairs are there; cnt (r,1).
+        A beam of `whole_beam` programs per episode. At every step each program is extended by the `whole_branch` codes the
+        programmer prefers for its current grids (the grids of the episode's pairs, read together), a program's score is the sum of
+        the log-preferences of its codes, the best `whole_beam - whole_random` extensions are kept and `whole_random` more are drawn
+        at random (a random program in the beam, a random code), and all kept programs are run. A program that reproduces every pair
+        is verified. Returned per episode: the program chosen (r,T), the index of its last step (r,), and whether it is verified.
+        The shortest verified program wins (the highest score among several); with none, the program and length whose summed cell
+        cross-entropy times mdl^length is smallest among all that were run."""
+        r, n = th.shape
+        steps, size, side, device = self.max_steps, self.size, x.shape[-1], x.device
+        target = self.encoder(goal)
+        rows = torch.arange(r, device=device)[:, None]
+        grid = x.view(r, 1, n, side, side)
+        score = torch.zeros(r, 1, device=device)
+        program = torch.zeros(r, 1, 0, dtype=torch.long, device=device)
+        best = torch.zeros(r, steps, dtype=torch.long, device=device)
+        ends = torch.zeros(r, dtype=torch.long, device=device)
+        least = torch.full((r,), float("inf"), device=device)
+        verified = torch.zeros(r, dtype=torch.bool, device=device)
+        present = th.bool()
+        for t in range(steps):
+            w = grid.shape[1]
+            each = lambda a, width: a.view(r, 1, n, *a.shape[1:]).expand(r, width, n, *a.shape[1:]).flatten(0, 2)   # noqa: E731
+            own = self.proposals(self.encoder(grid.flatten(0, 2)), each(target, w), each(ctx, w)).view(r, w, n, -1) * th[:, None, :, None]
+            prefer = F.log_softmax(self.programmer_scale * self.similarity((own.sum(dim=2) / cnt[:, None]).flatten(0, 1)), dim=-1).view(r, w, size)
+            top = prefer.topk(min(self.whole_branch, size), dim=2)
+            total = (score[..., None] + top.values).flatten(1)                                   # (r, w*branch)
+            pick = total.topk(min(max(self.whole_beam - self.whole_random, 1), total.shape[1]), dim=1)
+            parent, code, kept = pick.indices // top.values.shape[2], top.indices.flatten(1).gather(1, pick.indices), pick.values
+            if self.whole_random:
+                any_parent = torch.randint(w, (r, self.whole_random), device=device)
+                any_code = torch.randint(size, (r, self.whole_random), device=device)
+                parent, code = torch.cat([parent, any_parent], dim=1), torch.cat([code, any_code], dim=1)
+                kept = torch.cat([kept, score.gather(1, any_parent) + prefer[rows, any_parent, any_code]], dim=1)
+            w = parent.shape[1]
+            logits = self.run_code(self.encoder(grid[rows, parent].flatten(0, 2)), each(ctx, w), code[..., None].expand(r, w, n).flatten())
+            made = logits.argmax(dim=-1).view(r, w, n, side, side)
+            wanted = goal.view(r, 1, n, side, side).expand(r, w, n, side, side)
+            loss = F.cross_entropy(logits.float().flatten(0, 2), wanted.flatten(), reduction="none").view(r, w, n, -1).sum(dim=-1)
+            loss = (loss * th[:, None]).sum(dim=-1)                                              # (r,w): summed over the cells and the pairs
+            exact = ((made == wanted).flatten(3).all(dim=-1) | ~present[:, None]).all(dim=-1)   # (r,w)
+            program = torch.cat([program[rows, parent], code[..., None]], dim=2)
+            found = exact.any(dim=1) & ~verified
+            value = loss * self.mdl ** (t + 1)
+            closest = value.argmin(dim=1)
+            closer = (value.gather(1, closest[:, None]).squeeze(1) < least) & ~verified & ~found
+            choice = torch.where(found, torch.where(exact, kept, torch.full_like(kept, float("-inf"))).argmax(dim=1), closest)
+            update = found | closer
+            best[update, : t + 1] = program[update, choice[update]]
+            ends[update] = t
+            least = torch.where(closer, value.gather(1, closest[:, None]).squeeze(1), least)
+            verified = verified | found
+            grid, score = made, kept
+        return best, ends, verified
+
     def forward(self, batch: dict, step: int = 0) -> NEOArcOutput:
         if not self.training:
             return super().forward(batch, step)
@@ -152,7 +220,7 @@ class NEOArcEM(NEOArcL2T):
         logits_out, targets_out, valid_out = [], [], []
         naming, weights = [], []                                           # the programmer's losses and their weights, piece by piece
         report = {"agrees": zero, "one_exact": zero, "whole_as_one_exact": zero, "verified": zero, "verified_length": zero, "dreams": zero, "dream_named": zero,
-                  "whole_codes": 0}
+                  "whole_codes": 0, "whole_exact": zero}
 
         # 1. whole tasks. A fixed share of them are dreams; the others are tried with the programmer's own program, without gradient
         dreaming = self.dream_share > 0 and step >= self.dream_from
@@ -162,21 +230,28 @@ class NEOArcEM(NEOArcL2T):
         if len(try_rows):
             r, at = len(try_rows), pairs_of(try_rows)
             ctx, th, cnt, goal = context[at], there[try_rows], count[try_rows], flat_y[at]
+            if self.whole_beam:
+                program, first, verified = self.find_programs(flat_x[at], goal, ctx, th, cnt)
+                report["verified"] = verified.float().mean()
+                report["verified_length"] = first.float().mean() + 1
+                report["whole_codes"] = program.unique().numel()
             with torch.no_grad():
                 cur, tgt = self.encoder(flat_x[at]), self.encoder(goal)
-                program = torch.zeros(r, steps, dtype=torch.long, device=device)
                 exact = torch.zeros(r, steps, dtype=torch.bool, device=device)
-                for t in range(steps):
+                if not self.whole_beam:
+                    program = torch.zeros(r, steps, dtype=torch.long, device=device)
+                for t in range(steps if not self.whole_beam else 0):
                     own = self.proposals(cur, tgt, ctx).view(r, n, -1) * th[..., None]
                     program[:, t] = self.similarity(own.sum(dim=1) / cnt).argmax(dim=-1)           # the code the programmer names
                     grid = self.run_code(cur, ctx, spread(program[:, t])).argmax(dim=-1)
                     exact[:, t] = ((grid == goal).flatten(1).all(dim=1).view(r, n) | ~th.bool()).all(dim=1)
                     cur = self.encoder(grid)                                # only a grid passes to the next step
-                verified = exact.any(dim=1)
-                first = exact.float().argmax(dim=1)                         # the shortest verified length - 1
-                report["verified"] = verified.float().mean()
-                report["verified_length"] = (first[verified].float().mean() + 1) if verified.any() else zero
-                report["whole_codes"] = program.unique().numel()
+                if not self.whole_beam:
+                    verified = exact.any(dim=1)
+                    first = exact.float().argmax(dim=1)                     # the shortest verified length - 1
+                    report["verified"] = verified.float().mean()
+                    report["verified_length"] = (first[verified].float().mean() + 1) if verified.any() else zero
+                    report["whole_codes"] = program.unique().numel()
         if not len(try_rows):
             verified = torch.zeros(0, dtype=torch.bool, device=device)
         if self.whole_as_one and len(try_rows) and bool((~verified).any()):
@@ -259,12 +334,13 @@ class NEOArcEM(NEOArcL2T):
                 names = self.similarity((own.sum(dim=1) / cnt[:, 0]).flatten(0, 1)).argmax(dim=-1).view(d, steps)
                 report["dreams"] = differs.float().sum() / b
                 report["dream_named"] = (names == codes)[taught].float().mean() if taught.any() else zero
-        if bool(verified.any()):
-            # a verified program is run again with the gradient, the grid passing straight through: the executor learns it
-            # up to its shortest verified length and the programmer learns to name its codes
-            rows = try_rows[verified]
+        taken = torch.ones_like(verified) if self.whole_beam else verified     # with a beam the best program found is learned, verified or not
+        if bool(taken.any()):
+            # the chosen program is run again with the gradient, the grid passing straight through: the executor learns it up to its
+            # length and the programmer learns to name its codes
+            rows = try_rows[taken]
             at = pairs_of(rows)
-            ctx, th, cnt, goal, ends, codes = context[at], there[rows], count[rows], flat_y[at], first[verified], program[verified]
+            ctx, th, cnt, goal, ends, codes = context[at], there[rows], count[rows], flat_y[at], first[taken], program[taken]
             state, tgt, final = self.encoder(flat_x[at]), self.encoder(goal), None
             for t in range(int(ends.max()) + 1):
                 own = self.proposals(state, tgt, ctx).view(len(rows), n, -1) * th[..., None]
@@ -277,6 +353,8 @@ class NEOArcEM(NEOArcL2T):
             logits_out.append(final); targets_out.append(goal); valid_out.append(th.flatten().bool())
             length[rows] = ends
             learns[rows] = True
+            with torch.no_grad():
+                report["whole_exact"] = ((final.argmax(dim=-1) == goal).flatten(1).all(dim=1).view(-1, n) | ~th.bool()).all(dim=1).float().mean()
 
         self.last_lengths = length + 1
         weight = torch.cat(weights) if weights else zero[None]
@@ -290,7 +368,7 @@ class NEOArcEM(NEOArcL2T):
             "em_programmer": programmer_loss.detach(), "em_programmer_agrees": report["agrees"], "em_price": self.price_scale(step),
             "em_codes_in_use": (self.usage > 0.1 / size).float().sum(), "em_usage_max": self.usage.max() * size,
             "em_one_step_exact": report["one_exact"], "em_whole_as_one_exact": report["whole_as_one_exact"],
-            "em_whole_verified": report["verified"], "em_verified_length": report["verified_length"],
+            "em_whole_verified": report["verified"], "em_verified_length": report["verified_length"], "em_whole_exact": report["whole_exact"],
             "em_dreams": report["dreams"], "em_dream_named": report["dream_named"], "em_whole_codes_named": report["whole_codes"],
             "trained_share": (there.flatten().bool() & spread(learns)).float().mean(),
         }
