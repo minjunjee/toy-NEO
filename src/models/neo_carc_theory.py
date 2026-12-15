@@ -39,9 +39,14 @@ from models.neo_arc_em import NEOArcEM
 
 
 class NEOCarcTheory(NEOArcEM):
-    def __init__(self, *args, pool: int = 4, longer: float = 0.5, explore: float = 0.25, step_context: str = "input", **kwargs) -> None:
+    def __init__(self, *args, pool: int = 4, longer: float = 0.5, explore: float = 0.25, step_context: str = "input",
+                 code_length: float = 0.0, length_from: int = 0, length_alpha: float = 0.1, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.pool, self.longer, self.explore_pool = pool, longer, explore
+        # from step `length_from` a theory also pays `code_length` times the length of each code it actually uses, -log of the
+        # code's share of all use so far (a Chinese-restaurant prior: much-used codes are cheap), so the episodes that show the
+        # same rule are drawn to one code; the price that spreads codes and the bonus that revives unused ones are off from then
+        self.code_length, self.length_from, self.length_alpha = code_length, length_from, length_alpha
         self.step_context = step_context            # what a step sees next to its grid: the pair's first input at every step, or the grid itself
 
     @torch.no_grad()
@@ -100,7 +105,14 @@ class NEOCarcTheory(NEOArcEM):
             every = torch.arange(k, device=device)
             _, alone = self.attempt(xf.repeat_interleave(k, dim=0), cf.repeat_interleave(k, dim=0), every.repeat(m), yf.repeat_interleave(k, dim=0))
             alone = alone.view(b, n, k)
-            priced = alone + self.price_scale(step) * (self.usage * k - 1.0) - self.bonus + self.jitter * torch.rand_like(alone)
+            lengthy = self.code_length > 0 and step >= self.length_from
+            if lengthy:
+                share = (self.usage / self.usage.sum().clamp(min=1e-8) + self.length_alpha / k) / (1 + self.length_alpha)
+                code_len = -share.log()                                                                        # (K,) nats
+                self.bonus.zero_()
+                priced = alone + self.code_length * code_len + self.jitter * torch.rand_like(alone)
+            else:
+                priced = alone + self.price_scale(step) * (self.usage * k - 1.0) - self.bonus + self.jitter * torch.rand_like(alone)
             rank = priced.argsort(dim=2).argsort(dim=2)
             votes = (rank < 2).float().sum(dim=1) - 1e-3 * priced.mean(dim=1) / priced.mean().clamp(min=1e-6)       # (B,K)
             codes = votes.topk(p, dim=1).indices                                                                   # (B,p)
@@ -130,6 +142,12 @@ class NEOCarcTheory(NEOArcEM):
             best_way = ways.min(dim=-1)
             same = eye[:, :, None] | eye[:, None, :] | eye[None, :, :]
             total = best_way.values.view(b, n, p, p, p).sum(dim=1).masked_fill(same, float("inf"))                 # (B,p,p,p)
+            if lengthy:
+                # the length of the codes a theory actually uses: a place counts when some pair's cheapest way runs it
+                way_all = best_way.indices.view(b, n, p, p, p)
+                uses = [torch.isin(way_all, torch.tensor(w, device=device)).any(dim=1) for w in ((0, 3, 4, 6), (1, 3, 5, 6), (2, 4, 5, 6))]
+                pool_len = code_len[codes]                                                                     # (B,p)
+                total = total + self.code_length * (uses[0] * pool_len[:, :, None, None] + uses[1] * pool_len[:, None, :, None] + uses[2] * pool_len[:, None, None, :])
             theory = total.flatten(1).argmin(dim=1)                                                               # (B,)
             ta, tb, tc = theory // (p * p), (theory // p) % p, theory % p
             rows = torch.arange(m, device=device)
@@ -142,8 +160,9 @@ class NEOCarcTheory(NEOArcEM):
             length = (program >= 0).sum(dim=1)
             firsts = torch.bincount(program[program >= 0], minlength=k).float()
             self.usage.mul_(self.usage_decay).add_((1 - self.usage_decay) * firsts / firsts.sum().clamp(min=1))
-            dead = self.usage < self.dead_share / k
-            self.bonus.copy_(torch.where(dead, (self.bonus + self.bonus_step).clamp(max=self.bonus_cap), torch.zeros_like(self.bonus)))
+            if not lengthy:
+                dead = self.usage < self.dead_share / k
+                self.bonus.copy_(torch.where(dead, (self.bonus + self.bonus_step).clamp(max=self.bonus_cap), torch.zeros_like(self.bonus)))
         logits = self.learn(xf, cf, program, length)
         with torch.no_grad():
             right = (logits.argmax(dim=-1) == yf).flatten(1).all(dim=1)
