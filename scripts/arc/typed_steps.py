@@ -6,8 +6,10 @@ Each solution program (verifiers.py on dsl.py) is run statement by statement on 
 does. A statement that makes a grid, a selection (cells: an index set or an object) or a small value (an integer, a truth value, a
 pair of integers) is a step; sets of objects and functions are not kept, so a step that reads one has its computation written out
 inside its operation (phase A of the design; sets become steps of their own in phase B). A step's operation is its expression with
-what is not kept written out and every kept value replaced by its kind; the operation is the step's code. A step reads only the
-kept values its expression names, the task's input grid among them when it is named.
+what is not kept written out and every kept value replaced by its kind and a slot number, counted per kind in the order the values
+first appear reading left to right (hconcat(<grid0>, <grid0>) and hconcat(<grid0>, <grid1>) are different operations); the operation
+is the step's code. A step reads only the kept values its expression names, the task's input grid among them when it is named, and
+slot i of a kind holds the value named i-th.
 
 Types: select (makes cells), query (makes a small value), transform (makes a grid). A step is kept when it reads at most two grids,
 two selections and two small values, every grid is at most 16 by 16, and small values fit [-16, 31]. Written to --out:
@@ -17,12 +19,13 @@ two selections and two small values, every grid is at most 16 by 16, and small v
   out_grid (N,16,16), out_mask (N,16,16), out_small (N,2)
   ops (O,) operation text, op_type (O,)
 
-    python scripts/arc/typed_steps.py --dsl /data/minjun_dev/toy-NEO/arc/re-arc --train data/arc/rearc_train_30.npz --per-task 60 --out data/arc/typed_steps16.npz
+    python scripts/arc/typed_steps.py --dsl /data/minjun_dev/toy-NEO/arc/re-arc --train data/arc/rearc_train_30.npz --per-task 300 --out data/arc/typed_steps16_v2.npz
 """
 from __future__ import annotations
 
 import argparse
 import ast
+import copy
 import sys
 from collections import Counter
 from multiprocessing import Pool
@@ -93,35 +96,32 @@ def trace(job):
     except Exception:
         return []
 
-    def written(node):
-        if isinstance(node, ast.Name):
-            n = node.id
-            if n == "I":
-                return "<grid>"
-            if n in kinds:
-                return f"<{kinds[n]}>" if kinds[n] in KEPT else written(made[n])
-            return n
-        if isinstance(node, ast.Call):
-            return written(node.func) + "(" + ", ".join(written(a) for a in node.args) + ")"
-        return ast.unparse(node)
+    def expand(node):
+        """The step's operation and the kept values it reads, from one left-to-right pass over the expression. A value that is not
+        kept is written out as the expression that made it. A kept value becomes its kind and a slot number; slots are counted per
+        kind in the order values first appear, so hconcat(x1, x1) is hconcat(<grid0>, <grid0>) and hconcat(x1, x2) is
+        hconcat(<grid0>, <grid1>), and slot i of a kind always holds the value the operation names i-th."""
+        slots: dict = {"grid": [], "cells": [], "small": []}
 
-    def reads(node, into):
-        """Kept values the expression names, in the order met, the input included."""
-        for n in ast.walk(node):
-            if isinstance(n, ast.Name) and n.id in kinds:
+        class Expand(ast.NodeTransformer):
+            def visit_Name(self, n):
+                if n.id not in kinds:
+                    return n
                 if n.id == "I" or kinds[n.id] in KEPT:
-                    if n.id not in into:
-                        into.append(n.id)
-                else:
-                    reads(made[n.id], into)
-        return into
+                    k = kinds[n.id]
+                    if n.id not in slots[k]:
+                        slots[k].append(n.id)
+                    return ast.Name(id=f"<{k}{slots[k].index(n.id)}>", ctx=ast.Load())
+                return self.visit(copy.deepcopy(made[n.id]))
+
+        return ast.unparse(Expand().visit(copy.deepcopy(node))), slots
 
     def one_step(place, var):
         kind = kinds[var]
         if kind not in KEPT:
             return None
-        used = reads(made[var], [])
-        g = [u for u in used if kinds[u] == "grid"]; c = [u for u in used if kinds[u] == "cells"]; s = [u for u in used if kinds[u] == "small"]
+        text, slots = expand(made[var])
+        g, c, s = slots["grid"], slots["cells"], slots["small"]
         if len(g) > 2 or len(c) > 2 or len(s) > 2:
             return None
         grids = np.full((2, S, S), PAD, dtype=np.uint8); masks = np.zeros((2, S, S), dtype=np.uint8); smalls = np.full((2, 2), EMPTY, dtype=np.uint8)
@@ -153,7 +153,7 @@ def trace(job):
                 out_small = a
         if not ok:
             return None
-        return (TYPE[kind], written(made[var]), t, e, place, grids, masks, smalls, out_grid, out_mask, out_small)
+        return (TYPE[kind], text, t, e, place, grids, masks, smalls, out_grid, out_mask, out_small)
 
     rows = []
     for place, var in enumerate(order):

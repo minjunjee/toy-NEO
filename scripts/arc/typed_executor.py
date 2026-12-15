@@ -3,21 +3,28 @@
 trained on the steps scripts/arc/typed_steps.py takes from the re-ARC solution programs, and its first gate.
 
 A step reads only the registers its operation names: up to two grids (16x16, 10 outside), two selection layers (0 not selected,
-colour + 1 on an object, 11 on an index set) and two small values (two tokens each). The code is the operation's index; it enters
-as a token and through an adaptive layer norm in every block, so a step is conditioned on its code as the grid-world executor is.
-Heads: a grid (11 classes a cell) for transform, a selection layer (12 classes a cell) for select, two small-value tokens (49 classes)
-for query, read from a summary token. A step's loss is the cross-entropy of its own type's head only.
+colour + 1 on an object, 11 on an index set) and two small values (two tokens each). Slot i of a kind holds the value the operation
+names i-th. Cell tokens come first and carry 2D RoPE in attention (src/components/blocks/rope.py); after them a summary token, a
+code token and the four small-value tokens, without positions. Every block is the repo's AdaLN-Zero block
+(src/components/blocks/adaln.py), conditioned on code(op) + proj(small values), so the small values set the step's modulation as
+the code does. Heads: a grid (11 classes a cell) for transform, a selection layer (12 classes a cell) for select, two small-value
+tokens (49 classes) for query, read from the summary token.
 
-Gate 1: the last `--held` examples of every task are held out; the share of held-out steps reproduced exactly, per type, must reach
-95%. Same operations, inputs never seen.
+Loss: a step's own type's head only. Grid and selection cross-entropy is summed over the 256 cells and divided by the active area,
+the cells inside a grid the step reads or makes or on a selection it reads or makes, so a step weighs about one unit per cell that
+matters, as a query step weighs one unit per token; averaging over 256 cells made a 3x3 step about 30 times lighter than a query.
 
-    python scripts/arc/typed_executor.py --steps data/arc/typed_steps16.npz --out runs/typed_exec_s0
+Gate 1: the last min(--held, max(1, examples // 5)) examples of every task are held out; the share of held-out steps reproduced
+exactly, per type, must reach 95%. Same operations, inputs never seen.
+
+    python scripts/arc/typed_executor.py --steps data/arc/typed_steps16_v2.npz --out runs/typed_exec_v2_s0
 """
 from __future__ import annotations
 
 import argparse
 import json
 import math
+import sys
 import time
 from pathlib import Path
 
@@ -26,58 +33,57 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-S = 16
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+from components.blocks.adaln import AdaLNZeroBlock  # noqa: E402
 
-
-class Block(nn.Module):
-    def __init__(self, d: int, heads: int, c: int) -> None:
-        super().__init__()
-        self.n1, self.n2 = nn.LayerNorm(d, elementwise_affine=False), nn.LayerNorm(d, elementwise_affine=False)
-        self.attn = nn.MultiheadAttention(d, heads, batch_first=True)
-        self.ff = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
-        self.mod = nn.Linear(c, 4 * d)
-        nn.init.zeros_(self.mod.weight); nn.init.zeros_(self.mod.bias)
-
-    def forward(self, x, cond):
-        g1, b1, g2, b2 = self.mod(cond)[:, None].chunk(4, dim=-1)
-        h = self.n1(x) * (1 + g1) + b1
-        x = x + self.attn(h, h, h, need_weights=False)[0]
-        return x + self.ff(self.n2(x) * (1 + g2) + b2)
+S, PAD, EMPTY = 16, 10, 48
+FIELDS = ("grids", "masks", "smalls", "op", "type", "out_grid", "out_mask", "out_small")
 
 
 class TypedExecutor(nn.Module):
-    def __init__(self, ops: int, d: int = 256, layers: int = 6, heads: int = 8, c: int = 128) -> None:
+    def __init__(self, ops: int, d: int = 256, layers: int = 6, heads: int = 8, small_dim: int = 64) -> None:
         super().__init__()
         self.grid = nn.ModuleList([nn.Embedding(11, d) for _ in range(2)])
         self.mask = nn.ModuleList([nn.Embedding(12, d) for _ in range(2)])
         self.small = nn.Embedding(49, d)
         self.small_slot = nn.Parameter(torch.randn(4, d) * 0.02)
-        self.pos = nn.Parameter(torch.randn(S * S, d) * 0.02)
-        self.code = nn.Embedding(ops, c)
-        self.code_in = nn.Linear(c, d)
+        self.small_cond = nn.Embedding(49, small_dim)
+        self.small_proj = nn.Linear(4 * small_dim, d)
+        self.code = nn.Embedding(ops, d)
         self.summary = nn.Parameter(torch.randn(1, d) * 0.02)
-        self.blocks = nn.ModuleList([Block(d, heads, c) for _ in range(layers)])
+        self.blocks = nn.ModuleList([AdaLNZeroBlock(d, heads, 4 * d, 0.0, grid_dim=S) for _ in range(layers)])
         self.norm = nn.LayerNorm(d)
         self.out_grid, self.out_mask, self.out_small = nn.Linear(d, 11), nn.Linear(d, 12), nn.Linear(d, 2 * 49)
 
     def forward(self, grids, masks, smalls, op):
         b = grids.shape[0]
-        cells = self.grid[0](grids[:, 0].flatten(1)) + self.grid[1](grids[:, 1].flatten(1)) + self.mask[0](masks[:, 0].flatten(1)) + self.mask[1](masks[:, 1].flatten(1)) + self.pos
-        sm = self.small(smalls.flatten(1)) + self.small_slot                                                  # (B,4,d)
-        cond = self.code(op)
-        head = torch.cat([self.summary.expand(b, 1, -1), self.code_in(cond)[:, None], sm], dim=1)            # (B,6,d)
-        x = torch.cat([head, cells], dim=1)
+        cells = self.grid[0](grids[:, 0].flatten(1)) + self.grid[1](grids[:, 1].flatten(1)) + self.mask[0](masks[:, 0].flatten(1)) + self.mask[1](masks[:, 1].flatten(1))
+        sm = smalls.flatten(1)                                                                                   # (B,4)
+        code = self.code(op)
+        cond = code + self.small_proj(self.small_cond(sm).flatten(1))
+        x = torch.cat([cells, self.summary.expand(b, 1, -1), code[:, None], self.small(sm) + self.small_slot], dim=1)  # cells first: RoPE covers the first S*S tokens
         for blk in self.blocks:
             x = blk(x, cond)
         x = self.norm(x)
-        return self.out_grid(x[:, 6:]), self.out_mask(x[:, 6:]), self.out_small(x[:, 0]).view(b, 2, 49)
+        return self.out_grid(x[:, : S * S]), self.out_mask(x[:, : S * S]), self.out_small(x[:, S * S]).view(b, 2, 49)
+
+
+def held_out(task: np.ndarray, example: np.ndarray, held: int) -> np.ndarray:
+    """The last min(held, max(1, n // 5)) examples of a task with n examples; a task with few examples keeps most for training."""
+    n: dict = {}
+    for t, e in zip(task, example):
+        n[int(t)] = max(n.get(int(t), 0), int(e) + 1)
+    return np.array([e >= n[int(t)] - min(held, max(1, n[int(t)] // 5)) for t, e in zip(task, example)])
 
 
 def loss_and_right(model, batch):
-    grids, masks, smalls, op, typ, og, om, osm = batch
+    grids, masks, smalls, op, typ, og, om, osm = [t.long() for t in batch]
     lg, lm, ls = model(grids, masks, smalls, op)
-    ce_g = F.cross_entropy(lg.float().flatten(0, 1), og.flatten(), reduction="none").view(len(op), -1).mean(dim=1)
-    ce_m = F.cross_entropy(lm.float().flatten(0, 1), om.flatten(), reduction="none").view(len(op), -1).mean(dim=1)
+    active = ((grids != PAD).any(dim=1) | (og != PAD) | (masks != 0).any(dim=1) | (om != 0)).flatten(1)
+    area = active.sum(dim=1).clamp(min=1)
+    ce_g = F.cross_entropy(lg.float().flatten(0, 1), og.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
+    ce_m = F.cross_entropy(lm.float().flatten(0, 1), om.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
     ce_s = F.cross_entropy(ls.float().flatten(0, 1), osm.flatten(), reduction="none").view(len(op), -1).mean(dim=1)
     loss = torch.where(typ == 2, ce_g, torch.where(typ == 0, ce_m, ce_s)).mean()
     with torch.no_grad():
@@ -105,13 +111,9 @@ def main() -> None:
     device = torch.device("cuda")
     with np.load(args.steps) as f:
         d = {k: f[k] for k in f.files}
-    per_task = {}
-    for t, e in zip(d["task"], d["example"]):
-        per_task[int(t)] = max(per_task.get(int(t), 0), int(e) + 1)
-    held = np.array([e >= per_task[int(t)] - args.held for t, e in zip(d["task"], d["example"])])
-    tensors = [torch.tensor(d[k]).long() for k in ("grids", "masks", "smalls", "op", "type", "out_grid", "out_mask", "out_small")]
+    held = held_out(d["task"], d["example"], args.held)
     train_idx, test_idx = np.flatnonzero(~held), np.flatnonzero(held)
-    gpu = [t.to(device) for t in tensors]
+    gpu = [torch.from_numpy(np.ascontiguousarray(d[k])).to(device) for k in FIELDS]            # kept small on the card; a batch is cast in loss_and_right
     model = TypedExecutor(len(d["ops"]), args.d, args.layers).to(device)
     print(f"steps: train {len(train_idx)}, held {len(test_idx)}; operations {len(d['ops'])}; parameters {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
@@ -149,7 +151,7 @@ def main() -> None:
         print("ms an iteration", round(1000 * (time.time() - start) / iters, 1))
         return
     args.out.mkdir(parents=True, exist_ok=True)
-    torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers}, args.out / "executor.pt")
+    torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers, "version": 2}, args.out / "executor.pt")
     final = gate()
     (args.out / "gate1.json").write_text(json.dumps({"held-out exact %": final, "passes 95% on every type": all(v >= 95 for v in final.values())}, indent=1))
     print(json.dumps({"gate 1": final}), flush=True)

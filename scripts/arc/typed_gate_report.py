@@ -2,7 +2,7 @@
 """Where the typed step model (scripts/arc/typed_executor.py) fails on held-out steps: exact share per operation, grouped by how many
 training steps the operation has and by how many tasks use it, per type; and the most frequent operations that fail most.
 
-    python scripts/arc/typed_gate_report.py --steps data/arc/typed_steps16.npz --run runs/typed_exec_s0
+    python scripts/arc/typed_gate_report.py --steps data/arc/typed_steps16_v2.npz --run runs/typed_exec_v2_s0
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from typed_executor import TypedExecutor, loss_and_right  # noqa: E402
+from typed_executor import FIELDS, TypedExecutor, held_out, loss_and_right  # noqa: E402
 
 
 def main() -> None:
@@ -31,11 +31,8 @@ def main() -> None:
     saved = torch.load(args.run / "executor.pt", map_location=device)
     model = TypedExecutor(saved["ops"], saved["d"], saved["layers"]).to(device)
     model.load_state_dict(saved["state"]); model.eval()
-    per_task = {}
-    for t, e in zip(d["task"], d["example"]):
-        per_task[int(t)] = max(per_task.get(int(t), 0), int(e) + 1)
-    held = np.array([e >= per_task[int(t)] - args.held for t, e in zip(d["task"], d["example"])])
-    gpu = [torch.tensor(d[k]).long().to(device) for k in ("grids", "masks", "smalls", "op", "type", "out_grid", "out_mask", "out_small")]
+    held = held_out(d["task"], d["example"], args.held)
+    gpu = [torch.from_numpy(np.ascontiguousarray(d[k])).to(device) for k in FIELDS]
     test = np.flatnonzero(held)
     right = []
     with torch.no_grad():
