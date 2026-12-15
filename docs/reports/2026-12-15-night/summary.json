@@ -252,6 +252,28 @@
    "compositional test query, split 1860": 0.88,
    "test query colour right": 99.08,
    "test query shape right": 2.03
+  },
+  "three seeds, 60 epochs, authors' schedule": {
+   "single-rule validation query": [
+    97.87,
+    96.2,
+    95.6
+   ],
+   "compositional test query, split 1860": [
+    0.88,
+    0.42,
+    0.75
+   ],
+   "test query colour right": [
+    99.08,
+    98.36,
+    99.22
+   ],
+   "test query shape right": [
+    2.03,
+    1.46,
+    1.65
+   ]
   }
  },
  "reversed order, held codes, codebook 16, split 1860, test after the fourth phase, seeds 0 1 2": {
