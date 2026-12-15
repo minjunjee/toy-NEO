@@ -32,7 +32,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import typed_steps  # noqa: E402
-from typed_executor import TypedExecutor  # noqa: E402
+from typed_executor import build  # noqa: E402
 from typed_steps import EMPTY, PAD, S, encode_step, grid_array, run_program  # noqa: E402
 
 
@@ -117,7 +117,7 @@ def main() -> None:
 
     device = torch.device("cuda")
     saved = torch.load(args.run / "executor.pt", map_location=device)
-    model = TypedExecutor(saved["ops"], saved["d"], saved["layers"]).to(device)
+    model = build(saved).to(device)
     model.load_state_dict(saved["state"]); model.eval()
 
     @torch.no_grad()

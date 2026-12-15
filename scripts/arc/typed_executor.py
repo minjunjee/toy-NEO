@@ -38,12 +38,14 @@ sys.path.insert(0, str(REPO / "src"))
 from components.blocks.adaln import AdaLNZeroBlock  # noqa: E402
 
 S, PAD, EMPTY = 16, 10, 48
-FIELDS = ("grids", "masks", "smalls", "op", "type", "out_grid", "out_mask", "out_small")
+FIELDS = ("grids", "masks", "smalls", "op", "type", "out_grid", "out_mask", "out_small", "done")
+TYPES = ((0, "select"), (1, "query"), (2, "transform"), (3, "next object"))
 
 
 class TypedExecutor(nn.Module):
-    def __init__(self, ops: int, d: int = 256, layers: int = 6, heads: int = 8, small_dim: int = 64) -> None:
+    def __init__(self, ops: int, d: int = 256, layers: int = 6, heads: int = 8, small_dim: int = 64, done: bool = False) -> None:
         super().__init__()
+        self.done = nn.Embedding(2, d) if done else None                # Phase B: the cells a split has already taken
         self.grid = nn.ModuleList([nn.Embedding(11, d) for _ in range(2)])
         self.mask = nn.ModuleList([nn.Embedding(12, d) for _ in range(2)])
         self.small = nn.Embedding(49, d)
@@ -56,9 +58,11 @@ class TypedExecutor(nn.Module):
         self.norm = nn.LayerNorm(d)
         self.out_grid, self.out_mask, self.out_small = nn.Linear(d, 11), nn.Linear(d, 12), nn.Linear(d, 2 * 49)
 
-    def forward(self, grids, masks, smalls, op):
+    def forward(self, grids, masks, smalls, op, done=None):
         b = grids.shape[0]
         cells = self.grid[0](grids[:, 0].flatten(1)) + self.grid[1](grids[:, 1].flatten(1)) + self.mask[0](masks[:, 0].flatten(1)) + self.mask[1](masks[:, 1].flatten(1))
+        if self.done is not None:
+            cells = cells + self.done((done if done is not None else torch.zeros_like(grids[:, 0])).flatten(1))
         sm = smalls.flatten(1)                                                                                   # (B,4)
         code = self.code(op)
         cond = code + self.small_proj(self.small_cond(sm).flatten(1))
@@ -77,20 +81,25 @@ def held_out(task: np.ndarray, example: np.ndarray, held: int) -> np.ndarray:
     return np.array([e >= n[int(t)] - min(held, max(1, n[int(t)] // 5)) for t, e in zip(task, example)])
 
 
+def build(saved: dict) -> TypedExecutor:
+    """The model a checkpoint holds; version 3 (Phase B) has the taken-cells input."""
+    return TypedExecutor(saved["ops"], saved["d"], saved["layers"], done=saved.get("version", 2) >= 3)
+
+
 def loss_and_right(model, batch):
-    grids, masks, smalls, op, typ, og, om, osm = [t.long() for t in batch]
-    lg, lm, ls = model(grids, masks, smalls, op)
-    active = ((grids != PAD).any(dim=1) | (og != PAD) | (masks != 0).any(dim=1) | (om != 0)).flatten(1)
+    grids, masks, smalls, op, typ, og, om, osm, done = [t.long() for t in batch]
+    lg, lm, ls = model(grids, masks, smalls, op, done)
+    active = ((grids != PAD).any(dim=1) | (og != PAD) | (masks != 0).any(dim=1) | (om != 0) | (done != 0)).flatten(1)
     area = active.sum(dim=1).clamp(min=1)
     ce_g = F.cross_entropy(lg.float().flatten(0, 1), og.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
     ce_m = F.cross_entropy(lm.float().flatten(0, 1), om.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
     ce_s = F.cross_entropy(ls.float().flatten(0, 1), osm.flatten(), reduction="none").view(len(op), -1).mean(dim=1)
-    loss = torch.where(typ == 2, ce_g, torch.where(typ == 0, ce_m, ce_s)).mean()
+    loss = torch.where(typ == 2, ce_g, torch.where((typ == 0) | (typ == 3), ce_m, ce_s)).mean()
     with torch.no_grad():
         rg = (lg.argmax(-1) == og.flatten(1)).all(dim=1)
         rm = (lm.argmax(-1) == om.flatten(1)).all(dim=1)
         rs = (ls.argmax(-1) == osm).all(dim=1)
-        right = torch.where(typ == 2, rg, torch.where(typ == 0, rm, rs))
+        right = torch.where(typ == 2, rg, torch.where((typ == 0) | (typ == 3), rm, rs))
     return loss, right
 
 
@@ -113,8 +122,11 @@ def main() -> None:
         d = {k: f[k] for k in f.files}
     held = held_out(d["task"], d["example"], args.held)
     train_idx, test_idx = np.flatnonzero(~held), np.flatnonzero(held)
+    if "done" not in d:
+        d["done"] = np.zeros_like(d["out_mask"])
     gpu = [torch.from_numpy(np.ascontiguousarray(d[k])).to(device) for k in FIELDS]            # kept small on the card; a batch is cast in loss_and_right
-    model = TypedExecutor(len(d["ops"]), args.d, args.layers).to(device)
+    phase_b = bool((d["type"] == 3).any())
+    model = TypedExecutor(len(d["ops"]), args.d, args.layers, done=phase_b).to(device)
     print(f"steps: train {len(train_idx)}, held {len(test_idx)}; operations {len(d['ops'])}; parameters {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     warm = max(1, args.iters // 50)
@@ -134,7 +146,7 @@ def main() -> None:
             right.append(r); typ.append(gpu[4][j])
         model.train()
         right, typ = torch.cat(right), torch.cat(typ)
-        return {name: round(100 * float(right[typ == k].float().mean()), 2) for k, name in ((0, "select"), (1, "query"), (2, "transform"))}
+        return {name: round(100 * float(right[typ == k].float().mean()), 2) for k, name in TYPES if bool((typ == k).any())}
 
     for it in range(iters):
         j = tr[torch.randint(len(tr), (args.batch,), device=device)]
@@ -151,7 +163,7 @@ def main() -> None:
         print("ms an iteration", round(1000 * (time.time() - start) / iters, 1))
         return
     args.out.mkdir(parents=True, exist_ok=True)
-    torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers, "version": 2}, args.out / "executor.pt")
+    torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers, "version": 3 if phase_b else 2}, args.out / "executor.pt")
     final = gate()
     (args.out / "gate1.json").write_text(json.dumps({"held-out exact %": final, "passes 95% on every type": all(v >= 95 for v in final.values())}, indent=1))
     print(json.dumps({"gate 1": final}), flush=True)

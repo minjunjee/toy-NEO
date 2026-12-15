@@ -16,7 +16,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from typed_executor import FIELDS, TypedExecutor, held_out, loss_and_right  # noqa: E402
+from typed_executor import FIELDS, TYPES, build, held_out, loss_and_right  # noqa: E402
 
 
 def main() -> None:
@@ -30,9 +30,11 @@ def main() -> None:
     with np.load(args.steps) as f:
         d = {k: f[k] for k in f.files}
     saved = torch.load(args.run / "executor.pt", map_location=device)
-    model = TypedExecutor(saved["ops"], saved["d"], saved["layers"]).to(device)
+    model = build(saved).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     held = held_out(d["task"], d["example"], args.held)
+    if "done" not in d:
+        d["done"] = np.zeros_like(d["out_mask"])
     gpu = [torch.from_numpy(np.ascontiguousarray(d[k])).to(device) for k in FIELDS]
     test = np.flatnonzero(held)
     right = []
@@ -48,7 +50,7 @@ def main() -> None:
     tasks_of = defaultdict(set)
     for o, t in zip(d["op"], d["task"]):
         tasks_of[int(o)].add(int(t))
-    names = {0: "select", 1: "query", 2: "transform"}
+    names = {k: n for k, n in TYPES if bool((d["type"] == k).any())}
     out = {}
     for k, name in names.items():
         sel = d["type"][test] == k
