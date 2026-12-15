@@ -62,8 +62,9 @@ class Programmer(nn.Module):
         self.body = nn.TransformerEncoder(layer, layers)
         self.norm = nn.LayerNorm(d)
         self.head = nn.Linear(d, k + 2)                            # codes, back off (k), stop (k + 1)
+        self.value = nn.Linear(d, P + 1)                           # steps still to go, 0..P
 
-    def forward(self, grid: torch.Tensor, goal: torch.Tensor, prog: torch.Tensor, popped: torch.Tensor) -> torch.Tensor:
+    def forward(self, grid: torch.Tensor, goal: torch.Tensor, prog: torch.Tensor, popped: torch.Tensor, with_value: bool = False):
         """grid, goal (B,3,S,S); prog (B,P) codes, -1 past the end; popped (B,) -1 for none -> logits (B,k+2)."""
         b = grid.shape[0]
         cells = self.grid_emb(grid.flatten(2)) + self.goal_emb(goal.flatten(2)) + self.cell_pos           # (B,3,100,d)
@@ -77,14 +78,15 @@ class Programmer(nn.Module):
         pad = torch.cat([torch.zeros(b, 1, dtype=torch.bool, device=grid.device), prog < 0,
                          torch.zeros(b, 2 + S * S, dtype=torch.bool, device=grid.device)], dim=1)
         h = self.body(x, src_key_padding_mask=pad.repeat_interleave(3, 0))
-        return self.head(self.norm(h[:, 0]).view(b, 3, -1).mean(dim=1))
+        pooled = self.norm(h[:, 0]).view(b, 3, -1).mean(dim=1)
+        return (self.head(pooled), self.value(pooled)) if with_value else self.head(pooled)
 
 
 class Dreams:
     """Programs of random codes run by the frozen model on observed training inputs."""
 
-    def __init__(self, model, inputs: np.ndarray, device) -> None:
-        self.model, self.device = model, device
+    def __init__(self, model, inputs: np.ndarray, device, no_revisit: bool = False) -> None:
+        self.model, self.device, self.no_revisit = model, device, no_revisit
         self.inputs = torch.tensor(inputs, device=device).long()
         self.k = model.size
 
@@ -108,6 +110,9 @@ class Dreams:
             if on.any():
                 nxt[on] = self.apply(g[on].flatten(0, 1), prog[on, t].repeat_interleave(3)).view(-1, 3, S, S)
             keep &= ~(on & (nxt == g).flatten(1).all(dim=1))
+            if self.no_revisit:                                     # a step back to a grid the dream was already at
+                for old in path[:-1]:
+                    keep &= ~(on & (nxt == old).flatten(1).all(dim=1))
             path.append(nxt); g = nxt
         keep &= ~(g == start).flatten(1).all(dim=1)
         return torch.stack(path, dim=1), prog, length, keep
@@ -124,6 +129,8 @@ def examples(dreams: Dreams, path, prog, length, detour: float, blind: bool):
     prefix = prog.clone(); prefix[torch.arange(prog.shape[1], device=device)[None] >= t[:, None]] = -1
     label = torch.where(t < length, prog[rows, t.clamp(max=prog.shape[1] - 1)], torch.full_like(t, k + 1))
     popped = torch.full((n,), -1, device=device, dtype=torch.long)
+    remaining = (length - t).clamp(min=0)
+    teach_value = torch.ones(n, dtype=torch.bool, device=device)
     if detour > 0 and not blind:
         go = (torch.rand(n, device=device) < detour) & (t < length)
         if go.any():
@@ -136,14 +143,15 @@ def examples(dreams: Dreams, path, prog, length, detour: float, blind: bool):
                 grid = grid.clone(); grid[first] = g_wrong
                 prefix[first, t[first].clamp(max=prog.shape[1] - 1)] = wrong[first]
                 label = label.clone(); label[first] = k                                                   # back off
+                teach_value[first] = False                                                                # off the path: steps to go unknown
             if second.any():
                 popped[second] = wrong[second]
     pad = torch.full((n, P), -1, device=device, dtype=torch.long)
     pad[:, : prefix.shape[1]] = prefix[:, :P]
-    return grid, goal, pad, popped, label
+    return grid, goal, pad, popped, label, remaining, teach_value
 
 
-def train(prog_net, dreams, steps, batch, lo, hi, detour, blind, lr, log_every, tag, extra=None):
+def train(prog_net, dreams, steps, batch, lo, hi, detour, blind, lr, log_every, tag, extra=None, value_weight: float = 0.0):
     opt = torch.optim.AdamW(prog_net.parameters(), lr=lr, weight_decay=0.01)
     warm = max(1, steps // 20)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / max(1, steps)))))
@@ -151,14 +159,17 @@ def train(prog_net, dreams, steps, batch, lo, hi, detour, blind, lr, log_every, 
     for s in range(steps):
         path, prog, length, keep = dreams.make(batch, lo, hi)
         path, prog, length = path[keep], prog[keep], length[keep]
-        grid, goal, pre, popped, label = examples(dreams, path, prog, length, detour, blind)
+        grid, goal, pre, popped, label, remaining, teach = examples(dreams, path, prog, length, detour, blind)
         if extra is not None and len(extra["goal"]):
-            j = torch.randint(len(extra["goal"]), (batch // 2,), device=grid.device)
+            j = torch.multinomial(extra["weight"], batch // 2, replacement=True)
             grid = torch.cat([grid, extra["grid"][j]]); goal = torch.cat([goal, extra["goal"][j]]); pre = torch.cat([pre, extra["prefix"][j]])
             popped = torch.cat([popped, extra["popped"][j]]); label = torch.cat([label, extra["label"][j]])
+            remaining = torch.cat([remaining, extra["remaining"][j]]); teach = torch.cat([teach, torch.ones_like(j, dtype=torch.bool)])
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            logits = prog_net(grid, goal, pre, popped)
+            logits, value = prog_net(grid, goal, pre, popped, with_value=True)
         loss = F.cross_entropy(logits.float(), label)
+        if value_weight > 0 and teach.any():
+            loss = loss + value_weight * F.cross_entropy(value.float()[teach], remaining[teach].clamp(max=P))
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(prog_net.parameters(), 1.0); opt.step(); sched.step()
         if s % log_every == 0 or s == steps - 1:
@@ -167,7 +178,7 @@ def train(prog_net, dreams, steps, batch, lo, hi, detour, blind, lr, log_every, 
 
 
 @torch.no_grad()
-def think_search(prog_net, dreams, sx, sy, width, max_len, budget):
+def think_search(prog_net, dreams, sx, sy, width, max_len, budget, use_pop: bool = True, beta: float = 0.0, keep_frac: float = 0.25):
     """Thinking beam on one task: sx, sy (3,S,S). -> program or None, expansions used."""
     device, k = sx.device, dreams.k
     progs = torch.full((1, P), -1, device=device, dtype=torch.long); grids = sx[None]; score = torch.zeros(1, device=device)
@@ -176,7 +187,7 @@ def think_search(prog_net, dreams, sx, sy, width, max_len, budget):
         w = len(progs)
         with torch.autocast("cuda", dtype=torch.bfloat16):
             logp = F.log_softmax(prog_net(grids, sy[None].expand(w, -1, -1, -1), progs, torch.full((w,), -1, device=device, dtype=torch.long)).float(), dim=-1)
-        cont = torch.log1p(-logp[:, k].exp().clamp(max=1 - 1e-6))
+        cont = torch.log1p(-logp[:, k].exp().clamp(max=1 - 1e-6)) if use_pop else torch.zeros_like(logp[:, k])
         child = (score[:, None] + logp[:, :k] + cont[:, None]).flatten()
         take = min(width, len(child), budget - spent)
         if take <= 0:
@@ -190,6 +201,12 @@ def think_search(prog_net, dreams, sx, sy, width, max_len, budget):
         if done.any():
             return progs[int(torch.nonzero(done)[0])], spent
         grids, score = new, child[top]
+        if beta > 0:                                               # rank what was run by where it landed: steps still to go
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                _, v = prog_net(grids, sy[None].expand(len(grids), -1, -1, -1), progs, torch.full((len(grids),), -1, device=device, dtype=torch.long), with_value=True)
+            togo = (F.softmax(v.float(), dim=-1) * torch.arange(P + 1, device=device)).sum(dim=-1)
+            keep = (score - beta * togo).topk(max(1, int(len(grids) * keep_frac))).indices
+            grids, score, progs = grids[keep], score[keep], progs[keep]
     return None, spent
 
 
@@ -225,16 +242,16 @@ def blind_search(prog_net, dreams, sx, sy, width, max_len, budget):
 
 
 @torch.no_grad()
-def evaluate(prog_net, dreams, tasks, search, width, budget, per_length):
+def evaluate(prog_net, dreams, tasks, search, width, budget, per_length, **kw):
     out = {}
     device = dreams.device
     t = lambda a: torch.tensor(a, device=device).long()  # noqa: E731
     for length in sorted(set(tasks["length"].tolist())):
         idx = np.flatnonzero(tasks["length"] == length)[:per_length]
-        solved, query, used = [], [], []
+        solved, query, used, same = [], [], [], []
         for e in idx:
             sx, sy, qx, qy = t(tasks["study_x"][e]), t(tasks["study_y"][e]), t(tasks["query_x"][e]), t(tasks["query_y"][e])
-            prog, spent = search(prog_net, dreams, sx, sy, width, length + 2, budget)
+            prog, spent = search(prog_net, dreams, sx, sy, width, length + 2, budget, **kw)
             used.append(spent)
             if prog is None:
                 solved.append(False); query.append(0.0); continue
@@ -243,21 +260,21 @@ def evaluate(prog_net, dreams, tasks, search, width, budget, per_length):
                 if c < 0:
                     break
                 q = dreams.apply(q, torch.full((len(q),), c, device=device))
-            solved.append(True); query.append(float((q == qy).flatten(1).all(dim=1).float().mean()))
-        out[str(length)] = {"study solved %": round(100 * float(np.mean(solved)), 1), "queries right %": round(100 * float(np.mean(query)), 1), "expansions used, mean": round(float(np.mean(used)), 1)}
+            solved.append(True); query.append(float((q == qy).flatten(1).all(dim=1).float().mean())); same.append(int((prog >= 0).sum()) == length)
+        out[str(length)] = {"study solved %": round(100 * float(np.mean(solved)), 1), "solved with a program of the task's length %": round(100 * float(np.sum(same)) / len(idx), 1), "queries right %": round(100 * float(np.mean(query)), 1), "expansions used, mean": round(float(np.mean(used)), 1)}
     return out
 
 
 @torch.no_grad()
-def harvest(prog_net, dreams, n, lo, hi, width, budget):
+def harvest(prog_net, dreams, n, lo, hi, width, budget, long_from: int = 5, long_weight: float = 1.0, beta: float = 0.0):
     """Expert iteration: longer dreams searched by the thinking programmer; the steps of the programs it finds become examples."""
     path, prog, length, keep = dreams.make(n, lo, hi)
     path, prog, length = path[keep], prog[keep], length[keep]
-    rows = {"grid": [], "goal": [], "prefix": [], "popped": [], "label": []}
+    rows = {"grid": [], "goal": [], "prefix": [], "popped": [], "label": [], "remaining": [], "weight": []}
     found = 0
     for e in range(len(prog)):
         sx, sy = path[e, 0], path[e, int(length[e])]
-        p, _ = think_search(prog_net, dreams, sx, sy, width, int(length[e]) + 2, budget)
+        p, _ = think_search(prog_net, dreams, sx, sy, width, int(length[e]) + 2, budget, beta=beta)
         if p is None:
             continue
         found += 1
@@ -266,6 +283,7 @@ def harvest(prog_net, dreams, n, lo, hi, width, budget):
         for i, c in enumerate(codes + [dreams.k + 1]):
             pre = torch.full((P,), -1, device=sx.device, dtype=torch.long); pre[:i] = torch.tensor(codes[:i], device=sx.device, dtype=torch.long)
             rows["grid"].append(g); rows["goal"].append(sy); rows["prefix"].append(pre); rows["popped"].append(torch.tensor(-1, device=sx.device)); rows["label"].append(torch.tensor(c, device=sx.device))
+            rows["remaining"].append(torch.tensor(len(codes) - i, device=sx.device)); rows["weight"].append(torch.tensor(long_weight if len(codes) >= long_from else 1.0, device=sx.device))
             if c < dreams.k:
                 g = dreams.apply(g, torch.full((3,), c, device=sx.device))
     if not rows["goal"]:
@@ -294,6 +312,13 @@ def main() -> None:
     parser.add_argument("--per-length", type=int, default=100)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--profile", action="store_true", help="time a few training steps and searches, then stop")
+    parser.add_argument("--no-revisit", action="store_true", help="drop dreams with a step back to a grid they were already at")
+    parser.add_argument("--long-from", type=int, default=5)
+    parser.add_argument("--long-weight", type=float, default=1.0, help="harvested examples from programs of at least --long-from steps are drawn this many times as often")
+    parser.add_argument("--value-weight", type=float, default=0.0, help="weight of the steps-to-go loss")
+    parser.add_argument("--value-beta", type=float, default=0.0, help="search: the run children are ranked by score minus this times the expected steps to go")
+    parser.add_argument("--keep-frac", type=float, default=0.25, help="search with the value: share of the run children kept")
+    parser.add_argument("--no-blind", action="store_true")
     args = parser.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     device = torch.device("cuda")
@@ -301,12 +326,13 @@ def main() -> None:
     model.eval()
     with np.load(args.inputs) as f:
         inputs = f["inputs"][: 200_000]
-    dreams = Dreams(model, inputs, device)
+    dreams = Dreams(model, inputs, device, no_revisit=args.no_revisit)
     with np.load(args.tasks) as f:
         tasks = {key: f[key] for key in f.files}
     args.out.mkdir(parents=True, exist_ok=True)
     report = {"run": args.run.name, "step": step, "args": {k: str(v) for k, v in vars(args).items()}}
-    nets = {"thinking": Programmer(model.size).to(device), "blind": Programmer(model.size).to(device)}
+    nets = {"thinking": Programmer(model.size).to(device)} if args.no_blind else {"thinking": Programmer(model.size).to(device), "blind": Programmer(model.size).to(device)}
+    kw = {"beta": args.value_beta, "keep_frac": args.keep_frac}
     if args.profile:
         for name, net in nets.items():
             t0 = time.time(); train(net, dreams, 20, args.batch, args.dream_min, args.dream_max, args.detour, name == "blind", args.lr, 10, name)
@@ -314,24 +340,30 @@ def main() -> None:
         t0 = time.time(); print(evaluate(nets["thinking"], dreams, {k: v for k, v in tasks.items()}, think_search, 26, 256, 5)); print("search 20 tasks", round(time.time() - t0, 1), "s")
         return
     for name, net in nets.items():
-        train(net, dreams, args.steps, args.batch, args.dream_min, args.dream_max, args.detour, name == "blind", args.lr, 500, name)
+        train(net, dreams, args.steps, args.batch, args.dream_min, args.dream_max, args.detour, name == "blind", args.lr, 500, name, value_weight=args.value_weight if name == "thinking" else 0.0)
         torch.save(net.state_dict(), args.out / f"{name}_sft.pt")
     for budget in args.budgets:
         width = max(1, budget // 10)
-        report[f"after dreams, budget {budget}"] = {"thinking": evaluate(nets["thinking"], dreams, tasks, think_search, width, budget, args.per_length),
-                                                    "blind": evaluate(nets["blind"], dreams, tasks, blind_search, width, budget, args.per_length)}
+        row = {"thinking": evaluate(nets["thinking"], dreams, tasks, think_search, width, budget, args.per_length, **kw)}
+        if args.value_beta > 0:
+            row["thinking, programmer only"] = evaluate(nets["thinking"], dreams, tasks, think_search, width, budget, args.per_length)
+        if "blind" in nets:
+            row["blind"] = evaluate(nets["blind"], dreams, tasks, blind_search, width, budget, args.per_length)
+        report[f"after dreams, budget {budget}"] = row
         print(json.dumps({f"after dreams, budget {budget}": report[f"after dreams, budget {budget}"]}), flush=True)
     pool = None
     for r in range(args.rounds):
-        got, found, tried = harvest(nets["thinking"], dreams, args.harvest, args.long_min, args.long_max, 26, 256)
+        got, found, tried = harvest(nets["thinking"], dreams, args.harvest, args.long_min, args.long_max, 26, 256, args.long_from, args.long_weight, args.value_beta)
         print(json.dumps({"round": r, "long dreams found": found, "tried": tried}), flush=True)
         if got is not None:
             pool = got if pool is None else {key: torch.cat([pool[key], got[key]]) for key in got}
-        train(nets["thinking"], dreams, args.round_steps, args.batch, args.dream_min, args.dream_max, args.detour, False, args.lr / 3, 500, f"round {r}", extra=pool)
+        train(nets["thinking"], dreams, args.round_steps, args.batch, args.dream_min, args.dream_max, args.detour, False, args.lr / 3, 500, f"round {r}", extra=pool, value_weight=args.value_weight)
         torch.save(nets["thinking"].state_dict(), args.out / f"thinking_round{r}.pt")
         for budget in args.budgets:
-            report[f"round {r}, budget {budget}"] = {"thinking": evaluate(nets["thinking"], dreams, tasks, think_search, max(1, budget // 10), budget, args.per_length),
-                                                     "long dreams found": found, "tried": tried}
+            row = {"thinking": evaluate(nets["thinking"], dreams, tasks, think_search, max(1, budget // 10), budget, args.per_length, **kw), "long dreams found": found, "tried": tried}
+            if args.value_beta > 0:
+                row["thinking, programmer only"] = evaluate(nets["thinking"], dreams, tasks, think_search, max(1, budget // 10), budget, args.per_length)
+            report[f"round {r}, budget {budget}"] = row
             print(json.dumps({f"round {r}, budget {budget}": report[f"round {r}, budget {budget}"]}), flush=True)
         (args.out / "report.json").write_text(json.dumps(report, indent=1))
     (args.out / "report.json").write_text(json.dumps(report, indent=1))
