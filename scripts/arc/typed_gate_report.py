@@ -24,6 +24,7 @@ def main() -> None:
     parser.add_argument("--steps", type=Path, required=True)
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--held", type=int, default=10)
+    parser.add_argument("--show", nargs="*", default=[], help="also list held-out exact %% of every operation whose text starts with one of these")
     args = parser.parse_args()
     device = torch.device("cuda")
     with np.load(args.steps) as f:
@@ -66,6 +67,14 @@ def main() -> None:
         worst = sorted(miss.items(), key=lambda kv: -kv[1][1])[:8]
         rows["ops with the most held-out misses"] = [[str(d["ops"][o])[:90], n, m, len(tasks_of[o])] for o, (n, m) in worst]
         out[name] = rows
+    if args.show:
+        shown = []
+        for o in np.unique(ops):
+            name = str(d["ops"][o])
+            if any(name.startswith(p) for p in args.show):
+                m = ops == o
+                shown.append([name[:90], int(m.sum()), round(100 * float(right[m].mean()), 1), int(train_count[o]), len(tasks_of[int(o)])])
+        out["named operations: text, held-out steps, exact %, training steps, tasks"] = sorted(shown, key=lambda r: -r[1])
     print(json.dumps(out, indent=1))
     (args.run / "gate1_breakdown.json").write_text(json.dumps(out, indent=1))
 
