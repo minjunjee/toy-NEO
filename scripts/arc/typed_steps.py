@@ -42,6 +42,15 @@ TYPE = {"cells": 0, "small": 1, "grid": 2}
 S, PAD, EMPTY, LO, HI = 16, 10, 48, -16, 31
 
 
+def kind(v) -> str:
+    """trace_memory.kind_of, except that a grid of at most 2 by 2 is a grid: kind_of calls a rectangle of integer rows that small a
+    small value, and a small value of rows does not fit the small-value tokens, so such grids and every step on them were lost."""
+    k = kind_of(v)
+    if k == "small" and isinstance(v, tuple) and len(v) and all(isinstance(r, tuple) for r in v):
+        return "grid"
+    return k
+
+
 def grid_array(v) -> np.ndarray | None:
     h, w = len(v), len(v[0])
     if h > S or w > S:
@@ -77,92 +86,107 @@ def small_tokens(v) -> np.ndarray | None:
     return out
 
 
-def trace(job):
-    name, t, e, grid = job
+def run_program(name: str, grid):
+    """Runs a solution program statement by statement on a grid. Returns the kind of every value, the expression that made it, the
+    values, the assigned names in order and the name the program returns; None when the program raises."""
     namespace: dict = {}
     exec(compile(SOURCE["dsl"], "dsl.py", "exec"), namespace)
     scope = dict(namespace)
     scope["I"] = grid
-    kinds, made, values, order = {"I": "grid"}, {}, {"I": grid}, []
+    kinds, made, values, order, ret = {"I": "grid"}, {}, {"I": grid}, [], None
     try:
         for statement in ast.parse(SOURCE["programs"][name]).body[0].body:
             if isinstance(statement, ast.Return):
+                ret = statement.value.id if isinstance(statement.value, ast.Name) else None
                 break
             exec(compile(ast.Module([statement], type_ignores=[]), "<step>", "exec"), scope)
             if isinstance(statement, ast.Assign):
                 var = statement.targets[0].id
-                kinds[var], made[var], values[var] = kind_of(scope[var]), statement.value, scope[var]
+                kinds[var], made[var], values[var] = kind(scope[var]), statement.value, scope[var]
                 order.append(var)
     except Exception:
+        return None
+    return kinds, made, values, order, ret
+
+
+def expand(node, kinds: dict, made: dict):
+    """A step's operation and the kept values it reads, from one left-to-right pass over the expression. A value that is not
+    kept is written out as the expression that made it. A kept value becomes its kind and a slot number; slots are counted per
+    kind in the order values first appear, so hconcat(x1, x1) is hconcat(<grid0>, <grid0>) and hconcat(x1, x2) is
+    hconcat(<grid0>, <grid1>), and slot i of a kind always holds the value the operation names i-th."""
+    slots: dict = {"grid": [], "cells": [], "small": []}
+
+    class Expand(ast.NodeTransformer):
+        def visit_Name(self, n):
+            if n.id not in kinds:
+                return n
+            if n.id == "I" or kinds[n.id] in KEPT:
+                k = kinds[n.id]
+                if n.id not in slots[k]:
+                    slots[k].append(n.id)
+                return ast.Name(id=f"<{k}{slots[k].index(n.id)}>", ctx=ast.Load())
+            return self.visit(copy.deepcopy(made[n.id]))
+
+    return ast.unparse(Expand().visit(copy.deepcopy(node))), slots
+
+
+def encode_step(var: str, kinds: dict, made: dict, values: dict):
+    """The step that makes var as arrays: (type, operation, slots, grids, masks, smalls, out_grid, out_mask, out_small); None when
+    var is not kept or a value does not fit the encoding."""
+    kind = kinds[var]
+    if kind not in KEPT:
+        return None
+    text, slots = expand(made[var], kinds, made)
+    g, c, s = slots["grid"], slots["cells"], slots["small"]
+    if len(g) > 2 or len(c) > 2 or len(s) > 2:
+        return None
+    grids = np.full((2, S, S), PAD, dtype=np.uint8); masks = np.zeros((2, S, S), dtype=np.uint8); smalls = np.full((2, 2), EMPTY, dtype=np.uint8)
+    ok = True
+    for i, u in enumerate(g):
+        a = grid_array(values[u]); ok &= a is not None
+        if a is not None:
+            grids[i] = a
+    for i, u in enumerate(c):
+        a = mask_array(values[u]); ok &= a is not None
+        if a is not None:
+            masks[i] = a
+    for i, u in enumerate(s):
+        a = small_tokens(values[u]); ok &= a is not None
+        if a is not None:
+            smalls[i] = a
+    out_grid = np.full((S, S), PAD, dtype=np.uint8); out_mask = np.zeros((S, S), dtype=np.uint8); out_small = np.full(2, EMPTY, dtype=np.uint8)
+    if kind == "grid":
+        a = grid_array(values[var]); ok &= a is not None
+        if a is not None:
+            out_grid = a
+    elif kind == "cells":
+        a = mask_array(values[var]); ok &= a is not None
+        if a is not None:
+            out_mask = a
+    else:
+        a = small_tokens(values[var]); ok &= a is not None
+        if a is not None:
+            out_small = a
+    if not ok:
+        return None
+    return (TYPE[kind], text, slots, grids, masks, smalls, out_grid, out_mask, out_small)
+
+
+def trace(job):
+    name, t, e, grid = job
+    run = run_program(name, grid)
+    if run is None:
         return []
-
-    def expand(node):
-        """The step's operation and the kept values it reads, from one left-to-right pass over the expression. A value that is not
-        kept is written out as the expression that made it. A kept value becomes its kind and a slot number; slots are counted per
-        kind in the order values first appear, so hconcat(x1, x1) is hconcat(<grid0>, <grid0>) and hconcat(x1, x2) is
-        hconcat(<grid0>, <grid1>), and slot i of a kind always holds the value the operation names i-th."""
-        slots: dict = {"grid": [], "cells": [], "small": []}
-
-        class Expand(ast.NodeTransformer):
-            def visit_Name(self, n):
-                if n.id not in kinds:
-                    return n
-                if n.id == "I" or kinds[n.id] in KEPT:
-                    k = kinds[n.id]
-                    if n.id not in slots[k]:
-                        slots[k].append(n.id)
-                    return ast.Name(id=f"<{k}{slots[k].index(n.id)}>", ctx=ast.Load())
-                return self.visit(copy.deepcopy(made[n.id]))
-
-        return ast.unparse(Expand().visit(copy.deepcopy(node))), slots
-
-    def one_step(place, var):
-        kind = kinds[var]
-        if kind not in KEPT:
-            return None
-        text, slots = expand(made[var])
-        g, c, s = slots["grid"], slots["cells"], slots["small"]
-        if len(g) > 2 or len(c) > 2 or len(s) > 2:
-            return None
-        grids = np.full((2, S, S), PAD, dtype=np.uint8); masks = np.zeros((2, S, S), dtype=np.uint8); smalls = np.full((2, 2), EMPTY, dtype=np.uint8)
-        ok = True
-        for i, u in enumerate(g):
-            a = grid_array(values[u]); ok &= a is not None
-            if a is not None:
-                grids[i] = a
-        for i, u in enumerate(c):
-            a = mask_array(values[u]); ok &= a is not None
-            if a is not None:
-                masks[i] = a
-        for i, u in enumerate(s):
-            a = small_tokens(values[u]); ok &= a is not None
-            if a is not None:
-                smalls[i] = a
-        out_grid = np.full((S, S), PAD, dtype=np.uint8); out_mask = np.zeros((S, S), dtype=np.uint8); out_small = np.full(2, EMPTY, dtype=np.uint8)
-        if kind == "grid":
-            a = grid_array(values[var]); ok &= a is not None
-            if a is not None:
-                out_grid = a
-        elif kind == "cells":
-            a = mask_array(values[var]); ok &= a is not None
-            if a is not None:
-                out_mask = a
-        else:
-            a = small_tokens(values[var]); ok &= a is not None
-            if a is not None:
-                out_small = a
-        if not ok:
-            return None
-        return (TYPE[kind], text, t, e, place, grids, masks, smalls, out_grid, out_mask, out_small)
-
+    kinds, made, values, order, _ = run
     rows = []
     for place, var in enumerate(order):
         try:
-            row = one_step(place, var)
+            step = encode_step(var, kinds, made, values)
         except Exception:                        # a value this encoding cannot hold
-            row = None
-        if row is not None:
-            rows.append(row)
+            step = None
+        if step is not None:
+            typ, text, _, *arrays = step
+            rows.append((typ, text, t, e, place, *arrays))
     return rows
 
 
