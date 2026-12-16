@@ -603,6 +603,10 @@ def train(args) -> None:
     data = parts[0]
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(data["steps_file"]), device)
     eps = [e for part in parts for e in part["episodes"]]
+    long = sum(1 for e in eps if len(e["actions"]) + 1 > RMAX)
+    eps = [e for e in eps if len(e["actions"]) + 1 <= RMAX]      # a register past RMAX has no place token (plans with constants can be longer)
+    if long:
+        print(f"episodes longer than {RMAX - 1} steps left out: {long}", flush=True)
     if any(part["validation"] != data["validation"] for part in parts):
         raise ValueError("episode files hold out different validation tasks")
     t0 = time.time()
