@@ -771,12 +771,13 @@ def grid_distance(regs_by_demo, targets) -> float:
 
 
 def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width=16, budget=1024, max_len=14, k_fam=3, k_op=6, k_arg=2, expand=4,
-          exhaustive=False, progress_share=0.0, max_exec=20000):
+          exhaustive=False, progress_share=0.0, max_exec=20000, value=None, value_share=0.0):
     """Policy-only beam. Returns (actions or None, nodes run, executor calls).
     exhaustive: every allowed operation of each chosen family is run (registers bound by the pointer's first choice), not the
     programmer's k_op best, and every child is checked against the demonstrations; the node budget is not applied, max_exec caps the
     children of one depth. progress_share: that share of the beam keeps the children whose latest grid is nearest the target cell by
-    cell (grid_distance), the rest the children with the best programmer score."""
+    cell (grid_distance), the rest the children with the best programmer score. value (scripts/arc/typed_value.py) with value_share:
+    that share of the beam keeps the children the value scores highest."""
     device = next(model.parameters()).device
     calls0, nodes = engine.calls, 0
     if exhaustive:
@@ -860,6 +861,16 @@ def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width
         if not children or (nodes >= budget and not exhaustive):
             break
         ranked = sorted(children, key=lambda c: -c["lp"])
+        if value is not None and value_share > 0:
+            import typed_value
+            vs = typed_value.scores(value, [state_arrays(c["regs"], demo_in, demo_out, maker_ids(c["acts"], n_ops)) for c in children], device)
+            for c, v in zip(children, vs):
+                c["v"] = v
+            by_v = int(round(width * value_share))
+            top_v = sorted(children, key=lambda c: -c["v"])[:by_v]
+            ids = {id(c) for c in top_v}
+            beam = top_v + [c for c in ranked if id(c) not in ids][: width - by_v]
+            continue
         near = int(round(width * progress_share))
         beam = ranked[: width - near]
         if near:
@@ -893,6 +904,10 @@ def harvest(args) -> None:
     model.load_state_dict(saved["state"]); model.eval()
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
+    value_model = None
+    if args.value:
+        import typed_value
+        value_model = typed_value.load_value(args.value, device)
     held_ids = {rearc_names.index(n) for n in saved["validation"] if n in rearc_names}
     allowed = torch.tensor([not (tasks_of[o] and tasks_of[o] <= held_ids) for o in range(len(ops))], device=device)
     jobs = []
@@ -933,6 +948,10 @@ def search(args) -> None:
     model.load_state_dict(saved["state"]); model.eval()
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
+    value_model = None
+    if args.value:
+        import typed_value
+        value_model = typed_value.load_value(args.value, device)
     held_ids = {rearc_names.index(n) for n in saved["validation"] if n in rearc_names}
     allowed = torch.ones(len(ops), dtype=torch.bool, device=device)
     for o in range(len(ops)):
@@ -976,7 +995,7 @@ def search(args) -> None:
         ti, to = arc["test_inputs"][arc["test_task"] == t][:, :S, :S], arc["test_outputs"][arc["test_task"] == t][:, :S, :S]
         t0 = time.time()
         acts, nodes, calls = think(model, engine, list(di), list(do), allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg,
-                                   exhaustive=args.exhaustive, progress_share=args.progress_share)
+                                   exhaustive=args.exhaustive, progress_share=args.progress_share, value=value_model, value_share=args.value_share)
         test_right = None
         if acts is not None:
             regs = run_program(engine, acts, list(ti))
@@ -984,7 +1003,7 @@ def search(args) -> None:
         used = [ops[a["op"]] if a["op"] >= 0 else FAMILIES[a["fam"]] for a in acts] if acts else []
         rows.append({"task": name, "own plan allowed": name in reachable, "found": acts is not None, "program": used, "length": len(acts) if acts else None, "test right": test_right, "nodes": nodes, "executor calls": calls, "seconds": round(time.time() - t0, 1)})
         print(json.dumps(rows[-1]), flush=True)
-    summary = {"exhaustive": args.exhaustive, "progress share": args.progress_share, "k_fam": args.k_fam, "peak GPU memory GB": round(torch.cuda.max_memory_allocated() / 1e9, 2), "seconds a task": round(float(np.mean([r["seconds"] for r in rows])), 2) if rows else 0,
+    summary = {"exhaustive": args.exhaustive, "progress share": args.progress_share, "value": str(args.value) if args.value else None, "value share": args.value_share if args.value else 0, "k_fam": args.k_fam, "peak GPU memory GB": round(torch.cuda.max_memory_allocated() / 1e9, 2), "seconds a task": round(float(np.mean([r["seconds"] for r in rows])), 2) if rows else 0,
                "executor calls a task": round(float(np.mean([r["executor calls"] for r in rows])), 1) if rows else 0,
                "tasks": len(rows), "own plan allowed": len(reachable), "found": sum(r["found"] for r in rows), "test right": sum(bool(r["test right"]) for r in rows),
                "found among own plan allowed": sum(r["found"] for r in rows if r["own plan allowed"]),
@@ -1064,6 +1083,8 @@ def main() -> None:
     p.add_argument("--k-arg", type=int, default=2)
     p.add_argument("--exhaustive", action="store_true", help="run every allowed operation of each chosen family (see think)")
     p.add_argument("--progress-share", type=float, default=0.0)
+    p.add_argument("--value", type=Path, help="a value run (scripts/arc/typed_value.py) that keeps --value-share of the beam")
+    p.add_argument("--value-share", type=float, default=1.0)
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
     {"episodes": episodes, "train": train, "dreams": dreams, "harvest": harvest, "search": search}[args.cmd](args)
