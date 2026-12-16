@@ -560,6 +560,11 @@ def train(args) -> None:
                 compat[a["fam"]].add(a["op"])
     sigs = [signature(o) for o in ops]
     model = Programmer(len(ops), args.d, args.layers).to(device)
+    if args.init:
+        model.load_state_dict(torch.load(args.init, map_location=device)["state"])
+        print(f"from {args.init}", flush=True)
+    weights = np.array([args.long_weight if len(eps[k]["actions"]) >= args.long_from else 1.0 for k, _ in samples])
+    weights = weights / weights.sum()
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     warm = max(1, args.iters // 50)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.iters))))
@@ -568,7 +573,7 @@ def train(args) -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     start = time.time()
     for it in range(args.iters):
-        batch = [samples[i] for i in np.random.randint(len(samples), size=args.batch)]
+        batch = [samples[i] for i in np.random.choice(len(samples), size=args.batch, p=weights)]
         states, fam, op, arg_rows = [], [], [], []
         for k, t in batch:
             e = eps[k]
@@ -850,6 +855,48 @@ def family_rule(op_type, sigs, device) -> torch.Tensor:
     return rule
 
 
+def harvest(args) -> None:
+    """Search tasks with a programmer and keep the programs found as episodes: ARC training tasks outside the validation tasks (their
+    demonstrations as the episode) and dreams (their inputs and the step model's outputs). The program found may differ from the dream's."""
+    device = torch.device("cuda")
+    saved = torch.load(args.run / "programmer.pt", map_location=device)
+    engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(saved["steps_file"]), device)
+    _, _, _, _, rearc_names = op_index(Path(saved["steps_file"]))
+    model = Programmer(saved["ops"], saved["d"], saved["layers"]).to(device)
+    model.load_state_dict(saved["state"]); model.eval()
+    sigs = [signature(o) for o in ops]
+    fam_ops = family_rule(op_type, sigs, device)
+    held_ids = {rearc_names.index(n) for n in saved["validation"] if n in rearc_names}
+    allowed = torch.tensor([not (tasks_of[o] and tasks_of[o] <= held_ids) for o in range(len(ops))], device=device)
+    jobs = []
+    if args.source == "arc":
+        with np.load("data/arc/arc_training_30.npz") as f:
+            arc = {k: f[k] for k in f.files}
+        for t, name in enumerate(str(n) for n in arc["names"]):
+            if name in saved["validation"]:
+                continue
+            di, do = arc["demo_inputs"][arc["demo_task"] == t], arc["demo_outputs"][arc["demo_task"] == t]
+            if ((di != PAD).any(axis=1).sum(axis=1).max() > S) or ((di != PAD).any(axis=2).sum(axis=1).max() > S) or ((do != PAD).any(axis=1).sum(axis=1).max() > S) or ((do != PAD).any(axis=2).sum(axis=1).max() > S):
+                continue
+            jobs.append((name, list(di[:, :S, :S]), list(do[:, :S, :S])))
+    else:
+        dreams = pickle.load(open(args.dreams, "rb"))["episodes"]
+        dreams = [d for d in dreams if len(d["actions"]) >= args.min_len]
+        random.Random(args.seed).shuffle(dreams)
+        jobs = [("dream", list(d["inputs"]), list(d["outputs"])) for d in dreams[: args.n]]
+    jobs = jobs[args.part:: args.parts]
+    found, t0 = [], time.time()
+    for name, di, do in jobs:
+        acts, nodes, calls = think(model, engine, di, do, allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg)
+        if acts is not None:
+            found.append({"task": name, "actions": acts, "inputs": np.stack(di), "outputs": np.stack(do)})
+    lengths = Counter(len(f["actions"]) for f in found)
+    print(json.dumps({"source": args.source, "searched": len(jobs), "found": len(found), "lengths": sorted(lengths.items()), "seconds": round(time.time() - t0),
+                      "executor calls": engine.calls, "peak GPU memory GB": round(torch.cuda.max_memory_allocated() / 1e9, 2)}), flush=True)
+    with open(args.out, "wb") as f:
+        pickle.dump({"episodes": found, "validation": saved["validation"], "encodable": [], "steps_file": saved["steps_file"]}, f)
+
+
 def search(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "programmer.pt", map_location=device)
@@ -870,7 +917,16 @@ def search(args) -> None:
     with np.load(args.arc) as f:
         arc = {k: f[k] for k in f.files}
     names = [str(n) for n in arc["names"]]
-    wanted = saved["validation"] if args.split == "validation" else [n for n in names if args.tasks is None or n in args.tasks]
+    if args.split == "validation":
+        wanted = saved["validation"]
+    elif args.split == "evaluation":                     # every task of the file whose grids all fit 16 by 16
+        wanted = []
+        for t, n in enumerate(names):
+            grids = [arc[f"{k}_{io}"][arc[f"{k}_task"] == t] for k in ("demo", "test") for io in ("inputs", "outputs")]
+            if all(((g != PAD).any(axis=2).sum(axis=1).max() <= S) and ((g != PAD).any(axis=1).sum(axis=1).max() <= S) for g in grids):
+                wanted.append(n)
+    else:
+        wanted = [n for n in names if args.tasks is None or n in args.tasks]
     reachable = set()
     if args.split == "validation":                       # tasks whose own plan uses only allowed operations: the ceiling of the search
         import typed_chain_b
@@ -897,11 +953,16 @@ def search(args) -> None:
         if acts is not None:
             regs = run_program(engine, acts, list(ti))
             test_right = all(same_value(r[-1], (KIND["grid"], y)) for r, y in zip(regs, to))
-        rows.append({"task": name, "own plan allowed": name in reachable, "found": acts is not None, "length": len(acts) if acts else None, "test right": test_right, "nodes": nodes, "executor calls": calls, "seconds": round(time.time() - t0, 1)})
+        used = [ops[a["op"]] if a["op"] >= 0 else FAMILIES[a["fam"]] for a in acts] if acts else []
+        rows.append({"task": name, "own plan allowed": name in reachable, "found": acts is not None, "program": used, "length": len(acts) if acts else None, "test right": test_right, "nodes": nodes, "executor calls": calls, "seconds": round(time.time() - t0, 1)})
         print(json.dumps(rows[-1]), flush=True)
-    summary = {"tasks": len(rows), "own plan allowed": len(reachable), "found": sum(r["found"] for r in rows), "test right": sum(bool(r["test right"]) for r in rows),
+    summary = {"peak GPU memory GB": round(torch.cuda.max_memory_allocated() / 1e9, 2), "seconds a task": round(float(np.mean([r["seconds"] for r in rows])), 2) if rows else 0,
+               "executor calls a task": round(float(np.mean([r["executor calls"] for r in rows])), 1) if rows else 0,
+               "tasks": len(rows), "own plan allowed": len(reachable), "found": sum(r["found"] for r in rows), "test right": sum(bool(r["test right"]) for r in rows),
                "found among own plan allowed": sum(r["found"] for r in rows if r["own plan allowed"]),
                "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget}
+    summary["lengths of programs found"] = sorted(Counter(r["length"] for r in rows if r["found"]).items())
+    summary["operations used"] = Counter(o for r in rows if r["found"] for o in r["program"]).most_common(20)
     print(json.dumps(summary), flush=True)
     (args.run / f"search_{args.split}_{args.vocab}_b{args.budget}.json").write_text(json.dumps({"summary": summary, "tasks": rows}, indent=1))
 
@@ -927,6 +988,9 @@ def main() -> None:
     p.add_argument("--d", type=int, default=256)
     p.add_argument("--layers", type=int, default=4)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--init", type=Path, help="a programmer.pt to go on from")
+    p.add_argument("--long-weight", type=float, default=1.0, help="programs of --long-from steps or more are drawn this many times as often")
+    p.add_argument("--long-from", type=int, default=5)
     p = sub.add_parser("dreams")
     p.add_argument("--episodes", type=Path, required=True)
     p.add_argument("--executor", type=Path, required=True)
@@ -936,12 +1000,29 @@ def main() -> None:
     p.add_argument("--max-len", type=int, default=8)
     p.add_argument("--op-weight", choices=("freq", "sqrt"), default="freq", help="freq: operations as often as in the plans; sqrt: every allowed operation by the square root of its rows")
     p.add_argument("--seed", type=int, default=0)
+    p = sub.add_parser("harvest")
+    p.add_argument("--run", type=Path, required=True)
+    p.add_argument("--executor", type=Path, required=True)
+    p.add_argument("--source", choices=("arc", "dreams"), required=True)
+    p.add_argument("--dreams", type=Path)
+    p.add_argument("--n", type=int, default=1000)
+    p.add_argument("--min-len", type=int, default=3)
+    p.add_argument("--part", type=int, default=0)
+    p.add_argument("--parts", type=int, default=1)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--width", type=int, default=16)
+    p.add_argument("--budget", type=int, default=1024)
+    p.add_argument("--max-len", type=int, default=14)
+    p.add_argument("--k-fam", type=int, default=3)
+    p.add_argument("--k-op", type=int, default=6)
+    p.add_argument("--k-arg", type=int, default=2)
+    p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("search")
     p.add_argument("--run", type=Path, required=True)
     p.add_argument("--executor", type=Path, required=True)
     p.add_argument("--arc", type=Path, default=Path("data/arc/arc_training_30.npz"))
     p.add_argument("--dsl", type=Path, default=Path("/data/minjun_dev/toy-NEO/arc/re-arc"))
-    p.add_argument("--split", choices=("validation", "named"), default="validation")
+    p.add_argument("--split", choices=("validation", "evaluation", "named"), default="validation")
     p.add_argument("--tasks", nargs="*")
     p.add_argument("--vocab", choices=("all", "shared"), default="all")
     p.add_argument("--width", type=int, default=16)
@@ -951,7 +1032,7 @@ def main() -> None:
     p.add_argument("--k-op", type=int, default=6)
     p.add_argument("--k-arg", type=int, default=2)
     args = parser.parse_args()
-    {"episodes": episodes, "train": train, "dreams": dreams, "search": search}[args.cmd](args)
+    {"episodes": episodes, "train": train, "dreams": dreams, "harvest": harvest, "search": search}[args.cmd](args)
 
 
 if __name__ == "__main__":
