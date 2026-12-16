@@ -1154,3 +1154,7 @@ beam 128, 절반은 형제 4개로 학습한 value, 절반은 programmer, pointe
 ## 17일 04:20, beam 64에 가족 셋
 
 programmer 점수만, pointer 첫 선택, 가족을 둘이 아니라 셋 탐색. 찾음 8, test도 맞음 7, 어휘 안 6. 과제당 81초. 가족 둘과 같은 과제를 푼다. ea32f347의 가족이 상위 둘 밖이던 걸음은 가족 셋으로 만들어지지만 beam에서 살아남지 못한다. 다음은 지금까지 가장 나은 두 탐색, beam 128의 value 절반과 pointer 두 선택을 합친 탐색이다.
+
+## 17일 04:29, beam 256에 value 절반
+
+찾음 9, test도 맞음 8, 어휘 안 7. 과제당 356초. beam 128과 같은 과제를 푼다. value를 반 섞은 beam은 128에서, programmer 점수만의 beam은 64에서 늘지 않는다. 폭을 더 넓히는 것으로는 남은 어휘 안 과제 다섯, 49d1d64f, 56ff96f3, b6afb2da, b94a9452와 pointer 첫 선택으로는 48d8fb45에 닿지 않는다. 가장 나은 탐색의 seed 폭을 보려고 seed 1과 2의 첫 바퀴 programmer로 beam 128 value 절반을 돌린다.
