@@ -303,10 +303,48 @@ class Block(nn.Module):
         return x + F.dropout(self.ff(self.n2(x)), self.p, self.training)
 
 
+class EffectNet(nn.Module):
+    """Reads probes (ops, P, ...): the bound input grid and selection layers, the output layer by kind, input and output small tokens,
+    and pools them into one vector an operation."""
+
+    def __init__(self, d: int, ch: int = 32) -> None:
+        super().__init__()
+        self.in_grid, self.in_cells = nn.Embedding(12, ch), nn.Embedding(12, ch)
+        self.out_layer = nn.ModuleList([nn.Embedding(12, ch) for _ in range(4)])
+        self.conv = nn.Sequential(nn.Conv2d(3 * ch, 64, 3, padding=1), nn.GELU(), nn.Conv2d(64, 64, 3, padding=1), nn.GELU(), nn.Conv2d(64, 64, 3, padding=1), nn.GELU())
+        self.small_in, self.small_out = nn.Embedding(49, 64), nn.Embedding(49, 64)
+        self.kind = nn.Embedding(5, 128)
+        self.out = nn.Sequential(nn.Linear(128, d), nn.GELU(), nn.Linear(d, d))
+
+    def forward(self, t: dict):
+        ops, P = t["in_grid"].shape[:2]
+        g, c, o = t["in_grid"].long().flatten(0, 1), t["in_cells"].long().flatten(0, 1), t["out_layer"].long().flatten(0, 1)
+        k = t["out_kind"].long().flatten()
+        ol = torch.zeros(len(o), S, S, self.in_grid.embedding_dim, device=o.device, dtype=self.in_grid.weight.dtype)
+        for kk in range(4):
+            ol = ol + self.out_layer[kk](o) * (k == kk)[:, None, None, None]
+        x = torch.cat([self.in_grid(g), self.in_cells(c), ol], dim=-1).permute(0, 3, 1, 2)
+        h = self.conv(x)
+        pooled = torch.cat([h.mean(dim=(2, 3)), h.amax(dim=(2, 3))], dim=-1)                         # (ops*P, 128)
+        pooled = pooled + torch.cat([self.small_in(t["in_small"].long().flatten(0, 1)).sum(1), self.small_out(t["out_small"].long().flatten(0, 1)).sum(1)], dim=-1)
+        pooled = pooled + self.kind(torch.where(t["valid"].flatten(), k, torch.full_like(k, 4)))
+        v = self.out(pooled).view(ops, P, -1)
+        w = t["valid"].float()[..., None]
+        return (v * w).sum(1) / w.sum(1).clamp(min=1)
+
+
 class Programmer(nn.Module):
-    def __init__(self, ops: int, d: int = 256, layers: int = 4, heads: int = 8, dropout: float = 0.0) -> None:
+    def __init__(self, ops: int, d: int = 256, layers: int = 4, heads: int = 8, dropout: float = 0.0, effects: dict | None = None) -> None:
         super().__init__()
         self.ops = ops
+        # effects (op_probes): an operation is scored by what it does, not by its index: a small network reads every operation's
+        # probe inputs and outputs (ops_probes) into one vector, and the score is the programmer's query against that vector
+        self.effects = None
+        if effects is not None:
+            self.effects = {k: torch.as_tensor(v) for k, v in effects.items()}
+            self.effect_net = EffectNet(d)
+            self.effect_query = nn.Sequential(nn.Linear(2 * d, d), nn.GELU(), nn.Linear(d, d))
+            self._effect_cache = None
         self.cell = nn.ModuleList([nn.Embedding(12, d) for _ in range(4)])          # input, latest grid, latest selection, target
         self.layer = nn.ModuleList([nn.Embedding(12, d) for _ in range(4)])         # a register's layer, by kind
         self.kind = nn.Embedding(4, d)
@@ -353,7 +391,24 @@ class Programmer(nn.Module):
     def families(self, summary):
         return self.fam_head(summary)
 
+    def effect_table(self, use_cache: bool = False):
+        """(ops, d): every operation's vector from its probes; cached while the network does not learn."""
+        if use_cache and self._effect_cache is not None:
+            return self._effect_cache
+        dev = self.fam_emb.weight.device
+        if getattr(self, "_eff_dev", None) is None or next(iter(self._eff_dev.values())).device != dev:
+            self._eff_dev = {k: v.to(dev) for k, v in self.effects.items()}
+        t = self._eff_dev
+        table = self.effect_net(t)
+        if use_cache:
+            self._effect_cache = table.detach()
+        return table
+
     def operations(self, summary, fam):
+        if self.effects is not None:
+            q = self.effect_query(torch.cat([summary, self.fam_emb(fam)], dim=-1))
+            table = self.effect_table(use_cache=not self.training)
+            return q @ table.to(q.dtype).T / math.sqrt(q.shape[-1])
         return self.op_head(torch.cat([summary, self.fam_emb(fam)], dim=-1))
 
     def pointer(self, summary, regs, fam, op, role, chosen):
@@ -560,7 +615,8 @@ def train(args) -> None:
             if a["op"] >= 0:
                 compat[a["fam"]].add(a["op"])
     sigs = [signature(o) for o in ops]
-    model = Programmer(len(ops), args.d, args.layers, dropout=args.dropout).to(device)
+    effects = dict(np.load(args.effects)) if args.effects else None
+    model = Programmer(len(ops), args.d, args.layers, dropout=args.dropout, effects=effects).to(device)
     if args.init:
         model.load_state_dict(torch.load(args.init, map_location=device)["state"])
         print(f"from {args.init}", flush=True)
@@ -613,7 +669,7 @@ def train(args) -> None:
         if args.save_every and (it + 1) % args.save_every == 0 and it + 1 < args.iters:
             part = args.out / f"step{it + 1}"; part.mkdir(parents=True, exist_ok=True)
             torch.save({"state": model.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "compat": {int(k): sorted(v) for k, v in compat.items()},
-                        "validation": data["validation"], "steps_file": data["steps_file"]}, part / "programmer.pt")
+                        "validation": data["validation"], "steps_file": data["steps_file"], "effects_path": str(args.effects) if args.effects else None}, part / "programmer.pt")
         if it % 500 == 0 or it == args.iters - 1:
             with torch.no_grad():
                 fr = float((model.families(summary).argmax(-1) == fam_t).float().mean())
@@ -621,7 +677,7 @@ def train(args) -> None:
             print(json.dumps({"iter": it, "loss": round(float(loss), 4), "family right": round(fr, 3), "operation right": round(orr, 3),
                               "pointer right": round(float(torch.cat(right_p).mean()), 3) if right_p else None, "seconds": round(time.time() - start)}), flush=True)
     torch.save({"state": model.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "compat": {int(k): sorted(v) for k, v in compat.items()},
-                "validation": data["validation"], "steps_file": data["steps_file"]}, args.out / "programmer.pt")
+                "validation": data["validation"], "steps_file": data["steps_file"], "effects_path": str(args.effects) if args.effects else None}, args.out / "programmer.pt")
 
 
 # ---------------------------------------------------------------- dreams -------------------------------------------------------------
@@ -757,6 +813,67 @@ def dreams(args) -> None:
     print(f"dreams {len(kept)} kept of {len(progs)} run in {time.time() - t0:.0f} s; dropped {dict(why)}; lengths {sorted(lengths.items())}", flush=True)
     with open(args.out, "wb") as f:
         pickle.dump({"episodes": kept, "validation": data["validation"], "encodable": data["encodable"], "steps_file": data["steps_file"]}, f)
+
+
+# ---------------------------------------------------------------- operation probes -------------------------------------------------
+def probes(args) -> None:
+    """Every operation run on up to P probe states drawn from training episodes (registers bound to the latest of each kind), with the
+    frozen step model; the inputs and outputs are what Programmer(effects=...) reads to score operations by their effect."""
+    rng = random.Random(args.seed)
+    device = torch.device("cuda")
+    data = pickle.load(open(args.episodes, "rb"))
+    engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(data["steps_file"]), device)
+    sigs = [signature(o) for o in ops]
+    eps = data["episodes"]
+    pick = rng.sample(range(len(eps)), min(args.states, len(eps)))
+    regs = run_waves(engine, [eps[k] for k in pick])
+    states = [r[0][: t + 1] for r, k in zip(regs, pick) for t in range(len(eps[k]["actions"]) + 1)]
+    rng.shuffle(states)
+    P = args.per_op
+    items, where = [], []
+    for o in range(len(ops)):
+        g, c, sm = sigs[o]
+        fam = FAM["split"] if int(op_type[o]) == 3 else FAM["A"]
+        found = 0
+        for st in states:
+            byk = {k: [j for j in range(len(st) - 1, -1, -1) if st[j][0] == k] for k in range(4)}
+            if len(byk[KIND["grid"]]) < g or len(byk[KIND["cells"]]) < c or len(byk[KIND["small"]]) < sm:
+                continue
+            args_ = byk[KIND["grid"]][:g] + byk[KIND["cells"]][:c] + byk[KIND["small"]][:sm]
+            items.append((st, {"fam": fam, "op": o, "args": args_})); where.append((o, found, st, args_))
+            found += 1
+            if found == P:
+                break
+    vals = engine.run(items)
+    arr = {"in_grid": np.full((len(ops), P, S, S), PAD, dtype=np.uint8), "in_cells": np.zeros((len(ops), P, S, S), dtype=np.uint8),
+           "in_small": np.full((len(ops), P, 4), EMPTY, dtype=np.uint8), "out_layer": np.zeros((len(ops), P, S, S), dtype=np.uint8),
+           "out_small": np.full((len(ops), P, 2), EMPTY, dtype=np.uint8), "out_kind": np.zeros((len(ops), P), dtype=np.uint8),
+           "valid": np.zeros((len(ops), P), dtype=bool)}
+    for (o, j, st, a), v in zip(where, vals):
+        if v is None:
+            continue
+        g, c, sm = sigs[o]
+        if g:
+            arr["in_grid"][o, j] = st[a[0]][1]
+        if c:
+            arr["in_cells"][o, j] = st[a[g]][1]
+        for q in range(sm):
+            arr["in_small"][o, j, 2 * q: 2 * q + 2] = st[a[g + c + q]][1]
+        k, val = v
+        arr["out_kind"][o, j] = k
+        if k == KIND["small"]:
+            arr["out_small"][o, j] = val
+        elif k == KIND["list"]:
+            u = np.zeros((S, S), dtype=np.uint8)
+            for m in val:
+                u = np.where(u == 0, m, u)
+            arr["out_layer"][o, j] = u
+        else:
+            arr["out_layer"][o, j] = val
+        arr["valid"][o, j] = True
+    np.savez_compressed(args.out, **arr)
+    n = arr["valid"].sum(1)
+    print(f"operations {len(ops)}: probes a operation median {int(np.median(n))}, with none {int((n == 0).sum())}; executor calls {engine.calls}")
 
 
 # ---------------------------------------------------------------- search -------------------------------------------------------------
@@ -901,7 +1018,7 @@ def harvest(args) -> None:
     saved = torch.load(args.run / "programmer.pt", map_location=device)
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(saved["steps_file"]), device)
     _, _, _, _, rearc_names = op_index(Path(saved["steps_file"]))
-    model = Programmer(saved["ops"], saved["d"], saved["layers"]).to(device)
+    model = Programmer(saved["ops"], saved["d"], saved["layers"], effects=dict(np.load(saved["effects_path"])) if saved.get("effects_path") else None).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
@@ -945,7 +1062,7 @@ def search(args) -> None:
     saved = torch.load(args.run / "programmer.pt", map_location=device)
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(saved["steps_file"]), device)
     _, _, _, _, rearc_names = op_index(Path(saved["steps_file"]))
-    model = Programmer(saved["ops"], saved["d"], saved["layers"]).to(device)
+    model = Programmer(saved["ops"], saved["d"], saved["layers"], effects=dict(np.load(saved["effects_path"])) if saved.get("effects_path") else None).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
@@ -1042,6 +1159,7 @@ def main() -> None:
     p.add_argument("--dropout", type=float, default=0.0)
     p.add_argument("--weight-decay", type=float, default=0.01)
     p.add_argument("--save-every", type=int, default=0, help="also save the programmer every this many steps, in <out>/step<k>")
+    p.add_argument("--effects", type=Path, help="operation probes (the probes command): operations are scored by their effect, not their index")
     p.add_argument("--long-weight", type=float, default=1.0, help="programs of --long-from steps or more are drawn this many times as often")
     p.add_argument("--long-from", type=int, default=5)
     p = sub.add_parser("dreams")
@@ -1053,6 +1171,13 @@ def main() -> None:
     p.add_argument("--max-len", type=int, default=8)
     p.add_argument("--op-weight", choices=("freq", "sqrt"), default="freq", help="freq: operations as often as in the plans; sqrt: every allowed operation by the square root of its rows")
     p.add_argument("--seed", type=int, default=0)
+    p = sub.add_parser("probes")
+    p.add_argument("--episodes", type=Path, default=Path("data/arc/think_episodes.pkl"))
+    p.add_argument("--executor", type=Path, required=True)
+    p.add_argument("--states", type=int, default=800)
+    p.add_argument("--per-op", type=int, default=16)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("harvest")
     p.add_argument("--run", type=Path, required=True)
     p.add_argument("--executor", type=Path, required=True)
@@ -1091,7 +1216,7 @@ def main() -> None:
     p.add_argument("--value-share", type=float, default=1.0)
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
-    {"episodes": episodes, "train": train, "dreams": dreams, "harvest": harvest, "search": search}[args.cmd](args)
+    {"episodes": episodes, "train": train, "dreams": dreams, "probes": probes, "harvest": harvest, "search": search}[args.cmd](args)
 
 
 if __name__ == "__main__":
