@@ -1119,7 +1119,8 @@ def search(args) -> None:
         ti, to = arc["test_inputs"][arc["test_task"] == t][:, :S, :S], arc["test_outputs"][arc["test_task"] == t][:, :S, :S]
         t0 = time.time()
         acts, nodes, calls = think(model, engine, list(di), list(do), allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg,
-                                   exhaustive=args.exhaustive, progress_share=args.progress_share, value=value_model, value_share=args.value_share)
+                                   exhaustive=args.exhaustive, progress_share=args.progress_share, value=value_model, value_share=args.value_share,
+                                   max_exec=args.max_exec)
         test_right = None
         if acts is not None:
             regs = run_program(engine, acts, list(ti))
@@ -1131,7 +1132,7 @@ def search(args) -> None:
                "executor calls a task": round(float(np.mean([r["executor calls"] for r in rows])), 1) if rows else 0,
                "tasks": len(rows), "own plan allowed": len(reachable), "found": sum(r["found"] for r in rows), "test right": sum(bool(r["test right"]) for r in rows),
                "found among own plan allowed": sum(r["found"] for r in rows if r["own plan allowed"]),
-               "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget}
+               "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget, "max exec": args.max_exec}
     summary["lengths of programs found"] = sorted(Counter(r["length"] for r in rows if r["found"]).items())
     summary["operations used"] = Counter(o for r in rows if r["found"] for o in r["program"]).most_common(20)
     print(json.dumps(summary), flush=True)
@@ -1220,6 +1221,7 @@ def main() -> None:
     p.add_argument("--value", type=Path, help="a value run (scripts/arc/typed_value.py) that keeps --value-share of the beam")
     p.add_argument("--load-constants", action="store_true", help="the step file reads constants as registers (for the own-plan count)")
     p.add_argument("--value-share", type=float, default=1.0)
+    p.add_argument("--max-exec", type=int, default=20000, help="with --exhaustive, the most children run at one depth")
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
     {"episodes": episodes, "train": train, "dreams": dreams, "probes": probes, "harvest": harvest, "search": search}[args.cmd](args)
