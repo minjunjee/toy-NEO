@@ -37,19 +37,22 @@ import typed_think as T  # noqa: E402
 class Value(nn.Module):
     """The programmer's state reader (cell tokens with 2D RoPE, register summary tokens), weights of its own, and one score."""
 
-    def __init__(self, ops: int, d: int = 128, layers: int = 3, heads: int = 4) -> None:
+    def __init__(self, ops: int, d: int = 128, layers: int = 3, heads: int = 4, no_maker: bool = False) -> None:
         super().__init__()
         self.reader = T.Programmer(ops, d, layers, heads)
         self.head = nn.Linear(d, 1)
+        self.no_maker = no_maker                    # the value does not see which operation made each register, only the values
 
     def forward(self, st: dict) -> torch.Tensor:
+        if self.no_maker:
+            st = {**st, "r_maker": torch.zeros_like(st["r_maker"])}
         summary, _ = self.reader.encode(st)
         return self.head(summary).squeeze(-1)
 
 
 def load_value(path: Path, device):
     saved = torch.load(path / "value.pt", map_location=device)
-    v = Value(saved["ops"], saved["d"], saved["layers"], saved["heads"]).to(device)
+    v = Value(saved["ops"], saved["d"], saved["layers"], saved["heads"], saved.get("no_maker", False)).to(device)
     v.load_state_dict(saved["state"]); v.eval()
     return v
 
@@ -146,7 +149,7 @@ def train(args) -> None:
     keep = [k for k, e in enumerate(eps) if all(T.same_value(r[-1], (T.KIND["grid"], y)) for r, y in zip(regs[k], e["outputs"]))]
     print(f"programs {len(eps)}, reproduced by the step model {len(keep)}, run in {time.time() - t0:.0f} s", flush=True)
     samples = [(k, t) for k in keep for t in range(len(eps[k]["actions"]))]
-    value = Value(len(ops), args.d, args.layers, args.heads).to(device)
+    value = Value(len(ops), args.d, args.layers, args.heads, args.no_maker).to(device)
     if args.init:
         value.load_state_dict(torch.load(args.init / "value.pt", map_location=device)["state"])
     beam_groups = load_beam_groups(args.beam_groups, engine, saved["validation"]) if args.beam_groups else []
@@ -212,7 +215,8 @@ def train(args) -> None:
             print(json.dumps({"iter": it, "loss": round(float(loss), 4), "right child ranked first": round(float(np.mean(right_log[-2000:])), 3),
                               "group size": round(len(states) / max(1, len(groups)), 1), "seconds": round(time.time() - start),
                               "right child first among the beam's": round(float(np.mean(beam_log[-2000:])), 3) if beam_log else None}), flush=True)
-    torch.save({"state": value.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "heads": args.heads, "validation": saved["validation"]}, args.out / "value.pt")
+    torch.save({"state": value.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "heads": args.heads, "validation": saved["validation"],
+                "no_maker": args.no_maker}, args.out / "value.pt")
 
 
 def beam_data(args) -> None:
@@ -327,6 +331,7 @@ def main() -> None:
     p.add_argument("--heads", type=int, default=4)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--init", type=Path, help="a value run to go on from")
+    p.add_argument("--no-maker", action="store_true", help="hide which operation made each register (the value reads values only)")
     p.add_argument("--beam-groups", type=Path, nargs="*", default=[], help="files of the beam-data command")
     p.add_argument("--beam-batch", type=int, default=8, help="beam groups added to each batch of sibling groups")
     p = sub.add_parser("beam-data")
