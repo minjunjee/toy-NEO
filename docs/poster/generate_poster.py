@@ -173,36 +173,38 @@ def svg_bottleneck_v11() -> str:
     ax0, ax1, ay0, ay1 = 50, 368, 56, 250
     def ay(v: float) -> float: return ay1 - (v / 112.0) * (ay1 - ay0)
 
-    parts.append(f'<text x="2" y="17" fill="{INK}" font-size="13.4" font-weight="700">(a) C-ARC: zero-rule bottleneck &amp; 20-rule</text>')
-    parts.append(f'<rect x="{ax0}" y="27" width="11" height="10" fill="{GRAY_BAR}"/><text x="{ax0+15}" y="36" fill="{BODY}" font-size="11.8">Baseline / raw</text>')
-    parts.append(f'<rect x="{ax0+114}" y="27" width="11" height="10" fill="{BLUE_MID}"/><text x="{ax0+129}" y="36" fill="{BODY}" font-size="11.8">w/ leak</text>')
-    parts.append(f'<rect x="{ax0+190}" y="27" width="11" height="10" fill="{BLUE}"/><text x="{ax0+205}" y="36" fill="{INK}" font-size="11.8" font-weight="700">NEO (ours)</text>')
+    parts.append(f'<text x="2" y="17" fill="{INK}" font-size="13.4" font-weight="700">(a) C-ARC (joint): zero-combo &amp; x₀ bottleneck</text>')
+    parts.append(f'<rect x="{ax0}" y="27" width="10" height="10" fill="{RED}"/><text x="{ax0+13}" y="36" fill="{RED}" font-size="11.2">MLC 1-rule</text>')
+    parts.append(f'<rect x="{ax0+82}" y="27" width="10" height="10" fill="{GRAY_BAR}"/><text x="{ax0+95}" y="36" fill="{BODY}" font-size="11.2">Base/raw</text>')
+    parts.append(f'<rect x="{ax0+156}" y="27" width="10" height="10" fill="{BLUE_MID}"/><text x="{ax0+169}" y="36" fill="{BODY}" font-size="11.2">+x₀ leak</text>')
+    parts.append(f'<rect x="{ax0+224}" y="27" width="10" height="10" fill="{BLUE}"/><text x="{ax0+237}" y="36" fill="{INK}" font-size="11.2" font-weight="700">NEO (ours)</text>')
 
     for tick in (0, 50, 100):
         yy = ay(tick)
         parts.append(f'<line x1="{ax0}" y1="{yy:.1f}" x2="{ax1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="0.9"/>')
         parts.append(f'<text x="{ax0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="12.0">{tick}%</text>')
 
-    g1 = [(ax0 + 36, 78.1, GRAY_BAR, "78.1%", "Raw\ngrid"),
-          (ax0 + 92, 84.6, BLUE_MID, "84.6%", "Sel.+\nleak"),
-          (ax0 + 148, 97.7, BLUE, "97.7%", "Sel.\ngrid-only")]
+    g1 = [(ax0 + 25, 0.7, RED, "0.7%", "MLC\n1-rule"),
+          (ax0 + 72, 78.1, GRAY_BAR, "78.1%", "Raw\ngrid"),
+          (ax0 + 119, 84.6, BLUE_MID, "84.6%", "Sel.\n+x₀"),
+          (ax0 + 166, 97.7, BLUE, "97.7%", "Sel.\ngrid-only")]
     for cx, val, col, vt, lbl in g1:
-        h = (val / 112.0) * (ay1 - ay0)
-        parts.append(f'<rect x="{cx-22:.1f}" y="{ay1-h:.1f}" width="44" height="{h:.1f}" fill="{col}"/>')
-        parts.append(f'<text x="{cx:.1f}" y="{ay1-h-5:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="12.6" font-weight="700">{vt}</text>')
+        h = max(3.5, (val / 112.0) * (ay1 - ay0))
+        parts.append(f'<rect x="{cx-17:.1f}" y="{ay1-h:.1f}" width="34" height="{h:.1f}" fill="{col}"/>')
+        parts.append(f'<text x="{cx:.1f}" y="{ay1-h-5:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="11.6" font-weight="700">{vt}</text>')
         for li, ln in enumerate(lbl.split("\n")):
-            parts.append(f'<text x="{cx:.1f}" y="{ay1+17+li*14.5}" text-anchor="middle" fill="{INK if li==0 else MUTED}" font-size="11.6" font-weight="{"700" if (col==BLUE and li==0) else "400"}">{ln}</text>')
+            parts.append(f'<text x="{cx:.1f}" y="{ay1+16+li*13.5}" text-anchor="middle" fill="{INK if li==0 else MUTED}" font-size="10.8" font-weight="{"700" if (col==BLUE and li==0) else "400"}">{ln}</text>')
 
-    parts.append(f'<line x1="{ax0+184}" y1="{ay0}" x2="{ax0+184}" y2="{ay1}" stroke="{RULE}" stroke-width="1" stroke-dasharray="4 3"/>')
+    parts.append(f'<line x1="{ax0+196}" y1="{ay0}" x2="{ax0+196}" y2="{ay1}" stroke="{RULE}" stroke-width="1" stroke-dasharray="4 3"/>')
 
-    g2 = [(ax0 + 224, 88.1, GRAY_DARK, "88.1%", "MLC\n20-rule"),
-          (ax0 + 282, 97.4, BLUE, "97.4%", "NEO K=32\n20-rule")]
+    g2 = [(ax0 + 230, 88.1, GRAY_DARK, "88.1%", "MLC\n20-rule"),
+          (ax0 + 284, 97.4, BLUE, "97.4%", "NEO K=32\n20-rule")]
     for cx, val, col, vt, lbl in g2:
         h = (val / 112.0) * (ay1 - ay0)
-        parts.append(f'<rect x="{cx-23:.1f}" y="{ay1-h:.1f}" width="46" height="{h:.1f}" fill="{col}"/>')
-        parts.append(f'<text x="{cx:.1f}" y="{ay1-h-5:.1f}" text-anchor="middle" fill="{col}" font-size="12.6" font-weight="700">{vt}</text>')
+        parts.append(f'<rect x="{cx-21:.1f}" y="{ay1-h:.1f}" width="42" height="{h:.1f}" fill="{col}"/>')
+        parts.append(f'<text x="{cx:.1f}" y="{ay1-h-5:.1f}" text-anchor="middle" fill="{col}" font-size="12.0" font-weight="700">{vt}</text>')
         for li, ln in enumerate(lbl.split("\n")):
-            parts.append(f'<text x="{cx:.1f}" y="{ay1+17+li*14.5}" text-anchor="middle" fill="{INK if li==0 else MUTED}" font-size="11.6" font-weight="{"700" if col==BLUE else "400"}">{ln}</text>')
+            parts.append(f'<text x="{cx:.1f}" y="{ay1+16+li*13.5}" text-anchor="middle" fill="{INK if li==0 else MUTED}" font-size="10.8" font-weight="{"700" if col==BLUE else "400"}">{ln}</text>')
 
     parts.append(f'<line x1="{ax0}" y1="{ay0}" x2="{ax0}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
     parts.append(f'<line x1="{ax0}" y1="{ay1}" x2="{ax1}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
@@ -334,62 +336,63 @@ def svg_sleep_v11() -> str:
 
 
 def svg_continual_v11() -> str:
-    """Section 3 high-contrast 2-panel charts."""
+    """Section 3 high-contrast 2-panel charts (direct visual match to Table 2)."""
     parts = []
-    ax0, ax1, ay0, ay1 = 50, 370, 50, 192
+    ax0, ax1, ay0, ay1 = 48, 376, 48, 178
     def ay(v: float) -> float: return ay1 - (v / 114.0) * (ay1 - ay0)
 
-    parts.append(f'<text x="2" y="17" fill="{INK}" font-size="13.4" font-weight="700">(a) Controlled CL ablation (selector, 3 seeds)</text>')
-    parts.append(f'<rect x="{ax0}" y="27" width="11" height="10" fill="{BLUE}"/><text x="{ax0+15}" y="36" fill="{INK}" font-size="11.4" font-weight="700">Ours (K=16, 12)</text>')
-    parts.append(f'<rect x="{ax0+122}" y="27" width="11" height="10" fill="{BLUE_MID}"/><text x="{ax0+137}" y="36" fill="{BODY}" font-size="11.4">DER++</text>')
-    parts.append(f'<rect x="{ax0+190}" y="27" width="11" height="10" fill="{GRAY_DARK}"/><text x="{ax0+205}" y="36" fill="{BODY}" font-size="11.4">Baselines</text>')
-    parts.append(f'<rect x="{ax0+268}" y="27" width="11" height="10" fill="{RED}"/><text x="{ax0+283}" y="36" fill="{RED}" font-size="11.4" font-weight="700">Fail</text>')
+    parts.append(f'<text x="2" y="16" fill="{INK}" font-size="13.2" font-weight="700">(a) 4-stage sequential (all CL rows on SAME NEO)</text>')
+    parts.append(f'<rect x="{ax0}" y="26" width="10" height="10" fill="{BLUE}"/><text x="{ax0+13}" y="35" fill="{INK}" font-size="10.8" font-weight="700">NEO+Ours</text>')
+    parts.append(f'<rect x="{ax0+78}" y="26" width="10" height="10" fill="{BLUE_MID}"/><text x="{ax0+91}" y="35" fill="{BODY}" font-size="10.8">NEO+DER++</text>')
+    parts.append(f'<rect x="{ax0+164}" y="26" width="10" height="10" fill="{GRAY_DARK}"/><text x="{ax0+177}" y="35" fill="{BODY}" font-size="10.8">NEO+Base</text>')
+    parts.append(f'<rect x="{ax0+242}" y="26" width="10" height="10" fill="{RED}"/><text x="{ax0+255}" y="35" fill="{RED}" font-size="10.8" font-weight="700">Fail</text>')
 
     for tick in (0, 50, 100):
         yy = ay(tick)
         parts.append(f'<line x1="{ax0}" y1="{yy:.1f}" x2="{ax1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="0.9"/>')
-        parts.append(f'<text x="{ax0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="11.8">{tick}%</text>')
+        parts.append(f'<text x="{ax0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="11.4">{tick}%</text>')
 
     bars = [
-        ("EWC\nλ=1e11", 0.3, RED, "0.3%"),
-        ("Replay\nonly", 75.3, GRAY_BAR, "75.3%"),
-        ("Code\nfreeze", 82.5, GRAY_DARK, "82.5%"),
-        ("DER++\n(88–98)", 94.6, BLUE_MID, "94.6%"),
-        ("Ours\nK=16", 97.7, BLUE, "97.7%"),
-        ("Ours\nK=12", 98.1, BLUE, "98.1%"),
+        ("MLC\njoint*", 0.7, RED, "0.7%"),
+        ("NEO\n+EWC", 0.3, RED, "0.3%"),
+        ("NEO\n+Rep", 75.3, GRAY_BAR, "75.3"),
+        ("NEO\n+Frz", 82.5, GRAY_DARK, "82.5"),
+        ("NEO\n+DER++", 94.6, BLUE_MID, "94.6"),
+        ("Ours\nK=16", 97.7, BLUE, "97.7"),
+        ("Ours\nK=12", 98.1, BLUE, "98.1"),
     ]
     for i, (lbl, val, col, vtxt) in enumerate(bars):
-        cx = ax0 + 28 + i * 52.8
+        cx = ax0 + 25 + i * 46.2
         h = max(3.5, (val / 114.0) * (ay1 - ay0))
-        parts.append(f'<rect x="{cx - 18:.1f}" y="{ay1 - h:.1f}" width="36" height="{h:.1f}" fill="{col}"/>')
-        parts.append(f'<text x="{cx:.1f}" y="{ay1 - h - 5:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="11.4" font-weight="700">{vtxt}</text>')
+        parts.append(f'<rect x="{cx - 16:.1f}" y="{ay1 - h:.1f}" width="32" height="{h:.1f}" fill="{col}"/>')
+        parts.append(f'<text x="{cx:.1f}" y="{ay1 - h - 4.5:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="11.0" font-weight="700">{vtxt}</text>')
         for li, line in enumerate(lbl.split("\n")):
-            parts.append(f'<text x="{cx:.1f}" y="{ay1 + 16 + li*13.5}" text-anchor="middle" fill="{INK if li==0 else MUTED}" font-size="10.8" font-weight="{"700" if (col==BLUE and li==0) else "400"}">{line}</text>')
+            parts.append(f'<text x="{cx:.1f}" y="{ay1 + 15 + li*13.0}" text-anchor="middle" fill="{INK if li==0 else MUTED}" font-size="10.2" font-weight="{"700" if (col==BLUE and li==0) else "400"}">{line}</text>')
 
-    parts.append(f'<text x="2" y="236" fill="{MUTED}" font-size="10.8">No replay: 0.0% (same setting). Spread: Ours 1.4 vs DER++ 10.0 pts.</text>')
+    parts.append(f'<text x="2" y="220" fill="{MUTED}" font-size="10.5">*Non-NEO MLC joint upper bound (0.68%); NEO+No replay: 0.0%.</text>')
     parts.append(f'<line x1="{ax0}" y1="{ay0}" x2="{ax0}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
     parts.append(f'<line x1="{ax0}" y1="{ay1}" x2="{ax1}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
 
     # Panel (b): Controlled Grid World
     m = ROUNDS["mean"]
     seeds = ROUNDS["seeds"]
-    bx0, bx1, by0, by1 = 434, 696, 52, 192
+    bx0, bx1, by0, by1 = 434, 696, 48, 178
     def bx(i: int) -> float: return bx0 + i * (bx1 - bx0) / 3
     def by(v: float) -> float: return by1 - v * (by1 - by0)
 
-    parts.append(f'<text x="394" y="17" fill="{INK}" font-size="13.4" font-weight="700">(b) Controlled grid world (3 seeds, 28 new)</text>')
-    parts.append(f'<line x1="394" y1="31" x2="412" y2="31" stroke="{GRAY_DARK}" stroke-width="2.4"/><text x="417" y="35" fill="{BODY}" font-size="11.6">Known 24</text>')
-    parts.append(f'<line x1="494" y1="31" x2="512" y2="31" stroke="{BLUE}" stroke-width="3.0"/><text x="517" y="35" fill="{INK}" font-size="11.6" font-weight="700">All 28 new</text>')
-    parts.append(f'<line x1="598" y1="31" x2="616" y2="31" stroke="{BLUE_MID}" stroke-width="2.2" stroke-dasharray="5 3"/><text x="621" y="35" fill="{BODY}" font-size="11.6">New op</text>')
+    parts.append(f'<text x="394" y="16" fill="{INK}" font-size="13.2" font-weight="700">(b) Controlled grid world (3 seeds, 28 new)</text>')
+    parts.append(f'<line x1="394" y1="30" x2="412" y2="30" stroke="{GRAY_DARK}" stroke-width="2.4"/><text x="417" y="34" fill="{BODY}" font-size="11.2">Known 24</text>')
+    parts.append(f'<line x1="494" y1="30" x2="512" y2="30" stroke="{BLUE}" stroke-width="3.0"/><text x="517" y="34" fill="{INK}" font-size="11.2" font-weight="700">All 28 new</text>')
+    parts.append(f'<line x1="598" y1="30" x2="616" y2="30" stroke="{BLUE_MID}" stroke-width="2.2" stroke-dasharray="5 3"/><text x="621" y="34" fill="{BODY}" font-size="11.2">New op</text>')
 
     for tick in (0.0, 0.5, 1.0):
         yy = by(tick)
         parts.append(f'<line x1="{bx0}" y1="{yy:.1f}" x2="{bx1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="0.9"/>')
-        parts.append(f'<text x="{bx0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="11.8">{int(tick*100)}%</text>')
+        parts.append(f'<text x="{bx0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="11.4">{int(tick*100)}%</text>')
     for i in range(4):
         xx = bx(i)
         parts.append(f'<line x1="{xx:.1f}" y1="{by1}" x2="{xx:.1f}" y2="{by1+5}" stroke="{INK}" stroke-width="1.2"/>')
-        parts.append(f'<text x="{xx:.1f}" y="{by1+19}" text-anchor="middle" fill="{INK}" font-size="12.0">{i}</text>')
+        parts.append(f'<text x="{xx:.1f}" y="{by1+18}" text-anchor="middle" fill="{INK}" font-size="11.6">{i}</text>')
 
     for sdata in seeds.values():
         pts = " ".join(f"{bx(i):.1f},{by(sdata[i]['all new primitives']):.1f}" for i in range(4))
@@ -404,21 +407,21 @@ def svg_continual_v11() -> str:
         pts = " ".join(f"{bx(i):.1f},{by(vals[i]):.1f}" for i in range(4))
         parts.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{sw}"{dash}/>')
         for i, v in enumerate(vals):
-            parts.append(f'<circle cx="{bx(i):.1f}" cy="{by(v):.1f}" r="4.0" fill="{col}" stroke="#FFFFFF" stroke-width="1.0"/>')
+            parts.append(f'<circle cx="{bx(i):.1f}" cy="{by(v):.1f}" r="3.8" fill="{col}" stroke="#FFFFFF" stroke-width="1.0"/>')
 
-    parts.append(f'<text x="{bx(3)+8:.1f}" y="{by(0.995)+4:.1f}" fill="{GRAY_DARK}" font-size="12.2" font-weight="700">99.5%</text>')
-    parts.append(f'<text x="{bx(3)+8:.1f}" y="{by(0.85)+4:.1f}" fill="{BLUE}" font-size="12.6" font-weight="700">85.0%</text>')
-    parts.append(f'<text x="{bx(3)+8:.1f}" y="{by(0.658)+4:.1f}" fill="{BLUE_MID}" font-size="12.2" font-weight="700">65.8%</text>')
-    parts.append(f'<text x="{bx(0)+8:.1f}" y="{by(0.505)+16:.1f}" fill="{BLUE}" font-size="12.2" font-weight="700">50.5%</text>')
-    parts.append(f'<text x="{bx(1)+4:.1f}" y="{by(0.824)+18:.1f}" fill="{BLUE}" font-size="12.2" font-weight="700">82.4%</text>')
+    parts.append(f'<text x="{bx(3)+8:.1f}" y="{by(0.995)+4:.1f}" fill="{GRAY_DARK}" font-size="12.0" font-weight="700">99.5%</text>')
+    parts.append(f'<text x="{bx(3)+8:.1f}" y="{by(0.85)+4:.1f}" fill="{BLUE}" font-size="12.4" font-weight="700">85.0%</text>')
+    parts.append(f'<text x="{bx(3)+8:.1f}" y="{by(0.658)+4:.1f}" fill="{BLUE_MID}" font-size="12.0" font-weight="700">65.8%</text>')
+    parts.append(f'<text x="{bx(0)+8:.1f}" y="{by(0.505)+15:.1f}" fill="{BLUE}" font-size="12.0" font-weight="700">50.5%</text>')
+    parts.append(f'<text x="{bx(1)+4:.1f}" y="{by(0.824)+17:.1f}" fill="{BLUE}" font-size="12.0" font-weight="700">82.4%</text>')
 
-    arw_g = f'<tspan font-family="{FONT_SERIF}" font-size="13.2">→</tspan>'
-    parts.append(f'<text x="{(bx0+bx1)/2:.1f}" y="{by(0.11):.1f}" text-anchor="middle" fill="{INK}" font-size="12.2" font-weight="700">New wake codes: 150 {arw_g} 33 (−78%)</text>')
-    parts.append(f'<text x="{(bx0+bx1)/2:.1f}" y="{by1+36}" text-anchor="middle" fill="{MUTED}" font-size="11.8">Sleeps completed before wake</text>')
+    arw_g = f'<tspan font-family="{FONT_SERIF}" font-size="13.0">→</tspan>'
+    parts.append(f'<text x="{(bx0+bx1)/2:.1f}" y="{by(0.11):.1f}" text-anchor="middle" fill="{INK}" font-size="11.8" font-weight="700">New wake codes: 150 {arw_g} 33 (−78%)</text>')
+    parts.append(f'<text x="{(bx0+bx1)/2:.1f}" y="{by1+34}" text-anchor="middle" fill="{MUTED}" font-size="11.2">Sleeps completed before wake</text>')
 
     parts.append(f'<line x1="{bx0}" y1="{by0}" x2="{bx0}" y2="{by1}" stroke="{INK}" stroke-width="1.3"/>')
     parts.append(f'<line x1="{bx0}" y1="{by1}" x2="{bx1}" y2="{by1}" stroke="{INK}" stroke-width="1.3"/>')
-    return f'<svg viewBox="0 0 760 242" xmlns="http://www.w3.org/2000/svg" font-family="{FONT_SANS}">{"".join(parts)}</svg>'
+    return f'<svg viewBox="0 0 760 226" xmlns="http://www.w3.org/2000/svg" font-family="{FONT_SANS}">{"".join(parts)}</svg>'
 
 
 def svg_arc_pure_v11() -> str:
@@ -428,7 +431,7 @@ def svg_arc_pure_v11() -> str:
     ax0, ax1, ay0, ay1 = 48, 376, 48, 178
     def ay(v: float) -> float: return ay1 - (v / 56.0) * (ay1 - ay0)
 
-    parts.append(f'<text x="2" y="16" fill="{INK}" font-size="13.2" font-weight="700">(a) ARC-AGI-1 (400 train): count vs. neural chain</text>')
+    parts.append(f'<text x="2" y="16" fill="{INK}" font-size="13.2" font-weight="700">(a) State wall broken (400 ARC train): count vs. neural</text>')
     parts.append(f'<rect x="{ax0}" y="26" width="10" height="10" fill="{GRAY_BAR}"/><text x="{ax0+14}" y="35" fill="{BODY}" font-size="11.0">Counted share</text>')
     parts.append(f'<rect x="{ax0+104}" y="26" width="10" height="10" fill="{BLUE}"/><text x="{ax0+118}" y="35" fill="{INK}" font-size="11.0" font-weight="700">Typed neural chain (actual)</text>')
 
@@ -459,7 +462,7 @@ def svg_arc_pure_v11() -> str:
     bx0, bx1, by0, by1 = 434, 754, 48, 178
     def by(v: float) -> float: return by1 - (v / 112.0) * (by1 - by0)
 
-    parts.append(f'<text x="394" y="16" fill="{INK}" font-size="13.2" font-weight="700">(b) Thinking search (20-rule K=32, frozen)</text>')
+    parts.append(f'<text x="394" y="16" fill="{INK}" font-size="13.2" font-weight="700">(b) Depth wall broken (20-rule testbed; 1k vs. 4k calls)</text>')
     parts.append(f'<rect x="394" y="26" width="10" height="10" fill="{RED}"/><text x="408" y="35" fill="{RED}" font-size="10.8">Blind (1k)</text>')
     parts.append(f'<rect x="466" y="26" width="10" height="10" fill="{GRAY_BAR}"/><text x="480" y="35" fill="{BODY}" font-size="10.8">Diff-beam (4k)</text>')
     parts.append(f'<rect x="566" y="26" width="10" height="10" fill="{BLUE}"/><text x="580" y="35" fill="{INK}" font-size="10.8" font-weight="700">Thinking (1k, 3 rds)</text>')
@@ -662,30 +665,30 @@ h1 {{
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 11.5mm;
+  gap: 8.5mm;
   min-width: 0;
   min-height: 0;
 }}
 .col.right {{
-  gap: 5.8mm;
+  gap: 4.8mm;
 }}
 
 /* ============ SECTIONS (HIGH-CONTRAST HEADERS) ============ */
 section.sec {{
   display: flex;
   flex-direction: column;
-  gap: 4.0mm;
+  gap: 3.4mm;
 }}
 .col.left section.sec {{
-  gap: 4.8mm;
+  gap: 3.8mm;
 }}
 .col.right section.sec {{
-  gap: 3.1mm;
+  gap: 2.5mm;
 }}
 .sec-head {{
   border-top: 1.35mm solid {INK};
-  padding-top: 2.4mm;
-  padding-bottom: 1.6mm;
+  padding-top: 2.2mm;
+  padding-bottom: 1.4mm;
   border-bottom: 0.35mm solid {RULE};
   display: flex;
   align-items: baseline;
@@ -700,12 +703,30 @@ section.sec {{
 }}
 .sec-head h2 {{
   font-family: {FONT_SERIF};
-  font-size: 12.6mm;
+  font-size: 12.4mm;
   font-weight: 700;
   color: {INK};
   letter-spacing: -0.1mm;
   line-height: 1.12;
 }}
+.claim-lead {{
+  font-size: 8.6mm;
+  line-height: 1.30;
+  color: {BODY};
+  padding: 0.2mm 0 1.6mm;
+  border-bottom: 0.3mm solid {RULE};
+}}
+.claim-lead .ctag {{
+  color: {BLUE};
+  font-weight: 700;
+  font-size: 7.4mm;
+  letter-spacing: 0.2mm;
+  text-transform: uppercase;
+  margin-right: 2.0mm;
+}}
+.claim-lead b {{ color: {INK}; font-weight: 700; }}
+.claim-lead .hi {{ color: {BLUE}; font-weight: 700; }}
+.claim-lead .bad {{ color: {RED}; font-weight: 700; }}
 
 .svg-wrap svg {{
   width: 100%;
@@ -791,16 +812,16 @@ table.booktabs td {{
   color: {BODY};
 }}
 .col.left table.booktabs th {{
-  padding: 2.8mm 1.9mm;
+  padding: 2.3mm 1.9mm;
 }}
 .col.left table.booktabs td {{
-  padding: 2.6mm 1.9mm;
+  padding: 2.1mm 1.9mm;
 }}
 .col.right table.booktabs th {{
-  padding: 1.9mm 1.8mm;
+  padding: 1.7mm 1.7mm;
 }}
 .col.right table.booktabs td {{
-  padding: 1.75mm 1.8mm;
+  padding: 1.5mm 1.7mm;
 }}
 table.booktabs tr.ours td {{
   background: {BLUE_TINT};
@@ -959,18 +980,18 @@ footer b {{ color: {INK}; }}
   </p>
   <div class="hero-strip">
     <div class="hero-item">
-      <div class="hero-top"><span class="hero-num">98.3%</span><span class="hero-vs">vs. 86.7% MLC</span></div>
-      <div class="hero-desc"><b>Learned selector</b> on Compositional-ARC (4-split test; hand-cut <b>98.7%</b>; 20-rule <b>97.4%</b> vs. 88.1%; COGITAO <b>81.5%</b> vs. 0.0% E2E)</div>
+      <div class="hero-top"><span class="hero-num">98.3%</span><span class="hero-vs fail">vs. 0.7% MLC (1-rule)</span></div>
+      <div class="hero-desc"><b>Claim 1 · Joint:</b> Learned selector on C-ARC (full MLC 86.7%; hand-cut <b>98.7%</b>; COGITAO <b>81.5%</b> vs. 0.0% 8.15M E2E)</div>
     </div>
     <div class="hero-vrule"></div>
     <div class="hero-item">
-      <div class="hero-top"><span class="hero-num">97.7%</span><span class="hero-vs fail">vs. 0.3% EWC · 94.6% DER++</span></div>
-      <div class="hero-desc"><b>4/4 sequential stages</b> (3/3 seeds, 0 combos; K=12: <b>98.1%</b>; same 1-rule data: MLC <b>0.68%</b> despite 96.6% 1-rule val)</div>
+      <div class="hero-top"><span class="hero-num">97.7%</span><span class="hero-vs">vs. 0.3% EWC · 94.6% DER++</span></div>
+      <div class="hero-desc"><b>Claim 2 · Continual:</b> Same NEO in 4 stages (<b>K=12: 98.1%</b>; 1.4-pt spread vs. NEO+DER++ 10-pt spread; non-NEO MLC: <b>0.68%</b>)</div>
     </div>
     <div class="hero-vrule"></div>
     <div class="hero-item">
       <div class="hero-top"><span class="hero-num">22.3%</span><span class="hero-vs">vs. 9.8% grid-only</span></div>
-      <div class="hero-desc"><b>Typed-state ARC-AGI-1</b> neural chain: <b>89/400</b> demos (<b>82</b> test exact); thinking search hits <b>61% / 31–35%</b> at L=6, 8</div>
+      <div class="hero-desc"><b>Claim 3 · ARC Scale:</b> Typed-state neural chain hits <b>89/400</b> (<b>82</b> test); thinking search hits <b>61% / 31–35%</b> at L=6, 8</div>
     </div>
   </div>
 </div>
@@ -984,6 +1005,7 @@ footer b {{ color: {INK}; }}
     <!-- SECTION 1 -->
     <section class="sec">
       <div class="sec-head"><span class="sec-num">1.</span><h2>Execution-selected Hard-EM &amp; grid-only rollout</h2></div>
+      <p class="claim-lead"><span class="ctag">Method</span>Keep weights <b>frozen while awake</b> (shortest verified program search over discrete codes) and update primitives only during <b>sleep</b> via execution-selected Hard-EM and a strict grid-only state bottleneck.</p>
       <div class="svg-wrap">{svg_task_and_awake_v11()}</div>
       <div class="eq-list">
         <div class="eq-line">
@@ -1011,8 +1033,9 @@ footer b {{ color: {INK}; }}
 
     <!-- SECTION 2 -->
     <section class="sec">
-      <div class="sec-head"><span class="sec-num">2.</span><h2>Blocking input shortcuts enables zero-rule composition</h2></div>
-      <div class="table-cap"><b>Table 1.</b> Compositional-ARC (C-ARC) test accuracy (%) across 4 official splits (8,546–9,983 test/split; TTT = test-time training).</div>
+      <div class="sec-head"><span class="sec-num">2.</span><h2>Joint training: blocking <i>x</i><sub>0</sub> enables zero-shot composition</h2></div>
+      <p class="claim-lead"><span class="ctag">Claim 1 · Joint</span>Trained jointly (no forgetting), standard models fail unseen combos (<span class="bad">MLC 0.68%</span>, <span class="bad">8.15M E2E 0.0%</span>); blocking <i>x</i><sub>0</sub> lifts learned-selector NEO to <span class="hi">98.3%</span> and COGITAO to <span class="hi">81.5%</span>.</p>
+      <div class="table-cap"><b>Table 1. Joint training (all rules at once; no forgetting)</b> — External models vs. NEO on C-ARC (4 splits, 8,546–9,983 test/split).</div>
       <table class="booktabs">
         <thead>
           <tr>
@@ -1136,7 +1159,8 @@ footer b {{ color: {INK}; }}
 
     <!-- SECTION 3 -->
     <section class="sec">
-      <div class="sec-head"><span class="sec-num">3.</span><h2>Compositional forgetting &amp; controlled continual sleep</h2></div>
+      <div class="sec-head"><span class="sec-num">3.</span><h2>Continual learning: 4-stage sequential accumulation</h2></div>
+      <p class="claim-lead"><span class="ctag">Claim 2 · Continual</span>On the <b>same NEO</b> in 4 stages (0 combos), Replay + Gate + Mask keep matches joint accuracy (<span class="hi">97.7% K=16</span>, <span class="hi">98.1% K=12</span>), beating EWC (<span class="bad">0.3%</span>) &amp; NEO+DER++ (94.6%).</p>
       <div class="svg-wrap">{svg_sleep_v11()}</div>
       <div class="eq-list">
         <div class="eq-line wide">
@@ -1159,26 +1183,26 @@ footer b {{ color: {INK}; }}
 
       <div class="metric-line">
         <div>
-          <div class="m-val ink">99.3–100%</div>
-          <div class="m-lbl"><b>1-step intact:</b> individual primitives look preserved even when compositions collapse.</div>
+          <div class="m-val">0.7% → 97.7%</div>
+          <div class="m-lbl"><b>NEO vs. non-NEO:</b> MLC gets 0.68% even jointly; all Table 2 CL rows run on our NEO selector.</div>
         </div>
         <div class="metric-sep"></div>
         <div>
-          <div class="m-val bad">93.1% vs. 98.4%</div>
-          <div class="m-lbl"><b>Compositional forgetting:</b> 2-step chained execution on <i>ĝ</i><sub>1</sub> drops (12/12 runs track test).</div>
+          <div class="m-val bad">1.4 vs. 10.0 pts</div>
+          <div class="m-lbl"><b>Why Mask keep beats DER++:</b> DER++ distills logits only; fixing selector drift tightens every seed.</div>
         </div>
         <div class="metric-sep"></div>
         <div>
           <div class="m-val">98.1% at K=12</div>
-          <div class="m-lbl"><b>Tight capacity:</b> Replay + Gate + Mask keep holds at K=12 (97.5–98.4%), no spare slots needed.</div>
+          <div class="m-lbl"><b>No spare slots needed:</b> holds at K=12; 1-step intact (99–100%) can hide 2-step drift (12/12 runs).</div>
         </div>
       </div>
 
-      <div class="table-cap"><b>Table 2.</b> Controlled continual C-ARC (same selector, grid-only, split 1860, K=16, 4 stages, 3 seeds, full test).</div>
+      <div class="table-cap"><b>Table 2. Sequential 4-stage training</b> (Shift+Grow→Mirror→Rotate→Color) — <b>All CL rows use the SAME NEO selector</b> (K=16, split 1860, 3 seeds).</div>
       <table class="booktabs">
         <thead>
           <tr>
-            <th>Continual Learning Method (3 seeds each)</th>
+            <th>Model &amp; Continual Method (3 seeds each)</th>
             <th class="num">Stage-4 Pass</th>
             <th class="num">3-Seed Range</th>
             <th class="num">Stage-4 Test</th>
@@ -1186,90 +1210,94 @@ footer b {{ color: {INK}; }}
         </thead>
         <tbody>
           <tr class="fail">
-            <td>No replay / EWC (no replay, λ=1e11)</td>
+            <td>Ref. (non-NEO, joint 1-rule, no forgetting): MLC</td>
+            <td class="num">—</td>
+            <td class="num">0.4–0.9</td>
+            <td class="num fail">0.68%</td>
+          </tr>
+          <tr class="fail sep">
+            <td>NEO + No replay  /  NEO + EWC (no replay, λ=1e11)</td>
             <td class="num">—</td>
             <td class="num">0.0 · 0.0–0.7</td>
             <td class="num fail">0.0% · 0.3%</td>
           </tr>
           <tr>
-            <td>Replay only (no gate, no mask keep)</td>
+            <td>NEO + Replay only (no gate, no mask keep)</td>
             <td class="num">—</td>
             <td class="num">51.4–88.7</td>
             <td class="num">75.3%</td>
           </tr>
           <tr>
-            <td>Codebook freeze (replay, M<sub>old</sub> vectors frozen)</td>
+            <td>NEO + Codebook freeze (replay, M<sub>old</sub> frozen)</td>
             <td class="num">—</td>
             <td class="num">80.5–85.9</td>
             <td class="num">82.5%</td>
           </tr>
           <tr>
-            <td>Replay + Anchor gate (no mask keep)</td>
+            <td>NEO + Replay + Anchor gate (no mask keep)</td>
             <td class="num">1/3<sup>†</sup></td>
             <td class="num">89.0–97.3</td>
             <td class="num">93.5%<sup>†</sup></td>
           </tr>
           <tr>
-            <td>DER++ (replay + 1-step logit distillation)</td>
+            <td>NEO + DER++ (replay + 1-step logit distillation)</td>
             <td class="num">—</td>
             <td class="num">88.4–98.4</td>
             <td class="num">94.6%</td>
           </tr>
           <tr class="ours sep">
-            <td>Replay + Gate + Mask keep (Ours, K=16)</td>
+            <td>NEO + Replay + Gate + Mask keep (Ours, K=16)</td>
             <td class="num hi">3/3</td>
             <td class="num hi">96.8–98.2</td>
             <td class="num hi">97.7%</td>
           </tr>
           <tr class="ours">
-            <td>Same + Code prot. (K=16) / Ours at K=12</td>
+            <td>NEO + Ours + Code prot. (K=16) / Ours at K=12</td>
             <td class="num hi">3/3</td>
             <td class="num hi">97.0–98.4</td>
             <td class="num hi">97.7% · 98.1%<sup>§</sup></td>
           </tr>
           <tr class="fail sep">
-            <td>Reversed order: base / +chained / +LoRA<sup>‡</sup></td>
+            <td>Limit — Reversed order (base / +chained / +LoRA)<sup>‡</sup></td>
             <td class="num">3/3</td>
             <td class="num">plasticity loss</td>
             <td class="num fail">65.0 · 20.6 · 23.1%</td>
           </tr>
         </tbody>
       </table>
-      <p class="note-line"><b>Notes:</b> <sup>†</sup>Gate rejects Stage 4 on 2/3 seeds (new color not learned). <sup>§</sup>K=12: 98.3, 97.5, 98.4%; 20-rule K=32 (+prot. 96.6% vs. no prot. 95.8%); split 1870 color-last 97.9%. <sup>‡</sup>Hand-cut K=16 Color-first; pinning old weights (chained replay 20.6%, per-code LoRA 23.1%) reduces late spatial plasticity rather than forgetting.</p>
+      <p class="note-line"><b>Notes:</b> <sup>†</sup>Gate rejects Stage 4 on 2/3 seeds (color unlearned). <sup>§</sup>K=12: 98.3, 97.5, 98.4% (matches joint split 1860: 97.7%); 20-rule K=32 96.6%; split 1870 color-last 97.9%. <sup>‡</sup>Hand-cut K=16 Color-first; pinning old weights (chained replay 20.6%, per-code LoRA 23.1%) reduces late spatial plasticity.</p>
     </section>
 
     <!-- SECTION 4 -->
     <section class="sec">
-      <div class="sec-head"><span class="sec-num">4.</span><h2>Breaking the 9.8% ARC ceiling: typed state &amp; thinking search</h2></div>
+      <div class="sec-head"><span class="sec-num">4.</span><h2>Scaling to ARC-AGI-1: typed state &amp; thinking search</h2></div>
+      <p class="claim-lead"><span class="ctag">Claim 3 · ARC Scale</span>Typed state <b>(2 grids, 2 masks, 2 values, Split/Map)</b> lifts ARC execution past 9.8% to <span class="hi">22.3% (89/400)</span>; thinking search solves <span class="hi">L=6: 61%</span>, <span class="hi">L=8: 31–35%</span>.</p>
       <div class="svg-wrap">{svg_arc_pure_v11()}</div>
       <div class="metric-line">
         <div>
           <div class="m-val">89 / 400 (22.3%)</div>
-          <div class="m-lbl"><b>Typed-state Phase B chain:</b> 82 test exact (shared ops 97.5–99.0%; 2D RoPE + learned Split/Map).</div>
+          <div class="m-lbl"><b>State wall broken (ARC train):</b> Phase B neural chain (<b>82</b> test exact; shared ops 97.5–99.0%).</div>
         </div>
         <div class="metric-sep"></div>
         <div>
           <div class="m-val">61% / 31–35%</div>
-          <div class="m-lbl"><b>Thinking programmer (L=6, 8):</b> execution feedback beats blind (1/0%) &amp; 4k diff-beam (16–64× fewer calls).</div>
+          <div class="m-lbl"><b>Depth wall broken (L=6, 8):</b> execution-guided beam beats blind (1/0%) &amp; 4k diff-beam (16–64× fewer calls).</div>
         </div>
         <div class="metric-sep"></div>
         <div>
-          <div class="m-val ink">15 vs. 8–9 / 210</div>
-          <div class="m-lbl"><b>Frozen ARC eval:</b> EM (7.1%) vs. typed Stage 3 (3.8%, 1.1s/task; bottleneck: 849-op rank 28–274).</div>
+          <div class="m-val ink">8–9 / 210 eval</div>
+          <div class="m-lbl"><b>Active frontier (unseen ARC):</b> family &amp; pointer ~rank 1, but 849-op ranking (28–274) &amp; non-grid scoring remain open.</div>
         </div>
       </div>
-      <p style="font-size:8.6mm; line-height:1.38; color:{BODY};">
-        Expanding state from 1 grid to <b style="color:{INK};">(2 grids, 2 coloured masks, 2 small values, learned Split/Map)</b> lifts actual neural ARC execution from the 9.8% grid-only count to <b style="color:{INK};">22.3% (89/400, 82 test)</b>; on unseen eval, pointer &amp; family are ~rank 1 while 849-op ranking remains the active search bottleneck.
-      </p>
     </section>
 
     <!-- SECTION 5 -->
     <section class="sec">
       <div class="sec-head"><span class="sec-num">5.</span><h2>Takeaways</h2></div>
       <ol class="concl">
-        <li><span class="num">1.</span><div><b>Grid-only rollout:</b> Blocking <i>x</i><sub>0</sub> eliminates shortcut re-reading (<b>COGITAO 0.0% E2E / 16.6% leak → 81.5%</b>; <b>learned-selector C-ARC 83.0 → 98.3%</b> vs. <b>0.68%</b> 1-rule MLC).</div></li>
-        <li><span class="num">2.</span><div><b>Compositional forgetting:</b> Controlled 8-row ablation shows Replay + Gate + Mask keeping hits <b>97.7% (K=16)</b> and <b>98.1% (K=12)</b>, beating <b>EWC (0.3%)</b>, <b>Code freeze (82.5%)</b>, and <b>DER++ (94.6%)</b>; reversed order reveals a stability–plasticity limit.</div></li>
-        <li><span class="num">3.</span><div><b>Typed working memory &amp; thinking search:</b> Typed neural state breaks ARC's 9.8% grid-only ceiling to <b>22.3% (89/400)</b> and execution-guided thinking scales deep search (<b>L=6: 61%</b>, <b>L=8: 31–35%</b>); next step is execution-ranked op retrieval on eval.</div></li>
+        <li><span class="num">1.</span><div><b>Joint (Table 1):</b> Blocking <i>x</i><sub>0</sub> stops shortcut re-reading (<b>COGITAO 0.0% E2E / 16.6% leak → 81.5%</b>; <b>C-ARC 83.0 → 98.3%</b> vs. <b>0.68%</b> MLC).</div></li>
+        <li><span class="num">2.</span><div><b>Sequential (Table 2):</b> On the same NEO model, Replay + Gate + Mask keep hits <b>97.7% (K=16)</b> &amp; <b>98.1% (K=12)</b> vs. <b>EWC 0.3%</b> &amp; <b>DER++ 94.6%</b>; reversed order exposes late-plasticity limits.</div></li>
+        <li><span class="num">3.</span><div><b>ARC scale (Sec. 4):</b> Typed memory doubles neural ARC execution to <b>22.3% (89/400)</b> and thinking search solves <b>L=6–8</b>; eval (8–9/210) targets 849-op ranking &amp; state scoring.</div></li>
       </ol>
     </section>
 
