@@ -1192,3 +1192,7 @@ beam 64, pointer 두 선택, programmer 점수만에 레지스터 값 집합이 
 ## 17일 05:36, 매시 확인
 
 dispatcher 살아 있음, GPU 여덟 모두 사용 중, /data 243GB 남음. 기억 없는 재생, 붙잡기 1.0의 셋째 단계 뒤 rotation code는 seed 0, 1, 2에서 58, 0, 98%이고 mirror는 계속 0%다. test 질의 32.0, 0.1, 46.6%. 붙잡기가 새 종류를 언제나 막는 것은 아니지만 mirror는 끝내 생기지 않는다. beam 128 pointer 두 선택 value 절반 탐색은 30개 중 8개를 63분에 마쳤고 48d8fb45를 9걸음으로 test까지 맞혔다. 끝까지 4시간쯤 걸린다.
+
+## 17일 05:45, beam 64, pointer 두 선택, 무작위 형제 32개 value 절반
+
+찾음 10, test도 맞음 7, 어휘 안 12개 중 8. 과제당 175초. 한 탐색이 어휘 안 과제를 8개 찾은 것은 처음이다. 그러나 test까지 맞은 것은 7로 문턱 10에 못 미친다. ea32f347은 12걸음 program으로 demonstration을 맞혔지만 test가 틀렸다. beam 128 value 절반은 이 과제를 7걸음으로 풀고 test도 맞혔다. 445eab21은 3걸음, bb43febb는 4걸음으로 demonstration만 맞았다. a79310a0은 정답 plan보다 짧은 4걸음으로 test까지 맞았다. 탐색은 처음 찾은 program을 돌려준다. 찾은 뒤에도 남은 예산으로 더 찾아 짧은 program을 고르면 demonstration만 맞는 긴 program을 거를 수 있다. 다음 시험 후보로 적어 둔다.
