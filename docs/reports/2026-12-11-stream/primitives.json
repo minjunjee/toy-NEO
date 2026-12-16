@@ -1,0 +1,158 @@
+{
+ "tasks": 400,
+ "primitives_defined": 160,
+ "primitives_used": 159,
+ "grid_primitives_used": 93,
+ "glue_used": 66,
+ "program_statements": {
+  "median": 18.0,
+  "mean": 23.24,
+  "max": 157,
+  "min": 1
+ },
+ "distinct_primitives_per_task": {
+  "median": 18.0,
+  "mean": 19.2575,
+  "max": 52
+ },
+ "distinct_grid_primitives_per_task": {
+  "median": 8.0,
+  "mean": 8.6275
+ },
+ "tasks_per_primitive": {
+  "median": 28.0,
+  "mean": 48.44654088050314,
+  "used_by_one_task": 0,
+  "used_by_ten_or_more": 133,
+  "used_by_forty_or_more": 65
+ },
+ "tasks_per_grid_primitive": {
+  "median": 21.0,
+  "used_by_one_task": 0
+ },
+ "vocabulary_after_tasks": {
+  "1": 19.23,
+  "10": 89.405,
+  "25": 122.29,
+  "50": 140.65,
+  "100": 151.71,
+  "200": 157.3,
+  "300": 158.755,
+  "400": 159.0
+ },
+ "new_primitives_per_task_between": {
+  "1-50": 2.4779591836734696,
+  "50-100": 0.22120000000000004,
+  "100-200": 0.05590000000000003,
+  "200-400": 0.008499999999999943
+ },
+ "primitives_needed_to_write_share_of_tasks": {
+  "0.25": 101,
+  "0.5": 121,
+  "0.8": 138,
+  "0.9": 147,
+  "1.0": 159
+ },
+ "most_used": [
+  [
+   "compose",
+   207
+  ],
+  [
+   "fork",
+   198
+  ],
+  [
+   "rbind",
+   190
+  ],
+  [
+   "lbind",
+   190
+  ],
+  [
+   "mapply",
+   174
+  ],
+  [
+   "fill",
+   173
+  ],
+  [
+   "sfilter",
+   169
+  ],
+  [
+   "objects",
+   162
+  ],
+  [
+   "first",
+   159
+  ],
+  [
+   "paint",
+   149
+  ],
+  [
+   "size",
+   146
+  ],
+  [
+   "chain",
+   144
+  ],
+  [
+   "apply",
+   142
+  ],
+  [
+   "matcher",
+   125
+  ],
+  [
+   "mostcolor",
+   122
+  ],
+  [
+   "ofcolor",
+   119
+  ],
+  [
+   "shift",
+   119
+  ],
+  [
+   "combine",
+   117
+  ],
+  [
+   "identity",
+   117
+  ],
+  [
+   "width",
+   112
+  ],
+  [
+   "height",
+   108
+  ],
+  [
+   "color",
+   107
+  ],
+  [
+   "shape",
+   106
+  ],
+  [
+   "palette",
+   104
+  ],
+  [
+   "canvas",
+   103
+  ]
+ ]
+}

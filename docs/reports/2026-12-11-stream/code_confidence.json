@@ -1,0 +1,74 @@
+{
+ "arc16_ntasks100_k4_s0": {
+  "trained": {
+   "consistency": 0.9117693305015564,
+   "separation": 0.3081453740596771,
+   "concept_auc": 0.6367421445565674
+  },
+  "new": {
+   "consistency": 0.9043914079666138,
+   "separation": 0.3136908710002899,
+   "concept_auc": 0.7275726430656008
+  }
+ },
+ "arc16_ntasks100_k16_s0": {
+  "trained": {
+   "consistency": 0.9764279723167419,
+   "separation": 0.3078262209892273,
+   "concept_auc": 0.6653232422676183
+  },
+  "new": {
+   "consistency": 0.9719422459602356,
+   "separation": 0.34813952445983887,
+   "concept_auc": 0.7177298022368445
+  }
+ },
+ "arc16_ntasks100_k64_s0": {
+  "trained": {
+   "consistency": 0.9793608784675598,
+   "separation": 0.29129353165626526,
+   "concept_auc": 0.6725505578800558
+  },
+  "new": {
+   "consistency": 0.9718594551086426,
+   "separation": 0.3350711464881897,
+   "concept_auc": 0.7139367737959287
+  }
+ },
+ "arc16_ntasks100_s0": {
+  "trained": {
+   "consistency": 0.9804435968399048,
+   "separation": 0.2589910924434662,
+   "concept_auc": 0.6456923250471737
+  },
+  "new": {
+   "consistency": 0.9729799628257751,
+   "separation": 0.3106643259525299,
+   "concept_auc": 0.6788342668624359
+  }
+ },
+ "arc16_ntasks25_s0": {
+  "trained": {
+   "consistency": 0.9728362560272217,
+   "separation": 0.291608601808548,
+   "concept_auc": 0.6916943555664944
+  },
+  "new": {
+   "consistency": 0.9720629453659058,
+   "separation": 0.30649644136428833,
+   "concept_auc": 0.7869786285279243
+  }
+ },
+ "arc16_ntasks50_s0": {
+  "trained": {
+   "consistency": 0.9775775074958801,
+   "separation": 0.2647281885147095,
+   "concept_auc": 0.6097634137336944
+  },
+  "new": {
+   "consistency": 0.9714649319648743,
+   "separation": 0.3024437129497528,
+   "concept_auc": 0.6935849330215528
+  }
+ }
+}

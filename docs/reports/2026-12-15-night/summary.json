@@ -1,0 +1,296 @@
+{
+ "selector, test, seeds 0 1 2": {
+  "split 1860": {
+   "no original input": [
+    97.47,
+    98.34,
+    97.18
+   ],
+   "original input seen": [
+    90.13,
+    78.43,
+    85.31
+   ]
+  },
+  "split 1870": {
+   "no original input": [
+    99.15,
+    99.15,
+    99.33
+   ],
+   "original input seen": [
+    99.44,
+    73.48,
+    83.28
+   ]
+  },
+  "split 1880": {
+   "no original input": [
+    99.65,
+    99.42,
+    99.52
+   ],
+   "original input seen": [
+    95.89,
+    98.26,
+    98.49
+   ]
+  },
+  "split 1890": {
+   "no original input": [
+    97.0,
+    96.61,
+    97.0
+   ],
+   "original input seen": [
+    83.55,
+    89.36,
+    20.76
+   ]
+  }
+ },
+ "rule cut, split 1860 seed 0, test": {
+  "one-transformation pairs, codebook 32": {
+   "original input seen": 96.67,
+   "no original input": 97.56
+  },
+  "with task pairs, codebook 16": {
+   "original input seen": 97.98,
+   "no original input": 97.89
+  }
+ },
+ "selector met in phases, split 1860, test after each phase, seeds 0 1 2": {
+  "held codes": {
+   "phase 1": [
+    0.1,
+    0.1,
+    0.2
+   ],
+   "phase 2": [
+    51.4,
+    51.8,
+    51.4
+   ],
+   "phase 3": [
+    98.4,
+    98.1,
+    98.4
+   ],
+   "phase 4 weights": [
+    84.8,
+    96.7,
+    92.4
+   ],
+   "phase 4 sleep": [
+    "rejected",
+    "rejected",
+    "rejected"
+   ]
+  },
+  "held codes and kept masks": {
+   "phase 2": [
+    51.1,
+    50.2,
+    45.0
+   ],
+   "phase 3": [
+    98.5,
+    98.3,
+    96.4
+   ],
+   "phase 4 weights": [
+    98.3,
+    97.7,
+    97.0
+   ],
+   "phase 4 sleep": [
+    "accepted",
+    "accepted",
+    "accepted"
+   ]
+  }
+ },
+ "harder variant, 20 transformations, single training, seeds 0 1 2": {
+  "codebook 24": {
+   "validation": [
+    55.24,
+    97.89,
+    94.75
+   ],
+   "test": [
+    54.58,
+    97.73,
+    94.65
+   ]
+  },
+  "codebook 32": {
+   "validation": [
+    97.97,
+    97.97,
+    97.11
+   ],
+   "test": [
+    97.73,
+    97.74,
+    96.7
+   ]
+  },
+  "paper MLC": 88.1
+ },
+ "harder variant met in phases, codebook 32, test, seeds 0 1 2": {
+  "held codes": {
+   "phase 3": [
+    98.1,
+    97.6,
+    96.1
+   ],
+   "phase 4": [
+    97.2,
+    97.8,
+    94.7
+   ]
+  },
+  "no rule": {
+   "phase 3": [
+    97.6,
+    98.1,
+    97.4
+   ],
+   "phase 4": [
+    97.3,
+    96.9,
+    93.1
+   ]
+  },
+  "no memory": {
+   "phase 3": [
+    0.2,
+    0.0,
+    0.0
+   ],
+   "phase 4": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "fourth phase, split 1860: two-code chain on validation and test": [
+  [
+   "codebook 16, held codes, seed 0",
+   99.6,
+   96.72
+  ],
+  [
+   "codebook 16, held codes, seed 1",
+   98.5,
+   95.86
+  ],
+  [
+   "codebook 16, held codes, seed 2",
+   97.0,
+   90.38
+  ],
+  [
+   "codebook 16, no rule, seed 1",
+   92.4,
+   81.25
+  ],
+  [
+   "codebook 16, no rule, seed 2",
+   93.7,
+   80.7
+  ],
+  [
+   "codebook 24, no rule, seed 0",
+   99.2,
+   95.48
+  ],
+  [
+   "codebook 24, no rule, seed 1",
+   97.6,
+   95.13
+  ],
+  [
+   "codebook 24, no rule, seed 2",
+   98.2,
+   93.39
+  ],
+  [
+   "codebook 24, held codes, seed 0",
+   94.3,
+   83.74
+  ],
+  [
+   "codebook 24, held codes, seed 1",
+   99.3,
+   97.5
+  ],
+  [
+   "codebook 24, held codes, seed 2",
+   97.4,
+   91.2
+  ]
+ ],
+ "unmarked training, validation": {
+  "original input seen": {
+   "8000": 57.53,
+   "16000": 74.94,
+   "final": 60.37
+  },
+  "no original input": {
+   "8000": 53.72,
+   "16000": 65.31,
+   "final": 56.33
+  }
+ },
+ "MLC on single-rule data": {
+  "15-epoch schedule": "loss stays at 2.86, nothing learned",
+  "authors' 300-epoch schedule, stopped at 60, a third of each epoch": "seed 0 single-rule validation 3.3, 14.2, 80.9, 84.9% at epochs 4, 10, 19, 24; seeds 1 and 2 at 22.5 and 23.3% by epoch 9; running",
+  "seed 0, 60 epochs, authors' schedule": {
+   "single-rule validation query": 97.87,
+   "compositional test query, split 1860": 0.88,
+   "test query colour right": 99.08,
+   "test query shape right": 2.03
+  },
+  "three seeds, 60 epochs, authors' schedule": {
+   "single-rule validation query": [
+    97.87,
+    96.2,
+    95.6
+   ],
+   "compositional test query, split 1860": [
+    0.88,
+    0.42,
+    0.75
+   ],
+   "test query colour right": [
+    99.08,
+    98.36,
+    99.22
+   ],
+   "test query shape right": [
+    2.03,
+    1.46,
+    1.65
+   ]
+  }
+ },
+ "reversed order, held codes, codebook 16, split 1860, test after the fourth phase, seeds 0 1 2": {
+  "test": [
+   95.7,
+   54.6,
+   44.8
+  ],
+  "translation y+1 has a code": [
+   100.0,
+   28.1,
+   24.6
+  ],
+  "translation x+1 has a code": [
+   100.0,
+   97.7,
+   79.7
+  ]
+ }
+}

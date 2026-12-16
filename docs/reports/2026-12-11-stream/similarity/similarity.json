@@ -1,0 +1,32 @@
+{
+ "run": "arc30_refine3_given_moved_more_s0",
+ "step": 30000,
+ "tasks": 400,
+ "pairs": 79800,
+ "pairs_overlap_ge_0.5": 869,
+ "pairs_overlap_le_0.1": 39169,
+ "mean_overlap": 0.12485786883458148,
+ "signals": {
+  "vector": {
+   "spearman_with_overlap": 0.1530815874502619,
+   "auc_high_vs_low_overlap": 0.7657651284256669,
+   "nearest_task_overlap": 0.31360069154673487
+  },
+  "reading": {
+   "spearman_with_overlap": 0.16037435702909567,
+   "auc_high_vs_low_overlap": 0.7644260019746835,
+   "nearest_task_overlap": 0.32340116972362226
+  },
+  "crossrun": {
+   "spearman_with_overlap": 0.16518366749513352,
+   "auc_high_vs_low_overlap": 0.604962485744918,
+   "nearest_task_overlap": 0.25000233540875455
+  },
+  "probes": {
+   "spearman_with_overlap": 0.1123145775606241,
+   "auc_high_vs_low_overlap": 0.5974011997992471,
+   "nearest_task_overlap": 0.26638098882865874
+  }
+ },
+ "crossrun_share_within_0.05_of_own": 0.0071312496438622475
+}
