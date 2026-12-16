@@ -543,9 +543,12 @@ def run_waves(engine: Engine, eps: list) -> list:
 def train(args) -> None:
     torch.manual_seed(args.seed); random.seed(args.seed); np.random.seed(args.seed)
     device = torch.device("cuda")
-    data = pickle.load(open(args.episodes, "rb"))
+    parts = [pickle.load(open(path, "rb")) for path in args.episodes]
+    data = parts[0]
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(data["steps_file"]), device)
-    eps = data["episodes"]
+    eps = [e for part in parts for e in part["episodes"]]
+    if any(part["validation"] != data["validation"] for part in parts):
+        raise ValueError("episode files hold out different validation tasks")
     t0 = time.time()
     regs = run_waves(engine, eps)
     print(f"episodes {len(eps)} run by the step model in {time.time() - t0:.0f} s, executor calls {engine.calls}", flush=True)
@@ -560,9 +563,7 @@ def train(args) -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     warm = max(1, args.iters // 50)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.iters))))
-    fam_ops = torch.zeros(len(FAMILIES), len(ops), dtype=torch.bool, device=device)
-    for f, s in compat.items():
-        fam_ops[f, sorted(s)] = True
+    fam_ops = family_rule(op_type, sigs, device)                  # the same rule the search uses
     print(f"samples {len(samples)}; parameters {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M", flush=True)
     args.out.mkdir(parents=True, exist_ok=True)
     start = time.time()
@@ -611,6 +612,128 @@ def train(args) -> None:
                               "pointer right": round(float(torch.cat(right_p).mean()), 3) if right_p else None, "seconds": round(time.time() - start)}), flush=True)
     torch.save({"state": model.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "compat": {int(k): sorted(v) for k, v in compat.items()},
                 "validation": data["validation"], "steps_file": data["steps_file"]}, args.out / "programmer.pt")
+
+
+# ---------------------------------------------------------------- dreams -------------------------------------------------------------
+def cone(acts: list) -> list | None:
+    """The steps the last register depends on, with registers renumbered; None when the last step does not make a grid."""
+    need, todo = set(), [len(acts)]
+    while todo:
+        r = todo.pop()
+        if r == 0 or r in need:
+            continue
+        need.add(r)
+        todo.extend(acts[r - 1]["args"])
+    keep = sorted(need)
+    new = {0: 0, **{r: i + 1 for i, r in enumerate(keep)}}
+    return [{"fam": acts[r - 1]["fam"], "op": acts[r - 1]["op"], "args": [new[a] for a in acts[r - 1]["args"]]} for r in keep]
+
+
+def kinds_after(acts: list, op_type) -> list:
+    """Register kinds of a program: the input grid, then what each step makes."""
+    ks = [KIND["grid"]]
+    for a in acts:
+        ks.append(out_kind(a["fam"], int(op_type[a["op"]]) if a["op"] >= 0 else 0))
+    return ks
+
+
+def splice(a: list, b: list, op_type, sigs, rng) -> list | None:
+    """The first i steps of program a, then the steps of b from j on; b's reads of its own earlier registers go to the latest register
+    of the same kind in a's part."""
+    i, j = rng.randint(1, len(a)), rng.randint(1, len(b) - 1) if len(b) > 1 else 0
+    head = a[:i]
+    ka, kb = kinds_after(head, op_type), kinds_after(b, op_type)
+    out = list(head)
+    for step in b[j:]:
+        args = []
+        for r in step["args"]:
+            if r > j:
+                args.append(r - j + i)
+            else:
+                same = [x for x in range(len(ka)) if ka[x] == kb[r]]
+                if not same:
+                    return None
+                args.append(same[-1])
+        out.append({"fam": step["fam"], "op": step["op"], "args": args})
+    return out
+
+
+def random_program(fam_freq, op_freq, op_type, sigs, length: int, rng) -> list | None:
+    """Families and operations drawn by their frequency in the plans; every slot reads a random register of its kind."""
+    acts, ks = [], [KIND["grid"]]
+    for t in range(length):
+        for _ in range(20):
+            fam = rng.choices(list(fam_freq), weights=list(fam_freq.values()))[0]
+            if fam in FIXED:
+                op = -1; sig = (0, 0, 0)
+            else:
+                if not op_freq[fam]:
+                    continue
+                op = rng.choices(list(op_freq[fam]), weights=list(op_freq[fam].values()))[0]; sig = sigs[op]
+            rs = roles(fam, sig)
+            args = []
+            for role in rs:
+                cand = [x for x in range(len(ks)) if ks[x] == ROLE_KIND[role]]
+                if not cand:
+                    break
+                args.append(rng.choice(cand[-3:]))         # mostly the recent registers, as plans do
+            if len(args) == len(rs):
+                acts.append({"fam": fam, "op": op, "args": args}); ks.append(out_kind(fam, int(op_type[op]) if op >= 0 else 0))
+                break
+        else:
+            return None
+    while acts and ks[-1] != KIND["grid"]:
+        acts.pop(); ks.pop()
+    return acts or None
+
+
+def dreams(args) -> None:
+    rng = random.Random(args.seed)
+    device = torch.device("cuda")
+    data = pickle.load(open(args.episodes, "rb"))
+    engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(data["steps_file"]), device)
+    sigs = [signature(o) for o in ops]
+    eps = data["episodes"]
+    fam_freq, op_freq = Counter(), defaultdict(Counter)
+    for e in eps:
+        for a in e["actions"]:
+            fam_freq[a["fam"]] += 1
+            if a["op"] >= 0:
+                op_freq[a["fam"]][a["op"]] += 1
+    progs = []
+    while len(progs) < args.n * 3:
+        if rng.random() < args.splice_share:
+            p = splice(rng.choice(eps)["actions"], rng.choice(eps)["actions"], op_type, sigs, rng)
+        else:
+            p = random_program(fam_freq, op_freq, op_type, sigs, rng.randint(1, args.max_len), rng)
+        if p is None:
+            continue
+        p = cone(p)
+        if p and len(p) <= 16:
+            progs.append((p, rng.choice(eps)))
+    t0 = time.time()
+    batch = [{"actions": p, "inputs": e["inputs"]} for p, e in progs]
+    regs = run_waves(engine, batch)
+    kept, why = [], Counter()
+    for (p, e), rg in zip(progs, regs):
+        last = [r[-1] for r in rg]
+        if any(v[0] != KIND["grid"] for v in last):
+            why["last value is not a grid"] += 1; continue
+        if any(not (r[-1][1] != PAD).any() for r in rg):
+            why["empty grid"] += 1; continue
+        if all(np.array_equal(v[1], x) for v, x in zip(last, e["inputs"])):
+            why["output is the input"] += 1; continue
+        if all(np.array_equal(last[0][1], v[1]) for v in last[1:]):
+            why["same output for every input"] += 1; continue
+        if any(all(any(same_value(r[t], r[u]) for u in range(t)) for r in rg) for t in range(1, len(p) + 1)):
+            why["a step remakes a value"] += 1; continue
+        kept.append({"task": "dream", "actions": p, "inputs": e["inputs"], "outputs": np.stack([v[1] for v in last])})
+        if len(kept) == args.n:
+            break
+    lengths = Counter(len(k["actions"]) for k in kept)
+    print(f"dreams {len(kept)} kept of {len(progs)} run in {time.time() - t0:.0f} s; dropped {dict(why)}; lengths {sorted(lengths.items())}", flush=True)
+    with open(args.out, "wb") as f:
+        pickle.dump({"episodes": kept, "validation": data["validation"], "encodable": data["encodable"], "steps_file": data["steps_file"]}, f)
 
 
 # ---------------------------------------------------------------- search -------------------------------------------------------------
@@ -699,6 +822,21 @@ def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width
     return None, nodes, engine.calls - calls0
 
 
+def family_rule(op_type, sigs, device) -> torch.Tensor:
+    """Which operations a family may use, from the operation's output type and slots: ordinary steps any select, query or transform;
+    a split any next-object operation; a set operation a per-object operation with a selection slot for the object, of the type its
+    combination needs (truth values and scores are queries, apply makes selections)."""
+    rule = torch.zeros(len(FAMILIES), len(sigs), dtype=torch.bool, device=device)
+    for o, (t, sg) in enumerate(zip(op_type, sigs)):
+        rule[FAM["A"], o] = int(t) in (0, 1, 2)
+        rule[FAM["split"], o] = int(t) == 3
+        if sg[1] >= 1:
+            for f in ("sfilter", "extract", "argmax", "argmin", "valmax", "valmin"):
+                rule[FAM[f], o] = int(t) == 1
+            rule[FAM["apply"], o] = int(t) == 0
+    return rule
+
+
 def search(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "programmer.pt", map_location=device)
@@ -707,9 +845,7 @@ def search(args) -> None:
     model = Programmer(saved["ops"], saved["d"], saved["layers"]).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     sigs = [signature(o) for o in ops]
-    fam_ops = torch.zeros(len(FAMILIES), len(ops), dtype=torch.bool, device=device)
-    for f, s in saved["compat"].items():
-        fam_ops[int(f), s] = True
+    fam_ops = family_rule(op_type, sigs, device)
     held_ids = {rearc_names.index(n) for n in saved["validation"] if n in rearc_names}
     allowed = torch.ones(len(ops), dtype=torch.bool, device=device)
     for o in range(len(ops)):
@@ -769,7 +905,7 @@ def main() -> None:
     p.add_argument("--processes", type=int, default=200)
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("train")
-    p.add_argument("--episodes", type=Path, required=True)
+    p.add_argument("--episodes", type=Path, nargs="+", required=True, help="episode files, real plans and dreams, mixed by their steps")
     p.add_argument("--executor", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--iters", type=int, default=20000)
@@ -777,6 +913,14 @@ def main() -> None:
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--d", type=int, default=256)
     p.add_argument("--layers", type=int, default=4)
+    p.add_argument("--seed", type=int, default=0)
+    p = sub.add_parser("dreams")
+    p.add_argument("--episodes", type=Path, required=True)
+    p.add_argument("--executor", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--n", type=int, default=20000)
+    p.add_argument("--splice-share", type=float, default=0.5)
+    p.add_argument("--max-len", type=int, default=8)
     p.add_argument("--seed", type=int, default=0)
     p = sub.add_parser("search")
     p.add_argument("--run", type=Path, required=True)
@@ -793,7 +937,7 @@ def main() -> None:
     p.add_argument("--k-op", type=int, default=6)
     p.add_argument("--k-arg", type=int, default=2)
     args = parser.parse_args()
-    {"episodes": episodes, "train": train, "search": search}[args.cmd](args)
+    {"episodes": episodes, "train": train, "dreams": dreams, "search": search}[args.cmd](args)
 
 
 if __name__ == "__main__":
