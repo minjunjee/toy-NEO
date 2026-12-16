@@ -1196,3 +1196,7 @@ dispatcher 살아 있음, GPU 여덟 모두 사용 중, /data 243GB 남음. 기�
 ## 17일 05:45, beam 64, pointer 두 선택, 무작위 형제 32개 value 절반
 
 찾음 10, test도 맞음 7, 어휘 안 12개 중 8. 과제당 175초. 한 탐색이 어휘 안 과제를 8개 찾은 것은 처음이다. 그러나 test까지 맞은 것은 7로 문턱 10에 못 미친다. ea32f347은 12걸음 program으로 demonstration을 맞혔지만 test가 틀렸다. beam 128 value 절반은 이 과제를 7걸음으로 풀고 test도 맞혔다. 445eab21은 3걸음, bb43febb는 4걸음으로 demonstration만 맞았다. a79310a0은 정답 plan보다 짧은 4걸음으로 test까지 맞았다. 탐색은 처음 찾은 program을 돌려준다. 찾은 뒤에도 남은 예산으로 더 찾아 짧은 program을 고르면 demonstration만 맞는 긴 program을 거를 수 있다. 다음 시험 후보로 적어 둔다.
+
+## 17일 05:50, 탐색 여럿을 묶어 가장 짧은 program 고르기, 계산만
+
+공유 어휘로 돌린 검증 탐색 11개의 결과를 과제마다 모아, demonstration을 맞힌 program 중 가장 짧은 것을 답으로 고르면 test까지 맞은 과제가 10개 중 8개다. ea32f347은 12걸음 대신 7걸음이 골라져 맞고, 445eab21은 3걸음이 골라져 틀린다. 445eab21의 4, 5, 8걸음 program은 모두 test를 맞힌다. 짧은 것 두 개를 답으로 내는 ARC의 두 번 시도 규칙이면 445eab21도 맞아 9개다. bb43febb는 찾은 program이 모두 같은 틀린 4걸음이다. 한 번 시도 기준의 문턱 10에는 아직 둘이 모자란다. GPU는 쓰지 않았다.
