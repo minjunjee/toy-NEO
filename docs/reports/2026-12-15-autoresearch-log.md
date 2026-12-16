@@ -1258,3 +1258,11 @@ value가 레지스터를 만든 연산 번호를 읽지 못하게 하고 학습 
 ## 17일 07:24, beam 128, pointer 두 선택, value 절반, 첫 바퀴 programmer
 
 찾음 10, test도 맞음 9, 어휘 안 12개 중 8. 과제당 341초. 한 탐색으로 test까지 맞은 수가 가장 많다. beam 128 value 절반이 풀던 ea32f347과 pointer 두 선택이 풀던 48d8fb45를 함께 푼다. 445eab21은 8걸음으로 test도 맞았고, bb43febb는 이번에도 demonstration만 맞았다. 문턱 10에 하나 모자란다. 모든 연산 수확 programmer만 푼 56ff96f3이 빠졌다. 같은 탐색을 그 programmer로 돌리는 것이 GPU 3에서 돌고 있다.
+
+## 17일 07:40, 기억 20개 DER++, 모든 연산 수확 programmer의 value 절반, 넓은 수확
+
+기억 20개 DER++, 선택기로 다시 잼. 넷째 단계 test 질의 12.8, 3.8, 1.3%, 평균 6.0%. 기억 200개의 57.2%에서 더 무너진다. 같은 예산의 마스크 유지 모델은 셋째 단계 rotation 잠을 seed 1, 2에서 문이 버렸고 넷째 단계를 돌고 있다.
+
+모든 연산 수확 programmer에 beam 64, pointer 두 선택, value 절반. 찾음 9, test도 맞음 8, 어휘 안 8. 과제당 174초. value 없는 같은 탐색과 같은 과제를 푼다. 56ff96f3은 이 programmer에서만 풀린다.
+
+남은 시간 동안 expert iteration을 한 바퀴 더 돈다. 모든 연산 수확 programmer가 ARC 학습 과제 271개를 beam 64, pointer 두 선택으로 탐색해 program을 거두고, 그 programmer에서 15,000스텝 더 학습한 뒤 검증한다. 수확은 여덟으로 나눴다. 두 과제 시험에서 과제당 5분 안팎이라 한 조각에 3시간쯤 걸린다. 수확 명령에 넓은 탐색 옵션을 넘기게 고쳤다.
