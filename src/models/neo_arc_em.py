@@ -67,7 +67,8 @@ from models.neo_arc_l2t import NEOArcL2T
 class NEOArcEM(NEOArcL2T):
     def __init__(self, *args, candidates: int = 0, programmer_scale: float = 10.0, em_price: float = 2.0, price_hold: int = 3000,
                  price_off: int = 8000, dead_share: float = 0.1, bonus_step: float = 0.05, bonus_cap: float = 20.0, jitter: float = 1.0e-3,
-                 usage_decay: float = 0.99, rows: int = 4096, e_pairs: int = 2, e_screen: int = 0, whole_as_one: bool = False, whole_beam: int = 0, whole_branch: int = 4, whole_random: int = 2, dream_share: float = 0.0, dream_from: int = 0, protect_sources: list | None = None, reuse_nats: float = 2.0, chain_replay: float = 0.0, chain_sources: list | None = None, **kwargs) -> None:
+                 usage_decay: float = 0.99, rows: int = 4096, e_pairs: int = 2, e_screen: int = 0, whole_as_one: bool = False, whole_beam: int = 0, whole_branch: int = 4, whole_random: int = 2, dream_share: float = 0.0, dream_from: int = 0, protect_sources: list | None = None, reuse_nats: float = 2.0, chain_replay: float = 0.0, chain_sources: list | None = None, der_alpha: float = 0.0, freeze_used_codes: bool = False,
+                 ewc_path: str | None = None, ewc_lambda: float = 0.0, **kwargs) -> None:
         kwargs["reencode"] = True
         super().__init__(*args, **kwargs)
         if self.book is None or self.groups != 1:
@@ -82,6 +83,11 @@ class NEOArcEM(NEOArcL2T):
         # other codes make (the drift of shared executors between phases). `chain_sources`: the memory's train files (default
         # protect_sources, or memory_sources of the selector model)
         self.chain_replay, self.chain_sources = chain_replay, list(chain_sources) if chain_sources else None
+        # standard continual-learning baselines (the selector model calls them): der_alpha, the mean squared error between the logits
+        # of one step and those of the copy the sleep started from, on the memory's rows (DER++ with replay); freeze_used_codes, the
+        # code vectors in use when the sleep starts stay as they are; ewc_path and ewc_lambda, lambda/2 * sum F (w - w*)^2 with the
+        # Fisher diagonal and anchor written by scripts/carc/fisher.py
+        self.der_alpha, self.freeze_used_codes, self.ewc_path, self.ewc_lambda = der_alpha, freeze_used_codes, ewc_path, ewc_lambda
         self.ready.fill_(True)                                             # the codebook is not put on the programmer's vectors
         self.register_buffer("bonus", torch.zeros(self.size))
         patch = getattr(self.encoder, "patch", 1)
@@ -113,6 +119,32 @@ class NEOArcEM(NEOArcL2T):
                 object.__setattr__(self, "_start_selector", selector)
             object.__setattr__(self, "_start_model", teacher.eval().requires_grad_(False))
         return self._start_model
+
+    def hold_codes(self) -> None:
+        """freeze_used_codes: at the first step the codes in use are noted; their vectors are put back before every step and their
+        gradient is zeroed."""
+        if not self.freeze_used_codes:
+            return
+        if not hasattr(self, "_frozen_codes"):
+            rows = self.usage > 0.1 / self.size
+            object.__setattr__(self, "_frozen_codes", (rows, self.book.weight.detach()[rows].clone()))
+            self.book.weight.register_hook(lambda g: g.masked_fill(self._frozen_codes[0][:, None], 0.0))
+        rows, saved = self._frozen_codes
+        with torch.no_grad():
+            self.book.weight[rows] = saved.to(self.book.weight.dtype)
+
+    def ewc_penalty(self) -> Tensor:
+        if not (self.ewc_path and self.ewc_lambda):
+            return self.book.weight.new_zeros(())
+        if not hasattr(self, "_ewc"):
+            saved = torch.load(self.ewc_path, map_location=self.book.weight.device)
+            object.__setattr__(self, "_ewc", saved)
+        named = dict(self.named_parameters())
+        total = self.book.weight.new_zeros((), dtype=torch.float32)
+        for name, f in self._ewc["fisher"].items():
+            if name in named:
+                total = total + (f * (named[name].float() - self._ewc["anchor"][name]) ** 2).sum()
+        return 0.5 * self.ewc_lambda * total
 
     @staticmethod
     def chain_partners(codes: Tensor) -> Tensor:

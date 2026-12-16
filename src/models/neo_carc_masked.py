@@ -79,6 +79,7 @@ class NEOCarcMasked(NEOArcEM):
     def forward(self, batch: dict, step: int = 0) -> NEOArcOutput:
         if not self.training:
             return super().forward(batch, step)
+        self.hold_codes()
         x, y, others = batch["inputs"], batch["outputs"], batch["supports"]
         b, n, size = x.shape[0], x.shape[1], x.shape[-1]
         k, device = self.size, x.device
@@ -168,9 +169,27 @@ class NEOCarcMasked(NEOArcEM):
                     ctx = torch.zeros_like(layer) if self.context_zero else xf[rows_m]
                     chain = self.chain_replay * self.chain_loss(layer, ctx, best[gi].repeat_interleave(n), partner[ok].repeat_interleave(n))
             self.last["chain_replay"] = chain.detach()
+        der = soft.new_zeros(())
+        if self.der_alpha and "source" in batch and self.memory_files():
+            # DER++ on the memory's rows: the logits of one step with the group's code are pulled to those of the copy the sleep started from
+            memg = torch.isin(batch["source"].to(device), torch.tensor(self.memory_files(), device=device))
+            if memg.any():
+                gi = torch.nonzero(memg).flatten()
+                rows_m = (gi[:, None] * n + torch.arange(n, device=device)).flatten()
+                layer = torch.where((soft.detach()[rows_m] > 0.5) & (xf[rows_m] != 0), xf[rows_m], torch.zeros_like(xf[rows_m]))
+                ctx = torch.zeros_like(layer) if self.context_zero else xf[rows_m]
+                t = self.start_copy()
+                code_m = best[gi].repeat_interleave(n)
+                with torch.no_grad():
+                    target = t.run_code(t.encoder(layer), ctx, code_m).float()
+                der = self.der_alpha * F.mse_loss(self.run_code(self.encoder(layer), ctx, code_m).float(), target)
+            self.last["der"] = der.detach()
+        ewc = self.ewc_penalty()
+        if self.ewc_lambda:
+            self.last["ewc"] = ewc.detach()
         code_norm = self.book.weight.detach().norm(dim=-1).mean()
         rows = len(xf)
-        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between + keep + chain, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
+        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between + keep + chain + der + ewc, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
 
 
 MODELS["neo_carc_masked"] = NEOCarcMasked

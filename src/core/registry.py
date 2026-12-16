@@ -88,6 +88,7 @@ def import_all() -> None:
     import models.neo_carc_theory  # noqa: F401
     import models.neo_carc_masked  # noqa: F401
     import models.vae  # noqa: F401
+    import models.cog_e2e  # noqa: F401
     import methods.neo  # noqa: F401
     import methods.neo_warm  # noqa: F401
     import methods.neo_compose  # noqa: F401
