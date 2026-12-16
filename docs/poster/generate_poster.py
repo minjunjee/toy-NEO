@@ -207,36 +207,37 @@ def svg_bottleneck_v11() -> str:
     parts.append(f'<line x1="{ax0}" y1="{ay0}" x2="{ax0}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
     parts.append(f'<line x1="{ax0}" y1="{ay1}" x2="{ax1}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
 
-    # Panel (b): COGITAO
-    bx0, bx1, by0, by1 = 428, 750, 56, 250
+    # Panel (b): COGITAO (matched down to 0.96M & matched up to 8.15M E2E)
+    bx0, bx1, by0, by1 = 428, 754, 56, 250
     def by(v: float) -> float: return by1 - (v / 112.0) * (by1 - by0)
 
-    parts.append(f'<text x="394" y="17" fill="{INK}" font-size="13.4" font-weight="700">(b) COGITAO [3] (raw grids, matched size)</text>')
-    parts.append(f'<rect x="394" y="27" width="11" height="10" fill="{GRAY_BAR}"/><text x="408" y="36" fill="{BODY}" font-size="11.4">~1M</text>')
-    parts.append(f'<rect x="444" y="27" width="11" height="10" fill="{RED}"/><text x="458" y="36" fill="{RED}" font-size="11.4">w/ leak</text>')
-    parts.append(f'<rect x="514" y="27" width="11" height="10" fill="{BLUE_MID}"/><text x="528" y="36" fill="{INK}" font-size="11.4" font-weight="700">0.96M</text>')
-    parts.append(f'<rect x="582" y="27" width="11" height="10" fill="{BLUE}"/><text x="596" y="36" fill="{INK}" font-size="11.4" font-weight="700">8.0M grid-only</text>')
+    parts.append(f'<text x="394" y="17" fill="{INK}" font-size="13.4" font-weight="700">(b) COGITAO [3] (raw grids, size-matched)</text>')
+    parts.append(f'<rect x="394" y="27" width="10" height="10" fill="{GRAY_DARK}"/><text x="407" y="36" fill="{BODY}" font-size="10.8">8.15M E2E</text>')
+    parts.append(f'<rect x="467" y="27" width="10" height="10" fill="{GRAY_BAR}"/><text x="480" y="36" fill="{BODY}" font-size="10.8">~1M</text>')
+    parts.append(f'<rect x="510" y="27" width="10" height="10" fill="{RED}"/><text x="523" y="36" fill="{RED}" font-size="10.8">+x₀ leak</text>')
+    parts.append(f'<rect x="574" y="27" width="10" height="10" fill="{BLUE_MID}"/><text x="587" y="36" fill="{INK}" font-size="10.8" font-weight="700">0.96M</text>')
+    parts.append(f'<rect x="628" y="27" width="10" height="10" fill="{BLUE}"/><text x="641" y="36" fill="{INK}" font-size="10.8" font-weight="700">8.05M NEO</text>')
 
     for tick in (0, 50, 100):
         yy = by(tick)
         parts.append(f'<line x1="{bx0}" y1="{yy:.1f}" x2="{bx1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="0.9"/>')
         parts.append(f'<text x="{bx0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="12.0">{tick}%</text>')
 
-    cg1 = 512
-    for off, val, col in ((-57, 0.1, GRAY_BAR), (-19, 16.6, RED), (19, 56.0, BLUE_MID), (57, 81.5, BLUE)):
+    cg1 = 514
+    for off, val, col, vt in ((-64, 0.0, GRAY_DARK, "0.0"), (-32, 0.1, GRAY_BAR, "0.1"), (0, 16.6, RED, "16.6"), (32, 56.0, BLUE_MID, "56.0"), (64, 81.5, BLUE, "81.5")):
         h = max(3.5, (val / 112.0) * (by1 - by0))
-        parts.append(f'<rect x="{cg1 + off - 15:.1f}" y="{by1 - h:.1f}" width="30" height="{h:.1f}" fill="{col}"/>')
-        parts.append(f'<text x="{cg1 + off:.1f}" y="{by1 - h - 5:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="11.8" font-weight="700">{val:.1f}</text>')
+        parts.append(f'<rect x="{cg1 + off - 12:.1f}" y="{by1 - h:.1f}" width="24" height="{h:.1f}" fill="{col}"/>')
+        parts.append(f'<text x="{cg1 + off:.1f}" y="{by1 - h - 5:.1f}" text-anchor="middle" fill="{col if col not in (GRAY_BAR, GRAY_DARK) else BODY}" font-size="11.2" font-weight="700">{vt}</text>')
     parts.append(f'<text x="{cg1}" y="{by1 + 17}" text-anchor="middle" fill="{INK}" font-size="12.0" font-weight="700">Unseen 2-rule</text>')
     parts.append(f'<text x="{cg1}" y="{by1 + 31}" text-anchor="middle" fill="{MUTED}" font-size="11.0">(5 experiments)</text>')
 
     parts.append(f'<line x1="600" y1="{by0}" x2="600" y2="{by1}" stroke="{RULE}" stroke-width="1" stroke-dasharray="4 3"/>')
 
-    cg2 = 676
-    for off, val, col, vt in ((-42, 8.3, GRAY_BAR, "≤8.3"), (0, 71.3, BLUE_MID, "71.3"), (42, 70.4, BLUE, "70.4")):
+    cg2 = 682
+    for off, val, col, vt in ((-48, 0.3, GRAY_DARK, "0.3"), (-16, 8.3, GRAY_BAR, "≤8.3"), (16, 71.3, BLUE_MID, "71.3"), (48, 70.4, BLUE, "70.4")):
         h = max(3.5, (val / 112.0) * (by1 - by0))
-        parts.append(f'<rect x="{cg2 + off - 16:.1f}" y="{by1 - h:.1f}" width="32" height="{h:.1f}" fill="{col}"/>')
-        parts.append(f'<text x="{cg2 + off:.1f}" y="{by1 - h - 5:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="11.8" font-weight="700">{vt}</text>')
+        parts.append(f'<rect x="{cg2 + off - 12:.1f}" y="{by1 - h:.1f}" width="24" height="{h:.1f}" fill="{col}"/>')
+        parts.append(f'<text x="{cg2 + off:.1f}" y="{by1 - h - 5:.1f}" text-anchor="middle" fill="{col if col not in (GRAY_BAR, GRAY_DARK) else BODY}" font-size="11.2" font-weight="700">{vt}</text>')
     parts.append(f'<text x="{cg2}" y="{by1 + 17}" text-anchor="middle" fill="{INK}" font-size="12.0" font-weight="700">Unseen 3-rule</text>')
     parts.append(f'<text x="{cg2}" y="{by1 + 31}" text-anchor="middle" fill="{MUTED}" font-size="11.0">(5 experiments)</text>')
 
@@ -265,7 +266,7 @@ def svg_sleep_v11() -> str:
     </marker>
   </defs>
 
-  <text x="2" y="16" fill="{INK}" font-size="13.4" font-weight="700">Sleep consolidation (weights <tspan font-family="{FONT_SERIF}" font-style="italic">θ</tspan> updated here): replay + dual protection (codes &amp; masks) + anchor gate</text>
+  <text x="2" y="16" fill="{INK}" font-size="13.4" font-weight="700">Sleep consolidation (weights <tspan font-family="{FONT_SERIF}" font-style="italic">θ</tspan> updated here): replay + mask keeping (and slot guard) + anchor gate</text>
   <line x1="2" y1="24" x2="758" y2="24" stroke="{RULE}" stroke-width="1.0"/>
 
   <!-- 1. Replay + New -->
@@ -338,10 +339,11 @@ def svg_continual_v11() -> str:
     ax0, ax1, ay0, ay1 = 50, 370, 50, 192
     def ay(v: float) -> float: return ay1 - (v / 114.0) * (ay1 - ay0)
 
-    parts.append(f'<text x="2" y="17" fill="{INK}" font-size="13.4" font-weight="700">(a) Sequential C-ARC (3 seeds, full test)</text>')
-    parts.append(f'<rect x="{ax0}" y="27" width="11" height="10" fill="{BLUE}"/><text x="{ax0+15}" y="36" fill="{INK}" font-size="11.6" font-weight="700">K=16 + prot.</text>')
-    parts.append(f'<rect x="{ax0+108}" y="27" width="11" height="10" fill="{BLUE_MID}"/><text x="{ax0+123}" y="36" fill="{BODY}" font-size="11.6">K=24 no prot.</text>')
-    parts.append(f'<rect x="{ax0+222}" y="27" width="11" height="10" fill="{RED}"/><text x="{ax0+237}" y="36" fill="{RED}" font-size="11.6" font-weight="700">Fails</text>')
+    parts.append(f'<text x="2" y="17" fill="{INK}" font-size="13.4" font-weight="700">(a) Controlled CL ablation (selector, 3 seeds)</text>')
+    parts.append(f'<rect x="{ax0}" y="27" width="11" height="10" fill="{BLUE}"/><text x="{ax0+15}" y="36" fill="{INK}" font-size="11.4" font-weight="700">Ours (K=16, 12)</text>')
+    parts.append(f'<rect x="{ax0+122}" y="27" width="11" height="10" fill="{BLUE_MID}"/><text x="{ax0+137}" y="36" fill="{BODY}" font-size="11.4">DER++</text>')
+    parts.append(f'<rect x="{ax0+190}" y="27" width="11" height="10" fill="{GRAY_DARK}"/><text x="{ax0+205}" y="36" fill="{BODY}" font-size="11.4">Baselines</text>')
+    parts.append(f'<rect x="{ax0+268}" y="27" width="11" height="10" fill="{RED}"/><text x="{ax0+283}" y="36" fill="{RED}" font-size="11.4" font-weight="700">Fail</text>')
 
     for tick in (0, 50, 100):
         yy = ay(tick)
@@ -349,21 +351,22 @@ def svg_continual_v11() -> str:
         parts.append(f'<text x="{ax0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="11.8">{tick}%</text>')
 
     bars = [
-        ("No\nreplay", 0.0, RED, "0.0%"),
-        ("K=16\nno prot.", 81.0, RED, "81.0%*"),
-        ("K=16 prot.\n(1860)", 94.3, BLUE, "94.3%"),
-        ("K=16 prot.\n(1870)", 97.9, BLUE, "97.9%"),
-        ("K=24\nno prot.", 94.7, BLUE_MID, "94.7%"),
+        ("EWC\nλ=1e11", 0.3, RED, "0.3%"),
+        ("Replay\nonly", 75.3, GRAY_BAR, "75.3%"),
+        ("Code\nfreeze", 82.5, GRAY_DARK, "82.5%"),
+        ("DER++\n(88–98)", 94.6, BLUE_MID, "94.6%"),
+        ("Ours\nK=16", 97.7, BLUE, "97.7%"),
+        ("Ours\nK=12", 98.1, BLUE, "98.1%"),
     ]
     for i, (lbl, val, col, vtxt) in enumerate(bars):
-        cx = ax0 + 33 + i * 64
+        cx = ax0 + 28 + i * 52.8
         h = max(3.5, (val / 114.0) * (ay1 - ay0))
-        parts.append(f'<rect x="{cx - 21:.1f}" y="{ay1 - h:.1f}" width="42" height="{h:.1f}" fill="{col}"/>')
-        parts.append(f'<text x="{cx:.1f}" y="{ay1 - h - 5:.1f}" text-anchor="middle" fill="{col}" font-size="12.2" font-weight="700">{vtxt}</text>')
+        parts.append(f'<rect x="{cx - 18:.1f}" y="{ay1 - h:.1f}" width="36" height="{h:.1f}" fill="{col}"/>')
+        parts.append(f'<text x="{cx:.1f}" y="{ay1 - h - 5:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="11.4" font-weight="700">{vtxt}</text>')
         for li, line in enumerate(lbl.split("\n")):
-            parts.append(f'<text x="{cx:.1f}" y="{ay1 + 16 + li*14}" text-anchor="middle" fill="{INK if li==0 else MUTED}" font-size="11.2" font-weight="{"700" if (col==BLUE and li==0) else "400"}">{line}</text>')
+            parts.append(f'<text x="{cx:.1f}" y="{ay1 + 16 + li*13.5}" text-anchor="middle" fill="{INK if li==0 else MUTED}" font-size="10.8" font-weight="{"700" if (col==BLUE and li==0) else "400"}">{line}</text>')
 
-    parts.append(f'<text x="2" y="236" fill="{MUTED}" font-size="11.2">*Seeds 1–2 mean (81.3, 80.7%); seed 0 Stage 4 rejected (24.8%).</text>')
+    parts.append(f'<text x="2" y="236" fill="{MUTED}" font-size="10.8">No replay: 0.0% (same setting). Spread: Ours 1.4 vs DER++ 10.0 pts.</text>')
     parts.append(f'<line x1="{ax0}" y1="{ay0}" x2="{ax0}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
     parts.append(f'<line x1="{ax0}" y1="{ay1}" x2="{ax1}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
 
@@ -419,37 +422,69 @@ def svg_continual_v11() -> str:
 
 
 def svg_arc_pure_v11() -> str:
-    """Section 4 PURE chart: ONLY 400 ARC training solution programs' counted share (larger, bolder)."""
-    x0, x1, y0, y1 = 56, 744, 46, 184
-    def py(v: float) -> float: return y1 - (v / 56.0) * (y1 - y0)
+    """Section 4 2-panel chart: (a) ARC-AGI-1 grid-only vs typed-state neural chain, (b) Deep thinking search."""
+    parts = []
+    # Panel (a): ARC-AGI-1 (400 train tasks)
+    ax0, ax1, ay0, ay1 = 48, 376, 48, 178
+    def ay(v: float) -> float: return ay1 - (v / 56.0) * (ay1 - ay0)
 
-    parts = [
-        f'<text x="2" y="17" fill="{INK}" font-size="13.4" font-weight="700">Counted share of 400 ARC-AGI-1 training programs built from shared operations</text>',
-        f'<text x="56" y="35" fill="{MUTED}" font-size="11.8">Literal operation match; practical bounded ≤12-step states reach 14–23% (1 grid + 1 selection: 10.0%).</text>',
-    ]
-    for tick in (0, 15, 30, 45):
-        yy = py(tick)
-        parts.append(f'<line x1="{x0}" y1="{yy:.1f}" x2="{x1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="0.9"/>')
-        parts.append(f'<line x1="{x0-5}" y1="{yy:.1f}" x2="{x0}" y2="{yy:.1f}" stroke="{INK}" stroke-width="1.2"/>')
-        parts.append(f'<text x="{x0-9}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="12.0">{tick}%</text>')
+    parts.append(f'<text x="2" y="16" fill="{INK}" font-size="13.2" font-weight="700">(a) ARC-AGI-1 (400 train): count vs. neural chain</text>')
+    parts.append(f'<rect x="{ax0}" y="26" width="10" height="10" fill="{GRAY_BAR}"/><text x="{ax0+14}" y="35" fill="{BODY}" font-size="11.0">Counted share</text>')
+    parts.append(f'<rect x="{ax0+104}" y="26" width="10" height="10" fill="{BLUE}"/><text x="{ax0+118}" y="35" fill="{INK}" font-size="11.0" font-weight="700">Typed neural chain (actual)</text>')
 
-    bars = [
-        ("Grid only\n(2 steps; current NEO)", 9.8, BLUE),
-        ("+ Selection\n(7 steps)", 18.0, GRAY_BAR),
-        ("+ Small values\n(12 steps)", 26.5, GRAY_BAR),
-        ("+ Per-object loops\n(19 steps)", 48.0, GRAY_DARK),
+    for tick in (0, 20, 40):
+        yy = ay(tick)
+        parts.append(f'<line x1="{ax0}" y1="{yy:.1f}" x2="{ax1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="0.9"/>')
+        parts.append(f'<text x="{ax0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="11.4">{tick}%</text>')
+
+    abars = [
+        ("Grid-only\ncount", 9.8, GRAY_BAR, "9.8%"),
+        ("Phase A\n(66/400)", 16.5, BLUE_MID, "16.5%"),
+        ("Phase B\n(89/400)", 22.3, BLUE, "22.3%"),
+        ("≤12+mac\ncount", 24.5, GRAY_DARK, "24.5%"),
+        ("Loops\nunbound", 48.0, GRAY_DARK, "48.0%"),
     ]
-    for i, (lbl, share_v, col) in enumerate(bars):
-        cx = x0 + 92 + i * 168
-        hc = (share_v / 56.0) * (y1 - y0)
-        parts.append(f'<rect x="{cx - 40:.1f}" y="{y1 - hc:.1f}" width="80" height="{hc:.1f}" fill="{col}"/>')
-        parts.append(f'<text x="{cx:.1f}" y="{y1 - hc - 7:.1f}" text-anchor="middle" fill="{col if col==BLUE else INK}" font-size="13.8" font-weight="700">{share_v:.1f}%</text>')
+    for i, (lbl, val, col, vtxt) in enumerate(abars):
+        cx = ax0 + 34 + i * 64.5
+        h = (val / 56.0) * (ay1 - ay0)
+        parts.append(f'<rect x="{cx - 21:.1f}" y="{ay1 - h:.1f}" width="42" height="{h:.1f}" fill="{col}"/>')
+        parts.append(f'<text x="{cx:.1f}" y="{ay1 - h - 5:.1f}" text-anchor="middle" fill="{col if col not in (GRAY_BAR, GRAY_DARK) else INK}" font-size="11.8" font-weight="700">{vtxt}</text>')
         for li, line in enumerate(lbl.split("\n")):
-            parts.append(f'<text x="{cx:.1f}" y="{y1 + 18 + li*15.5}" text-anchor="middle" fill="{BLUE if (i==0 and li==0) else (INK if li==0 else MUTED)}" font-size="12.2" font-weight="{"700" if li==0 else "400"}">{line}</text>')
+            parts.append(f'<text x="{cx:.1f}" y="{ay1 + 15 + li*13.5}" text-anchor="middle" fill="{BLUE if (i==2 and li==0) else (INK if li==0 else MUTED)}" font-size="10.8" font-weight="{"700" if li==0 else "400"}">{line}</text>')
 
-    parts.append(f'<line x1="{x0}" y1="{y0}" x2="{x0}" y2="{y1}" stroke="{INK}" stroke-width="1.3"/>')
-    parts.append(f'<line x1="{x0}" y1="{y1}" x2="{x1}" y2="{y1}" stroke="{INK}" stroke-width="1.3"/>')
-    return f'<svg viewBox="0 0 760 222" xmlns="http://www.w3.org/2000/svg" font-family="{FONT_SANS}">{"".join(parts)}</svg>'
+    parts.append(f'<line x1="{ax0}" y1="{ay0}" x2="{ax0}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
+    parts.append(f'<line x1="{ax0}" y1="{ay1}" x2="{ax1}" y2="{ay1}" stroke="{INK}" stroke-width="1.3"/>')
+
+    # Panel (b): Deep Thinking Search (20-rule K=32, frozen grid-only Executor)
+    bx0, bx1, by0, by1 = 434, 754, 48, 178
+    def by(v: float) -> float: return by1 - (v / 112.0) * (by1 - by0)
+
+    parts.append(f'<text x="394" y="16" fill="{INK}" font-size="13.2" font-weight="700">(b) Thinking search (20-rule K=32, frozen)</text>')
+    parts.append(f'<rect x="394" y="26" width="10" height="10" fill="{RED}"/><text x="408" y="35" fill="{RED}" font-size="10.8">Blind (1k)</text>')
+    parts.append(f'<rect x="466" y="26" width="10" height="10" fill="{GRAY_BAR}"/><text x="480" y="35" fill="{BODY}" font-size="10.8">Diff-beam (4k)</text>')
+    parts.append(f'<rect x="566" y="26" width="10" height="10" fill="{BLUE}"/><text x="580" y="35" fill="{INK}" font-size="10.8" font-weight="700">Thinking (1k, 3 rds)</text>')
+
+    for tick in (0, 50, 100):
+        yy = by(tick)
+        parts.append(f'<line x1="{bx0}" y1="{yy:.1f}" x2="{bx1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="0.9"/>')
+        parts.append(f'<text x="{bx0-7}" y="{yy+4:.1f}" text-anchor="end" fill="{MUTED}" font-size="11.4">{tick}%</text>')
+
+    groups = [
+        (488, "L = 4", (52, 76, 96)),
+        (594, "L = 6", (1, 27, 61)),
+        (700, "L = 8", (0, 8, 31)),
+    ]
+    for gcx, glbl, (v_bl, v_df, v_th) in groups:
+        for off, val, col in ((-28, v_bl, RED), (0, v_df, GRAY_BAR), (28, v_th, BLUE)):
+            h = max(3.0, (val / 112.0) * (by1 - by0))
+            parts.append(f'<rect x="{gcx + off - 11:.1f}" y="{by1 - h:.1f}" width="22" height="{h:.1f}" fill="{col}"/>')
+            parts.append(f'<text x="{gcx + off:.1f}" y="{by1 - h - 4:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="11.2" font-weight="700">{val}%</text>')
+        parts.append(f'<text x="{gcx}" y="{by1 + 16}" text-anchor="middle" fill="{INK}" font-size="11.8" font-weight="700">{glbl}</text>')
+
+    parts.append(f'<text x="394" y="{by1 + 31}" fill="{MUTED}" font-size="10.4">R2 peak L=8: 35% (22 honest 8-step); 64 calls: 14% &gt; 4k beam (8%).</text>')
+    parts.append(f'<line x1="{bx0}" y1="{by0}" x2="{bx0}" y2="{by1}" stroke="{INK}" stroke-width="1.3"/>')
+    parts.append(f'<line x1="{bx0}" y1="{by1}" x2="{bx1}" y2="{by1}" stroke="{INK}" stroke-width="1.3"/>')
+    return f'<svg viewBox="0 0 760 218" xmlns="http://www.w3.org/2000/svg" font-family="{FONT_SANS}">{"".join(parts)}</svg>'
 
 
 def build_html() -> str:
@@ -919,23 +954,23 @@ footer b {{ color: {INK}; }}
 <!-- ==================== EDITORIAL THESIS LEDE ==================== -->
 <div class="thesis-band">
   <p class="thesis-lede">
-    Standard models memorize transitions (LLMs ≤2.7%) or retrain billions of weights per task.
-    Building on wake-sleep world models (NEO [1]: frozen program search while <b>awake</b>, updates during <b>sleep</b>), we introduce <b>execution-selected Hard-EM</b>, a <b>strict grid-only rollout with zero-rule selection</b>, and <b>dual continual protection (code slots + replay masks)</b>, enabling 8–9M models to compose unseen rules zero-shot and accumulate across stages without forgetting.
+    Standard models memorize transitions (LLMs ≤2.7%; 8.15M COGITAO E2E 0.0%) or retrain billions of weights per task.
+    Building on wake-sleep world models (NEO [1]: frozen program search while <b>awake</b>, updates during <b>sleep</b>), we introduce <b>execution-selected Hard-EM</b>, a <b>strict grid-only rollout with learned selection</b>, <b>replay mask keeping &amp; anchor gating</b> against compositional forgetting, and a <b>typed-state &amp; thinking-programmer</b> architecture for ARC-AGI.
   </p>
   <div class="hero-strip">
     <div class="hero-item">
-      <div class="hero-top"><span class="hero-num">98.7%</span><span class="hero-vs">vs. 86.7% baseline</span></div>
-      <div class="hero-desc"><b>Unseen 3-rule combos</b> on Compositional-ARC (learned selector: <b>98.3%</b> 4-split test; 20-rule: <b>97.4%</b> vs. 88.1%)</div>
+      <div class="hero-top"><span class="hero-num">98.3%</span><span class="hero-vs">vs. 86.7% MLC</span></div>
+      <div class="hero-desc"><b>Learned selector</b> on Compositional-ARC (4-split test; hand-cut <b>98.7%</b>; 20-rule <b>97.4%</b> vs. 88.1%; COGITAO <b>81.5%</b> vs. 0.0% E2E)</div>
     </div>
     <div class="hero-vrule"></div>
     <div class="hero-item">
-      <div class="hero-top"><span class="hero-num">97.7%</span><span class="hero-vs fail">vs. 0.7% MLC (1-rule)</span></div>
-      <div class="hero-desc"><b>Zero-rule 4/4 stages</b> (3/3 seeds, 0 combos seen; same 1-rule data: MLC <b>0.68%</b> despite 96.6% 1-rule val; 20-rule 4/4: <b>96.6%</b>)</div>
+      <div class="hero-top"><span class="hero-num">97.7%</span><span class="hero-vs fail">vs. 0.3% EWC · 94.6% DER++</span></div>
+      <div class="hero-desc"><b>4/4 sequential stages</b> (3/3 seeds, 0 combos; K=12: <b>98.1%</b>; same 1-rule data: MLC <b>0.68%</b> despite 96.6% 1-rule val)</div>
     </div>
     <div class="hero-vrule"></div>
     <div class="hero-item">
-      <div class="hero-top"><span class="hero-num">9.8%</span><span class="hero-vs">grid-only ARC share</span></div>
-      <div class="hero-desc"><b>ARC-AGI-1 count:</b> 9.8% of 400 train programs compose with grid-only state (frozen EM: <b>15/210 exact</b>)</div>
+      <div class="hero-top"><span class="hero-num">22.3%</span><span class="hero-vs">vs. 9.8% grid-only</span></div>
+      <div class="hero-desc"><b>Typed-state ARC-AGI-1</b> neural chain: <b>89/400</b> demos (<b>82</b> test exact); thinking search hits <b>61% / 31–35%</b> at L=6, 8</div>
     </div>
   </div>
 </div>
@@ -1085,10 +1120,10 @@ footer b {{ color: {INK}; }}
       </table>
       <div class="svg-wrap">{svg_bottleneck_v11()}</div>
       <ul class="pts">
-        <li><b>Same bottleneck on two benchmarks:</b> Blocking original input <i>x</i><sub>0</sub> lifts <b>COGITAO [3]</b> (raw grids, rule order given) <span class="bad">16.6%</span>→<span class="hi">81.5%</span> (matched <b>0.96M</b>: <b>56.0 / 71.3%</b> vs. <b>0.1 / ≤8.3%</b>) and lifts zero-rule C-ARC <b>83.0%</b>→<span class="hi">98.3%</span> across all 4 splits (split means <b>96.9–99.5%</b>; 12/12 runs <b>96.6–99.7%</b>; max std <b>0.6%</b> vs. <b>38.0%</b>).</li>
-        <li><b>Zero-combo generalization &amp; grounding limit:</b> On 1-rule-only data, MLC reaches <b>96.6%</b> 1-rule val yet collapses to <span class="bad">0.68%</span> on unseen combos (vs. NEO <b>96.7%</b> / <b>97.6%</b> grid-only). Without single-rule examples, COGITAO Setting 2 fails (<span class="bad">0.0%</span>) and unlabeled C-ARC EM stays unstable (<b>35.5–80.2%</b> test; <b>56.3%</b> val grid-only).</li>
+        <li><b>Same bottleneck on two benchmarks:</b> Blocking original input <i>x</i><sub>0</sub> lifts <b>COGITAO [3]</b> <span class="bad">16.6%</span>→<span class="hi">81.5%</span> (matched <b>8.15M E2E</b>: <span class="bad">0.0% / 0.3%</span> despite 99.9% seen; <b>0.96M NEO</b>: <b>56.0 / 71.3%</b> vs. ≤0.1 / ≤8.3%) and lifts learned-selector C-ARC <b>83.0%</b>→<span class="hi">98.3%</span> across all 4 splits (means <b>96.9–99.5%</b>; max std <b>0.6%</b> vs. <b>38.0%</b>).</li>
+        <li><b>Zero-combo generalization &amp; grounding limit:</b> On 1-rule data, MLC reaches <b>96.6%</b> 1-rule val yet collapses to <span class="bad">0.68%</span> on unseen combos (vs. NEO <b>96.7%</b> / <b>97.6%</b> grid-only). Without single-rule indicators, COGITAO Setting 2 fails (<span class="bad">0.0%</span>) and unlabeled C-ARC splits rules by ambiguous 1–2 cell objects (<b>56.3–64.6%</b> val, 14–16 codes).</li>
       </ul>
-      <p class="note-line"><b>Notes:</b> <sup>a</sup>MLC (60 ep, author 300-ep LR schedule, 3 seeds): 96.56% 1-rule val, 0.88 / 0.42 / 0.75% unseen 3-rule test (color 98.9%, shape/pos 1.7%). <sup>b</sup>20-rule K=32 (8.0M, no prior, +<i>x</i><sub>0</sub>), 3-seed test 97.39%. Selector cells: 3-seed full test means (4-split avg 98.32%). COGITAO Exp 4: 100 test pairs.</p>
+      <p class="note-line"><b>Notes:</b> <sup>a</sup>MLC (60 ep, author 300-ep LR schedule, 3 seeds): 96.56% 1-rule val, 0.88 / 0.42 / 0.75% unseen 3-rule test (color 98.9%, shape/pos 1.7%). <sup>b</sup>20-rule K=32 (8.0M, no prior, +<i>x</i><sub>0</sub>), 3-seed test 97.39% (grid-only s0: 98.0%). COGITAO 8.15M E2E uses same AdaLN backbone without rollout (5 exps/setting; Exp 4: 100 test pairs).</p>
     </section>
 
   </div>
@@ -1101,22 +1136,22 @@ footer b {{ color: {INK}; }}
 
     <!-- SECTION 3 -->
     <section class="sec">
-      <div class="sec-head"><span class="sec-num">3.</span><h2>Continual sleep: mask keeping &amp; tight-codebook protection</h2></div>
+      <div class="sec-head"><span class="sec-num">3.</span><h2>Compositional forgetting &amp; controlled continual sleep</h2></div>
       <div class="svg-wrap">{svg_sleep_v11()}</div>
       <div class="eq-list">
         <div class="eq-line wide">
-          <div class="eq-name">Code-slot protection</div>
-          <div class="eq-expr"><i>k</i>*(<i>x</i>, <i>y</i>) ∈ ℳ<sub>old</sub> &nbsp;iff&nbsp; ℒ<sub>CE</sub>(<i>x</i>, <i>y</i>; <i>k</i>*) ≤ <i>τ</i>; &nbsp;else <i>k</i>* ∈ 𝒞 ∖ ℳ<sub>old</sub> <span class="eq-sub"><i>τ</i> = 2 nats/pair; stops new rules from bending replay-held codes under tight K.</span></div>
-          <div class="eq-tag">(5)</div>
-        </div>
-        <div class="eq-line wide">
           <div class="eq-name">Replay mask keeping</div>
-          <div class="eq-expr">ℒ<sub>mask</sub> = 𝔼<sub>replay</sub>[ CE(<i>m</i><sub><i>φ</i></sub>(<i>x</i>), sg(<i>m</i><sub><i>φ</i><sub>old</sub></sub>(<i>x</i>))) ] <span class="eq-sub"><i>λ</i><sub>mask</sub> = 1.0; prevents shared selector drift on prior rules (Stage 4: 0/3 → 3/3 pass, 97.7%).</span></div>
-          <div class="eq-tag">(6)</div>
+          <div class="eq-expr">ℒ<sub>mask</sub> = 𝔼<sub>replay</sub>[ CE(<i>m</i><sub><i>φ</i></sub>(<i>x</i>), sg(<i>m</i><sub><i>φ</i><sub>old</sub></sub>(<i>x</i>))) ] <span class="eq-sub"><i>λ</i><sub>mask</sub> = 1.0; stops shared selector drift on prior rules (Stage 4: 0–1/3 → 3/3 pass, 97.7–98.1%).</span></div>
+          <div class="eq-tag">(5)</div>
         </div>
         <div class="eq-line wide">
           <div class="eq-name">Anchor gate</div>
           <div class="eq-expr">Accept <i>θ</i>′ &nbsp;iff&nbsp; Acc<sub>anchor</sub>(<i>θ</i>′) ≥ Acc<sub>anchor</sub>(<i>θ</i>) − <i>δ</i> <span class="eq-sub"><i>δ</i> = 2% on held-out prior rules; otherwise revert to <i>θ</i>.</span></div>
+          <div class="eq-tag">(6)</div>
+        </div>
+        <div class="eq-line wide">
+          <div class="eq-name">Code-slot guard</div>
+          <div class="eq-expr"><i>k</i>*(<i>x</i>, <i>y</i>) ∈ ℳ<sub>old</sub> &nbsp;iff&nbsp; ℒ<sub>CE</sub>(<i>x</i>, <i>y</i>; <i>k</i>*) ≤ <i>τ</i>; &nbsp;else <i>k</i>* ∈ 𝒞 ∖ ℳ<sub>old</sub> <span class="eq-sub"><i>τ</i> = 2 nats/pair; aids hand-cut tight K=16 (94.3 vs. 81.0%), redundant once mask keeping is active.</span></div>
           <div class="eq-tag">(7)</div>
         </div>
       </div>
@@ -1125,100 +1160,106 @@ footer b {{ color: {INK}; }}
       <div class="metric-line">
         <div>
           <div class="m-val ink">99.3–100%</div>
-          <div class="m-lbl"><b>1-step (first-step input):</b> unprotected replay looks intact (full-codebook eval still 81%).</div>
+          <div class="m-lbl"><b>1-step intact:</b> individual primitives look preserved even when compositions collapse.</div>
         </div>
         <div class="metric-sep"></div>
         <div>
           <div class="m-val bad">93.1% vs. 98.4%</div>
-          <div class="m-lbl"><b>2-step (intermediate <i>ĝ</i><sub>1</sub>):</b> K=16 no prot. (2 seeds) vs. K=16+prot. (3 seeds, 1,000 val).</div>
+          <div class="m-lbl"><b>Compositional forgetting:</b> 2-step chained execution on <i>ĝ</i><sub>1</sub> drops (12/12 runs track test).</div>
         </div>
         <div class="metric-sep"></div>
         <div>
-          <div class="m-val">12 / 12 runs align</div>
-          <div class="m-lbl"><b>Consistent across all 12 runs:</b> ≥97% chained → &gt;90% test (holds across K=16, 24 &amp; 20-rule).</div>
+          <div class="m-val">98.1% at K=12</div>
+          <div class="m-lbl"><b>Tight capacity:</b> Replay + Gate + Mask keep holds at K=12 (97.5–98.4%), no spare slots needed.</div>
         </div>
       </div>
 
-      <div class="table-cap"><b>Table 2.</b> Sequential C-ARC (Shift+Grow → Mirror → Rotate → Color; 0 combos seen; 3 seeds, full test).</div>
+      <div class="table-cap"><b>Table 2.</b> Controlled continual C-ARC (same selector, grid-only, split 1860, K=16, 4 stages, 3 seeds, full test).</div>
       <table class="booktabs">
         <thead>
           <tr>
-            <th>Continual C-ARC Regime (3 seeds each)</th>
-            <th class="num">All-4 Pass</th>
-            <th class="num">Prior 1-rule</th>
-            <th class="num">Unseen 3-rule Test</th>
+            <th>Continual Learning Method (3 seeds each)</th>
+            <th class="num">Stage-4 Pass</th>
+            <th class="num">3-Seed Range</th>
+            <th class="num">Stage-4 Test</th>
           </tr>
         </thead>
         <tbody>
           <tr class="fail">
-            <td>No replay (1860, K=16, no gate) / 20-rule no replay</td>
+            <td>No replay / EWC (no replay, λ=1e11)</td>
             <td class="num">—</td>
-            <td class="num">0%</td>
-            <td class="num fail">0.0% · 0.0%</td>
+            <td class="num">0.0 · 0.0–0.7</td>
+            <td class="num fail">0.0% · 0.3%</td>
           </tr>
-          <tr class="fail">
-            <td>K=16, no protection (1860)</td>
-            <td class="num">2/3<sup>†</sup></td>
-            <td class="num">48% / 100%</td>
-            <td class="num fail">24.8%<sup>†</sup>; 81.3, 80.7%</td>
+          <tr>
+            <td>Replay only (no gate, no mask keep)</td>
+            <td class="num">—</td>
+            <td class="num">51.4–88.7</td>
+            <td class="num">75.3%</td>
+          </tr>
+          <tr>
+            <td>Codebook freeze (replay, M<sub>old</sub> vectors frozen)</td>
+            <td class="num">—</td>
+            <td class="num">80.5–85.9</td>
+            <td class="num">82.5%</td>
+          </tr>
+          <tr>
+            <td>Replay + Anchor gate (no mask keep)</td>
+            <td class="num">1/3<sup>†</sup></td>
+            <td class="num">89.0–97.3</td>
+            <td class="num">93.5%<sup>†</sup></td>
+          </tr>
+          <tr>
+            <td>DER++ (replay + 1-step logit distillation)</td>
+            <td class="num">—</td>
+            <td class="num">88.4–98.4</td>
+            <td class="num">94.6%</td>
           </tr>
           <tr class="ours sep">
-            <td>K=16 + code protection (base 1860)</td>
+            <td>Replay + Gate + Mask keep (Ours, K=16)</td>
             <td class="num hi">3/3</td>
-            <td class="num hi">100%</td>
-            <td class="num hi">94.3% ± 3.4%</td>
+            <td class="num hi">96.8–98.2</td>
+            <td class="num hi">97.7%</td>
           </tr>
           <tr class="ours">
-            <td>K=16 + code protection (1870, color last)</td>
+            <td>Same + Code prot. (K=16) / Ours at K=12</td>
             <td class="num hi">3/3</td>
-            <td class="num hi">Δ 0 to −0.2</td>
-            <td class="num hi">97.9% ± 1.2%</td>
+            <td class="num hi">97.0–98.4</td>
+            <td class="num hi">97.7% · 98.1%<sup>§</sup></td>
           </tr>
-          <tr class="ours">
-            <td>Zero-rule selector + mask keep (grid-only, 1860)</td>
-            <td class="num hi">3/3</td>
-            <td class="num hi">Δ −0.2 to −0.9</td>
-            <td class="num hi">97.7% ± 0.7%<sup>§</sup></td>
-          </tr>
-          <tr class="fail">
-            <td>Reversed order (Color first, K=16+prot.)</td>
+          <tr class="fail sep">
+            <td>Reversed order: base / +chained / +LoRA<sup>‡</sup></td>
             <td class="num">3/3</td>
-            <td class="num">y-shift 25–28%</td>
-            <td class="num fail">95.7, 54.6, 44.8%</td>
-          </tr>
-          <tr class="sep">
-            <td>K=24 / 20-rule K=32 (+prot. vs. no prot.)</td>
-            <td class="num">3/3</td>
-            <td class="num">99–100%</td>
-            <td class="num">90.8 vs. 94.7 · 96.6 vs. 95.8%<sup>‡</sup></td>
+            <td class="num">plasticity loss</td>
+            <td class="num fail">65.0 · 20.6 · 23.1%</td>
           </tr>
         </tbody>
       </table>
-      <p class="note-line"><b>Notes:</b> <sup>†</sup>Seed 0 rejected at Stage 4 (grow 48%). <sup>§</sup>Zero rules, zero mask labels, zero <i>x</i><sub>0</sub>, zero combos (98.3, 97.7, 97.0%, matching single-shot 97.7%); without mask keeping, 0/3 pass Stage 4. <sup>‡</sup>Code protection helps only when K is tight: K=24 +prot. 90.8±6.9% vs. no prot. 94.7±1.1%; 20-rule K=32 +prot. 96.6±1.6% vs. no prot. 95.8±2.3%. Reversed order fails on seeds 1–2 (late y-shift misses code).</p>
+      <p class="note-line"><b>Notes:</b> <sup>†</sup>Gate rejects Stage 4 on 2/3 seeds (new color not learned). <sup>§</sup>K=12: 98.3, 97.5, 98.4%; 20-rule K=32 (+prot. 96.6% vs. no prot. 95.8%); split 1870 color-last 97.9%. <sup>‡</sup>Hand-cut K=16 Color-first; pinning old weights (chained replay 20.6%, per-code LoRA 23.1%) reduces late spatial plasticity rather than forgetting.</p>
     </section>
 
     <!-- SECTION 4 -->
     <section class="sec">
-      <div class="sec-head"><span class="sec-num">4.</span><h2>Counted grid-only share on ARC-AGI-1 is 9.8%</h2></div>
+      <div class="sec-head"><span class="sec-num">4.</span><h2>Breaking the 9.8% ARC ceiling: typed state &amp; thinking search</h2></div>
       <div class="svg-wrap">{svg_arc_pure_v11()}</div>
       <div class="metric-line">
         <div>
-          <div class="m-val">36.8 → 67.9%</div>
-          <div class="m-lbl"><b>1-step accuracy</b> (execution-selected EM; purity 0.52 → 0.67).</div>
+          <div class="m-val">89 / 400 (22.3%)</div>
+          <div class="m-lbl"><b>Typed-state Phase B chain:</b> 82 test exact (shared ops 97.5–99.0%; 2D RoPE + learned Split/Map).</div>
         </div>
         <div class="metric-sep"></div>
         <div>
-          <div class="m-val">15 / 210 (7.1%)</div>
-          <div class="m-lbl"><b>Frozen EM</b> verified ARC eval programs (<b>15/15 exact</b>).</div>
+          <div class="m-val">61% / 31–35%</div>
+          <div class="m-lbl"><b>Thinking programmer (L=6, 8):</b> execution feedback beats blind (1/0%) &amp; 4k diff-beam (16–64× fewer calls).</div>
         </div>
         <div class="metric-sep"></div>
         <div>
-          <div class="m-val ink">8.8% / 49.1%</div>
-          <div class="m-lbl"><b>Known-code model</b> (210 eval) vs. 24-model TTT ensemble (400 eval).</div>
+          <div class="m-val ink">15 vs. 8–9 / 210</div>
+          <div class="m-lbl"><b>Frozen ARC eval:</b> EM (7.1%) vs. typed Stage 3 (3.8%, 1.1s/task; bottleneck: 849-op rank 28–274).</div>
         </div>
       </div>
-      <p style="font-size:8.8mm; line-height:1.40; color:{BODY};">
-        Only <b style="color:{INK};">9.8%</b> of 400 ARC training programs compose from shared operations under a literal grid-only state, suggesting open-ended visual reasoning needs structured working memory (selections, values, object loops).
+      <p style="font-size:8.6mm; line-height:1.38; color:{BODY};">
+        Expanding state from 1 grid to <b style="color:{INK};">(2 grids, 2 coloured masks, 2 small values, learned Split/Map)</b> lifts actual neural ARC execution from the 9.8% grid-only count to <b style="color:{INK};">22.3% (89/400, 82 test)</b>; on unseen eval, pointer &amp; family are ~rank 1 while 849-op ranking remains the active search bottleneck.
       </p>
     </section>
 
@@ -1226,9 +1267,9 @@ footer b {{ color: {INK}; }}
     <section class="sec">
       <div class="sec-head"><span class="sec-num">5.</span><h2>Takeaways</h2></div>
       <ol class="concl">
-        <li><span class="num">1.</span><div><b>Grid-only rollout:</b> Blocking <i>x</i><sub>0</sub> removes shortcut re-reading (<b>COGITAO 16.6→81.5%</b>; <b>zero-rule C-ARC 83.0→98.3%</b> across 4 splits × 3 seeds).</div></li>
-        <li><span class="num">2.</span><div><b>Continual accumulation:</b> Replay + anchor gate + mask keeping solve <b>4/4 zero-rule stages</b> (<b>97.7±0.7%</b> vs. <b>0.68%</b> 1-rule MLC; <b>20-rule 96.6%</b>; <b>grid world 85.0%</b>); code protection helps under tight K (K=16: <b>98.4 vs. 93.1%</b> chained).</div></li>
-        <li><span class="num">3.</span><div><b>Remaining limits:</b> Single-rule grounding (COGITAO: 0%), stage order (reversed: 95.7/54.6/44.8%), and ARC's <b>9.8%</b> share motivate chained sleep replay and richer working memory.</div></li>
+        <li><span class="num">1.</span><div><b>Grid-only rollout:</b> Blocking <i>x</i><sub>0</sub> eliminates shortcut re-reading (<b>COGITAO 0.0% E2E / 16.6% leak → 81.5%</b>; <b>learned-selector C-ARC 83.0 → 98.3%</b> vs. <b>0.68%</b> 1-rule MLC).</div></li>
+        <li><span class="num">2.</span><div><b>Compositional forgetting:</b> Controlled 8-row ablation shows Replay + Gate + Mask keeping hits <b>97.7% (K=16)</b> and <b>98.1% (K=12)</b>, beating <b>EWC (0.3%)</b>, <b>Code freeze (82.5%)</b>, and <b>DER++ (94.6%)</b>; reversed order reveals a stability–plasticity limit.</div></li>
+        <li><span class="num">3.</span><div><b>Typed working memory &amp; thinking search:</b> Typed neural state breaks ARC's 9.8% grid-only ceiling to <b>22.3% (89/400)</b> and execution-guided thinking scales deep search (<b>L=6: 61%</b>, <b>L=8: 31–35%</b>); next step is execution-ranked op retrieval on eval.</div></li>
       </ol>
     </section>
 
