@@ -700,6 +700,19 @@ def dreams(args) -> None:
             fam_freq[a["fam"]] += 1
             if a["op"] >= 0:
                 op_freq[a["fam"]][a["op"]] += 1
+    if args.op_weight == "sqrt":
+        # every operation the family rule allows, except those only validation tasks have, weighted by the square root of its rows in the
+        # step model's data: rare shared operations come up in dreams although the plans that use them were not planned into episodes
+        with np.load(data["steps_file"]) as f:
+            rows = np.bincount(f["op"], minlength=len(ops))
+            rnames = [str(n) for n in f["names"]]
+        held_ids = {rnames.index(n) for n in data["validation"] if n in rnames}
+        rule = family_rule(op_type, sigs, torch.device("cpu")).numpy()
+        op_freq = defaultdict(Counter)
+        for fam in range(len(FAMILIES)):
+            for o in np.flatnonzero(rule[fam]):
+                if tasks_of[int(o)] and not tasks_of[int(o)] <= held_ids:
+                    op_freq[fam][int(o)] = math.sqrt(rows[o])
     progs = []
     while len(progs) < args.n * 3:
         if rng.random() < args.splice_share:
@@ -921,6 +934,7 @@ def main() -> None:
     p.add_argument("--n", type=int, default=20000)
     p.add_argument("--splice-share", type=float, default=0.5)
     p.add_argument("--max-len", type=int, default=8)
+    p.add_argument("--op-weight", choices=("freq", "sqrt"), default="freq", help="freq: operations as often as in the plans; sqrt: every allowed operation by the square root of its rows")
     p.add_argument("--seed", type=int, default=0)
     p = sub.add_parser("search")
     p.add_argument("--run", type=Path, required=True)
