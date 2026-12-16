@@ -279,6 +279,14 @@ def same_value(a, b) -> bool:
     return np.array_equal(a[1], b[1])
 
 
+def digest(v) -> int:
+    """A hash that is equal exactly when same_value is true (same kind, same arrays)."""
+    if v[0] == KIND["list"]:
+        return hash((v[0], len(v[1])) + tuple((x.shape, x.dtype.str, x.tobytes()) for x in v[1]))
+    x = np.asarray(v[1])
+    return hash((v[0], x.shape, x.dtype.str, x.tobytes()))
+
+
 # ---------------------------------------------------------------- the programmer -----------------------------------------------------
 class Block(nn.Module):
     """Pre-norm attention with 2D RoPE on the first S*S tokens and a key padding mask."""
@@ -906,7 +914,7 @@ def grid_distance(regs_by_demo, targets) -> float:
 
 
 def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width=16, budget=1024, max_len=14, k_fam=3, k_op=6, k_arg=2, expand=4,
-          exhaustive=False, progress_share=0.0, max_exec=20000, value=None, value_share=0.0, exh_k_arg=1):
+          exhaustive=False, progress_share=0.0, max_exec=20000, value=None, value_share=0.0, exh_k_arg=1, dedup=False):
     """Policy-only beam. Returns (actions or None, nodes run, executor calls).
     exhaustive: every allowed operation of each chosen family is run (registers bound by the pointer's first choice), not the
     programmer's k_op best, and every child is checked against the demonstrations; the node budget is not applied, max_exec caps the
@@ -918,6 +926,11 @@ def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width
     if exhaustive:
         k_op, k_arg = 10**9, exh_k_arg
     beam = [{"regs": [[(KIND["grid"], x)] for x in demo_in], "acts": [], "lp": 0.0}]
+    if dedup:
+        # a state is the set of values its registers hold on every demonstration; children of any beam nodes that hold the same set
+        # (the same steps in another order, or another operation making the same value) are one state: the best-scored one is kept
+        beam[0]["dig"] = [{digest(r[0])} for r in beam[0]["regs"]]
+        beam[0]["key"] = frozenset([tuple(digest(r[0]) for r in beam[0]["regs"])])
     targets = [(KIND["grid"], y) for y in demo_out]
     beam[0]["dist"] = grid_distance(beam[0]["regs"], targets)
     role_kind = torch.tensor(ROLE_KIND, device=device)
@@ -985,14 +998,27 @@ def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width
             if any(x is None for x in v):
                 continue
             regs = beam[p[0]]["regs"]
-            if all(any(same_value(x, r) for r in regs[d]) for d, x in enumerate(v)):
+            if dedup:
+                dv = tuple(digest(x) for x in v)
+                if all(h in beam[p[0]]["dig"][d] for d, h in enumerate(dv)):
+                    continue                            # nothing new on any demonstration
+            elif all(any(same_value(x, r) for r in regs[d]) for d, x in enumerate(v)):
                 continue                                # nothing new on any demonstration
             act = {"fam": p[1], "op": p[2], "args": p[4]}
             child = {"regs": [regs[d] + [v[d]] for d in range(len(demo_in))], "acts": beam[p[0]]["acts"] + [act], "lp": score}
+            if dedup:
+                child["dig"] = [beam[p[0]]["dig"][d] | {h} for d, h in enumerate(dv)]
+                child["key"] = beam[p[0]]["key"] | {dv}
             if all(same_value(x, y) for x, y in zip(v, targets)):
                 return child["acts"], nodes, engine.calls - calls0
             child["dist"] = grid_distance(child["regs"], targets) if v[0][0] == KIND["grid"] else beam[p[0]]["dist"]
             children.append(child)
+        if dedup:
+            best = {}
+            for c in children:
+                if c["key"] not in best or c["lp"] > best[c["key"]]["lp"]:
+                    best[c["key"]] = c
+            children = list(best.values())
         if not children or (nodes >= budget and not exhaustive):
             break
         ranked = sorted(children, key=lambda c: -c["lp"])
@@ -1133,7 +1159,7 @@ def search(args) -> None:
         t0 = time.time()
         acts, nodes, calls = think(model, engine, list(di), list(do), allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg,
                                    exhaustive=args.exhaustive, progress_share=args.progress_share, value=value_model, value_share=args.value_share,
-                                   max_exec=args.max_exec, exh_k_arg=args.exh_k_arg)
+                                   max_exec=args.max_exec, exh_k_arg=args.exh_k_arg, dedup=args.dedup)
         test_right = None
         if acts is not None:
             regs = run_program(engine, acts, list(ti))
@@ -1145,7 +1171,7 @@ def search(args) -> None:
                "executor calls a task": round(float(np.mean([r["executor calls"] for r in rows])), 1) if rows else 0,
                "tasks": len(rows), "own plan allowed": len(reachable), "found": sum(r["found"] for r in rows), "test right": sum(bool(r["test right"]) for r in rows),
                "found among own plan allowed": sum(r["found"] for r in rows if r["own plan allowed"]),
-               "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget, "max exec": args.max_exec, "exhaustive k_arg": args.exh_k_arg}
+               "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget, "max exec": args.max_exec, "exhaustive k_arg": args.exh_k_arg, "dedup": args.dedup}
     summary["lengths of programs found"] = sorted(Counter(r["length"] for r in rows if r["found"]).items())
     summary["operations used"] = Counter(o for r in rows if r["found"] for o in r["program"]).most_common(20)
     print(json.dumps(summary), flush=True)
@@ -1240,6 +1266,7 @@ def main() -> None:
     p.add_argument("--value-share", type=float, default=1.0)
     p.add_argument("--max-exec", type=int, default=20000, help="with --exhaustive, the most children run at one depth")
     p.add_argument("--exh-k-arg", type=int, default=1, help="with --exhaustive, the pointer's best choices tried per register slot")
+    p.add_argument("--dedup", action="store_true", help="merge children of the whole beam that hold the same set of register values")
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
     {"episodes": episodes, "train": train, "dreams": dreams, "probes": probes, "harvest": harvest, "search": search}[args.cmd](args)
