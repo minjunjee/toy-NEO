@@ -1111,7 +1111,7 @@ def harvest(args) -> None:
     found, t0 = [], time.time()
     for name, di, do in jobs:
         acts, nodes, calls = think(model, engine, di, do, allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg,
-                                   exhaustive=args.exhaustive)
+                                   exhaustive=args.exhaustive, max_exec=args.max_exec, exh_k_arg=args.exh_k_arg, value=value_model, value_share=args.value_share)
         if acts is not None:
             found.append({"task": name, "actions": acts, "inputs": np.stack(di), "outputs": np.stack(do)})
     lengths = Counter(len(f["actions"]) for f in found)
@@ -1264,6 +1264,10 @@ def main() -> None:
     p.add_argument("--k-op", type=int, default=6)
     p.add_argument("--k-arg", type=int, default=2)
     p.add_argument("--exhaustive", action="store_true")
+    p.add_argument("--max-exec", type=int, default=20000)
+    p.add_argument("--exh-k-arg", type=int, default=1)
+    p.add_argument("--value", type=Path)
+    p.add_argument("--value-share", type=float, default=0.0)
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("search")
     p.add_argument("--run", type=Path, required=True)
