@@ -783,6 +783,19 @@ def dreams(args) -> None:
             for o in np.flatnonzero(rule[fam]):
                 if tasks_of[int(o)] and not tasks_of[int(o)] <= held_ids:
                     op_freq[fam][int(o)] = math.sqrt(rows[o])
+    pools = [{"inputs": e["inputs"]} for e in eps]
+    if args.inputs_from != "episodes":
+        # test-time inputs: the grids of the named split's tasks (demonstration and test inputs, never an output), each task's set of
+        # inputs as one dream's inputs; the programs are still drawn from the training plans and the operation weights
+        with np.load(args.arc) as f:
+            arc = {k: f[k] for k in f.files}
+        names = [str(n) for n in arc["names"]]
+        wanted = data["validation"] if args.inputs_from == "validation" else [n for n in (args.tasks or [])]
+        pools = []
+        for n in wanted:
+            t = names.index(n)
+            grids = np.concatenate([arc["demo_inputs"][arc["demo_task"] == t], arc["test_inputs"][arc["test_task"] == t]])[:, :S, :S]
+            pools.append({"inputs": np.ascontiguousarray(grids.astype(np.uint8))})
     progs = []
     while len(progs) < args.n * 3:
         if rng.random() < args.splice_share:
@@ -793,7 +806,7 @@ def dreams(args) -> None:
             continue
         p = cone(p)
         if p and len(p) <= 16:
-            progs.append((p, rng.choice(eps)))
+            progs.append((p, rng.choice(pools)))
     t0 = time.time()
     batch = [{"actions": p, "inputs": e["inputs"]} for p, e in progs]
     regs = run_waves(engine, batch)
@@ -1176,6 +1189,10 @@ def main() -> None:
     p.add_argument("--splice-share", type=float, default=0.5)
     p.add_argument("--max-len", type=int, default=8)
     p.add_argument("--op-weight", choices=("freq", "sqrt"), default="freq", help="freq: operations as often as in the plans; sqrt: every allowed operation by the square root of its rows")
+    p.add_argument("--inputs-from", choices=("episodes", "validation", "named"), default="episodes",
+                   help="whose input grids the dreams run on: training episodes, or the validation (or --tasks) tasks' demonstration and test inputs")
+    p.add_argument("--arc", type=Path, default=Path("data/arc/arc_training_30.npz"))
+    p.add_argument("--tasks", nargs="*")
     p.add_argument("--seed", type=int, default=0)
     p = sub.add_parser("probes")
     p.add_argument("--episodes", type=Path, default=Path("data/arc/think_episodes.pkl"))
