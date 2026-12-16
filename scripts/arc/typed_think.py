@@ -456,6 +456,7 @@ def validation_tasks(steps_file: Path, processes: int) -> list:
 
 def episodes(args) -> None:
     load_programs(args.dsl)
+    typed_steps.SOURCE["load_constants"] = args.load_constants      # plans read numeric and direction constants as registers (typed_plan)
     held, encodable = validation_tasks(args.steps, args.processes)
     _, _, index, _, _ = op_index(args.steps)
     with np.load(args.train) as f:
@@ -978,6 +979,7 @@ def search(args) -> None:
         import typed_chain_b
         load_programs(args.dsl)
         typed_steps.SOURCE["name_of"] = names
+        typed_steps.SOURCE["load_constants"] = args.load_constants
         for name in wanted:
             t = names.index(name)
             ok = True
@@ -1023,6 +1025,7 @@ def main() -> None:
     p.add_argument("--steps", type=Path, default=Path("data/arc/typed_steps16_b.npz"))
     p.add_argument("--per-task", type=int, default=150)
     p.add_argument("--demos", type=int, default=3)
+    p.add_argument("--load-constants", action="store_true")
     p.add_argument("--processes", type=int, default=200)
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("train")
@@ -1084,6 +1087,7 @@ def main() -> None:
     p.add_argument("--exhaustive", action="store_true", help="run every allowed operation of each chosen family (see think)")
     p.add_argument("--progress-share", type=float, default=0.0)
     p.add_argument("--value", type=Path, help="a value run (scripts/arc/typed_value.py) that keeps --value-share of the beam")
+    p.add_argument("--load-constants", action="store_true", help="the step file reads constants as registers (for the own-plan count)")
     p.add_argument("--value-share", type=float, default=1.0)
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
