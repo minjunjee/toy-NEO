@@ -906,7 +906,7 @@ def grid_distance(regs_by_demo, targets) -> float:
 
 
 def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width=16, budget=1024, max_len=14, k_fam=3, k_op=6, k_arg=2, expand=4,
-          exhaustive=False, progress_share=0.0, max_exec=20000, value=None, value_share=0.0):
+          exhaustive=False, progress_share=0.0, max_exec=20000, value=None, value_share=0.0, exh_k_arg=1):
     """Policy-only beam. Returns (actions or None, nodes run, executor calls).
     exhaustive: every allowed operation of each chosen family is run (registers bound by the pointer's first choice), not the
     programmer's k_op best, and every child is checked against the demonstrations; the node budget is not applied, max_exec caps the
@@ -916,7 +916,7 @@ def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width
     device = next(model.parameters()).device
     calls0, nodes = engine.calls, 0
     if exhaustive:
-        k_op, k_arg = 10**9, 1
+        k_op, k_arg = 10**9, exh_k_arg
     beam = [{"regs": [[(KIND["grid"], x)] for x in demo_in], "acts": [], "lp": 0.0}]
     targets = [(KIND["grid"], y) for y in demo_out]
     beam[0]["dist"] = grid_distance(beam[0]["regs"], targets)
@@ -1133,7 +1133,7 @@ def search(args) -> None:
         t0 = time.time()
         acts, nodes, calls = think(model, engine, list(di), list(do), allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg,
                                    exhaustive=args.exhaustive, progress_share=args.progress_share, value=value_model, value_share=args.value_share,
-                                   max_exec=args.max_exec)
+                                   max_exec=args.max_exec, exh_k_arg=args.exh_k_arg)
         test_right = None
         if acts is not None:
             regs = run_program(engine, acts, list(ti))
@@ -1145,7 +1145,7 @@ def search(args) -> None:
                "executor calls a task": round(float(np.mean([r["executor calls"] for r in rows])), 1) if rows else 0,
                "tasks": len(rows), "own plan allowed": len(reachable), "found": sum(r["found"] for r in rows), "test right": sum(bool(r["test right"]) for r in rows),
                "found among own plan allowed": sum(r["found"] for r in rows if r["own plan allowed"]),
-               "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget, "max exec": args.max_exec}
+               "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget, "max exec": args.max_exec, "exhaustive k_arg": args.exh_k_arg}
     summary["lengths of programs found"] = sorted(Counter(r["length"] for r in rows if r["found"]).items())
     summary["operations used"] = Counter(o for r in rows if r["found"] for o in r["program"]).most_common(20)
     print(json.dumps(summary), flush=True)
@@ -1239,6 +1239,7 @@ def main() -> None:
     p.add_argument("--load-constants", action="store_true", help="the step file reads constants as registers (for the own-plan count)")
     p.add_argument("--value-share", type=float, default=1.0)
     p.add_argument("--max-exec", type=int, default=20000, help="with --exhaustive, the most children run at one depth")
+    p.add_argument("--exh-k-arg", type=int, default=1, help="with --exhaustive, the pointer's best choices tried per register slot")
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
     {"episodes": episodes, "train": train, "dreams": dreams, "probes": probes, "harvest": harvest, "search": search}[args.cmd](args)
