@@ -94,8 +94,12 @@ def call(name: str, args: list) -> ast.Call:
     return ast.Call(func=ast.Name(id=name, ctx=ast.Load()), args=args, keywords=[])
 
 
+CONSTANTS = {"ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "NEG_ONE", "NEG_TWO", "ORIGIN", "UNITY",
+             "DOWN", "RIGHT", "UP", "LEFT", "NEG_UNITY", "UP_RIGHT", "DOWN_LEFT", "ZERO_BY_TWO", "TWO_BY_ZERO", "TWO_BY_TWO", "THREE_BY_THREE"}
+
+
 class Plan:
-    def __init__(self, program: str, grid) -> None:
+    def __init__(self, program: str, grid, load_constants: bool = False) -> None:
         if not _NS:
             exec(compile(SOURCE["dsl"], "dsl.py", "exec"), _NS)
         self.scope = dict(_NS)
@@ -111,7 +115,23 @@ class Plan:
             if not isinstance(statement, ast.Assign):
                 raise Unsupported("statement")
             var = statement.targets[0].id
-            node = self.reduce(copy.deepcopy(statement.value), var)
+            value_node = copy.deepcopy(statement.value)
+            if load_constants:
+                # a numeric or direction constant of the language is read from the state: one step makes it, as a small value
+                # (scripts/arc/trace_memory.py --load-constants); T and F stay in the operation
+                plan = self
+
+                class Load(ast.NodeTransformer):
+                    def visit_Name(self, n):
+                        if n.id in CONSTANTS:
+                            reg = "_c_" + n.id
+                            if reg not in plan.kinds:
+                                plan.scope[reg], plan.kinds[reg], plan.made[reg], plan.values[reg] = plan.scope[n.id], "small", ast.Name(id=n.id, ctx=ast.Load()), plan.scope[n.id]
+                                plan.nodes.append({"op": "A", "var": reg})
+                            return ast.Name(id=reg, ctx=ast.Load())
+                        return n
+                value_node = Load().visit(value_node)
+            node = self.reduce(value_node, var)
             if isinstance(node, ast.Name) and node.id == var:
                 continue                                 # the whole statement was one split or set step
             value = self.eval(node)
@@ -286,7 +306,7 @@ class Plan:
             if entry["op"] in FN_ARG:
                 kinds[OBJ] = "cells"
             for v in kinds:
-                if v.startswith("_t") and kinds[v] in TYPE:
+                if (v.startswith("_t") or v.startswith("_c_")) and kinds[v] in TYPE:
                     kinds[v] = "inline"
             node = self.made[entry["var"]] if entry["op"] in ("A", "split") else ast.Call(func=entry["fn"], args=[ast.Name(id=OBJ, ctx=ast.Load())], keywords=[])
             text, slots = self.expand(node, kinds)

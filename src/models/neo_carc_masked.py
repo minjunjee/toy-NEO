@@ -57,11 +57,12 @@ class Selector(nn.Module):
 
 
 class NEOCarcMasked(NEOArcEM):
-    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, context_zero: bool = False, keep_masks: float = 0.0, **kwargs) -> None:
+    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, context_zero: bool = False, keep_masks: float = 0.0, memory_sources: list | None = None, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.sparsity, self.decide, self.decide_from, self.decide_over, self.hard, self.hard_fixed = sparsity, decide, decide_from, decide_over, hard, hard_fixed
         self.cut_target, self.context_zero = cut_target, context_zero
         self.keep_masks = keep_masks          # with a memory (`protect_sources`): its groups keep the masks of the selector the sleep started from
+        self.memory_sources = list(memory_sources) if memory_sources else None   # which train files are the memory for keep_masks; default protect_sources
         self.selector = Selector(self.decoder.spatial[0] if hasattr(self.decoder, "spatial") else kwargs["decoder"]["spatial"][0], selector_width)
 
     def select(self, grid: Tensor, others: Tensor) -> Tensor:
@@ -78,20 +79,22 @@ class NEOCarcMasked(NEOArcEM):
     def forward(self, batch: dict, step: int = 0) -> NEOArcOutput:
         if not self.training:
             return super().forward(batch, step)
+        self.hold_codes()
         x, y, others = batch["inputs"], batch["outputs"], batch["supports"]
         b, n, size = x.shape[0], x.shape[1], x.shape[-1]
         k, device = self.size, x.device
         xf, yf = x.flatten(0, 1), y.flatten(0, 1)
         soft = self.select(xf, others.repeat_interleave(n, dim=0))                                    # (M,S,S)
         keep = soft.new_zeros(())
-        if self.keep_masks and self.protect_sources and "source" in batch:
+        mem_src = self.memory_sources or self.protect_sources
+        if self.keep_masks and mem_src and "source" in batch:
             # the selector is shared by every kind, as the executor is; on the memory's groups its cut is held near the cut of
             # the selector this sleep started from (a copy taken at the first step, outside the state_dict), so learning a new kind
             # cannot move how the objects of the old kinds are picked
             if not hasattr(self, "_start_selector"):
                 import copy
                 object.__setattr__(self, "_start_selector", copy.deepcopy(self.selector).eval().requires_grad_(False))
-            memory = torch.isin(batch["source"].to(x.device), torch.tensor(self.protect_sources, device=x.device)).repeat_interleave(n)
+            memory = torch.isin(batch["source"].to(x.device), torch.tensor(mem_src, device=x.device)).repeat_interleave(n)
             if memory.any():
                 with torch.no_grad():
                     before = torch.sigmoid(self._start_selector(xf[memory], others.repeat_interleave(n, dim=0)[memory]).float())
@@ -151,9 +154,42 @@ class NEOCarcMasked(NEOArcEM):
             self.last = {"em_one_step_exact": right.float().mean(), "em_codes_in_use": (self.usage > 0.1 / k).float().sum(), "em_price": logp.new_tensor(self.price_scale(step)),
                          "mask_selected": selected.detach(), "mask_on_changed": (m * changed).sum() / changed.sum().clamp(min=1), "mask_on_kept": (m * kept).sum() / kept.sum().clamp(min=1),
                          "mask_undecided": (((m > 0.1) & (m < 0.9)) & there).float().sum() / there.sum().clamp(min=1), "mask_keep": keep.detach()}
+        chain = soft.new_zeros(())
+        if self.chain_replay and "source" in batch and self.memory_files():
+            # chained replay (neo_arc_em.chain_loss) on the memory's groups: the object the selector picks, run through the group's code
+            # and then another memory group's code by the copy the sleep started from; the model runs the second code on that middle grid
+            memg = torch.isin(batch["source"].to(device), torch.tensor(self.memory_files(), device=device))
+            if int(memg.sum()) >= 2:
+                partner = self.chain_partners(best[memg])
+                ok = partner >= 0
+                if ok.any():
+                    gi = torch.nonzero(memg).flatten()[ok]
+                    rows_m = (gi[:, None] * n + torch.arange(n, device=device)).flatten()
+                    layer = torch.where((soft.detach()[rows_m] > 0.5) & (xf[rows_m] != 0), xf[rows_m], torch.zeros_like(xf[rows_m]))
+                    ctx = torch.zeros_like(layer) if self.context_zero else xf[rows_m]
+                    chain = self.chain_replay * self.chain_loss(layer, ctx, best[gi].repeat_interleave(n), partner[ok].repeat_interleave(n))
+            self.last["chain_replay"] = chain.detach()
+        der = soft.new_zeros(())
+        if self.der_alpha and "source" in batch and self.memory_files():
+            # DER++ on the memory's rows: the logits of one step with the group's code are pulled to those of the copy the sleep started from
+            memg = torch.isin(batch["source"].to(device), torch.tensor(self.memory_files(), device=device))
+            if memg.any():
+                gi = torch.nonzero(memg).flatten()
+                rows_m = (gi[:, None] * n + torch.arange(n, device=device)).flatten()
+                layer = torch.where((soft.detach()[rows_m] > 0.5) & (xf[rows_m] != 0), xf[rows_m], torch.zeros_like(xf[rows_m]))
+                ctx = torch.zeros_like(layer) if self.context_zero else xf[rows_m]
+                t = self.start_copy()
+                code_m = best[gi].repeat_interleave(n)
+                with torch.no_grad():
+                    target = t.run_code(t.encoder(layer), ctx, code_m).float()
+                der = self.der_alpha * F.mse_loss(self.run_code(self.encoder(layer), ctx, code_m).float(), target)
+            self.last["der"] = der.detach()
+        ewc = self.ewc_penalty()
+        if self.ewc_lambda:
+            self.last["ewc"] = ewc.detach()
         code_norm = self.book.weight.detach().norm(dim=-1).mean()
         rows = len(xf)
-        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between + keep, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
+        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between + keep + chain + der + ewc, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
 
 
 MODELS["neo_carc_masked"] = NEOCarcMasked

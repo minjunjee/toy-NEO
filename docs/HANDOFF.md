@@ -1,5 +1,15 @@
 # 인수인계
 
+## 2026-12-16 16:10, 두 트랙 8시간 자율 진행
+
+Claude Code가 썼다. 먼저 `docs/reports/2026-12-16-two-track-summary.md`를 읽는다. 진행 기록은 `docs/reports/2026-12-15-autoresearch-log.md`의 16일 13:20 이후 항목, 설계는 `docs/reports/2026-12-16-arc-stage3-programmer-design.md`와 `docs/decisions.md`의 16일 07:57 항목이다.
+
+- 된 것. ARC 타입 상태 Phase B의 단계 2가 ARC 학습 과제 89에서 92개를 재현한다. 단계 3의 생각하는 programmer가 ARC 평가 과제 210개 중 8개를 test까지 맞혔다. 순서대로 쌓기의 통제된 비교 표, 표준 기준선 DER++와 code 고정과 EWC, COGITAO 파라미터를 맞춘 end-to-end 기준선이 찼다.
+- 안 된 것. 단계 3의 문턱 15개를 넘지 못했다. 병목은 새 과제에서 정답 연산의 순위다. 과적합 억제 처방은 검증에서 나아지지 않았다. 사슬 재생은 codebook 24에서 평균 5.1점 올렸지만 seed 하나가 내려 확정하지 못했다.
+- 도는 것은 없다. GPU 여덟이 비어 있다. 17:31까지의 결과가 요약 문서에 모두 들어 있다. 덧붙인 시험: 뒤집은 순서에서 사슬 재생은 65.0에서 20.6%로, code마다 adapter는 23.1%로 내렸고, codebook 12는 98.1%다.
+- 사용자가 정할 것. 단계 3의 다음 길, 평가 210개를 다시 돌릴지, 순서대로 쌓기 표를 논문용으로 어디까지 넓힐지.
+- push는 사용자가 `cd /home/minjun_dev/toy-NEO && git push`로 올린다.
+
 ## 2026-12-15 06:50, 72시간 자율 연구 첫 밤의 끝
 
 Claude Code가 썼다. 먼저 `docs/reports/2026-12-15-autoresearch-log.md`의 15일 02:40 이후 절들을 읽는다. 밤의 숫자는 `docs/reports/2026-12-15-night/summary.json`에 모았고 `bash runs/queue/page.sh "<설명>"`이 결과 페이지의 맨 위 절로 그린다.

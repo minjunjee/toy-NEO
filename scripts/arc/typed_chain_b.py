@@ -44,7 +44,7 @@ def plan_pair(job):
     if a_in is None or a_out is None:
         return (*head, "larger than 16", None, None, None)
     try:
-        plan = Plan(typed_steps.SOURCE["programs"][typed_steps.SOURCE["name_of"][t]], grid)
+        plan = Plan(typed_steps.SOURCE["programs"][typed_steps.SOURCE["name_of"][t]], grid, load_constants=typed_steps.SOURCE.get("load_constants", False))
     except Unsupported as x:
         return (*head, f"plan: {x}", None, None, None)
     except Exception:
@@ -78,6 +78,8 @@ def plan_pair(job):
             steps.append(s)
     except Unsupported as x:
         return (*head, f"encoding: {x}", None, None, None)
+    except Exception:                                    # a value whose entries the encoding cannot read
+        return (*head, "encoding: a value does not fit", None, None, None)
     if not steps:
         return (*head, "returns its input", None, None, None)
     return (*head, "ok", steps, a_in, a_out)
@@ -98,7 +100,9 @@ def main() -> None:
     parser.add_argument("--dsl", type=Path, default=Path("/data/minjun_dev/toy-NEO/arc/re-arc"))
     parser.add_argument("--arc", type=Path, default=Path("data/arc/arc_training_30.npz"))
     parser.add_argument("--processes", type=int, default=128)
+    parser.add_argument("--load-constants", action="store_true")
     args = parser.parse_args()
+    typed_steps.SOURCE["load_constants"] = args.load_constants
     with np.load(args.arc) as f:
         arc = {k: f[k] for k in f.files}
     names = [str(n) for n in arc["names"]]

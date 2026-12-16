@@ -24,6 +24,12 @@ from evaluate import load_run  # noqa: E402
 
 @torch.no_grad()
 def answer(model, x, program, piece: int = 2048):
+    if hasattr(model, "predict"):                    # MODELS["cog_e2e"]: one pass from the input and the names to the final grid
+        out = []
+        for s in range(0, len(x), piece):
+            with autocast(x.device):
+                out.append(model.predict(x[s: s + piece], program[s: s + piece]).argmax(dim=-1))
+        return torch.cat(out)
     out = []
     for s in range(0, len(x), piece):
         grid, ctx, codes = x[s: s + piece], x[s: s + piece], program[s: s + piece]

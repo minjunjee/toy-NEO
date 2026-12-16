@@ -43,13 +43,19 @@ TYPES = ((0, "select"), (1, "query"), (2, "transform"), (3, "next object"))
 
 
 class TypedExecutor(nn.Module):
-    def __init__(self, ops: int, d: int = 256, layers: int = 6, heads: int = 8, small_dim: int = 64, done: bool = False, loops: int = 1) -> None:
+    def __init__(self, ops: int, d: int = 256, layers: int = 6, heads: int = 8, small_dim: int = 64, done: bool = False, loops: int = 1,
+                 carry: str = "gate", detach: bool = True) -> None:
         super().__init__()
         # passes (src/models/neo_arc.py, loop_gate): the blocks run `loops` times with the same weights; from the second pass the last
         # pass's output, detached and multiplied by a gate that starts at zero, is added to the input tokens, so with the gate at zero
         # every pass is the first pass and a one-pass model can go on training with more passes from what it does
-        self.loops = loops
-        self.carry_gate = nn.Parameter(torch.zeros(1)) if loops > 1 else None
+        # carry "linear": the last pass enters through a layer norm and a linear map that starts at zero, so the model can learn which
+        # directions of it to pass on; a single gate only tests passing all of it back. detach False lets the gradient run through passes
+        self.loops, self.carry, self.detach = loops, carry, detach
+        self.carry_gate = nn.Parameter(torch.zeros(1)) if loops > 1 and carry == "gate" else None
+        if loops > 1 and carry == "linear":
+            self.carry_norm, self.carry_proj = nn.LayerNorm(d), nn.Linear(d, d)
+            nn.init.zeros_(self.carry_proj.weight); nn.init.zeros_(self.carry_proj.bias)
         self.done = nn.Embedding(2, d) if done else None                # Phase B: the cells a split has already taken
         self.grid = nn.ModuleList([nn.Embedding(11, d) for _ in range(2)])
         self.mask = nn.ModuleList([nn.Embedding(12, d) for _ in range(2)])
@@ -78,7 +84,11 @@ class TypedExecutor(nn.Module):
         x0 = torch.cat([cells, self.summary.expand(b, 1, -1), code[:, None], self.small(sm) + self.small_slot], dim=1)  # cells first: RoPE covers the first S*S tokens
         out, carry = [], None
         for _ in range(self.loops):
-            x = x0 if carry is None else x0 + self.carry_gate * carry.detach()
+            if carry is None:
+                x = x0
+            else:
+                c = carry.detach() if self.detach else carry
+                x = x0 + (self.carry_gate * c if self.carry == "gate" else self.carry_proj(self.carry_norm(c)))
             for blk in self.blocks:
                 x = blk(x, cond)
             carry = x
@@ -97,7 +107,8 @@ def held_out(task: np.ndarray, example: np.ndarray, held: int) -> np.ndarray:
 
 def build(saved: dict) -> TypedExecutor:
     """The model a checkpoint holds; version 3 (Phase B) has the taken-cells input."""
-    return TypedExecutor(saved["ops"], saved["d"], saved["layers"], done=saved.get("version", 2) >= 3, loops=saved.get("loops", 1))
+    return TypedExecutor(saved["ops"], saved["d"], saved["layers"], done=saved.get("version", 2) >= 3, loops=saved.get("loops", 1),
+                         carry=saved.get("carry", "gate"), detach=saved.get("detach", True))
 
 
 def loss_and_right(model, batch):
@@ -135,6 +146,8 @@ def main() -> None:
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--loops", type=int, default=1)
     parser.add_argument("--init", type=Path, help="a checkpoint to go on from; its weights are loaded, a new pass gate starts at zero")
+    parser.add_argument("--carry", choices=("gate", "linear"), default="gate")
+    parser.add_argument("--no-detach", action="store_true")
     args = parser.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     device = torch.device("cuda")
@@ -146,10 +159,10 @@ def main() -> None:
         d["done"] = np.zeros_like(d["out_mask"])
     gpu = [torch.from_numpy(np.ascontiguousarray(d[k])).to(device) for k in FIELDS]            # kept small on the card; a batch is cast in loss_and_right
     phase_b = bool((d["type"] == 3).any())
-    model = TypedExecutor(len(d["ops"]), args.d, args.layers, done=phase_b, loops=args.loops).to(device)
+    model = TypedExecutor(len(d["ops"]), args.d, args.layers, done=phase_b, loops=args.loops, carry=args.carry, detach=not args.no_detach).to(device)
     if args.init:
         missing, unexpected = model.load_state_dict(torch.load(args.init, map_location=device)["state"], strict=False)
-        if unexpected or any(k != "carry_gate" for k in missing):
+        if unexpected or any(not k.startswith("carry_") for k in missing):
             raise ValueError(f"checkpoint does not fit: missing {missing}, unexpected {unexpected}")
         print(f"from {args.init}", flush=True)
     print(f"steps: train {len(train_idx)}, held {len(test_idx)}; operations {len(d['ops'])}; parameters {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M", flush=True)
@@ -183,6 +196,8 @@ def main() -> None:
             row = {"iter": it, "loss": round(float(loss), 4), "train exact": round(float(right.float().mean()), 3), "seconds": round(time.time() - start)}
             if model.carry_gate is not None:
                 row["pass gate"] = round(float(model.carry_gate), 4)
+            if getattr(model, "carry_proj", None) is not None:
+                row["pass map norm"] = round(float(model.carry_proj.weight.norm()), 4)
             if it % 5000 == 0 or it == iters - 1:
                 row["held-out exact %"] = gate()
             print(json.dumps(row), flush=True)
@@ -190,7 +205,8 @@ def main() -> None:
         print("ms an iteration", round(1000 * (time.time() - start) / iters, 1))
         return
     args.out.mkdir(parents=True, exist_ok=True)
-    torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers, "version": 3 if phase_b else 2, "loops": args.loops}, args.out / "executor.pt")
+    torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers, "version": 3 if phase_b else 2, "loops": args.loops,
+                "carry": args.carry, "detach": not args.no_detach}, args.out / "executor.pt")
     final = gate()
     (args.out / "gate1.json").write_text(json.dumps({"held-out exact %": final, "passes 95% on every type": all(v >= 95 for v in final.values())}, indent=1))
     print(json.dumps({"gate 1": final}), flush=True)

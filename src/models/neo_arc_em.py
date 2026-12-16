@@ -67,7 +67,8 @@ from models.neo_arc_l2t import NEOArcL2T
 class NEOArcEM(NEOArcL2T):
     def __init__(self, *args, candidates: int = 0, programmer_scale: float = 10.0, em_price: float = 2.0, price_hold: int = 3000,
                  price_off: int = 8000, dead_share: float = 0.1, bonus_step: float = 0.05, bonus_cap: float = 20.0, jitter: float = 1.0e-3,
-                 usage_decay: float = 0.99, rows: int = 4096, e_pairs: int = 2, e_screen: int = 0, whole_as_one: bool = False, whole_beam: int = 0, whole_branch: int = 4, whole_random: int = 2, dream_share: float = 0.0, dream_from: int = 0, protect_sources: list | None = None, reuse_nats: float = 2.0, **kwargs) -> None:
+                 usage_decay: float = 0.99, rows: int = 4096, e_pairs: int = 2, e_screen: int = 0, whole_as_one: bool = False, whole_beam: int = 0, whole_branch: int = 4, whole_random: int = 2, dream_share: float = 0.0, dream_from: int = 0, protect_sources: list | None = None, reuse_nats: float = 2.0, chain_replay: float = 0.0, chain_sources: list | None = None, der_alpha: float = 0.0, freeze_used_codes: bool = False,
+                 ewc_path: str | None = None, ewc_lambda: float = 0.0, **kwargs) -> None:
         kwargs["reencode"] = True
         super().__init__(*args, **kwargs)
         if self.book is None or self.groups != 1:
@@ -77,6 +78,19 @@ class NEOArcEM(NEOArcL2T):
         self.dream_share, self.dream_from, self.e_pairs, self.e_screen, self.whole_as_one = dream_share, dream_from, e_pairs, e_screen, whole_as_one
         self.whole_beam, self.whole_branch, self.whole_random = whole_beam, whole_branch, whole_random
         self.protect_sources, self.reuse_nats = list(protect_sources or []), reuse_nats
+        # chained replay: on the memory's episodes the frozen copy of the model the sleep started from runs one held code and then
+        # another; the model learns to make the copy's end grid from the copy's middle grid, so a code keeps what it did on grids
+        # other codes make (the drift of shared executors between phases). `chain_sources`: the memory's train files (default
+        # protect_sources, or memory_sources of the selector model)
+        self.chain_replay, self.chain_sources = chain_replay, list(chain_sources) if chain_sources else None
+        # standard continual-learning baselines (the selector model calls them): der_alpha, the mean squared error between the logits
+        # of one step and those of the copy the sleep started from, on the memory's rows (DER++ with replay); freeze_used_codes, the
+        # code vectors in use when the sleep starts stay as they are; ewc_path and ewc_lambda, lambda/2 * sum F (w - w*)^2 with the
+        # Fisher diagonal and anchor written by scripts/carc/fisher.py
+        self.der_alpha, self.freeze_used_codes, self.ewc_path, self.ewc_lambda = der_alpha, freeze_used_codes, ewc_path, ewc_lambda
+        if hasattr(self.executor, "table") and self.executor.table is None:
+            # an executor with a low-rank change per code (EXECUTORS["lora_code"]) finds the code's index in the codebook
+            object.__setattr__(self.executor, "table", lambda: self.book.weight)
         self.ready.fill_(True)                                             # the codebook is not put on the programmer's vectors
         self.register_buffer("bonus", torch.zeros(self.size))
         patch = getattr(self.encoder, "patch", 1)
@@ -86,6 +100,73 @@ class NEOArcEM(NEOArcL2T):
             nn.init.zeros_(self.context.mix.bias)
         self.patched = patch > 1
         self.last: dict = {}
+
+    def memory_files(self) -> list:
+        return self.chain_sources or getattr(self, "memory_sources", None) or self.protect_sources
+
+    def start_copy(self):
+        """A frozen copy of the model as the sleep found it, taken at the first training step and kept outside the state_dict. The
+        compiled forwards (trainer, compile parts) are attributes bound to this model, so they are left out of the copy."""
+        if not hasattr(self, "_start_model"):
+            import copy
+            held = {}
+            for name in ("programmer", "executor", "selector"):
+                part = getattr(self, name, None)
+                if part is not None and "forward" in part.__dict__:
+                    held[name] = part.__dict__.pop("forward")
+            selector = self.__dict__.pop("_start_selector", None)
+            teacher = copy.deepcopy(self)
+            for name, f in held.items():
+                getattr(self, name).__dict__["forward"] = f
+            if selector is not None:
+                object.__setattr__(self, "_start_selector", selector)
+            object.__setattr__(self, "_start_model", teacher.eval().requires_grad_(False))
+        return self._start_model
+
+    def hold_codes(self) -> None:
+        """freeze_used_codes: at the first step the codes in use are noted; their vectors are put back before every step and their
+        gradient is zeroed."""
+        if not self.freeze_used_codes:
+            return
+        if not hasattr(self, "_frozen_codes"):
+            rows = self.usage > 0.1 / self.size
+            object.__setattr__(self, "_frozen_codes", (rows, self.book.weight.detach()[rows].clone()))
+            self.book.weight.register_hook(lambda g: g.masked_fill(self._frozen_codes[0][:, None], 0.0))
+        rows, saved = self._frozen_codes
+        with torch.no_grad():
+            self.book.weight[rows] = saved.to(self.book.weight.dtype)
+
+    def ewc_penalty(self) -> Tensor:
+        if not (self.ewc_path and self.ewc_lambda):
+            return self.book.weight.new_zeros(())
+        if not hasattr(self, "_ewc"):
+            saved = torch.load(self.ewc_path, map_location=self.book.weight.device)
+            object.__setattr__(self, "_ewc", saved)
+        named = dict(self.named_parameters())
+        total = self.book.weight.new_zeros((), dtype=torch.float32)
+        for name, f in self._ewc["fisher"].items():
+            if name in named:
+                total = total + (f * (named[name].float() - self._ewc["anchor"][name]) ** 2).sum()
+        return 0.5 * self.ewc_lambda * total
+
+    @staticmethod
+    def chain_partners(codes: Tensor) -> Tensor:
+        """For every memory row, the code of a random other memory row with a different code; -1 when there is none."""
+        out = torch.full_like(codes, -1)
+        for i in range(len(codes)):
+            other = torch.nonzero(codes != codes[i]).flatten()
+            if len(other):
+                out[i] = codes[other[torch.randint(len(other), (1,), device=codes.device)]]
+        return out
+
+    def chain_loss(self, layers: Tensor, context: Tensor, code_a: Tensor, code_b: Tensor) -> Tensor:
+        """The copy runs code a then code b; the model runs code b on the copy's middle grid and learns the copy's end grid."""
+        t = self.start_copy()
+        with torch.no_grad():
+            middle = t.run_code(t.encoder(layers), context, code_a).argmax(dim=-1)
+            end = t.run_code(t.encoder(middle), context, code_b).argmax(dim=-1)
+        logits = self.run_code(self.encoder(middle), context, code_b)
+        return F.cross_entropy(logits.float().flatten(0, -2), end.flatten())
 
     # --- parts used in both modes
     def with_context(self, state: Tensor, context: Tensor) -> Tensor:
@@ -218,6 +299,7 @@ class NEOArcEM(NEOArcL2T):
         pairs_of = lambda rows: (rows[:, None] * n + across).flatten()      # noqa: E731  episodes -> their pairs
         one_rows, whole_rows = torch.nonzero(single).flatten(), torch.nonzero(~single).flatten()
         zero = torch.zeros((), device=device)
+        chain_extra = zero
         length = torch.zeros(b, dtype=torch.long, device=device)            # the supervised step of every episode
         learns = single.clone()                                            # episodes the executor is trained on
         logits_out, targets_out, valid_out = [], [], []
@@ -312,6 +394,17 @@ class NEOArcEM(NEOArcL2T):
                 dead = self.usage < self.dead_share / size
                 self.bonus.copy_(torch.where(dead, (self.bonus + self.bonus_step).clamp(max=self.bonus_cap), torch.zeros_like(self.bonus)))
             logits = self.run_code(cur, ctx, spread(best))
+            if self.chain_replay and "source" in batch and self.memory_files():
+                memory = torch.isin(batch["source"][one_rows], torch.tensor(self.memory_files(), device=device))
+                if int(memory.sum()) >= 2:
+                    partner = self.chain_partners(best[memory])
+                    ok = partner >= 0
+                    if ok.any():
+                        rows_m = at.view(len(one_rows), n)[memory][ok]                       # (G,n) pair rows
+                        live = th[memory][ok].bool().flatten()
+                        chain_extra = chain_extra + self.chain_replay * self.chain_loss(flat_x[rows_m.flatten()][live], context[rows_m.flatten()][live],
+                                                                                         best[memory][ok].repeat_interleave(n)[live], partner[ok].repeat_interleave(n)[live])
+                        report["chain_replay"] = chain_extra.detach()
             logits_out.append(logits); targets_out.append(flat_y[at]); valid_out.append(th.flatten().bool())
             naming.append(F.cross_entropy(self.programmer_scale * similarity, spread(best), reduction="none")); weights.append(th.flatten())
             with torch.no_grad():
@@ -375,6 +468,7 @@ class NEOArcEM(NEOArcL2T):
         self.last_lengths = length + 1
         weight = torch.cat(weights) if weights else zero[None]
         programmer_loss = (torch.cat(naming) * weight).sum() / weight.sum().clamp(min=1.0) if naming else zero
+        programmer_loss = programmer_loss + chain_extra
         if logits_out:
             logits, targets, valid = torch.cat([lg.float() for lg in logits_out]), torch.cat(targets_out), torch.cat(valid_out)
         else:                                                               # nothing for the executor to learn from in this batch
@@ -387,6 +481,7 @@ class NEOArcEM(NEOArcL2T):
             "em_whole_verified": report["verified"], "em_verified_length": report["verified_length"], "em_whole_exact": report["whole_exact"],
             "em_dreams": report["dreams"], "em_dream_named": report["dream_named"], "em_whole_codes_named": report["whole_codes"],
             "trained_share": (there.flatten().bool() & spread(learns)).float().mean(), "em_held_codes": report["held_codes"],
+            "em_chain_replay": chain_extra.detach(),
         }
         code_norm = self.book.weight.detach().norm(dim=-1).mean()
         return NEOArcOutput([logits], targets, torch.zeros(len(targets), dtype=torch.bool, device=device), programmer_loss, code_norm, valid)
