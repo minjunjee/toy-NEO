@@ -43,8 +43,13 @@ TYPES = ((0, "select"), (1, "query"), (2, "transform"), (3, "next object"))
 
 
 class TypedExecutor(nn.Module):
-    def __init__(self, ops: int, d: int = 256, layers: int = 6, heads: int = 8, small_dim: int = 64, done: bool = False) -> None:
+    def __init__(self, ops: int, d: int = 256, layers: int = 6, heads: int = 8, small_dim: int = 64, done: bool = False, loops: int = 1) -> None:
         super().__init__()
+        # passes (src/models/neo_arc.py, loop_gate): the blocks run `loops` times with the same weights; from the second pass the last
+        # pass's output, detached and multiplied by a gate that starts at zero, is added to the input tokens, so with the gate at zero
+        # every pass is the first pass and a one-pass model can go on training with more passes from what it does
+        self.loops = loops
+        self.carry_gate = nn.Parameter(torch.zeros(1)) if loops > 1 else None
         self.done = nn.Embedding(2, d) if done else None                # Phase B: the cells a split has already taken
         self.grid = nn.ModuleList([nn.Embedding(11, d) for _ in range(2)])
         self.mask = nn.ModuleList([nn.Embedding(12, d) for _ in range(2)])
@@ -59,6 +64,10 @@ class TypedExecutor(nn.Module):
         self.out_grid, self.out_mask, self.out_small = nn.Linear(d, 11), nn.Linear(d, 12), nn.Linear(d, 2 * 49)
 
     def forward(self, grids, masks, smalls, op, done=None):
+        return self.passes(grids, masks, smalls, op, done)[-1]
+
+    def passes(self, grids, masks, smalls, op, done=None):
+        """Head logits after every pass."""
         b = grids.shape[0]
         cells = self.grid[0](grids[:, 0].flatten(1)) + self.grid[1](grids[:, 1].flatten(1)) + self.mask[0](masks[:, 0].flatten(1)) + self.mask[1](masks[:, 1].flatten(1))
         if self.done is not None:
@@ -66,11 +75,16 @@ class TypedExecutor(nn.Module):
         sm = smalls.flatten(1)                                                                                   # (B,4)
         code = self.code(op)
         cond = code + self.small_proj(self.small_cond(sm).flatten(1))
-        x = torch.cat([cells, self.summary.expand(b, 1, -1), code[:, None], self.small(sm) + self.small_slot], dim=1)  # cells first: RoPE covers the first S*S tokens
-        for blk in self.blocks:
-            x = blk(x, cond)
-        x = self.norm(x)
-        return self.out_grid(x[:, : S * S]), self.out_mask(x[:, : S * S]), self.out_small(x[:, S * S]).view(b, 2, 49)
+        x0 = torch.cat([cells, self.summary.expand(b, 1, -1), code[:, None], self.small(sm) + self.small_slot], dim=1)  # cells first: RoPE covers the first S*S tokens
+        out, carry = [], None
+        for _ in range(self.loops):
+            x = x0 if carry is None else x0 + self.carry_gate * carry.detach()
+            for blk in self.blocks:
+                x = blk(x, cond)
+            carry = x
+            x = self.norm(x)
+            out.append((self.out_grid(x[:, : S * S]), self.out_mask(x[:, : S * S]), self.out_small(x[:, S * S]).view(b, 2, 49)))
+        return out
 
 
 def held_out(task: np.ndarray, example: np.ndarray, held: int) -> np.ndarray:
@@ -83,18 +97,22 @@ def held_out(task: np.ndarray, example: np.ndarray, held: int) -> np.ndarray:
 
 def build(saved: dict) -> TypedExecutor:
     """The model a checkpoint holds; version 3 (Phase B) has the taken-cells input."""
-    return TypedExecutor(saved["ops"], saved["d"], saved["layers"], done=saved.get("version", 2) >= 3)
+    return TypedExecutor(saved["ops"], saved["d"], saved["layers"], done=saved.get("version", 2) >= 3, loops=saved.get("loops", 1))
 
 
 def loss_and_right(model, batch):
+    """Loss averaged over the passes (every pass is supervised); exactness of the last pass."""
     grids, masks, smalls, op, typ, og, om, osm, done = [t.long() for t in batch]
-    lg, lm, ls = model(grids, masks, smalls, op, done)
+    outs = model.passes(grids, masks, smalls, op, done)
     active = ((grids != PAD).any(dim=1) | (og != PAD) | (masks != 0).any(dim=1) | (om != 0) | (done != 0)).flatten(1)
     area = active.sum(dim=1).clamp(min=1)
-    ce_g = F.cross_entropy(lg.float().flatten(0, 1), og.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
-    ce_m = F.cross_entropy(lm.float().flatten(0, 1), om.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
-    ce_s = F.cross_entropy(ls.float().flatten(0, 1), osm.flatten(), reduction="none").view(len(op), -1).mean(dim=1)
-    loss = torch.where(typ == 2, ce_g, torch.where((typ == 0) | (typ == 3), ce_m, ce_s)).mean()
+    loss = 0.0
+    for lg, lm, ls in outs:
+        ce_g = F.cross_entropy(lg.float().flatten(0, 1), og.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
+        ce_m = F.cross_entropy(lm.float().flatten(0, 1), om.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
+        ce_s = F.cross_entropy(ls.float().flatten(0, 1), osm.flatten(), reduction="none").view(len(op), -1).mean(dim=1)
+        loss = loss + torch.where(typ == 2, ce_g, torch.where((typ == 0) | (typ == 3), ce_m, ce_s)).mean() / len(outs)
+    lg, lm, ls = outs[-1]
     with torch.no_grad():
         rg = (lg.argmax(-1) == og.flatten(1)).all(dim=1)
         rm = (lm.argmax(-1) == om.flatten(1)).all(dim=1)
@@ -115,6 +133,8 @@ def main() -> None:
     parser.add_argument("--layers", type=int, default=6)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--profile", action="store_true")
+    parser.add_argument("--loops", type=int, default=1)
+    parser.add_argument("--init", type=Path, help="a checkpoint to go on from; its weights are loaded, a new pass gate starts at zero")
     args = parser.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     device = torch.device("cuda")
@@ -126,7 +146,12 @@ def main() -> None:
         d["done"] = np.zeros_like(d["out_mask"])
     gpu = [torch.from_numpy(np.ascontiguousarray(d[k])).to(device) for k in FIELDS]            # kept small on the card; a batch is cast in loss_and_right
     phase_b = bool((d["type"] == 3).any())
-    model = TypedExecutor(len(d["ops"]), args.d, args.layers, done=phase_b).to(device)
+    model = TypedExecutor(len(d["ops"]), args.d, args.layers, done=phase_b, loops=args.loops).to(device)
+    if args.init:
+        missing, unexpected = model.load_state_dict(torch.load(args.init, map_location=device)["state"], strict=False)
+        if unexpected or any(k != "carry_gate" for k in missing):
+            raise ValueError(f"checkpoint does not fit: missing {missing}, unexpected {unexpected}")
+        print(f"from {args.init}", flush=True)
     print(f"steps: train {len(train_idx)}, held {len(test_idx)}; operations {len(d['ops'])}; parameters {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     warm = max(1, args.iters // 50)
@@ -156,6 +181,8 @@ def main() -> None:
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
         if it % 1000 == 0 or it == iters - 1:
             row = {"iter": it, "loss": round(float(loss), 4), "train exact": round(float(right.float().mean()), 3), "seconds": round(time.time() - start)}
+            if model.carry_gate is not None:
+                row["pass gate"] = round(float(model.carry_gate), 4)
             if it % 5000 == 0 or it == iters - 1:
                 row["held-out exact %"] = gate()
             print(json.dumps(row), flush=True)
@@ -163,7 +190,7 @@ def main() -> None:
         print("ms an iteration", round(1000 * (time.time() - start) / iters, 1))
         return
     args.out.mkdir(parents=True, exist_ok=True)
-    torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers, "version": 3 if phase_b else 2}, args.out / "executor.pt")
+    torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers, "version": 3 if phase_b else 2, "loops": args.loops}, args.out / "executor.pt")
     final = gate()
     (args.out / "gate1.json").write_text(json.dumps({"held-out exact %": final, "passes 95% on every type": all(v >= 95 for v in final.values())}, indent=1))
     print(json.dumps({"gate 1": final}), flush=True)
