@@ -78,6 +78,8 @@ def plan_pair(job):
             steps.append(s)
     except Unsupported as x:
         return (*head, f"encoding: {x}", None, None, None)
+    except Exception:                                    # a value whose entries the encoding cannot read
+        return (*head, "encoding: a value does not fit", None, None, None)
     if not steps:
         return (*head, "returns its input", None, None, None)
     return (*head, "ok", steps, a_in, a_out)
