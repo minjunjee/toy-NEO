@@ -283,9 +283,9 @@ def same_value(a, b) -> bool:
 class Block(nn.Module):
     """Pre-norm attention with 2D RoPE on the first S*S tokens and a key padding mask."""
 
-    def __init__(self, d: int, heads: int) -> None:
+    def __init__(self, d: int, heads: int, dropout: float = 0.0) -> None:
         super().__init__()
-        self.h, self.hd = heads, d // heads
+        self.h, self.hd, self.p = heads, d // heads, dropout
         self.n1, self.n2 = nn.LayerNorm(d), nn.LayerNorm(d)
         self.qkv, self.proj = nn.Linear(d, 3 * d), nn.Linear(d, d)
         self.ff = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
@@ -298,13 +298,13 @@ class Block(nn.Module):
         g = S * S
         q = torch.cat([apply_rope(q[:, :, :g], self.cos, self.sin), q[:, :, g:]], dim=2)
         k = torch.cat([apply_rope(k[:, :, :g], self.cos, self.sin), k[:, :, g:]], dim=2)
-        a = F.scaled_dot_product_attention(q, k, v, attn_mask=keep[:, None, None, :])
-        x = x + self.proj(a.transpose(1, 2).reshape(b, n, d))
-        return x + self.ff(self.n2(x))
+        a = F.scaled_dot_product_attention(q, k, v, attn_mask=keep[:, None, None, :], dropout_p=self.p if self.training else 0.0)
+        x = x + F.dropout(self.proj(a.transpose(1, 2).reshape(b, n, d)), self.p, self.training)
+        return x + F.dropout(self.ff(self.n2(x)), self.p, self.training)
 
 
 class Programmer(nn.Module):
-    def __init__(self, ops: int, d: int = 256, layers: int = 4, heads: int = 8) -> None:
+    def __init__(self, ops: int, d: int = 256, layers: int = 4, heads: int = 8, dropout: float = 0.0) -> None:
         super().__init__()
         self.ops = ops
         self.cell = nn.ModuleList([nn.Embedding(12, d) for _ in range(4)])          # input, latest grid, latest selection, target
@@ -316,7 +316,7 @@ class Programmer(nn.Module):
         self.place = nn.Embedding(RMAX, d)
         self.special = nn.Parameter(torch.randn(2, d) * 0.02)                       # summary, register marker
         self.z_ctx = nn.Parameter(torch.zeros(1, d))                                # the empty condition slot
-        self.blocks = nn.ModuleList([Block(d, heads) for _ in range(layers)])
+        self.blocks = nn.ModuleList([Block(d, heads, dropout) for _ in range(layers)])
         self.norm = nn.LayerNorm(d)
         self.fam_head = nn.Linear(d, len(FAMILIES))
         self.fam_emb = nn.Embedding(len(FAMILIES), d)
@@ -559,13 +559,13 @@ def train(args) -> None:
             if a["op"] >= 0:
                 compat[a["fam"]].add(a["op"])
     sigs = [signature(o) for o in ops]
-    model = Programmer(len(ops), args.d, args.layers).to(device)
+    model = Programmer(len(ops), args.d, args.layers, dropout=args.dropout).to(device)
     if args.init:
         model.load_state_dict(torch.load(args.init, map_location=device)["state"])
         print(f"from {args.init}", flush=True)
     weights = np.array([args.long_weight if len(eps[k]["actions"]) >= args.long_from else 1.0 for k, _ in samples])
     weights = weights / weights.sum()
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     warm = max(1, args.iters // 50)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.iters))))
     fam_ops = family_rule(op_type, sigs, device)                  # the same rule the search uses
@@ -609,6 +609,10 @@ def train(args) -> None:
             loss = loss_f + loss_o + loss_p / max(1, n_p)
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
+        if args.save_every and (it + 1) % args.save_every == 0 and it + 1 < args.iters:
+            part = args.out / f"step{it + 1}"; part.mkdir(parents=True, exist_ok=True)
+            torch.save({"state": model.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "compat": {int(k): sorted(v) for k, v in compat.items()},
+                        "validation": data["validation"], "steps_file": data["steps_file"]}, part / "programmer.pt")
         if it % 500 == 0 or it == args.iters - 1:
             with torch.no_grad():
                 fr = float((model.families(summary).argmax(-1) == fam_t).float().mean())
@@ -989,6 +993,9 @@ def main() -> None:
     p.add_argument("--layers", type=int, default=4)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--init", type=Path, help="a programmer.pt to go on from")
+    p.add_argument("--dropout", type=float, default=0.0)
+    p.add_argument("--weight-decay", type=float, default=0.01)
+    p.add_argument("--save-every", type=int, default=0, help="also save the programmer every this many steps, in <out>/step<k>")
     p.add_argument("--long-weight", type=float, default=1.0, help="programs of --long-from steps or more are drawn this many times as often")
     p.add_argument("--long-from", type=int, default=5)
     p = sub.add_parser("dreams")
