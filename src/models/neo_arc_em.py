@@ -88,6 +88,9 @@ class NEOArcEM(NEOArcL2T):
         # code vectors in use when the sleep starts stay as they are; ewc_path and ewc_lambda, lambda/2 * sum F (w - w*)^2 with the
         # Fisher diagonal and anchor written by scripts/carc/fisher.py
         self.der_alpha, self.freeze_used_codes, self.ewc_path, self.ewc_lambda = der_alpha, freeze_used_codes, ewc_path, ewc_lambda
+        if hasattr(self.executor, "table") and self.executor.table is None:
+            # an executor with a low-rank change per code (EXECUTORS["lora_code"]) finds the code's index in the codebook
+            object.__setattr__(self.executor, "table", lambda: self.book.weight)
         self.ready.fill_(True)                                             # the codebook is not put on the programmer's vectors
         self.register_buffer("bonus", torch.zeros(self.size))
         patch = getattr(self.encoder, "patch", 1)
