@@ -38,7 +38,7 @@ ARGS: dict = {}
 def trace_b(job):
     name, t, e, grid = job
     try:
-        plan = Plan(typed_steps.SOURCE["programs"][name], grid)
+        plan = Plan(typed_steps.SOURCE["programs"][name], grid, load_constants=typed_steps.SOURCE.get("load_constants", False))
     except Unsupported as x:
         return [], str(x), []
     except Exception:
@@ -106,7 +106,9 @@ def main() -> None:
     parser.add_argument("--per-split", type=int, default=8)
     parser.add_argument("--processes", type=int, default=200)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--load-constants", action="store_true", help="numeric and direction constants are small values made by steps of their own")
     args = parser.parse_args()
+    typed_steps.SOURCE["load_constants"] = args.load_constants
     ARGS.update(per_object=args.per_object, per_split=args.per_split)
     text = (args.dsl / "verifiers.py").read_text()
     typed_steps.SOURCE["dsl"] = (args.dsl / "dsl.py").read_text()
