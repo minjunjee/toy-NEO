@@ -73,6 +73,8 @@ def plan_pair(job):
                         raise Unsupported("a value does not fit")
             elif e["op"] in ("merge", "size") and encode_value(plan.values[e["var"]], plan.kinds[e["var"]]) is None:
                 raise Unsupported("a value does not fit")
+            lst = plan.lists.get(e["var"])
+            s["true"] = [mask_array(o) for o in lst] if lst is not None else encode_value(plan.values[e["var"]], plan.kinds[e["var"]])
             steps.append(s)
     except Unsupported as x:
         return (*head, f"encoding: {x}", None, None, None)
@@ -192,66 +194,95 @@ def run_chain(args, ready, index, encodable, single) -> dict:
         t[0] = x - LO
         return t
 
+    def same(s, made, lists):
+        if isinstance(s["true"], list):
+            got = lists.get(s["var"])
+            return got is not None and len(got) == len(s["true"]) and all(np.array_equal(a, b) for a, b in zip(got, s["true"]))
+        return s["var"] in made and np.array_equal(made[s["var"]], s["true"])
+
+    first_wrong = Counter()
+
+    def do(s, made, lists):
+        """Runs one node; False when the run cannot go on."""
+        op = s["op"]
+        if "text" in s:
+            k = index[(s["type"], s["text"])]
+        if op == "A":
+            x = inputs(s["slots"], lambda u, _k: made[u])
+            made[s["var"]] = step(s["type"], k, [(*x, zero)])[0]
+        elif op == "split":
+            x = inputs(s["slots"], lambda u, _k: made[u])
+            done, got = zero.copy(), []
+            for _ in range(JMAX):
+                m = step(SPLIT, k, [(*x, done)])[0]
+                new = (m != 0) & (done == 0)
+                if not new.any():
+                    break
+                got.append(m); done = done | (m != 0).astype(np.uint8)
+            lists[s["var"]] = sorted(got, key=mask_key)
+        elif op in FN_ARG:
+            objs = lists[s["src"]]
+            outs = step(s["type"], k, [(*inputs(s["slots"], lambda u, _k, o=o: o if u == OBJ else made[u]), zero) for o in objs]) if objs else []
+            if op == "sfilter":
+                lists[s["var"]] = [o for o, v in zip(objs, outs) if v[0] == TRUE]
+            elif op == "apply":
+                seen = {}
+                for v in outs:
+                    seen.setdefault(v.tobytes(), v)
+                lists[s["var"]] = sorted(seen.values(), key=mask_key)
+            elif op == "extract":
+                hits = [o for o, v in zip(objs, outs) if v[0] == TRUE]
+                if not hits:
+                    return False
+                made[s["var"]] = hits[0]
+            else:
+                if not objs:
+                    return False
+                scores = [int(v[0]) for v in outs]
+                best = max(scores) if op in ("argmax", "valmax") else min(scores)
+                if op in ("argmax", "argmin"):
+                    made[s["var"]] = objs[scores.index(best)]
+                else:
+                    made[s["var"]] = np.array([best, EMPTY], dtype=np.uint8)
+        elif op == "merge":
+            made[s["var"]] = union(lists[s["src"]])
+        elif op == "size":
+            t = small(len(lists[s["src"]]))
+            if t is None:
+                return False
+            made[s["var"]] = t
+        elif op in ("remove", "insert"):
+            item, objs = made[s["item"]], lists[s["src"]]
+            kept = [o for o in objs if not np.array_equal(o, item)]
+            lists[s["var"]] = kept if op == "remove" else sorted(kept + [item], key=mask_key)
+        elif op in ("difference", "combine"):
+            a, b = lists[s["src"]], lists[s["src2"]]
+            bb = {o.tobytes() for o in b}
+            lists[s["var"]] = [o for o in a if o.tobytes() not in bb] if op == "difference" else sorted({o.tobytes(): o for o in a + b}.values(), key=mask_key)
+        return True
+
+    def label(s) -> str:
+        if s["op"] == "A":
+            return {0: "select", 1: "query", 2: "transform"}[s["type"]]
+        if s["op"] == "split":
+            return "next object (a whole list)"
+        if s["op"] in FN_ARG:
+            return f"per object, {s['op']}"
+        return f"fixed, {s['op']}"
+
     def run(p):
         made, lists = {"I": p[5]}, {}
+        first = None
         for s in p[4]:
-            op = s["op"]
-            if "text" in s:
-                k = index[(s["type"], s["text"])]
-            if op == "A":
-                x = inputs(s["slots"], lambda u, _k: made[u])
-                made[s["var"]] = step(s["type"], k, [(*x, zero)])[0]
-            elif op == "split":
-                x = inputs(s["slots"], lambda u, _k: made[u])
-                done, got = zero.copy(), []
-                for _ in range(JMAX):
-                    m = step(SPLIT, k, [(*x, done)])[0]
-                    new = (m != 0) & (done == 0)
-                    if not new.any():
-                        break
-                    got.append(m); done = done | (m != 0).astype(np.uint8)
-                lists[s["var"]] = sorted(got, key=mask_key)
-            elif op in FN_ARG:
-                objs = lists[s["src"]]
-                outs = step(s["type"], k, [(*inputs(s["slots"], lambda u, _k, o=o: o if u == OBJ else made[u]), zero) for o in objs]) if objs else []
-                if op == "sfilter":
-                    lists[s["var"]] = [o for o, v in zip(objs, outs) if v[0] == TRUE]
-                elif op == "apply":
-                    seen = {}
-                    for v in outs:
-                        seen.setdefault(v.tobytes(), v)
-                    lists[s["var"]] = sorted(seen.values(), key=mask_key)
-                elif op == "extract":
-                    hits = [o for o, v in zip(objs, outs) if v[0] == TRUE]
-                    if not hits:
-                        return False
-                    made[s["var"]] = hits[0]
-                else:
-                    if not objs:
-                        return False
-                    scores = [int(v[0]) for v in outs]
-                    best = max(scores) if op in ("argmax", "valmax") else min(scores)
-                    if op in ("argmax", "argmin"):
-                        made[s["var"]] = objs[scores.index(best)]
-                    else:
-                        made[s["var"]] = np.array([best, EMPTY], dtype=np.uint8)
-            elif op == "merge":
-                made[s["var"]] = union(lists[s["src"]])
-            elif op == "size":
-                t = small(len(lists[s["src"]]))
-                if t is None:
-                    return False
-                made[s["var"]] = t
-            elif op in ("remove", "insert"):
-                item, objs = made[s["item"]], lists[s["src"]]
-                kept = [o for o in objs if not np.array_equal(o, item)]
-                lists[s["var"]] = kept if op == "remove" else sorted(kept + [item], key=mask_key)
-            elif op in ("difference", "combine"):
-                a, b = lists[s["src"]], lists[s["src2"]]
-                bb = {o.tobytes() for o in b}
-                lists[s["var"]] = [o for o in a if o.tobytes() not in bb] if op == "difference" else sorted({o.tobytes(): o for o in a + b}.values(), key=mask_key)
+            ok = do(s, made, lists)
+            if first is None and (not ok or not same(s, made, lists)):
+                first = label(s)
+            if not ok:
+                break
         last = p[4][-1]["var"]
-        return last in made and np.array_equal(made[last], p[6])
+        right_ = last in made and np.array_equal(made[last], p[6])
+        first_wrong[(right_, first)] += 1
+        return right_
 
     right = defaultdict(lambda: {"demo": [], "test": []})
     for p in ready:
@@ -261,7 +292,10 @@ def run_chain(args, ready, index, encodable, single) -> dict:
     def count(ts):
         return {"tasks": len(ts), "chain, demos": sum(all(right[t]["demo"]) for t in ts), "chain, all pairs": sum(all(right[t]["demo"]) and all(right[t]["test"]) for t in ts)}
 
-    return {"chain, encodable": count(encodable), "chain, every operation shared": count(shared), "chain, some operation of one task": count(sorted(single)),
+    wrong = {lab: n for (r, lab), n in first_wrong.most_common() if not r}
+    return {"failed pairs, first node that went wrong": wrong,
+            "right pairs with a wrong node on the way": sum(n for (r, lab), n in first_wrong.items() if r and lab is not None),
+            "chain, encodable": count(encodable), "chain, every operation shared": count(shared), "chain, some operation of one task": count(sorted(single)),
             "chain, demos, share of 400 %": round(100 * count(encodable)["chain, demos"] / 400, 2)}
 
 
