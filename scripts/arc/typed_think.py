@@ -910,8 +910,8 @@ def search(args) -> None:
     allowed = torch.ones(len(ops), dtype=torch.bool, device=device)
     for o in range(len(ops)):
         own = tasks_of[o]
-        if own and own <= held_ids:
-            allowed[o] = False                           # an operation only validation tasks have
+        if own and own <= held_ids and args.split != "evaluation":
+            allowed[o] = False                           # an operation only validation tasks have (allowed on the evaluation tasks: it is knowledge of training tasks)
         if args.vocab == "shared" and len(own) < 2:
             allowed[o] = False
     with np.load(args.arc) as f:
