@@ -355,8 +355,8 @@ def svg_continual_v11() -> str:
     bars = [
         ("MLC\njoint*", 0.7, RED, "0.7%"),
         ("NEO\n+EWC", 0.3, RED, "0.3%"),
-        ("NEO\n+Rep", 75.3, GRAY_BAR, "75.3"),
-        ("NEO\n+Frz", 82.5, GRAY_DARK, "82.5"),
+        ("NEO\n+Replay", 75.3, GRAY_BAR, "75.3"),
+        ("NEO\n+Freeze", 82.5, GRAY_DARK, "82.5"),
         ("NEO\n+DER++", 94.6, BLUE_MID, "94.6"),
         ("Ours\nK=16", 97.7, BLUE, "97.7"),
         ("Ours\nK=12", 98.1, BLUE, "98.1"),
@@ -442,9 +442,9 @@ def svg_arc_pure_v11() -> str:
 
     abars = [
         ("Grid-only\ncount", 9.8, GRAY_BAR, "9.8%"),
-        ("Phase A\n(66/400)", 16.5, BLUE_MID, "16.5%"),
-        ("Phase B\n(89/400)", 22.3, BLUE, "22.3%"),
-        ("≤12+mac\ncount", 24.5, GRAY_DARK, "24.5%"),
+        ("+Mask/Val\n(66/400)", 16.5, BLUE_MID, "16.5%"),
+        ("+Obj. loop\n(89/400)", 22.3, BLUE, "22.3%"),
+        ("≤12 steps\n+macros", 24.5, GRAY_DARK, "24.5%"),
         ("Loops\nunbound", 48.0, GRAY_DARK, "48.0%"),
     ]
     for i, (lbl, val, col, vtxt) in enumerate(abars):
@@ -462,10 +462,10 @@ def svg_arc_pure_v11() -> str:
     bx0, bx1, by0, by1 = 434, 754, 48, 178
     def by(v: float) -> float: return by1 - (v / 112.0) * (by1 - by0)
 
-    parts.append(f'<text x="394" y="16" fill="{INK}" font-size="13.2" font-weight="700">(b) Depth wall broken (20-rule testbed; 1k vs. 4k calls)</text>')
-    parts.append(f'<rect x="394" y="26" width="10" height="10" fill="{RED}"/><text x="408" y="35" fill="{RED}" font-size="10.8">Blind (1k)</text>')
-    parts.append(f'<rect x="466" y="26" width="10" height="10" fill="{GRAY_BAR}"/><text x="480" y="35" fill="{BODY}" font-size="10.8">Diff-beam (4k)</text>')
-    parts.append(f'<rect x="566" y="26" width="10" height="10" fill="{BLUE}"/><text x="580" y="35" fill="{INK}" font-size="10.8" font-weight="700">Thinking (1k, 3 rds)</text>')
+    parts.append(f'<text x="394" y="16" fill="{INK}" font-size="13.2" font-weight="700">(b) Depth wall broken (20-rule testbed; 1,024 vs. 4,096)</text>')
+    parts.append(f'<rect x="394" y="26" width="10" height="10" fill="{RED}"/><text x="408" y="35" fill="{RED}" font-size="10.6">Blind (1,024)</text>')
+    parts.append(f'<rect x="478" y="26" width="10" height="10" fill="{GRAY_BAR}"/><text x="492" y="35" fill="{BODY}" font-size="10.6">Diff-beam (4,096)</text>')
+    parts.append(f'<rect x="590" y="26" width="10" height="10" fill="{BLUE}"/><text x="604" y="35" fill="{INK}" font-size="10.6" font-weight="700">Thinking (1,024)</text>')
 
     for tick in (0, 50, 100):
         yy = by(tick)
@@ -484,7 +484,7 @@ def svg_arc_pure_v11() -> str:
             parts.append(f'<text x="{gcx + off:.1f}" y="{by1 - h - 4:.1f}" text-anchor="middle" fill="{col if col!=GRAY_BAR else BODY}" font-size="11.2" font-weight="700">{val}%</text>')
         parts.append(f'<text x="{gcx}" y="{by1 + 16}" text-anchor="middle" fill="{INK}" font-size="11.8" font-weight="700">{glbl}</text>')
 
-    parts.append(f'<text x="394" y="{by1 + 31}" fill="{MUTED}" font-size="10.4">R2 peak L=8: 35% (22 honest 8-step); 64 calls: 14% &gt; 4k beam (8%).</text>')
+    parts.append(f'<text x="394" y="{by1 + 31}" fill="{MUTED}" font-size="10.2">Round 2 peak L=8: 35% (22 exact 8-step); 64 calls: 14% &gt; 4,096 beam.</text>')
     parts.append(f'<line x1="{bx0}" y1="{by0}" x2="{bx0}" y2="{by1}" stroke="{INK}" stroke-width="1.3"/>')
     parts.append(f'<line x1="{bx0}" y1="{by1}" x2="{bx1}" y2="{by1}" stroke="{INK}" stroke-width="1.3"/>')
     return f'<svg viewBox="0 0 760 218" xmlns="http://www.w3.org/2000/svg" font-family="{FONT_SANS}">{"".join(parts)}</svg>'
@@ -981,17 +981,17 @@ footer b {{ color: {INK}; }}
   <div class="hero-strip">
     <div class="hero-item">
       <div class="hero-top"><span class="hero-num">98.3%</span><span class="hero-vs fail">vs. 0.7% MLC (1-rule)</span></div>
-      <div class="hero-desc"><b>Claim 1 · Joint:</b> Learned selector on C-ARC (full MLC 86.7%; hand-cut <b>98.7%</b>; COGITAO <b>81.5%</b> vs. 0.0% 8.15M E2E)</div>
+      <div class="hero-desc"><b>Joint training:</b> Learned selector on C-ARC (full MLC 86.7%; hand-cut <b>98.7%</b>; COGITAO <b>81.5%</b> vs. 0.0% 8.15M E2E)</div>
     </div>
     <div class="hero-vrule"></div>
     <div class="hero-item">
       <div class="hero-top"><span class="hero-num">97.7%</span><span class="hero-vs">vs. 0.3% EWC · 94.6% DER++</span></div>
-      <div class="hero-desc"><b>Claim 2 · Continual:</b> Same NEO in 4 stages (<b>K=12: 98.1%</b>; 1.4-pt spread vs. NEO+DER++ 10-pt spread; non-NEO MLC: <b>0.68%</b>)</div>
+      <div class="hero-desc"><b>Sequential 4-stage:</b> Same NEO (<b>K=12: 98.1%</b>; 1.4-pt spread vs. NEO+DER++ 10-pt spread; non-NEO MLC: <b>0.68%</b>)</div>
     </div>
     <div class="hero-vrule"></div>
     <div class="hero-item">
       <div class="hero-top"><span class="hero-num">22.3%</span><span class="hero-vs">vs. 9.8% grid-only</span></div>
-      <div class="hero-desc"><b>Claim 3 · ARC Scale:</b> Typed-state neural chain hits <b>89/400</b> (<b>82</b> test); thinking search hits <b>61% / 31–35%</b> at L=6, 8</div>
+      <div class="hero-desc"><b>Scaling to ARC-AGI:</b> Typed-state neural chain hits <b>89/400</b> (<b>82</b> test); thinking search hits <b>61% / 31–35%</b> at L=6, 8</div>
     </div>
   </div>
 </div>
@@ -1005,7 +1005,7 @@ footer b {{ color: {INK}; }}
     <!-- SECTION 1 -->
     <section class="sec">
       <div class="sec-head"><span class="sec-num">1.</span><h2>Execution-selected Hard-EM &amp; grid-only rollout</h2></div>
-      <p class="claim-lead"><span class="ctag">Method</span>Keep weights <b>frozen while awake</b> (shortest verified program search over discrete codes) and update primitives only during <b>sleep</b> via execution-selected Hard-EM and a strict grid-only state bottleneck.</p>
+      <p class="claim-lead"><span class="ctag">Key idea</span>Keep weights <b>frozen while awake</b> (shortest verified program search over discrete codes) and update primitives only during <b>sleep</b> via execution-selected Hard-EM and a strict grid-only state bottleneck.</p>
       <div class="svg-wrap">{svg_task_and_awake_v11()}</div>
       <div class="eq-list">
         <div class="eq-line">
@@ -1034,7 +1034,7 @@ footer b {{ color: {INK}; }}
     <!-- SECTION 2 -->
     <section class="sec">
       <div class="sec-head"><span class="sec-num">2.</span><h2>Joint training: blocking <i>x</i><sub>0</sub> enables zero-shot composition</h2></div>
-      <p class="claim-lead"><span class="ctag">Claim 1 · Joint</span>Trained jointly (no forgetting), standard models fail unseen combos (<span class="bad">MLC 0.68%</span>, <span class="bad">8.15M E2E 0.0%</span>); blocking <i>x</i><sub>0</sub> lifts learned-selector NEO to <span class="hi">98.3%</span> and COGITAO to <span class="hi">81.5%</span>.</p>
+      <p class="claim-lead"><span class="ctag">Joint result</span>Trained jointly (no forgetting), standard models fail unseen combos (<span class="bad">MLC 0.68%</span>, <span class="bad">8.15M E2E 0.0%</span>); blocking <i>x</i><sub>0</sub> lifts learned-selector NEO to <span class="hi">98.3%</span> and COGITAO to <span class="hi">81.5%</span>.</p>
       <div class="table-cap"><b>Table 1. Joint training (all rules at once; no forgetting)</b> — External models vs. NEO on C-ARC (4 splits, 8,546–9,983 test/split).</div>
       <table class="booktabs">
         <thead>
@@ -1146,7 +1146,7 @@ footer b {{ color: {INK}; }}
         <li><b>Same bottleneck on two benchmarks:</b> Blocking original input <i>x</i><sub>0</sub> lifts <b>COGITAO [3]</b> <span class="bad">16.6%</span>→<span class="hi">81.5%</span> (matched <b>8.15M E2E</b>: <span class="bad">0.0% / 0.3%</span> despite 99.9% seen; <b>0.96M NEO</b>: <b>56.0 / 71.3%</b> vs. ≤0.1 / ≤8.3%) and lifts learned-selector C-ARC <b>83.0%</b>→<span class="hi">98.3%</span> across all 4 splits (means <b>96.9–99.5%</b>; max std <b>0.6%</b> vs. <b>38.0%</b>).</li>
         <li><b>Zero-combo generalization &amp; grounding limit:</b> On 1-rule data, MLC reaches <b>96.6%</b> 1-rule val yet collapses to <span class="bad">0.68%</span> on unseen combos (vs. NEO <b>96.7%</b> / <b>97.6%</b> grid-only). Without single-rule indicators, COGITAO Setting 2 fails (<span class="bad">0.0%</span>) and unlabeled C-ARC splits rules by ambiguous 1–2 cell objects (<b>56.3–64.6%</b> val, 14–16 codes).</li>
       </ul>
-      <p class="note-line"><b>Notes:</b> <sup>a</sup>MLC (60 ep, author 300-ep LR schedule, 3 seeds): 96.56% 1-rule val, 0.88 / 0.42 / 0.75% unseen 3-rule test (color 98.9%, shape/pos 1.7%). <sup>b</sup>20-rule K=32 (8.0M, no prior, +<i>x</i><sub>0</sub>), 3-seed test 97.39% (grid-only s0: 98.0%). COGITAO 8.15M E2E uses same AdaLN backbone without rollout (5 exps/setting; Exp 4: 100 test pairs).</p>
+      <p class="note-line"><b>Notes:</b> <sup>a</sup>MLC (60 ep, author 300-ep LR schedule, 3 seeds): 96.56% 1-rule val, 0.88 / 0.42 / 0.75% unseen 3-rule test (color 98.9%, shape/pos 1.7%). <sup>b</sup>20-rule K=32 (8.0M, no prior, +<i>x</i><sub>0</sub>), 3-seed test 97.39% (grid-only seed 0: 98.0%). COGITAO 8.15M E2E uses same AdaLN backbone without rollout (5 experiments/setting; Exp. 4: 100 test pairs).</p>
     </section>
 
   </div>
@@ -1160,7 +1160,7 @@ footer b {{ color: {INK}; }}
     <!-- SECTION 3 -->
     <section class="sec">
       <div class="sec-head"><span class="sec-num">3.</span><h2>Continual learning: 4-stage sequential accumulation</h2></div>
-      <p class="claim-lead"><span class="ctag">Claim 2 · Continual</span>On the <b>same NEO</b> in 4 stages (0 combos), Replay + Gate + Mask keep matches joint accuracy (<span class="hi">97.7% K=16</span>, <span class="hi">98.1% K=12</span>), beating EWC (<span class="bad">0.3%</span>) &amp; NEO+DER++ (94.6%).</p>
+      <p class="claim-lead"><span class="ctag">Continual result</span>On the <b>same NEO</b> in 4 stages (0 combos), Replay + Gate + Mask keep matches joint accuracy (<span class="hi">97.7% K=16</span>, <span class="hi">98.1% K=12</span>), beating EWC (<span class="bad">0.3%</span>) &amp; NEO+DER++ (94.6%).</p>
       <div class="svg-wrap">{svg_sleep_v11()}</div>
       <div class="eq-list">
         <div class="eq-line wide">
@@ -1210,7 +1210,7 @@ footer b {{ color: {INK}; }}
         </thead>
         <tbody>
           <tr class="fail">
-            <td>Ref. (non-NEO, joint 1-rule, no forgetting): MLC</td>
+            <td>Baseline (non-NEO, joint 1-rule, no forgetting): MLC</td>
             <td class="num">—</td>
             <td class="num">0.4–0.9</td>
             <td class="num fail">0.68%</td>
@@ -1252,7 +1252,7 @@ footer b {{ color: {INK}; }}
             <td class="num hi">97.7%</td>
           </tr>
           <tr class="ours">
-            <td>NEO + Ours + Code prot. (K=16) / Ours at K=12</td>
+            <td>NEO + Ours + Code guard (K=16) / Ours at K=12</td>
             <td class="num hi">3/3</td>
             <td class="num hi">97.0–98.4</td>
             <td class="num hi">97.7% · 98.1%<sup>§</sup></td>
@@ -1271,17 +1271,17 @@ footer b {{ color: {INK}; }}
     <!-- SECTION 4 -->
     <section class="sec">
       <div class="sec-head"><span class="sec-num">4.</span><h2>Scaling to ARC-AGI-1: typed state &amp; thinking search</h2></div>
-      <p class="claim-lead"><span class="ctag">Claim 3 · ARC Scale</span>Typed state <b>(2 grids, 2 masks, 2 values, Split/Map)</b> lifts ARC execution past 9.8% to <span class="hi">22.3% (89/400)</span>; thinking search solves <span class="hi">L=6: 61%</span>, <span class="hi">L=8: 31–35%</span>.</p>
+      <p class="claim-lead"><span class="ctag">ARC scaling</span>Typed state <b>(2 grids, 2 masks, 2 values, object loops)</b> lifts ARC execution past 9.8% to <span class="hi">22.3% (89/400)</span>; thinking search solves <span class="hi">L=6: 61%</span>, <span class="hi">L=8: 31–35%</span>.</p>
       <div class="svg-wrap">{svg_arc_pure_v11()}</div>
       <div class="metric-line">
         <div>
           <div class="m-val">89 / 400 (22.3%)</div>
-          <div class="m-lbl"><b>State wall broken (ARC train):</b> Phase B neural chain (<b>82</b> test exact; shared ops 97.5–99.0%).</div>
+          <div class="m-lbl"><b>State wall broken (ARC train):</b> typed-state neural chain (<b>82</b> test exact; shared ops 97.5–99.0%).</div>
         </div>
         <div class="metric-sep"></div>
         <div>
           <div class="m-val">61% / 31–35%</div>
-          <div class="m-lbl"><b>Depth wall broken (L=6, 8):</b> execution-guided beam beats blind (1/0%) &amp; 4k diff-beam (16–64× fewer calls).</div>
+          <div class="m-lbl"><b>Depth wall broken (L=6, 8):</b> execution-guided beam beats blind (1/0%) &amp; 4,096 diff-beam (16–64× fewer calls).</div>
         </div>
         <div class="metric-sep"></div>
         <div>
@@ -1297,7 +1297,7 @@ footer b {{ color: {INK}; }}
       <ol class="concl">
         <li><span class="num">1.</span><div><b>Joint (Table 1):</b> Blocking <i>x</i><sub>0</sub> stops shortcut re-reading (<b>COGITAO 0.0% E2E / 16.6% leak → 81.5%</b>; <b>C-ARC 83.0 → 98.3%</b> vs. <b>0.68%</b> MLC).</div></li>
         <li><span class="num">2.</span><div><b>Sequential (Table 2):</b> On the same NEO model, Replay + Gate + Mask keep hits <b>97.7% (K=16)</b> &amp; <b>98.1% (K=12)</b> vs. <b>EWC 0.3%</b> &amp; <b>DER++ 94.6%</b>; reversed order exposes late-plasticity limits.</div></li>
-        <li><span class="num">3.</span><div><b>ARC scale (Sec. 4):</b> Typed memory doubles neural ARC execution to <b>22.3% (89/400)</b> and thinking search solves <b>L=6–8</b>; eval (8–9/210) targets 849-op ranking &amp; state scoring.</div></li>
+        <li><span class="num">3.</span><div><b>ARC scale (Sec. 4):</b> Typed memory doubles neural ARC execution to <b>22.3% (89/400)</b> and thinking search solves <b>L=6–8</b>; unseen eval (8–9/210) targets op ranking &amp; state scoring.</div></li>
       </ol>
     </section>
 
