@@ -342,9 +342,14 @@ class EffectNet(nn.Module):
 
 
 class Programmer(nn.Module):
-    def __init__(self, ops: int, d: int = 256, layers: int = 4, heads: int = 8, dropout: float = 0.0, effects: dict | None = None) -> None:
+    def __init__(self, ops: int, d: int = 256, layers: int = 4, heads: int = 8, dropout: float = 0.0, effects: dict | None = None,
+                 reg_pos: bool = False) -> None:
         super().__init__()
         self.ops = ops
+        # reg_pos: a register token also reads where its layer is, the mean of a learned vector per cell over the cells it occupies
+        # (a selection's or list's chosen cells, a grid's extent). Without it a register token is the mean of its cells' colour
+        # vectors, the same wherever the object lies, and only the latest grid and selection are read with positions.
+        self.reg_pos = nn.Embedding(S * S, d) if reg_pos else None
         # effects (op_probes): an operation is scored by what it does, not by its index: a small network reads every operation's
         # probe inputs and outputs (ops_probes) into one vector, and the score is the programmer's query against that vector
         self.effects = None
@@ -382,6 +387,10 @@ class Programmer(nn.Module):
         for k in range(4):
             e = self.layer[k](st["r_layer"].flatten(3)).mean(dim=3)                                      # (B,D,R,d)
             lay = lay + e * (st["r_kind"] == k).unsqueeze(-1)
+        if self.reg_pos is not None:
+            flat = st["r_layer"].flatten(3)                                                              # (B,D,R,S*S)
+            occ = torch.where((st["r_kind"] == KIND["grid"]).unsqueeze(-1), flat != PAD, flat != 0).to(lay.dtype)
+            lay = lay + (occ @ self.reg_pos.weight.to(lay.dtype)) / occ.sum(-1, keepdim=True).clamp(min=1)
         regs = (self.kind(st["r_kind"]) + self.maker(st["r_maker"]) + lay + self.small(st["r_small"]).sum(3) + self.count(st["r_count"])
                 + self.place(torch.arange(r, device=cells.device)) + self.special[1])
         head = torch.cat([self.special[0].expand(b, dm, 1, -1), self.z_ctx.expand(b, dm, 1, -1)], dim=2)
@@ -423,6 +432,14 @@ class Programmer(nn.Module):
         """chosen (B,d): sum of the register tokens already chosen. -> logits over registers (B,R)."""
         q = self.query(torch.cat([summary, self.fam_emb(fam), self.op_emb(op.clamp(min=0).masked_fill(op < 0, self.ops)), self.role_emb(role), chosen], dim=-1))
         return torch.einsum("bd,brd->br", q, self.key(regs)) / math.sqrt(q.shape[-1])
+
+
+def load_programmer(saved: dict, device) -> Programmer:
+    """A saved programmer (programmer.pt contents) rebuilt with the options it was trained with, in eval mode."""
+    effects = dict(np.load(saved["effects_path"])) if saved.get("effects_path") else None
+    model = Programmer(saved["ops"], saved["d"], saved["layers"], effects=effects, reg_pos=saved.get("reg_pos", False)).to(device)
+    model.load_state_dict(saved["state"]); model.eval()
+    return model
 
 
 def state_arrays(regs_by_demo: list, inputs: list, targets: list, makers: list) -> dict:
@@ -628,10 +645,12 @@ def train(args) -> None:
                 compat[a["fam"]].add(a["op"])
     sigs = [signature(o) for o in ops]
     effects = dict(np.load(args.effects)) if args.effects else None
-    model = Programmer(len(ops), args.d, args.layers, dropout=args.dropout, effects=effects).to(device)
+    model = Programmer(len(ops), args.d, args.layers, dropout=args.dropout, effects=effects, reg_pos=args.reg_pos).to(device)
     if args.init:
-        model.load_state_dict(torch.load(args.init, map_location=device)["state"])
-        print(f"from {args.init}", flush=True)
+        missing, unexpected = model.load_state_dict(torch.load(args.init, map_location=device)["state"], strict=False)
+        if unexpected or any(not k.startswith("reg_pos") for k in missing):
+            raise ValueError(f"init does not match: missing {missing}, unexpected {unexpected}")
+        print(f"from {args.init}" + (f", new {missing}" if missing else ""), flush=True)
     weights = np.array([args.long_weight if len(eps[k]["actions"]) >= args.long_from else 1.0 for k, _ in samples])
     weights = weights / weights.sum()
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
@@ -681,7 +700,8 @@ def train(args) -> None:
         if args.save_every and (it + 1) % args.save_every == 0 and it + 1 < args.iters:
             part = args.out / f"step{it + 1}"; part.mkdir(parents=True, exist_ok=True)
             torch.save({"state": model.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "compat": {int(k): sorted(v) for k, v in compat.items()},
-                        "validation": data["validation"], "steps_file": data["steps_file"], "effects_path": str(args.effects) if args.effects else None}, part / "programmer.pt")
+                        "validation": data["validation"], "steps_file": data["steps_file"], "effects_path": str(args.effects) if args.effects else None,
+                "reg_pos": args.reg_pos}, part / "programmer.pt")
         if it % 500 == 0 or it == args.iters - 1:
             with torch.no_grad():
                 fr = float((model.families(summary).argmax(-1) == fam_t).float().mean())
@@ -689,7 +709,8 @@ def train(args) -> None:
             print(json.dumps({"iter": it, "loss": round(float(loss), 4), "family right": round(fr, 3), "operation right": round(orr, 3),
                               "pointer right": round(float(torch.cat(right_p).mean()), 3) if right_p else None, "seconds": round(time.time() - start)}), flush=True)
     torch.save({"state": model.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "compat": {int(k): sorted(v) for k, v in compat.items()},
-                "validation": data["validation"], "steps_file": data["steps_file"], "effects_path": str(args.effects) if args.effects else None}, args.out / "programmer.pt")
+                "validation": data["validation"], "steps_file": data["steps_file"], "effects_path": str(args.effects) if args.effects else None,
+                "reg_pos": args.reg_pos}, args.out / "programmer.pt")
 
 
 # ---------------------------------------------------------------- dreams -------------------------------------------------------------
@@ -1061,8 +1082,7 @@ def harvest(args) -> None:
     saved = torch.load(args.run / "programmer.pt", map_location=device)
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(saved["steps_file"]), device)
     _, _, _, _, rearc_names = op_index(Path(saved["steps_file"]))
-    model = Programmer(saved["ops"], saved["d"], saved["layers"], effects=dict(np.load(saved["effects_path"])) if saved.get("effects_path") else None).to(device)
-    model.load_state_dict(saved["state"]); model.eval()
+    model = load_programmer(saved, device)
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
     value_model = None
@@ -1106,8 +1126,7 @@ def search(args) -> None:
     saved = torch.load(args.run / "programmer.pt", map_location=device)
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(saved["steps_file"]), device)
     _, _, _, _, rearc_names = op_index(Path(saved["steps_file"]))
-    model = Programmer(saved["ops"], saved["d"], saved["layers"], effects=dict(np.load(saved["effects_path"])) if saved.get("effects_path") else None).to(device)
-    model.load_state_dict(saved["state"]); model.eval()
+    model = load_programmer(saved, device)
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
     value_model = None
@@ -1207,6 +1226,7 @@ def main() -> None:
     p.add_argument("--effects", type=Path, help="operation probes (the probes command): operations are scored by their effect, not their index")
     p.add_argument("--long-weight", type=float, default=1.0, help="programs of --long-from steps or more are drawn this many times as often")
     p.add_argument("--long-from", type=int, default=5)
+    p.add_argument("--reg-pos", action="store_true", help="register tokens also read where their layer lies (Programmer reg_pos)")
     p = sub.add_parser("dreams")
     p.add_argument("--episodes", type=Path, required=True)
     p.add_argument("--executor", type=Path, required=True)

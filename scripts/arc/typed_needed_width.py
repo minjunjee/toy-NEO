@@ -135,8 +135,7 @@ def main() -> None:
     dev = torch.device("cuda")
     saved = torch.load(args.run / "programmer.pt", map_location=dev)
     engine, ops, op_type, index, tasks_of = T.load_engine(args.executor, Path(saved["steps_file"]), dev)
-    model = T.Programmer(saved["ops"], saved["d"], saved["layers"]).to(dev)
-    model.load_state_dict(saved["state"]); model.eval()
+    model = T.load_programmer(saved, dev)
     value = V.load_value(args.value, dev)
     sigs = [T.signature(o) for o in ops]
     fam_ops = T.family_rule(op_type, sigs, dev)

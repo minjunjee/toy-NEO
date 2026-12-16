@@ -131,8 +131,7 @@ def train(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.programmer / "programmer.pt", map_location=device)
     engine, ops, op_type, index, tasks_of = T.load_engine(args.executor, Path(saved["steps_file"]), device)
-    prog = T.Programmer(saved["ops"], saved["d"], saved["layers"]).to(device)
-    prog.load_state_dict(saved["state"]); prog.eval()
+    prog = T.load_programmer(saved, device)
     sigs = [T.signature(o) for o in ops]
     fam_ops = T.family_rule(op_type, sigs, device)
     _, _, _, _, rnames = T.op_index(Path(saved["steps_file"]))
@@ -231,8 +230,7 @@ def beam_data(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.programmer / "programmer.pt", map_location=device)
     engine, ops, op_type, index, tasks_of = T.load_engine(args.executor, Path(saved["steps_file"]), device)
-    prog = T.Programmer(saved["ops"], saved["d"], saved["layers"]).to(device)
-    prog.load_state_dict(saved["state"]); prog.eval()
+    prog = T.load_programmer(saved, device)
     value = load_value(args.value, device)
     sigs = [T.signature(o) for o in ops]
     fam_ops = T.family_rule(op_type, sigs, device)
