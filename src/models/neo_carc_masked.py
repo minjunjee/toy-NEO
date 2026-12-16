@@ -57,8 +57,9 @@ class Selector(nn.Module):
 
 
 class NEOCarcMasked(NEOArcEM):
-    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, context_zero: bool = False, keep_masks: float = 0.0, memory_sources: list | None = None, **kwargs) -> None:
+    def __init__(self, *args, sparsity: float = 0.02, decide: float = 0.0, decide_from: int = 0, decide_over: int = 4000, selector_width: int = 64, hard: bool = False, hard_fixed: bool = False, cut_target: bool = False, context_zero: bool = False, keep_masks: float = 0.0, memory_sources: list | None = None, dream_old: float = 0.0, dream_keep: float = 0.0, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        self.dream_old, self.dream_keep = dream_old, dream_keep     # replay with no stored group of earlier phases (see forward)
         self.sparsity, self.decide, self.decide_from, self.decide_over, self.hard, self.hard_fixed = sparsity, decide, decide_from, decide_over, hard, hard_fixed
         self.cut_target, self.context_zero = cut_target, context_zero
         self.keep_masks = keep_masks          # with a memory (`protect_sources`): its groups keep the masks of the selector the sleep started from
@@ -184,12 +185,34 @@ class NEOCarcMasked(NEOArcEM):
                     target = t.run_code(t.encoder(layer), ctx, code_m).float()
                 der = self.der_alpha * F.mse_loss(self.run_code(self.encoder(layer), ctx, code_m).float(), target)
             self.last["der"] = der.detach()
+        dream = soft.new_zeros(())
+        if self.dream_old:
+            # replay with no memory: no group of an earlier phase is stored. The copy the sleep started from cuts this batch's own inputs
+            # with its selector and runs the object through a code it used (usage above 0.1/K when the sleep started; no labels of the
+            # transformations), one code drawn per group; the model's logits for the same object and code are pulled to the copy's
+            # (as DER++ does on stored groups). With dream_keep the selector's cut of these inputs is also held near the copy's cut.
+            t = self.start_copy()
+            if not hasattr(self, "_old_codes"):
+                object.__setattr__(self, "_old_codes", torch.nonzero(t.usage > 0.1 / k).flatten())
+            old = self._old_codes
+            if len(old):
+                with torch.no_grad():
+                    before = t.select(xf, others.repeat_interleave(n, dim=0))
+                    layer = torch.where((before > 0.5) & (xf != 0), xf, torch.zeros_like(xf))
+                    ctx = torch.zeros_like(layer) if self.context_zero else xf
+                    code_d = old[torch.randint(len(old), (b,), device=device)].repeat_interleave(n)
+                    target = t.run_code(t.encoder(layer), ctx, code_d).float()
+                dream = self.dream_old * F.mse_loss(self.run_code(self.encoder(layer), ctx, code_d).float(), target)
+                if self.dream_keep:
+                    now = soft.float().clamp(1e-6, 1 - 1e-6)
+                    dream = dream + self.dream_keep * -(before * now.log() + (1 - before) * (1 - now).log()).mean()
+            self.last["dream_old"] = dream.detach()
         ewc = self.ewc_penalty()
         if self.ewc_lambda:
             self.last["ewc"] = ewc.detach()
         code_norm = self.book.weight.detach().norm(dim=-1).mean()
         rows = len(xf)
-        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between + keep + chain + der + ewc, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
+        return NEOArcOutput([logp], yf, torch.zeros(rows, dtype=torch.bool, device=device), self.sparsity * selected + self.decide * min(1.0, max(0.0, (step - self.decide_from) / max(1, self.decide_over))) * between + keep + chain + der + dream + ewc, code_norm, torch.ones(rows, dtype=torch.bool, device=device))
 
 
 MODELS["neo_carc_masked"] = NEOCarcMasked
