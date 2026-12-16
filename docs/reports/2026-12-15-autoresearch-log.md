@@ -1142,3 +1142,7 @@ programmer 점수만, pointer 첫 선택, 공유 어휘, 한 걸음 모델만 �
 ## 17일 04:02, beam 128에 value 절반
 
 beam 128, 절반은 형제 4개로 학습한 value, 절반은 programmer, pointer 첫 선택, 공유 어휘. 찾음 9, test도 맞음 8, 어휘 안 12개 중 7. 과제당 181초. beam 64에서 value와 programmer가 하나씩 따로 살리던 a79310a0과 ea32f347을 한 탐색에서 둘 다 찾았다. pointer 두 선택의 beam 64와 같은 8이고, 그쪽은 48d8fb45를, 이쪽은 ea32f347을 푼다. 둘을 합친 9가 지금까지의 합집합과 같다.
+
+## 17일 04:13, beam 64에 무작위 형제 32개 value 절반
+
+찾음 8, test도 맞음 6, 어휘 안 12개 중 6. 과제당 91초. beam 16에서 이 value는 7(7)로 형제 4개 value보다 나았지만, beam 64에서는 형제 4개 value의 8(7)보다 test까지 맞은 수가 하나 적다. beam 16의 차이는 폭 안의 흔들림이었다.
