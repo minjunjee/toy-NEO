@@ -1023,7 +1023,7 @@ def harvest(args) -> None:
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
     value_model = None
-    if args.value:
+    if getattr(args, "value", None):
         import typed_value
         value_model = typed_value.load_value(args.value, device)
     held_ids = {rearc_names.index(n) for n in saved["validation"] if n in rearc_names}
@@ -1068,7 +1068,7 @@ def search(args) -> None:
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
     value_model = None
-    if args.value:
+    if getattr(args, "value", None):
         import typed_value
         value_model = typed_value.load_value(args.value, device)
     held_ids = {rearc_names.index(n) for n in saved["validation"] if n in rearc_names}
