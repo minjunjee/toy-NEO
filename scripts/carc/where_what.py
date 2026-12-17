@@ -595,6 +595,46 @@ def eval_read(args) -> None:
     (args.run / "eval.json").write_text(json.dumps(res, indent=1))
 
 
+def probe_read(args) -> None:
+    """Which part holds the selection back: a linear classifier reads the selection rule from z alone. z is read from the 4
+    demonstrations of an episode, as at test. Trained on episodes of the training pairs, measured on other training-pair episodes and
+    on the held-out pairs. If the rule is linearly in z, the reader did its part and the selector does not use z; if not, the reader."""
+    import torch
+    device = torch.device("cuda")
+    saved = torch.load(args.run / "model.pt", map_location=device)
+    a = saved["args"]
+    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False)).to(device)
+    model.load_state_dict(saved["state"]); model.eval()
+    with np.load(a["data"]) as f:
+        x, y, held, sel = f["x"], f["y"], f["held"], f["select"]
+    rng = np.random.default_rng(2)
+    tr = rng.permutation(np.flatnonzero(held == 0))
+    fit, test_tr, test_held = tr[:6000], tr[6000:8000], np.flatnonzero(held == 1)
+    def zs(rows):
+        out = []
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+            for k in range(0, len(rows), 256):
+                r = rows[k:k + 256]
+                out.append(model.read(torch.as_tensor(x[r, :4], device=device).long(), torch.as_tensor(y[r, :4], device=device).long()).float())
+        return torch.cat(out)
+    zf, zt, zh = zs(fit), zs(test_tr), zs(test_held)
+    mu, sd = zf.mean(0), zf.std(0) + 1e-6
+    lin = torch.nn.Linear(zf.shape[1], len(SELECT)).to(device)
+    opt = torch.optim.Adam(lin.parameters(), lr=1e-2)
+    lab = torch.as_tensor(sel[fit], device=device).long()
+    for _ in range(2000):
+        loss = torch.nn.functional.cross_entropy(lin((zf - mu) / sd), lab)
+        opt.zero_grad(); loss.backward(); opt.step()
+    res = {}
+    for name, z_, rows in (("fit", zf, fit), ("other training-pair episodes", zt, test_tr), ("held-out pairs", zh, test_held)):
+        with torch.no_grad():
+            pred = lin((z_ - mu) / sd).argmax(-1).cpu().numpy()
+        res[name] = {"all": round(float((pred == sel[rows]).mean()), 3),
+                     **{SELECT[k]: round(float((pred[sel[rows] == k] == k).mean()), 3) for k in range(len(SELECT)) if (sel[rows] == k).any()}}
+    print(json.dumps(res, indent=1), flush=True)
+    (args.run / "probe.json").write_text(json.dumps(res, indent=1))
+
+
 def oracle(args) -> None:
     """Each part alone with the answer given: the selector learns the chosen cells from the grid and the selection rule's index; the
     executor learns the output from the grid, the true mask and the transformation rule's index. Accuracy per rule on the held-out pairs'
@@ -704,11 +744,13 @@ def main() -> None:
     r.add_argument("--log-every", type=int, default=100)
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--out", type=Path, required=True)
+    pr = sub.add_parser("probe-read", help="a linear classifier reads the selection rule from z")
+    pr.add_argument("--run", type=Path, required=True)
     er = sub.add_parser("eval-read")
     er.add_argument("--run", type=Path, required=True)
     er.add_argument("--episodes", type=int, default=400)
     args = p.parse_args()
-    {"data": data, "train": train, "eval": evaluate, "oracle": oracle, "train-read": train_read, "eval-read": eval_read}[args.cmd](args)
+    {"data": data, "train": train, "eval": evaluate, "oracle": oracle, "train-read": train_read, "eval-read": eval_read, "probe-read": probe_read}[args.cmd](args)
 
 
 if __name__ == "__main__":
