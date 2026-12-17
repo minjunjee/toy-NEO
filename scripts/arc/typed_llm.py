@@ -229,6 +229,7 @@ class LLM:
                 return out["choices"][0]["message"]["content"] or ""
             except Exception:
                 time.sleep(2 + 3 * attempt)
+        self.failed = getattr(self, "failed", 0) + 1          # every attempt refused: counted, so a run where the server refuses is visible
         return ""
 
 
@@ -376,7 +377,7 @@ def main() -> None:
                "think": not args.no_think, "anonymized": args.anonymize, "executor": str(args.executor),
                "tasks": len(rows), "own plan allowed": sum(r["own plan allowed"] for r in rows), "found": sum(r["found"] for r in rows),
                "test right": sum(bool(r["test right"]) for r in rows), "found among own plan allowed": sum(r["found"] and r["own plan allowed"] for r in rows),
-               "llm calls": llm.calls, "tokens": llm.tokens, "seconds": round(time.time() - t0), "executor calls": engine.calls}
+               "llm calls": llm.calls, "llm calls refused": getattr(llm, "failed", 0), "tokens": llm.tokens, "seconds": round(time.time() - t0), "executor calls": engine.calls}
     print(json.dumps(summary), flush=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps({"summary": summary, "tasks": rows}, indent=1))
