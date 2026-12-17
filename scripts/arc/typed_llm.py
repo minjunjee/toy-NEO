@@ -317,6 +317,9 @@ def main() -> None:
     p.add_argument("--tasks", nargs="*")
     p.add_argument("--no-think", action="store_true", help="ask a reasoning model to answer without thinking")
     p.add_argument("--anonymize", action="store_true", help="rename the DSL's function names in every operation text (contamination control)")
+    p.add_argument("--split", choices=("validation", "train"), default="validation",
+                   help="train: the training tasks (not validation, grids within 16x16), for a harvest; their own plans are not checked")
+    p.add_argument("--episodes-out", type=Path, help="write the programs found (all demonstrations solved) as an episode file for typed_llm_sft.py")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     device = torch.device("cuda")
@@ -332,7 +335,12 @@ def main() -> None:
     with np.load(args.arc) as f:
         arc = {k: f[k] for k in f.files}
     names = [str(n) for n in arc["names"]]
-    wanted = [n for n in saved["validation"] if not args.tasks or n in args.tasks]
+    if args.split == "validation":
+        wanted = [n for n in saved["validation"] if not args.tasks or n in args.tasks]
+    else:
+        wanted = [n for t, n in enumerate(names) if n not in saved["validation"] and n in rnames and (not args.tasks or n in args.tasks)
+                  and all(((g != PAD).any(axis=2).sum(axis=1).max() <= S) and ((g != PAD).any(axis=1).sum(axis=1).max() <= S)
+                          for g in [arc[f"{k}_{io}"][arc[f"{k}_task"] == t] for k in ("demo", "test") for io in ("inputs", "outputs")])]
     import typed_chain_b
     T.load_programs(args.dsl); typed_steps.SOURCE["name_of"] = names
     tasks = []
@@ -340,8 +348,8 @@ def main() -> None:
         t = names.index(name)
         di, do = arc["demo_inputs"][arc["demo_task"] == t][:, :S, :S], arc["demo_outputs"][arc["demo_task"] == t][:, :S, :S]
         ti, to = arc["test_inputs"][arc["test_task"] == t][:, :S, :S], arc["test_outputs"][arc["test_task"] == t][:, :S, :S]
-        ok = True
-        for i in np.flatnonzero(arc["demo_task"] == t):
+        ok = args.split == "validation"
+        for i in (np.flatnonzero(arc["demo_task"] == t) if ok else []):
             tup = lambda a: tuple(tuple(int(c) for c in r if c != PAD) for r in a if (r != PAD).any())  # noqa: E731
             pp = typed_chain_b.plan_pair((t, "demo", int(i), tup(arc["demo_inputs"][i]), tup(arc["demo_outputs"][i])))
             acts = T.to_actions(pp[4], index) if pp[3] == "ok" else None
@@ -379,12 +387,19 @@ def main() -> None:
                      "tries that found": wins.get(k, 0),
                      "length": len(acts) if acts else None, "program": [step_text(a, ops) for a in acts] if acts else []})
         print(json.dumps(rows[-1]), flush=True)
-    summary = {"mode": args.mode, "model": args.model, "samples": args.samples, "turns": args.turns, "vocabulary": args.vocab,
+    summary = {"mode": args.mode, "split": args.split, "model": args.model, "samples": args.samples, "turns": args.turns, "vocabulary": args.vocab,
                "think": not args.no_think, "anonymized": args.anonymize, "executor": str(args.executor),
                "tasks": len(rows), "own plan allowed": sum(r["own plan allowed"] for r in rows), "found": sum(r["found"] for r in rows),
                "test right": sum(bool(r["test right"]) for r in rows), "found among own plan allowed": sum(r["found"] and r["own plan allowed"] for r in rows),
                "llm calls": llm.calls, "llm calls refused": getattr(llm, "failed", 0), "tokens": llm.tokens, "seconds": round(time.time() - t0), "executor calls": engine.calls}
     print(json.dumps(summary), flush=True)
+    if args.episodes_out:
+        import pickle
+        eps = [{"task": rnames.index(tasks[k].name), "actions": acts, "inputs": list(tasks[k].di), "outputs": list(tasks[k].do)} for k, acts in found.items()]
+        args.episodes_out.parent.mkdir(parents=True, exist_ok=True)
+        pickle.dump({"episodes": eps, "validation": saved["validation"], "steps_file": saved["steps_file"], "source": f"{args.model} {args.mode} {args.samples} tries"},
+                    open(args.episodes_out, "wb"))
+        print(f"episodes {len(eps)} -> {args.episodes_out}", flush=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps({"summary": summary, "tasks": rows}, indent=1))
 
