@@ -495,6 +495,24 @@ def train_read(args) -> None:
     with np.load(args.data) as f:
         x, y, held, true_mask = f["x"], f["y"], f["held"], f["mask"]
     train_rows = np.flatnonzero(held == 0)
+    touched = None
+    if args.changed_objects:
+        # observed target for the selector, from the pair itself: the input's objects (4-connected cells of one colour other than the
+        # background) that hold at least one changed cell. No rule and no true mask is used.
+        from scipy import ndimage
+        touched = np.zeros(x.shape, dtype=np.uint8)
+        for e in range(len(x)):
+            for k in range(x.shape[1]):
+                g, ch = x[e, k], x[e, k] != y[e, k]
+                bgc = np.bincount(g.flatten(), minlength=10).argmax()
+                for c in np.unique(g):
+                    if c == bgc:
+                        continue
+                    lab, n = ndimage.label(g == c)
+                    for i in range(1, n + 1):
+                        if ch[lab == i].any():
+                            touched[e, k][lab == i] = 1
+        print(json.dumps({"observed target equals the chosen objects (diagnosis)": round(float((touched == true_mask).reshape(len(x) * x.shape[1], -1).all(1).mean()), 3)}), flush=True)
     model = build_read_model(args.kt, args.d, args.layers_prog, args.sel_layers, args.layers, rich=args.rich).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
@@ -528,6 +546,10 @@ def train_read(args) -> None:
             logp = recompose(model.executor(xf, bg, m, t_star.repeat_interleave(n)), m, xf, bg)
             loss_rec = nll(logp, yf).mean() / (S * S)
             loss = loss_rec + args.m_size * soft.mean()
+            if touched is not None:
+                want = torch.as_tensor(touched[rows], device=device).float().flatten(0, 1)
+                sc = soft.clamp(1e-6, 1 - 1e-6)                                                # cross-entropy written out: the fused one refuses autocast
+                loss = loss + args.changed_objects * -(want * sc.log() + (1 - want) * (1 - sc).log()).mean()
             if args.cover:                                                                     # observed help: cover the input cells that changed
                 want = ((xf != yf) & (xf != bg[:, None, None])).float()
                 loss = loss + args.cover * -(want * torch.log(soft.clamp(min=1e-6))).sum() / want.sum().clamp(min=1)
@@ -635,6 +657,39 @@ def probe_read(args) -> None:
     (args.run / "probe.json").write_text(json.dumps(res, indent=1))
 
 
+def reader_oracle(args) -> None:
+    """Can the reader hold the selection rule at all? The reader and its pooling are trained alone, with the rule's name as the answer
+    (a linear head on z, cross-entropy), on 4 demonstrations of training-pair episodes; measured on held-out pairs. High: the reader can
+    carry the rule and hard EM did not make it; low: the reader cannot."""
+    import torch
+    torch.manual_seed(0); rng = np.random.default_rng(0)
+    device = torch.device("cuda")
+    with np.load(args.data) as f:
+        x, y, held, sel = f["x"], f["y"], f["held"], f["select"]
+    model = build_read_model(8, 128, args.layers_prog, 4, 4, rich=args.rich).to(device)
+    head = torch.nn.Linear(32, len(SELECT)).to(device)
+    params = list(model.reader.parameters()) + list(model.pool.parameters()) + list(head.parameters()) + (list(model.across.parameters()) if model.across is not None else [])
+    opt = torch.optim.AdamW(params, lr=3e-4, weight_decay=0.01)
+    tr, te = np.flatnonzero(held == 0), np.flatnonzero(held == 1)
+    for step in range(args.steps):
+        r = rng.choice(tr, size=64)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            z = model.read(torch.as_tensor(x[r, :4], device=device).long(), torch.as_tensor(y[r, :4], device=device).long()).float()
+            loss = torch.nn.functional.cross_entropy(head(z), torch.as_tensor(sel[r], device=device).long())
+        opt.zero_grad(); loss.backward(); opt.step()
+        if (step + 1) % 1000 == 0:
+            print(json.dumps({"step": step + 1, "loss": round(loss.item(), 4)}), flush=True)
+    res = {}
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        for name, rows in (("other training-pair episodes", rng.choice(tr, size=2000, replace=False)), ("held-out pairs", te)):
+            pred = np.concatenate([head(model.read(torch.as_tensor(x[rows[k:k + 256], :4], device=device).long(), torch.as_tensor(y[rows[k:k + 256], :4], device=device).long()).float()).argmax(-1).cpu().numpy()
+                                   for k in range(0, len(rows), 256)])
+            res[name] = {"all": round(float((pred == sel[rows]).mean()), 3), **{SELECT[k]: round(float((pred[sel[rows] == k] == k).mean()), 3) for k in range(len(SELECT)) if (sel[rows] == k).any()}}
+    print(json.dumps(res, indent=1), flush=True)
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "reader_oracle.json").write_text(json.dumps(res, indent=1))
+
+
 def oracle(args) -> None:
     """Each part alone with the answer given: the selector learns the chosen cells from the grid and the selection rule's index; the
     executor learns the output from the grid, the true mask and the transformation rule's index. Accuracy per rule on the held-out pairs'
@@ -736,6 +791,7 @@ def main() -> None:
     r.add_argument("--steps", type=int, default=20000)
     r.add_argument("--lr", type=float, default=3e-4)
     r.add_argument("--m-size", type=float, default=0.02)
+    r.add_argument("--changed-objects", type=float, default=0.0, help="weight of an observed selector target: the input objects that hold a changed cell")
     r.add_argument("--rich", action="store_true", help="reader pools changed-cell, object-cell and all-cell means, and the pairs attend to each other")
     r.add_argument("--cover", type=float, default=0.0, help="weight of the observed help: cover the input cells that changed")
     r.add_argument("--price", type=float, default=1.0)
@@ -746,11 +802,17 @@ def main() -> None:
     r.add_argument("--out", type=Path, required=True)
     pr = sub.add_parser("probe-read", help="a linear classifier reads the selection rule from z")
     pr.add_argument("--run", type=Path, required=True)
+    ro = sub.add_parser("reader-oracle", help="the reader trained alone with the rule's name as the answer")
+    ro.add_argument("--data", type=Path, default=Path("data/carc/where_what_m.npz"))
+    ro.add_argument("--layers-prog", type=int, default=4)
+    ro.add_argument("--rich", action="store_true")
+    ro.add_argument("--steps", type=int, default=6000)
+    ro.add_argument("--out", type=Path, required=True)
     er = sub.add_parser("eval-read")
     er.add_argument("--run", type=Path, required=True)
     er.add_argument("--episodes", type=int, default=400)
     args = p.parse_args()
-    {"data": data, "train": train, "eval": evaluate, "oracle": oracle, "train-read": train_read, "eval-read": eval_read, "probe-read": probe_read}[args.cmd](args)
+    {"data": data, "train": train, "eval": evaluate, "oracle": oracle, "train-read": train_read, "eval-read": eval_read, "probe-read": probe_read, "reader-oracle": reader_oracle}[args.cmd](args)
 
 
 if __name__ == "__main__":
