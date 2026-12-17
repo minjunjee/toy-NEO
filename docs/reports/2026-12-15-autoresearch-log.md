@@ -1400,3 +1400,4 @@ dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 210�
 ## 17일 16:53, 둘째 바퀴 programmer, beam 64 pointer 두 선택
 
 찾음 7, test도 맞음 7, 어휘 안 12개 중 5. 과제당 123초. 같은 탐색으로 모든 연산 수확 programmer는 9(8), 어휘 안 8이었고 첫 바퀴 programmer는 9(8), 7이었다. 넓은 수확 87개를 더한 둘째 바퀴는 검증 네 설정에서도, 넓은 탐색에서도 나빠졌다. 학습 과제에서 더 많은 program을 거둘수록 새 과제에서 나아지지 않는다는 16일의 expert iteration 결과와 같다. 둘째 바퀴 programmer는 평가에 쓰지 않는다.
+덧붙임. 수는 줄었지만 둘째 바퀴만 푼 과제가 둘 있다. 9ecd008a를 6걸음으로, bb43febb를 9걸음으로 test까지 맞혔다. bb43febb는 이전 탐색들이 모두 같은 4걸음 program으로 demonstration만 맞히고 test를 틀리던 과제다. 9ecd008a는 처음 풀렸다. 대신 48d8fb45, 56ff96f3, a79310a0, ea32f347을 놓쳤다. 지금까지의 검증 탐색 전체에서 test까지 맞은 과제는 12개다. 한 탐색으로는 9가 가장 많다.
