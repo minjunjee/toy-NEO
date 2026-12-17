@@ -1392,3 +1392,7 @@ dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 112�
 ## 17일 15:36, 매시 확인
 
 dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 210개 중 164개, 찾음 10, test까지 맞음 9. 평가 로그를 과제마다 합치는 `scripts/arc/typed_combine_eval.py`를 썼다. 두 programmer를 묶을 때 과제마다 가장 짧은 program을 답으로 고른 수와, 짧은 두 program을 내는 두 번 시도의 수도 낸다.
+
+## 17일 16:36, 매시 확인
+
+dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 210개 중 199개, 찾음 11, test까지 맞음 10. 남은 11개는 세 GPU에서 돈다. 모든 연산 수확 programmer의 평가 여덟 조각 중 넷이 15:52부터 돌고, 나머지 넷은 17시 무렵 비는 GPU에서 18시 전에 시작해 20시에서 21시에 끝날 것이다. 둘째 바퀴 programmer의 beam 64 pointer 두 선택 검증은 30개 중 22개째다.
