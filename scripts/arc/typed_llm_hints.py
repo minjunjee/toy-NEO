@@ -27,6 +27,9 @@ import typed_steps  # noqa: E402
 import typed_think as T  # noqa: E402
 from typed_steps import PAD, S  # noqa: E402
 
+PROGRAM_ASK = ("\n\nWrite the whole program. Think briefly, then give a JSON list of steps on the last line; step k makes"
+               " register r{k} (r0 is the input), and the last step must make the output grid.")   # the one-shot ask of typed_llm.py / typed_llm_sft.py
+
 ASK = """Look at the demonstrations and think about how the output is made from the input. Then list the operations (by ID from the list) that a program solving this puzzle would most likely use, in any of its steps, most likely first, at most {top}. Give the answer as a JSON list of integers on the last line."""
 
 
@@ -46,6 +49,8 @@ def main() -> None:
     p.add_argument("--no-think", action="store_true")
     p.add_argument("--threads", type=int, default=32)
     p.add_argument("--recall", action="store_true")
+    p.add_argument("--ask", choices=("operations", "program"), default="operations",
+                   help="program: ask for whole programs (the one-shot ask a fine-tuned model was taught) and pool the operations they use")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     saved = torch.load(args.run / "programmer.pt", map_location="cpu")
@@ -74,13 +79,14 @@ def main() -> None:
 
     def one(job):
         k, s = job
-        reply = llm([{"role": "system", "content": head}, {"role": "user", "content": L.demos_text(tasks[k]) + "\n\n" + ASK.format(top=args.top)}], 1000 + s)
+        user = L.demos_text(tasks[k]) + (PROGRAM_ASK if args.ask == "program" else "\n\n" + ASK.format(top=args.top))
+        reply = llm([{"role": "system", "content": head}, {"role": "user", "content": user}], 1000 + s)
         got = L.parse_json(reply, True)
         ids = []
         if isinstance(got, list):
             for x in got:
                 try:
-                    o = int(x)
+                    o = int(x["op"]) if args.ask == "program" else int(x)
                 except Exception:
                     continue
                 if 0 <= o < len(ops) and allowed[o] and o not in ids:
@@ -93,7 +99,7 @@ def main() -> None:
             for r, o in enumerate(ids):
                 votes[k][o] += 1.0 + 0.01 * (args.top - r)          # votes first, then the best rank
     hints = {tasks[k].name: [o for o, _ in sorted(votes[k].items(), key=lambda kv: -kv[1])] for k in range(len(tasks))}
-    out = {"model": args.model, "samples": args.samples, "top": args.top, "vocabulary": args.vocab, "split": args.split,
+    out = {"model": args.model, "ask": args.ask, "samples": args.samples, "top": args.top, "vocabulary": args.vocab, "split": args.split,
            "llm calls": llm.calls, "llm calls refused": getattr(llm, "failed", 0), "hints": hints}
     if args.recall and args.split == "validation":
         import typed_chain_b
