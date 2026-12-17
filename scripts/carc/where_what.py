@@ -405,7 +405,7 @@ def evaluate(args) -> None:
 
 # ---------------------------------------------------------------- reading the selection from the demonstrations
 
-def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=32, rich=False):
+def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=32, rich=False, reader_objects=False):
     """A selection programmer reads each demonstration as its input grid and the cells that changed (never the output colours) and
     pools the pairs into a selection vector z; the selector sees a grid and z; the executor is the one of build_model, with a
     transformation codebook of kt codes."""
@@ -467,10 +467,28 @@ def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=
             self.executor = build_model(1, kt, 64, d, layers_exe).executor
             self.kt = kt
 
+        def changed(self, x, y):
+            """What the reader is told changed. Default: the changed cells. With reader_objects: the input objects that hold a changed cell
+            (4-connected cells of one colour other than the background), so the reader sees where the change happened but not what it
+            was; a move, a flip and a recolour of the same object look alike."""
+            ch = (x != y)
+            if not reader_objects:
+                return ch.long()
+            fg = x != background(x.flatten(0, -3) if x.dim() > 3 else x).view(*x.shape[:-2], 1, 1)
+            flag = (ch & fg).float()
+            for _ in range(12):                                                   # objects here span at most 3x3 cells
+                nb = flag.clone()
+                nb[..., 1:, :] = torch.maximum(nb[..., 1:, :], flag[..., :-1, :] * (x[..., 1:, :] == x[..., :-1, :]))
+                nb[..., :-1, :] = torch.maximum(nb[..., :-1, :], flag[..., 1:, :] * (x[..., :-1, :] == x[..., 1:, :]))
+                nb[..., :, 1:] = torch.maximum(nb[..., :, 1:], flag[..., :, :-1] * (x[..., :, 1:] == x[..., :, :-1]))
+                nb[..., :, :-1] = torch.maximum(nb[..., :, :-1], flag[..., :, 1:] * (x[..., :, :-1] == x[..., :, 1:]))
+                flag = nb * fg
+            return flag.long()
+
         def leave_one_out(self, x, y):
             """(B,P,S,S) pairs -> (B,P,zdim): for each pair, z read from the other pairs."""
             b, n = x.shape[:2]
-            e = self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1)
+            e = self.reader(x.flatten(0, 1), self.changed(x, y).flatten(0, 1)).view(b, n, -1)
             if self.across is None:
                 return self.pool((e.sum(1, keepdim=True) - e) / (n - 1))
             out = []
@@ -482,7 +500,7 @@ def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=
         def read(self, x, y):
             """(B,K,S,S) demonstrations -> (B,zdim) from all of them."""
             b, n = x.shape[:2]
-            e = self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1)
+            e = self.reader(x.flatten(0, 1), self.changed(x, y).flatten(0, 1)).view(b, n, -1)
             return self.pool(e.mean(1) if self.across is None else self.across(e).mean(1))
 
     return ReadModel()
@@ -513,7 +531,7 @@ def train_read(args) -> None:
                         if ch[lab == i].any():
                             touched[e, k][lab == i] = 1
         print(json.dumps({"observed target equals the chosen objects (diagnosis)": round(float((touched == true_mask).reshape(len(x) * x.shape[1], -1).all(1).mean()), 3)}), flush=True)
-    model = build_read_model(args.kt, args.d, args.layers_prog, args.sel_layers, args.layers, rich=args.rich).to(device)
+    model = build_read_model(args.kt, args.d, args.layers_prog, args.sel_layers, args.layers, rich=args.rich, reader_objects=args.reader_objects).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use_t = np.ones(args.kt)
@@ -575,7 +593,7 @@ def eval_read(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False)).to(device)
+    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     with np.load(a["data"]) as f:
         x, y, held, sel, chg, true_mask = f["x"], f["y"], f["held"], f["select"], f["change"], f["mask"]
@@ -629,7 +647,7 @@ def probe_read(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False)).to(device)
+    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     with np.load(a["data"]) as f:
         x, y, held, sel = f["x"], f["y"], f["held"], f["select"]
@@ -796,6 +814,7 @@ def main() -> None:
     r.add_argument("--lr", type=float, default=3e-4)
     r.add_argument("--m-size", type=float, default=0.02)
     r.add_argument("--changed-objects", type=float, default=0.0, help="weight of an observed selector target: the input objects that hold a changed cell")
+    r.add_argument("--reader-objects", action="store_true", help="the reader sees the input objects holding a changed cell instead of the changed cells")
     r.add_argument("--executor-true-mask", action="store_true", help="diagnosis: the executor is trained on the chosen objects; the transformation code is still chosen by hard EM")
     r.add_argument("--rich", action="store_true", help="reader pools changed-cell, object-cell and all-cell means, and the pairs attend to each other")
     r.add_argument("--cover", type=float, default=0.0, help="weight of the observed help: cover the input cells that changed")
