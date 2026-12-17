@@ -319,6 +319,7 @@ def main() -> None:
     parser.add_argument("--value-beta", type=float, default=0.0, help="search: the run children are ranked by score minus this times the expected steps to go")
     parser.add_argument("--keep-frac", type=float, default=0.25, help="search with the value: share of the run children kept")
     parser.add_argument("--no-blind", action="store_true")
+    parser.add_argument("--eval-only", type=Path, help="saved thinking programmer weights to measure at --budgets, without training")
     args = parser.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     device = torch.device("cuda")
@@ -333,6 +334,14 @@ def main() -> None:
     report = {"run": args.run.name, "step": step, "args": {k: str(v) for k, v in vars(args).items()}}
     nets = {"thinking": Programmer(model.size).to(device)} if args.no_blind else {"thinking": Programmer(model.size).to(device), "blind": Programmer(model.size).to(device)}
     kw = {"beta": args.value_beta, "keep_frac": args.keep_frac}
+    if args.eval_only:                                                         # measure saved programmer weights at other budgets, no training
+        nets["thinking"].load_state_dict(torch.load(args.eval_only, map_location=device))
+        out = {"weights": str(args.eval_only)}
+        for budget in args.budgets:
+            out[f"budget {budget}"] = evaluate(nets["thinking"], dreams, tasks, think_search, max(1, budget // 10), budget, args.per_length, **kw)
+            print(json.dumps({f"budget {budget}": out[f"budget {budget}"]}), flush=True)
+        (args.out / f"eval_only_{args.eval_only.stem}.json").write_text(json.dumps(out, indent=1))
+        return
     if args.profile:
         for name, net in nets.items():
             t0 = time.time(); train(net, dreams, 20, args.batch, args.dream_min, args.dream_max, args.detour, name == "blind", args.lr, 10, name)
