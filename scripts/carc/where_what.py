@@ -586,6 +586,8 @@ def eval_read(args) -> None:
             xs = torch.as_tensor(x[i], device=device).long(); ys = torch.as_tensor(y[i], device=device).long()
             z = model.read(xs[None, :4], ys[None, :4]).float().expand(5, -1)                      # read from the 4 demonstrations only
             m = (torch.sigmoid(model.selector(xs, z).float()) > 0.5).float()
+            if args.true_mask:                                                                 # diagnosis: the chosen objects given, only the code is searched
+                m = torch.as_tensor(true_mask[i], device=device).float()
             bg = background(xs)
             pred = recompose(model.executor(xs.repeat_interleave(kt, 0), bg.repeat_interleave(kt, 0), m.repeat_interleave(kt, 0), torch.arange(kt, device=device).repeat(5)),
                              m.repeat_interleave(kt, 0), xs.repeat_interleave(kt, 0), bg.repeat_interleave(kt, 0)).argmax(-1).view(5, kt, S, S)
@@ -614,7 +616,7 @@ def eval_read(args) -> None:
     res["held-out right with the training code of its transformation"] = round(np.mean([o["right"] and o["t"] == major.get(CHANGE[o["change"]]) for o in hr]), 3) if hr else None
     res["held-out by pair"] = {f"{SELECT[s_]}+{CHANGE[t_]}": round(np.mean([o["right"] for o in hr if (o["select"], o["change"]) == (s_, t_)]), 3) for s_, t_ in HELD}
     print(json.dumps(res, indent=1), flush=True)
-    (args.run / "eval.json").write_text(json.dumps(res, indent=1))
+    (args.run / ("eval_truemask.json" if args.true_mask else "eval.json")).write_text(json.dumps(res, indent=1))
 
 
 def probe_read(args) -> None:
@@ -811,6 +813,7 @@ def main() -> None:
     er = sub.add_parser("eval-read")
     er.add_argument("--run", type=Path, required=True)
     er.add_argument("--episodes", type=int, default=400)
+    er.add_argument("--true-mask", action="store_true", help="diagnosis: give the executor the chosen objects instead of the selector's mask")
     args = p.parse_args()
     {"data": data, "train": train, "eval": evaluate, "oracle": oracle, "train-read": train_read, "eval-read": eval_read, "probe-read": probe_read, "reader-oracle": reader_oracle}[args.cmd](args)
 
