@@ -163,6 +163,23 @@ def train(args) -> None:
             by_task[int(t)] = rows
     tasks = sorted(by_task)
     print(json.dumps({"re-ARC tasks": int(len(np.unique(task))), "same-size partial-edit tasks kept": len(tasks)}), flush=True)
+    touched = None
+    if args.changed_objects:
+        # observed selector target from each pair itself: the input's objects (4-connected cells of one colour other than the background)
+        # that hold a changed cell. No rule, no label. Computed once for the kept examples; symmetries and colour permutations keep it.
+        from scipy import ndimage
+        touched = np.zeros(x.shape, dtype=np.uint8)
+        for r in np.concatenate([by_task[t] for t in tasks]):
+            g, ch = x[r], (x[r] != y[r]) & (x[r] != PAD)
+            vals, cnt = np.unique(g[g != PAD], return_counts=True); bgc = vals[cnt.argmax()]
+            for c in vals:
+                if c == bgc:
+                    continue
+                lab, n = ndimage.label(g == c)
+                for i in range(1, n + 1):
+                    if ch[lab == i].any():
+                        touched[r][lab == i] = 1
+        print(json.dumps({"observed target, selected share of the grid": round(float(touched[np.concatenate([by_task[t] for t in tasks])].mean()), 3)}), flush=True)
     model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
@@ -172,11 +189,15 @@ def train(args) -> None:
     t0 = time.time()
     for step in range(args.steps):
         xb, yb = np.empty((args.batch, 5, S, S), dtype=np.int64), np.empty((args.batch, 5, S, S), dtype=np.int64)
+        tb = np.zeros((args.batch, 5, S, S), dtype=np.int64)
         for i in range(args.batch):
             rows = rng.choice(by_task[tasks[rng.integers(len(tasks))]], size=5, replace=False)
             sym = int(rng.integers(8)); perm = np.arange(V); perm[1:10] = 1 + rng.permutation(9)
             for k, r in enumerate(rows):
                 xb[i, k], yb[i, k] = transform(x[r], sym, perm), transform(y[r], sym, perm)
+                if touched is not None:                                        # the mask follows the grid: same symmetry, colours irrelevant
+                    tg = np.where(x[r] == PAD, PAD, touched[r])
+                    tb[i, k] = (transform(tg, sym, np.arange(V)) == 1).astype(np.int64)
         xb, yb = torch.as_tensor(xb, device=device), torch.as_tensor(yb, device=device)
         b, n = xb.shape[:2]
         xf, yf = xb.flatten(0, 1), yb.flatten(0, 1)
@@ -201,6 +222,10 @@ def train(args) -> None:
             there = (xf != PAD).float()
             loss_rec = nll(logp, yf).mean() / (S * S)
             loss = loss_rec + args.m_size * (soft.sum((1, 2)) / there.sum((1, 2)).clamp(min=1)).mean()
+            if touched is not None:
+                want = torch.as_tensor(tb, device=device).float().flatten(0, 1)
+                sc = soft.clamp(1e-6, 1 - 1e-6)
+                loss = loss + args.changed_objects * (-(want * sc.log() + (1 - want) * (1 - sc).log()) * there).sum() / there.sum()
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
         if (step + 1) % args.log_every == 0:
@@ -281,6 +306,7 @@ def main() -> None:
     t.add_argument("--layers-sel", type=int, default=4)
     t.add_argument("--layers-exe", type=int, default=6)
     t.add_argument("--context", action="store_true")
+    t.add_argument("--changed-objects", type=float, default=0.0, help="weight of the observed selector target: input objects holding a changed cell")
     t.add_argument("--rich", action="store_true", help="reader pools changed-cell, object-cell and all-cell means; demonstrations attend to each other")
     t.add_argument("--batch", type=int, default=16)
     t.add_argument("--steps", type=int, default=30000)
