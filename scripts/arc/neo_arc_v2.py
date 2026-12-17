@@ -31,7 +31,7 @@ import numpy as np
 S, V, PAD = 16, 11, 10
 
 
-def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False):
+def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False):
     import torch
     from torch import nn
 
@@ -49,7 +49,12 @@ def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context
             for b in self.blocks:
                 x = b(x)
             there = (grid.flatten(1) != PAD).float()[..., None]
-            return (x * there).sum(1) / there.sum(1).clamp(min=1)
+            whole = (x * there).sum(1) / there.sum(1).clamp(min=1)
+            if not rich:
+                return whole
+            ch = changed.flatten(1).float()[..., None]                         # the changed cells and the object cells, apart from the background
+            fg = ((grid.flatten(1) != background(grid)[:, None]) & (grid.flatten(1) != PAD)).float()[..., None]
+            return torch.cat([(x * ch).sum(1) / ch.sum(1).clamp(min=1), (x * fg).sum(1) / fg.sum(1).clamp(min=1), whole], dim=-1)
 
     class Selector(nn.Module):
         def __init__(self):
@@ -85,17 +90,22 @@ def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context
         def __init__(self):
             super().__init__()
             self.reader, self.selector, self.executor = Reader(), Selector(), Executor()
-            self.pool = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, zdim))
+            width = 3 * d if rich else d
+            self.across = nn.TransformerEncoder(nn.TransformerEncoderLayer(width, 4, 2 * width, dropout=0.0, batch_first=True, norm_first=True), 2,
+                                                enable_nested_tensor=False) if rich else None
+            self.pool = nn.Sequential(nn.Linear(width, d), nn.GELU(), nn.Linear(d, zdim))
             self.kt = kt
 
         def leave_one_out(self, x, y):
             b, n = x.shape[:2]
             e = self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1)
-            return self.pool((e.sum(1, keepdim=True) - e) / (n - 1))
+            if self.across is None:
+                return self.pool((e.sum(1, keepdim=True) - e) / (n - 1))
+            return torch.stack([self.pool(self.across(e[:, [i for i in range(n) if i != j]]).mean(1)) for j in range(n)], 1)
 
         def read(self, x, y):
-            n = x.shape[0]
-            return self.pool(self.reader(x, (x != y).long()).mean(0, keepdim=True))
+            e = self.reader(x, (x != y).long())[None]
+            return self.pool(e.mean(1) if self.across is None else self.across(e).mean(1))
 
     return Model()
 
@@ -153,7 +163,7 @@ def train(args) -> None:
             by_task[int(t)] = rows
     tasks = sorted(by_task)
     print(json.dumps({"re-ARC tasks": int(len(np.unique(task))), "same-size partial-edit tasks kept": len(tasks)}), flush=True)
-    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context).to(device)
+    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use = np.ones(args.kt)
@@ -212,7 +222,7 @@ def evaluate(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"]).to(device)
+    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     subsets = json.load(open(args.subsets))
     rows = []
@@ -271,6 +281,7 @@ def main() -> None:
     t.add_argument("--layers-sel", type=int, default=4)
     t.add_argument("--layers-exe", type=int, default=6)
     t.add_argument("--context", action="store_true")
+    t.add_argument("--rich", action="store_true", help="reader pools changed-cell, object-cell and all-cell means; demonstrations attend to each other")
     t.add_argument("--batch", type=int, default=16)
     t.add_argument("--steps", type=int, default=30000)
     t.add_argument("--lr", type=float, default=3e-4)
