@@ -531,6 +531,8 @@ def train_read(args) -> None:
             z = model.leave_one_out(xb, yb).flatten(0, 1).float()
             soft = torch.sigmoid(model.selector(xf, z).float())
         m = ((soft > 0.5).float() + soft - soft.detach()) if step >= args.hard_from else soft
+        if args.executor_true_mask:                                                        # diagnosis: the executor gets the chosen objects, codes still by hard EM
+            m = torch.as_tensor(true_mask[rows], device=device).float().flatten(0, 1)
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):              # E step: the code that explains all pairs of the episode
             md = m.detach()
             ex = xf.repeat_interleave(args.kt, 0); em = md.repeat_interleave(args.kt, 0); ebg = bg.repeat_interleave(args.kt, 0)
@@ -794,6 +796,7 @@ def main() -> None:
     r.add_argument("--lr", type=float, default=3e-4)
     r.add_argument("--m-size", type=float, default=0.02)
     r.add_argument("--changed-objects", type=float, default=0.0, help="weight of an observed selector target: the input objects that hold a changed cell")
+    r.add_argument("--executor-true-mask", action="store_true", help="diagnosis: the executor is trained on the chosen objects; the transformation code is still chosen by hard EM")
     r.add_argument("--rich", action="store_true", help="reader pools changed-cell, object-cell and all-cell means, and the pairs attend to each other")
     r.add_argument("--cover", type=float, default=0.0, help="weight of the observed help: cover the input cells that changed")
     r.add_argument("--price", type=float, default=1.0)
