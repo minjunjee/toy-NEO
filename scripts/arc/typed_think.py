@@ -1154,6 +1154,7 @@ def search(args) -> None:
                 wanted.append(n)
     else:
         wanted = [n for n in names if args.tasks is None or n in args.tasks]
+    wanted = wanted[args.part:: args.parts]                # a shard of the tasks (--part of --parts), for spreading over GPUs
     reachable = set()
     if args.split == "validation":                       # tasks whose own plan uses only allowed operations: the ceiling of the search
         import typed_chain_b
@@ -1194,7 +1195,8 @@ def search(args) -> None:
     summary["lengths of programs found"] = sorted(Counter(r["length"] for r in rows if r["found"]).items())
     summary["operations used"] = Counter(o for r in rows if r["found"] for o in r["program"]).most_common(20)
     print(json.dumps(summary), flush=True)
-    (args.run / f"search_{args.split}_{args.vocab}_b{args.budget}{args.tag}.json").write_text(json.dumps({"summary": summary, "tasks": rows}, indent=1))
+    shard = f"_part{args.part}of{args.parts}" if args.parts > 1 else ""
+    (args.run / f"search_{args.split}_{args.vocab}_b{args.budget}{args.tag}{shard}.json").write_text(json.dumps({"summary": summary, "tasks": rows}, indent=1))
 
 
 def main() -> None:
@@ -1291,6 +1293,8 @@ def main() -> None:
     p.add_argument("--max-exec", type=int, default=20000, help="with --exhaustive, the most children run at one depth")
     p.add_argument("--exh-k-arg", type=int, default=1, help="with --exhaustive, the pointer's best choices tried per register slot")
     p.add_argument("--dedup", action="store_true", help="merge children of the whole beam that hold the same set of register values")
+    p.add_argument("--part", type=int, default=0)
+    p.add_argument("--parts", type=int, default=1)
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
     {"episodes": episodes, "train": train, "dreams": dreams, "probes": probes, "harvest": harvest, "search": search}[args.cmd](args)
