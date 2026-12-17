@@ -935,7 +935,7 @@ def grid_distance(regs_by_demo, targets) -> float:
 
 
 def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width=16, budget=1024, max_len=14, k_fam=3, k_op=6, k_arg=2, expand=4,
-          exhaustive=False, progress_share=0.0, max_exec=20000, value=None, value_share=0.0, exh_k_arg=1, dedup=False):
+          exhaustive=False, progress_share=0.0, max_exec=20000, value=None, value_share=0.0, exh_k_arg=1, dedup=False, op_bonus=None):
     """Policy-only beam. Returns (actions or None, nodes run, executor calls).
     exhaustive: every allowed operation of each chosen family is run (registers bound by the pointer's first choice), not the
     programmer's k_op best, and every child is checked against the demonstrations; the node budget is not applied, max_exec caps the
@@ -978,6 +978,8 @@ def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width
                     partial.append((i, f, -1, roles(f, (0, 0, 0)), [], float(flp[i, f])))
                 else:
                     ol = F.log_softmax(model.operations(summary[i: i + 1], torch.tensor([f], device=device)).float().masked_fill(~(fam_ops[f] & allowed)[None], -1e9), -1)[0]
+                    if op_bonus is not None:                # a task-level prior over operations (typed_llm_hints.py): added log score
+                        ol = ol + op_bonus
                     taken = 0
                     for o in torch.argsort(ol, descending=True).tolist():
                         if ol[o] < -1e8 or taken == k_op:
@@ -1174,6 +1176,15 @@ def search(args) -> None:
                 ok &= acts is not None and all(a["op"] < 0 or bool(allowed[a["op"]]) for a in acts)
             if ok:
                 reachable.add(name)
+    hint_table = json.loads(args.hints.read_text())["hints"] if args.hints else {}
+
+    def hint_bonus(task):
+        """--hint-bonus added to the log score of each of the task's first --hint-top hinted operations."""
+        bonus = torch.zeros(len(ops), device=device)
+        for o in hint_table.get(task, [])[: args.hint_top]:
+            bonus[int(o)] = args.hint_bonus
+        return bonus
+
     rows = []
     for name in wanted:
         t = names.index(name)
@@ -1182,7 +1193,8 @@ def search(args) -> None:
         t0 = time.time()
         acts, nodes, calls = think(model, engine, list(di), list(do), allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg,
                                    exhaustive=args.exhaustive, progress_share=args.progress_share, value=value_model, value_share=args.value_share,
-                                   max_exec=args.max_exec, exh_k_arg=args.exh_k_arg, dedup=args.dedup)
+                                   max_exec=args.max_exec, exh_k_arg=args.exh_k_arg, dedup=args.dedup,
+                                   op_bonus=hint_bonus(name) if args.hints else None)
         test_right = None
         if acts is not None:
             regs = run_program(engine, acts, list(ti))
@@ -1299,6 +1311,9 @@ def main() -> None:
     p.add_argument("--part", type=int, default=0)
     p.add_argument("--parts", type=int, default=1)
     p.add_argument("--skip", type=Path, help="a file of task names to leave out (already searched)")
+    p.add_argument("--hints", type=Path, help="operation hints per task (scripts/arc/typed_llm_hints.py)")
+    p.add_argument("--hint-bonus", type=float, default=3.0)
+    p.add_argument("--hint-top", type=int, default=30)
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
     {"episodes": episodes, "train": train, "dreams": dreams, "probes": probes, "harvest": harvest, "search": search}[args.cmd](args)
