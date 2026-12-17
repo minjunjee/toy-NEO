@@ -50,6 +50,16 @@ SYSTEM = """You solve ARC puzzles by writing a program in a typed step language,
 """ + FAMILY_HELP
 
 
+def anonymizer(ops, seed: int = 0):
+    """A consistent renaming of the DSL's function names in operation texts (contamination control): each lowercase identifier
+    becomes f followed by a random number; slots like <grid0> and constants like TWO stay."""
+    names = sorted({w for o in ops for w in re.findall(r"\b[a-z][a-z_0-9]*\b", re.sub(r"<[a-z]+\d>", "", o))})
+    codes = random.Random(seed).sample(range(100, 1000), len(names))
+    table = {n: f"f{c}" for n, c in zip(names, codes)}
+    return [re.sub(r"\b[a-z][a-z_0-9]*\b", lambda m: table.get(m.group(0), m.group(0)) if not m.group(0).startswith(("grid", "cells", "small")) else m.group(0), o)
+            for o in ops]
+
+
 def show_grid(a: np.ndarray, h: int, w: int, kind: str) -> str:
     rows = []
     for i in range(h):
@@ -198,14 +208,17 @@ def step_text(act, ops) -> str:
 
 
 class LLM:
-    def __init__(self, url, model, temperature, max_tokens):
+    def __init__(self, url, model, temperature, max_tokens, think=True):
         self.url, self.model, self.temperature, self.max_tokens = url.rstrip("/"), model, temperature, max_tokens
+        self.think = think
         self.calls = 0
         self.tokens = 0
 
     def __call__(self, messages, seed):
-        body = json.dumps({"model": self.model, "messages": messages, "temperature": self.temperature, "max_tokens": self.max_tokens,
-                           "seed": seed}).encode()
+        req_body = {"model": self.model, "messages": messages, "temperature": self.temperature, "max_tokens": self.max_tokens, "seed": seed}
+        if not self.think:
+            req_body["chat_template_kwargs"] = {"enable_thinking": False}
+        body = json.dumps(req_body).encode()
         for attempt in range(3):
             try:
                 req = urllib.request.Request(self.url + "/chat/completions", data=body, headers={"Content-Type": "application/json"})
@@ -295,6 +308,8 @@ def main() -> None:
     p.add_argument("--max-tokens", type=int, default=800)
     p.add_argument("--threads", type=int, default=48)
     p.add_argument("--tasks", nargs="*")
+    p.add_argument("--no-think", action="store_true", help="ask a reasoning model to answer without thinking")
+    p.add_argument("--anonymize", action="store_true", help="rename the DSL's function names in every operation text (contamination control)")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     device = torch.device("cuda")
@@ -304,6 +319,8 @@ def main() -> None:
     sigs = [T.signature(o) for o in ops]
     held = {rnames.index(n) for n in saved["validation"] if n in rnames}
     allowed = np.array([not (tasks_of[o] and tasks_of[o] <= held) and not (args.vocab == "shared" and len(tasks_of[o]) < 2) for o in range(len(ops))])
+    if args.anonymize:
+        ops = anonymizer(ops)
     vocab = vocabulary(ops, op_type, sigs, allowed)
     with np.load(args.arc) as f:
         arc = {k: f[k] for k in f.files}
@@ -323,7 +340,7 @@ def main() -> None:
             acts = T.to_actions(pp[4], index) if pp[3] == "ok" else None
             ok &= acts is not None and all(a["op"] < 0 or bool(allowed[a["op"]]) for a in acts)
         tasks.append(Task(name, list(di), list(do), list(ti), list(to), ok))
-    llm = LLM(args.url, args.model, args.temperature, args.max_tokens)
+    llm = LLM(args.url, args.model, args.temperature, args.max_tokens, think=not args.no_think)
     import threading
     lock = threading.Lock()
     jobs = [(k, s) for k in range(len(tasks)) for s in range(args.samples)]
@@ -356,6 +373,7 @@ def main() -> None:
                      "length": len(acts) if acts else None, "program": [step_text(a, ops) for a in acts] if acts else []})
         print(json.dumps(rows[-1]), flush=True)
     summary = {"mode": args.mode, "model": args.model, "samples": args.samples, "turns": args.turns, "vocabulary": args.vocab,
+               "think": not args.no_think, "anonymized": args.anonymize, "executor": str(args.executor),
                "tasks": len(rows), "own plan allowed": sum(r["own plan allowed"] for r in rows), "found": sum(r["found"] for r in rows),
                "test right": sum(bool(r["test right"]) for r in rows), "found among own plan allowed": sum(r["found"] and r["own plan allowed"] for r in rows),
                "llm calls": llm.calls, "tokens": llm.tokens, "seconds": round(time.time() - t0), "executor calls": engine.calls}
