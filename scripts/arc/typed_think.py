@@ -1155,6 +1155,9 @@ def search(args) -> None:
     else:
         wanted = [n for n in names if args.tasks is None or n in args.tasks]
     wanted = wanted[args.part:: args.parts]                # a shard of the tasks (--part of --parts), for spreading over GPUs
+    if args.skip:                                        # tasks already searched by a stopped run (their lines are in its log)
+        done = set(args.skip.read_text().split())
+        wanted = [n for n in wanted if n not in done]
     reachable = set()
     if args.split == "validation":                       # tasks whose own plan uses only allowed operations: the ceiling of the search
         import typed_chain_b
@@ -1295,6 +1298,7 @@ def main() -> None:
     p.add_argument("--dedup", action="store_true", help="merge children of the whole beam that hold the same set of register values")
     p.add_argument("--part", type=int, default=0)
     p.add_argument("--parts", type=int, default=1)
+    p.add_argument("--skip", type=Path, help="a file of task names to leave out (already searched)")
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
     {"episodes": episodes, "train": train, "dreams": dreams, "probes": probes, "harvest": harvest, "search": search}[args.cmd](args)
