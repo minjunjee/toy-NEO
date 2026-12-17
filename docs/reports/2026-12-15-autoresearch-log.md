@@ -1388,3 +1388,7 @@ dispatcher 살아 있음, GPU 여덟 모두 사용 중, /data 237GB 남음. 넓�
 ## 17일 14:37, 매시 확인, GPU 1 메모리
 
 dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 112개, test까지 맞은 과제 8개. GPU 1이 93GB까지 찼다. 평가 두 프로세스와 둘째 바퀴 programmer의 검증 탐색이 함께 돌았기 때문이다. 넘치면 평가 프로세스가 죽으므로 둘째 바퀴 탐색을 멈추고, 평가가 끝난 뒤 첫 빈 GPU에서 다시 돌도록 모든 연산 수확 programmer의 평가 조각 앞에 넣었다. 멈춘 뒤 GPU 1은 70GB. 둘째 바퀴의 beam 128 value 절반 검증은 18시 안에 돌 자리가 없어 뺐다.
+
+## 17일 15:36, 매시 확인
+
+dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 210개 중 164개, 찾음 10, test까지 맞음 9. 평가 로그를 과제마다 합치는 `scripts/arc/typed_combine_eval.py`를 썼다. 두 programmer를 묶을 때 과제마다 가장 짧은 program을 답으로 고른 수와, 짧은 두 program을 내는 두 번 시도의 수도 낸다.
