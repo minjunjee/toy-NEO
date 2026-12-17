@@ -142,7 +142,7 @@ def render(objects):
 def episode(args):
     s, t, seed = args
     rng = np.random.default_rng(seed)
-    xs, ys = [], []
+    xs, ys, ms = [], [], []
     while len(xs) < 5:
         force = 2 if s == 2 else 1 if s == 3 else None
         objects = place(rng, int(rng.integers(2, 5)), force)
@@ -155,7 +155,12 @@ def episode(args):
         if y is None:
             continue
         xs.append(render(objects)); ys.append(y)
-    return np.stack(xs), np.stack(ys)
+        mask = np.zeros((S, S), dtype=np.uint8)
+        for i in chosen:
+            for r, c in objects[i][0]:
+                mask[r, c] = 1
+        ms.append(mask)
+    return np.stack(xs), np.stack(ys), np.stack(ms)
 
 
 def data(args) -> None:
@@ -171,7 +176,8 @@ def data(args) -> None:
         got = pool.map(episode, jobs, chunksize=64)
     x = np.stack([g[0] for g in got]).astype(np.uint8); y = np.stack([g[1] for g in got]).astype(np.uint8)
     tags = np.array(tags)
-    np.savez_compressed(args.out, x=x, y=y, select=tags[:, 0], change=tags[:, 1], held=tags[:, 2],
+    mask = np.stack([g[2] for g in got]).astype(np.uint8)                      # the chosen objects' cells (diagnosis only; never used by train)
+    np.savez_compressed(args.out, x=x, y=y, mask=mask, select=tags[:, 0], change=tags[:, 1], held=tags[:, 2],
                         select_names=np.array(SELECT), change_names=np.array(CHANGE))
     print(json.dumps({"episodes": len(x), "held-out pairs": len(held), "held-out episodes": int(tags[:, 2].sum())}), flush=True)
 
@@ -397,6 +403,50 @@ def evaluate(args) -> None:
     (args.run / "eval.json").write_text(json.dumps(res, indent=1))
 
 
+def oracle(args) -> None:
+    """Each part alone with the answer given: the selector learns the chosen cells from the grid and the selection rule's index; the
+    executor learns the output from the grid, the true mask and the transformation rule's index. Accuracy per rule on the held-out pairs'
+    grids. Tells whether a part can represent the rules at all, apart from how the E step assigns codes."""
+    import torch
+    torch.manual_seed(0); rng = np.random.default_rng(0)
+    device = torch.device("cuda")
+    with np.load(args.data) as f:
+        x, y, mask, held, sel, chg = f["x"], f["y"], f["mask"], f["held"], f["select"], f["change"]
+    model = build_model(len(SELECT), len(CHANGE), args.d_sel, args.d_exe, args.layers, args.sel_layers).to(device)
+    tr, te = np.flatnonzero(held == 0), np.flatnonzero(held == 1)
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.01)
+    t0 = time.time()
+    for step in range(args.steps):
+        rows = rng.choice(tr, size=64); k = rng.integers(0, 5, size=64)
+        xb = torch.as_tensor(x[rows, k], device=device).long(); yb = torch.as_tensor(y[rows, k], device=device).long()
+        mb = torch.as_tensor(mask[rows, k], device=device).float()
+        s_ = torch.as_tensor(sel[rows], device=device).long(); t_ = torch.as_tensor(chg[rows], device=device).long()
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            ls = torch.nn.functional.binary_cross_entropy_with_logits(model.selector(xb, s_).float(), mb)
+            bg = background(xb)
+            le = nll(recompose(model.executor(xb, bg, mb, t_), mb, xb, bg), yb).mean() / (S * S)
+        opt.zero_grad(set_to_none=True); (ls + le).backward(); opt.step()
+        if (step + 1) % 1000 == 0:
+            print(json.dumps({"step": step + 1, "selector loss": round(ls.item(), 4), "executor loss": round(le.item(), 4), "seconds": round(time.time() - t0)}), flush=True)
+    res = {"selector, mask exact, by selection rule": {}, "executor with the true mask, output exact, by transformation rule": {}}
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        xs = torch.as_tensor(x[te].reshape(-1, S, S), device=device).long(); ys = torch.as_tensor(y[te].reshape(-1, S, S), device=device).long()
+        ms = torch.as_tensor(mask[te].reshape(-1, S, S), device=device).float()
+        ss = torch.as_tensor(np.repeat(sel[te], 5), device=device).long(); ts = torch.as_tensor(np.repeat(chg[te], 5), device=device).long()
+        mp = (torch.sigmoid(model.selector(xs, ss).float()) > 0.5).float()
+        sel_ok = (mp == ms).flatten(1).all(1).cpu().numpy()
+        out = recompose(model.executor(xs, background(xs), ms, ts), ms, xs, background(xs)).argmax(-1)
+        exe_ok = (out == ys).flatten(1).all(1).cpu().numpy()
+    sr, tr_ = np.repeat(sel[te], 5), np.repeat(chg[te], 5)
+    for k, n in enumerate(SELECT):
+        res["selector, mask exact, by selection rule"][n] = round(float(sel_ok[sr == k].mean()), 3) if (sr == k).any() else None
+    for k, n in enumerate(CHANGE):
+        res["executor with the true mask, output exact, by transformation rule"][n] = round(float(exe_ok[tr_ == k].mean()), 3) if (tr_ == k).any() else None
+    print(json.dumps(res, indent=1), flush=True)
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "oracle.json").write_text(json.dumps(res, indent=1))
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -434,8 +484,16 @@ def main() -> None:
     e = sub.add_parser("eval")
     e.add_argument("--run", type=Path, required=True)
     e.add_argument("--episodes", type=int, default=400)
+    o = sub.add_parser("oracle")
+    o.add_argument("--data", type=Path, required=True)
+    o.add_argument("--d-sel", type=int, default=64)
+    o.add_argument("--d-exe", type=int, default=128)
+    o.add_argument("--layers", type=int, default=4)
+    o.add_argument("--sel-layers", type=int, default=2)
+    o.add_argument("--steps", type=int, default=8000)
+    o.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
-    {"data": data, "train": train, "eval": evaluate}[args.cmd](args)
+    {"data": data, "train": train, "eval": evaluate, "oracle": oracle}[args.cmd](args)
 
 
 if __name__ == "__main__":
