@@ -1401,3 +1401,7 @@ dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 210�
 
 찾음 7, test도 맞음 7, 어휘 안 12개 중 5. 과제당 123초. 같은 탐색으로 모든 연산 수확 programmer는 9(8), 어휘 안 8이었고 첫 바퀴 programmer는 9(8), 7이었다. 넓은 수확 87개를 더한 둘째 바퀴는 검증 네 설정에서도, 넓은 탐색에서도 나빠졌다. 학습 과제에서 더 많은 program을 거둘수록 새 과제에서 나아지지 않는다는 16일의 expert iteration 결과와 같다. 둘째 바퀴 programmer는 평가에 쓰지 않는다.
 덧붙임. 수는 줄었지만 둘째 바퀴만 푼 과제가 둘 있다. 9ecd008a를 6걸음으로, bb43febb를 9걸음으로 test까지 맞혔다. bb43febb는 이전 탐색들이 모두 같은 4걸음 program으로 demonstration만 맞히고 test를 틀리던 과제다. 9ecd008a는 처음 풀렸다. 대신 48d8fb45, 56ff96f3, a79310a0, ea32f347을 놓쳤다. 지금까지의 검증 탐색 전체에서 test까지 맞은 과제는 12개다. 한 탐색으로는 9가 가장 많다.
+
+## 17일 17:12, 평가 210개, 첫 바퀴 programmer, 끝
+
+ARC 평가 과제 중 16칸 안에 드는 210개, beam 128, pointer 두 선택, value 절반, 공유 어휘. demonstration을 재현한 program 11개, test까지 맞음 10개, 4.8%. 16일 같은 programmer의 beam 16 가족마다 6개 1,024 노드 탐색은 8개, 3.8%였다. 과제당 908초, executor 호출 347만 번으로 16일의 1.1초, 4,676번보다 훨씬 비싸다. 맞힌 과제는 0c786b71, 1a2e2828, 59341089, 60c09cac, 68b67ca3, 73182012, 833dafe3, 9a4bb226, be03b35f, f0df5ff0이고 program 길이는 1에서 5걸음이다. d19f7514는 6걸음으로 demonstration만 맞혔다. 검증에서 넓은 탐색이 푼 6걸음 넘는 과제는 평가에서 나오지 않았다. 결과는 `runs/think_ei_r1/eval210_w128_karg2_half_combined.json`. 모든 연산 수확 programmer의 여덟 조각은 17:12까지 모두 시작했고 20시에서 21시에 끝난다.
