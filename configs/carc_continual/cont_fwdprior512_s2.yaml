@@ -85,7 +85,7 @@ model:
   keep_masks: 1.0
 train:
   batch_size: 64
-  ckpt_every: 2000
+  ckpt_every: 250
   compile: parts
   init_from: runs/cont_maskkeep_p2_s2/ckpt/step-006000.pt
   log_every: 50
