@@ -1326,3 +1326,9 @@ seed 0, 1의 넷째 단계 set_color 잠 뒤 모든 종류의 code가 0%, test 0
 ## 17일 09:07, 모든 연산 수확 programmer, beam 128, pointer 두 선택, value 절반
 
 찾음 10, test도 맞음 9, 어휘 안 12개 중 9. 과제당 339초. 어휘 안 과제를 가장 많이 찾았다. 첫 바퀴 programmer의 같은 탐색과 test까지 맞은 수는 9로 같고, 이쪽은 56ff96f3을, 저쪽은 445eab21을 푼다. 두 programmer로 같은 탐색을 하고 과제마다 짧은 program을 고르면 test까지 맞은 과제가 11개 중 10이다. 이 묶음은 검증 결과를 보고 고른 66개 쌍이 아니라 가장 나은 탐색 설정 하나를 expert iteration의 두 programmer에 돌린 것이다. 한 탐색으로는 9가 가장 많다.
+
+## 17일 09:10, seed 2 확인, 평가 210개를 대기열에
+
+beam 128 value 절반, seed 2 첫 바퀴 programmer. 찾음 8, test도 맞음 7, 어휘 안 7. 과제당 196초. seed 0, 1, 2에서 test까지 맞은 수 8, 7, 7.
+
+검증 문턱 10은 두 programmer를 묶은 탐색에서 처음 닿았다. 사용자에게 물었고, 수확 한 바퀴를 먼저 마친 뒤 비는 GPU에서 평가 과제 210개를 한 번 돌리기로 했다. 설정은 beam 128, pointer 두 선택, value 절반, 공유 어휘이고, 첫 바퀴 programmer와 모든 연산 수확 programmer 각각 네 조각이다. 과제마다 두 programmer 중 짧은 program을 답으로 고르고, 각 programmer 하나만의 수도 함께 낸다. 탐색 명령에 과제를 나누는 `--part`, `--parts`를 넣었다.
