@@ -36,6 +36,9 @@ OPEN_ASK = ("\n\nWrite the whole program. Think briefly, then give a JSON list o
             " register r{k} (r0 is the input), and the last step must make the output grid.")
 
 
+LOOP_ASK = "\n\nPropose the next step. Think briefly, then give exactly one JSON object for the step on the last line."
+
+
 def step_json(act, families) -> dict:
     fam = families[act["fam"]]
     args = [f"r{a}" for a in act["args"]]
@@ -48,6 +51,9 @@ def data(args) -> None:
     import typed_think as T
     saved = torch.load(args.run / "programmer.pt", map_location="cpu")
     ops, op_type, index, tasks_of, rnames = T.op_index(Path(saved["steps_file"]))
+    engine = None
+    if args.format == "loop":                                   # the step-by-step ask shows register values: the frozen step model makes them
+        engine = T.load_engine(args.executor, Path(saved["steps_file"]), torch.device("cuda"))[0]
     sigs = [T.signature(o) for o in ops]
     held = {rnames.index(n) for n in saved["validation"] if n in rnames}
     allowed = np.array([not (tasks_of[o] and tasks_of[o] <= held) and not (args.vocab == "shared" and len(tasks_of[o]) < 2) for o in range(len(ops))])
@@ -72,16 +78,48 @@ def data(args) -> None:
             kept += es[: int(cap)] if cap else es
         for e in kept:
             task = L.Task(str(e["task"]), [np.asarray(x) for x in e["inputs"]], [np.asarray(y) for y in e["outputs"]], [], [], False)
-            answer = json.dumps([step_json(a, T.FAMILIES) for a in e["actions"]])
-            rows.append({"source": path, "task": int(e["task"]) if not isinstance(e["task"], str) else e["task"],
-                         "system": system, "user": L.demos_text(task) + OPEN_ASK, "answer": answer, "steps": len(e["actions"])})
+            tid = int(e["task"]) if not isinstance(e["task"], str) else e["task"]
+            if args.format == "open":
+                answer = json.dumps([step_json(a, T.FAMILIES) for a in e["actions"]])
+                rows.append({"source": path, "task": tid, "system": system, "user": L.demos_text(task) + OPEN_ASK, "answer": answer, "steps": len(e["actions"])})
+            else:
+                got = loop_rows(task, e["actions"], engine, ops, L, T)
+                if got is None:
+                    counts[f"{path}: left out (the step model failed on a step)"] += 1
+                    continue
+                rows += [{"source": path, "task": tid, "system": system, "user": u, "answer": a, "steps": len(e["actions"]), "step": k} for k, (u, a) in enumerate(got)]
         counts[f"{path}: kept"] += len(kept)
     rng.shuffle(rows)
+    if args.max_rows:
+        rows = rows[: args.max_rows]
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
     print(json.dumps({"rows": len(rows), "operations in the list": int(allowed.sum()), **counts}, indent=1), flush=True)
+
+
+def loop_rows(task, actions, engine, ops, L, T):
+    """The step-by-step probe's user turns along a known program (typed_llm.run_loop, with every proposal accepted): for each step,
+    the demonstrations, the program so far, the registers on two demonstrations and the note on the last step; the answer is that
+    step as one JSON object. None when the step model fails on a step."""
+    regs = [[(T.KIND["grid"], x)] for x in task.di]
+    texts, note, out = [], "", []
+    for act in actions:
+        out.append((L.demos_text(task) + "\n\n" + L.state_text(task, regs, texts, ops, note) + LOOP_ASK, json.dumps(step_json(act, T.FAMILIES))))
+        vals = engine.run([(r, act) for r in regs])
+        if any(v is None for v in vals):
+            return None
+        for rr, v in zip(regs, vals):
+            rr.append(v)
+        texts.append(L.step_text(act, ops))
+        diffs = []
+        for d, (v, y) in enumerate(zip(vals, task.do)):
+            if v[0] == T.KIND["grid"]:
+                there = (v[1] != L.PAD) | (y != L.PAD)
+                diffs.append(f"demo {d + 1}: {int(((v[1] != y) & there).sum())} cells differ from the output")
+        note = f"r{len(regs[0]) - 1} was made." + (" " + "; ".join(diffs) if diffs else "")
+    return out
 
 
 class LoRALinear:
@@ -221,6 +259,9 @@ def main() -> None:
                                                      "data/arc/think_dreams_ei_sqrt.pkl:800"],
                    help="path[:cap]; the cap is per task (a file of dreams has one pseudo-task, so there it is the total)")
     d.add_argument("--max-steps", type=int, default=20)
+    d.add_argument("--format", choices=("open", "loop"), default="open", help="loop: one row per step of each program, the step-by-step ask")
+    d.add_argument("--executor", type=Path, default=Path("runs/typed_exec_b_loop1"))
+    d.add_argument("--max-rows", type=int, default=0)
     d.add_argument("--seed", type=int, default=0)
     d.add_argument("--out", type=Path, required=True)
     t = sub.add_parser("train")
