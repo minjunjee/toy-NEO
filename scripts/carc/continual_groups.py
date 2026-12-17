@@ -22,6 +22,7 @@ def main() -> None:
     parser.add_argument("--name", required=True)
     parser.add_argument("--phases", nargs="+", required=True, help="kinds of a phase joined by commas")
     parser.add_argument("--memory", type=int, default=2000)
+    parser.add_argument("--new-cap", type=int, default=0, help="keep at most this many groups of each new transformation of a phase, drawn at random (seed 0): how many examples a new kind is learned from")
     args = parser.parse_args()
     with np.load(args.episodes) as f:
         true, names = f["transformations"], [str(n) for n in f["names"]]
@@ -32,6 +33,10 @@ def main() -> None:
     for k, phase in enumerate(args.phases, start=1):
         now = phase.split(",")
         new = rows[np.isin(kinds[which], now)]
+        if args.new_cap:
+            rng = np.random.default_rng(0)
+            new = np.concatenate([r[rng.permutation(len(r))[: args.new_cap]] for h in range(len(names)) if kinds[h] in now
+                                  for r in [rows[which == h]] if len(r)])
         old = [rows[which == h][: args.memory] for h in range(len(names)) if kinds[h] in seen]
         replay = np.concatenate(old) if old else np.zeros((0, 2), dtype=np.int64)
         np.savez(f"{args.name}_p{k}.npz", new=new.astype(np.int64), replay=replay.astype(np.int64))
