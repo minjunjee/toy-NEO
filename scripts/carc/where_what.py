@@ -374,7 +374,23 @@ def evaluate(args) -> None:
             by_s[SELECT[o["select"]]][o["codes"][0]] += 1; by_t[CHANGE[o["change"]]][o["codes"][1]] += 1
     res["selection codes per rule, training pairs"] = {k: dict(v.most_common(3)) for k, v in by_s.items()}
     res["transformation codes per rule, training pairs"] = {k: dict(v.most_common(3)) for k, v in by_t.items()}
+    for h, name in ((1, "held-out pairs"), (0, "training pairs")):
+        r = [o for o in out if o["held"] == h]
+        res[f"query right by selection rule, {name}"] = {SELECT[k]: round(np.mean([o["right"] for o in r if o["select"] == k]), 3) for k in range(len(SELECT)) if any(o["select"] == k for o in r)}
+        res[f"query right by transformation rule, {name}"] = {CHANGE[k]: round(np.mean([o["right"] for o in r if o["change"] == k]), 3) for k in range(len(CHANGE)) if any(o["change"] == k for o in r)}
+    # purity: the share of a rule's explained training episodes that use the rule's most common code, and how many rules share a code
+    purity = {}
+    for kind, table, names in (("selection", by_s, SELECT), ("transformation", by_t, CHANGE)):
+        top = {k: v.most_common(1)[0] for k, v in table.items() if v}
+        purity[kind] = {k: round(c / sum(table[k].values()), 3) for k, (_, c) in top.items()}
+        owners = Counter(code for code, _ in top.values())
+        purity[kind + " codes that are the top code of two or more rules"] = sum(1 for c in owners.values() if c > 1)
+    res["code purity, training pairs"] = purity
     held_rows = [o for o in out if o["held"] == 1]
+    # a held-out pair solved with the codes its two rules got on training pairs: the codes compose
+    res["held-out right with both training codes"] = round(np.mean([o["right"] and o["codes"] is not None and by_s[SELECT[o["select"]]] and by_t[CHANGE[o["change"]]]
+                                                                     and o["codes"][0] == by_s[SELECT[o["select"]]].most_common(1)[0][0] and o["codes"][1] == by_t[CHANGE[o["change"]]].most_common(1)[0][0]
+                                                                     for o in held_rows]), 3) if held_rows else None
     res["held-out by pair"] = {f"{SELECT[s]}+{CHANGE[t]}": round(np.mean([o["right"] for o in held_rows if (o["select"], o["change"]) == (s, t)]), 3) for s, t in HELD}
     print(json.dumps(res, indent=1), flush=True)
     (args.run / "eval.json").write_text(json.dumps(res, indent=1))
