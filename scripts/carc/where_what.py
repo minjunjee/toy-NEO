@@ -405,7 +405,7 @@ def evaluate(args) -> None:
 
 # ---------------------------------------------------------------- reading the selection from the demonstrations
 
-def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=32):
+def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=32, rich=False):
     """A selection programmer reads each demonstration as its input grid and the cells that changed (never the output colours) and
     pools the pairs into a selection vector z; the selector sees a grid and z; the executor is the one of build_model, with a
     transformation codebook of kt codes."""
@@ -432,7 +432,12 @@ def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=
             x = self.colour(grid.flatten(1)) + self.change(changed.flatten(1)) + self.place
             for b in self.blocks:
                 x = b(x)
-            return x.mean(1)
+            if not rich:
+                return x.mean(1)
+            # three means, so the few changed cells are not drowned by the background: changed cells, object cells, every cell
+            ch = changed.flatten(1).float()[..., None]
+            fg = (grid.flatten(1) != background(grid)[:, None]).float()[..., None]
+            return torch.cat([(x * ch).sum(1) / ch.sum(1).clamp(min=1), (x * fg).sum(1) / fg.sum(1).clamp(min=1), x.mean(1)], dim=-1)
 
     class SelectorZ(nn.Module):
         def __init__(self):
@@ -452,7 +457,12 @@ def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=
         def __init__(self):
             super().__init__()
             self.reader = Reader()
-            self.pool = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, zdim))
+            width = 3 * d if rich else d
+            # with rich reading the demonstrations attend to each other before they are pooled, so a property of the changed object can be
+            # compared across pairs (is it the largest in every one?)
+            self.across = nn.TransformerEncoder(nn.TransformerEncoderLayer(width, 4, 2 * width, dropout=0.0, batch_first=True, norm_first=True), 2,
+                                                enable_nested_tensor=False) if rich else None
+            self.pool = nn.Sequential(nn.Linear(width, d), nn.GELU(), nn.Linear(d, zdim))
             self.selector = SelectorZ()
             self.executor = build_model(1, kt, 64, d, layers_exe).executor
             self.kt = kt
@@ -461,13 +471,19 @@ def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=
             """(B,P,S,S) pairs -> (B,P,zdim): for each pair, z read from the other pairs."""
             b, n = x.shape[:2]
             e = self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1)
-            others = (e.sum(1, keepdim=True) - e) / (n - 1)
-            return self.pool(others)
+            if self.across is None:
+                return self.pool((e.sum(1, keepdim=True) - e) / (n - 1))
+            out = []
+            for j in range(n):                                                    # pair j's z from the others, which attend to each other
+                keep = [i for i in range(n) if i != j]
+                out.append(self.pool(self.across(e[:, keep]).mean(1)))
+            return torch.stack(out, 1)
 
         def read(self, x, y):
             """(B,K,S,S) demonstrations -> (B,zdim) from all of them."""
             b, n = x.shape[:2]
-            return self.pool(self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1).mean(1))
+            e = self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1)
+            return self.pool(e.mean(1) if self.across is None else self.across(e).mean(1))
 
     return ReadModel()
 
@@ -479,7 +495,7 @@ def train_read(args) -> None:
     with np.load(args.data) as f:
         x, y, held, true_mask = f["x"], f["y"], f["held"], f["mask"]
     train_rows = np.flatnonzero(held == 0)
-    model = build_read_model(args.kt, args.d, args.layers_prog, args.sel_layers, args.layers).to(device)
+    model = build_read_model(args.kt, args.d, args.layers_prog, args.sel_layers, args.layers, rich=args.rich).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use_t = np.ones(args.kt)
@@ -535,7 +551,7 @@ def eval_read(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"]).to(device)
+    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     with np.load(a["data"]) as f:
         x, y, held, sel, chg, true_mask = f["x"], f["y"], f["held"], f["select"], f["change"], f["mask"]
@@ -680,6 +696,7 @@ def main() -> None:
     r.add_argument("--steps", type=int, default=20000)
     r.add_argument("--lr", type=float, default=3e-4)
     r.add_argument("--m-size", type=float, default=0.02)
+    r.add_argument("--rich", action="store_true", help="reader pools changed-cell, object-cell and all-cell means, and the pairs attend to each other")
     r.add_argument("--cover", type=float, default=0.0, help="weight of the observed help: cover the input cells that changed")
     r.add_argument("--price", type=float, default=1.0)
     r.add_argument("--price-until", type=int, default=4000)
