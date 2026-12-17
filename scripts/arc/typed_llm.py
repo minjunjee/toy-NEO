@@ -150,13 +150,19 @@ def state_text(task: Task, regs, steps_text, ops, last_note, show_demos: int = 2
 
 
 def parse_json(text: str, want_list: bool):
-    blocks = re.findall(r"\[[\s\S]*\]" if want_list else r"\{[^{}]*\}", text)
-    for b in reversed(blocks):
+    """The last JSON value of the wanted type in a reply: every '[' (or '{') is tried as the start of a value; of the values that
+    decode, the one ending last wins, and of those the outermost. (A greedy pattern from the first '[' to the last ']' failed on
+    replies that mention a list before the answer, 12-17 21:30.)"""
+    dec, found = json.JSONDecoder(), []
+    opener = "[" if want_list else "{"
+    for pos in [i for i, ch in enumerate(text) if ch == opener]:
         try:
-            return json.loads(b)
+            obj, end = dec.raw_decode(text[pos:])
         except Exception:
             continue
-    return None
+        if isinstance(obj, list if want_list else dict):
+            found.append((pos + end, -pos, obj))
+    return max(found, key=lambda x: (x[0], x[1]))[2] if found else None
 
 
 def to_action(obj, ops, op_type, sigs, allowed, nregs):
