@@ -178,7 +178,7 @@ def data(args) -> None:
 
 # ---------------------------------------------------------------- model
 
-def build_model(ks, kt, d_sel, d_exe, layers_exe):
+def build_model(ks, kt, d_sel, d_exe, layers_exe, layers_sel=2):
     import torch
     from torch import nn
 
@@ -197,7 +197,7 @@ def build_model(ks, kt, d_sel, d_exe, layers_exe):
             super().__init__()
             self.colour = nn.Embedding(10, d_sel); self.place = nn.Parameter(torch.randn(S * S, d_sel) * 0.02)
             self.book = nn.Embedding(ks, d_sel)
-            self.blocks = nn.ModuleList([Block(d_sel) for _ in range(2)])
+            self.blocks = nn.ModuleList([Block(d_sel) for _ in range(layers_sel)])
             self.head = nn.Linear(d_sel, 1)
 
         def forward(self, grid, s):
@@ -261,7 +261,8 @@ def train(args) -> None:
         x, y, held = f["x"], f["y"], f["held"]
         sel, chg = f["select"], f["change"]
     train_rows = np.flatnonzero(held == 0)
-    model = build_model(args.ks, args.kt, args.d_sel, args.d_exe, args.layers).to(device)
+    model = build_model(args.ks, args.kt, args.d_sel, args.d_exe, args.layers, args.sel_layers).to(device)
+    g = args.group
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use_s, use_t = np.ones(args.ks), np.ones(args.kt)
@@ -270,7 +271,7 @@ def train(args) -> None:
     t0 = time.time()
     for step in range(args.steps):
         rows = rng.choice(train_rows, size=args.batch)
-        pairs = np.stack([rng.choice(5, size=2, replace=False) for _ in rows])
+        pairs = np.stack([rng.choice(5, size=g, replace=False) for _ in rows])
         xb = torch.as_tensor(x[rows[:, None], pairs], device=device).long()             # (B,2,S,S)
         yb = torch.as_tensor(y[rows[:, None], pairs], device=device).long()
         b = len(rows)
@@ -280,7 +281,7 @@ def train(args) -> None:
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
             # stage 1: every selection code makes a mask; keep the top `keep` by coverage of the changed cells less size
             sx = xf.repeat_interleave(args.ks, 0); sc = torch.arange(args.ks, device=device).repeat(len(xf))
-            masks = torch.sigmoid(model.selector(sx, sc).float()).view(b, 2, args.ks, S, S)
+            masks = torch.sigmoid(model.selector(sx, sc).float()).view(b, g, args.ks, S, S)
             changed = (xb != yb).float()[:, :, None]
             cover = (masks * changed).flatten(3).sum(3) / changed.flatten(3).sum(3).clamp(min=1)
             size = masks.flatten(3).mean(3)
@@ -289,20 +290,20 @@ def train(args) -> None:
                 score = score + torch.rand_like(score) * args.explore
             top = score.topk(args.keep, dim=1).indices                                     # (B,keep)
             # stage 2: every transformation code on every kept mask
-            m = masks.gather(2, top[:, None, :, None, None].expand(-1, 2, -1, S, S))      # (B,2,keep,S,S)
+            m = masks.gather(2, top[:, None, :, None, None].expand(-1, g, -1, S, S))      # (B,g,keep,S,S)
             mm = (m > 0.5).float() if step >= args.hard_from else m
             reps = args.keep * args.kt
             ex = xb[:, :, None].expand(-1, -1, reps, -1, -1).reshape(-1, S, S)
             ey = yb[:, :, None].expand(-1, -1, reps, -1, -1).reshape(-1, S, S)
             em = mm[:, :, :, None].expand(-1, -1, -1, args.kt, -1, -1).reshape(-1, S, S)
-            et = torch.arange(args.kt, device=device).repeat(b * 2 * args.keep)
-            ebg = bg.view(b, 2)[:, :, None].expand(-1, -1, reps).reshape(-1)
+            et = torch.arange(args.kt, device=device).repeat(b * g * args.keep)
+            ebg = bg.view(b, g)[:, :, None].expand(-1, -1, reps).reshape(-1)
             cost = []
             for a in range(0, len(ex), args.rows):
                 sl = slice(a, a + args.rows)
                 lg = model.executor(ex[sl], ebg[sl], em[sl], et[sl])
                 cost.append(nll(recompose(lg, em[sl], ex[sl], ebg[sl]), ey[sl]))
-            cost = torch.cat(cost).view(b, 2, args.keep, args.kt).sum(1)                   # (B,keep,kt)
+            cost = torch.cat(cost).view(b, g, args.keep, args.kt).sum(1)                   # (B,keep,kt)
             cost = cost + args.e_size * mm.flatten(3).sum(3).sum(1)[:, :, None] + price * torch.as_tensor(use_t / use_t.sum(), device=device) * 100
             best = cost.flatten(1).argmin(1)
             s_star = top.gather(1, (best // args.kt)[:, None]).squeeze(1); t_star = best % args.kt
@@ -311,7 +312,7 @@ def train(args) -> None:
         for v in t_star.tolist():
             use_t[v] += 1
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            sc = s_star.repeat_interleave(2); tc = t_star.repeat_interleave(2)
+            sc = s_star.repeat_interleave(g); tc = t_star.repeat_interleave(g)
             soft = torch.sigmoid(model.selector(xf, sc).float())
             mm = ((soft > 0.5).float() + soft - soft.detach()) if step >= args.hard_from else soft
             logp = recompose(model.executor(xf, bg, mm, tc), mm, xf, bg)
@@ -336,7 +337,7 @@ def evaluate(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build_model(a["ks"], a["kt"], a["d_sel"], a["d_exe"], a["layers"]).to(device)
+    model = build_model(a["ks"], a["kt"], a["d_sel"], a["d_exe"], a["layers"], a.get("sel_layers", 2)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     with np.load(a["data"]) as f:
         x, y, held, sel, chg = f["x"], f["y"], f["held"], f["select"], f["change"]
@@ -413,6 +414,8 @@ def main() -> None:
     t.add_argument("--d-sel", type=int, default=64)
     t.add_argument("--d-exe", type=int, default=128)
     t.add_argument("--layers", type=int, default=4)
+    t.add_argument("--sel-layers", type=int, default=2)
+    t.add_argument("--group", type=int, default=2, help="pairs of one task in a group; one (s, t) must explain all of them")
     t.add_argument("--batch", type=int, default=32)
     t.add_argument("--rows", type=int, default=8192)
     t.add_argument("--steps", type=int, default=20000)
