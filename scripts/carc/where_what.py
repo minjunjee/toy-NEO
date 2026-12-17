@@ -1,0 +1,423 @@
+#!/usr/bin/env python3
+"""Where to change and what to do as two codes: a controlled test before ARC (docs/reports/2026-12-18-arc-where-what-design.md).
+
+Data. A 10x10 grid holds 2 to 4 objects on background 0. A task is a pair of rules: a selection rule picks some objects (the
+largest, the smallest, the red ones, the blue ones, the topmost, the leftmost) and a transformation rule changes the picked objects
+(recolour to 5, recolour to 8, flip left-right in its box, flip up-down in its box, erase, move down one cell). Of the 36 pairs, 8
+are held out: each selection rule and each transformation rule is seen in training with other partners. An episode has 4
+demonstrations and a query.
+
+Model. Two codebooks. A selection code s goes into a small selector that sees only the grid and s and gives each cell a weight;
+a transformation code t goes into the executor, which sees only the selected cells (the rest set to the grid's background, its
+most common colour; nothing of the original input) and gives the new grid. The cells the selector left out are laid back where
+the executor gives background (the recomposition of src/models/neo_carc_masked.py).
+
+Training is hard EM on groups of two pairs of one task. E step, in two stages: the 16 selection codes make masks; the 4 whose
+masks best cover the cells that changed, less their size, are kept; every transformation code runs on each kept mask; the pair
+(s, t) with the lowest reconstruction loss plus a cost on the selected cells explains the group. Early on a price on how often a
+code was chosen spreads the codes. M step: the chosen pair is trained on the group (straight-through hard mask after a warm-up).
+
+Test, weights frozen: for an episode every (s, t) runs on the 4 demonstrations; among the pairs that reproduce all of them the one
+selecting fewest cells answers the query. Reported for the training pairs and the held-out pairs, and which codes each rule got.
+
+    python scripts/carc/where_what.py data --out data/carc/where_what.npz
+    python scripts/carc/where_what.py train --data data/carc/where_what.npz --out runs/where_what_s0
+    python scripts/carc/where_what.py eval --run runs/where_what_s0
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from collections import Counter, defaultdict
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+
+S = 10
+SELECT = ["largest", "smallest", "red", "blue", "topmost", "leftmost"]
+CHANGE = ["recolour5", "recolour8", "flip_lr", "flip_ud", "erase", "down1"]
+HELD = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 4), (3, 1)]
+COLOURS = [1, 2, 3, 4, 6, 7, 9]
+
+
+# ---------------------------------------------------------------- data
+
+def shape(rng):
+    h, w = int(rng.integers(1, 4)), int(rng.integers(1, 4))
+    size = int(rng.integers(2, min(6, h * w) + 1)) if h * w >= 2 else 1
+    if h * w < 2:
+        h, w, size = 1, 2, 2
+    cells = {(int(rng.integers(0, h)), int(rng.integers(0, w)))}
+    while len(cells) < size:
+        r, c = list(cells)[int(rng.integers(0, len(cells)))]
+        dr, dc = [(0, 1), (1, 0), (0, -1), (-1, 0)][int(rng.integers(0, 4))]
+        if 0 <= r + dr < h and 0 <= c + dc < w:
+            cells.add((r + dr, c + dc))
+    r0, c0 = min(r for r, _ in cells), min(c for _, c in cells)
+    return sorted((r - r0, c - c0) for r, c in cells)
+
+
+def place(rng, n, force_colour=None):
+    """n objects, not touching (4-neighbourhood), on an empty grid: list of (cells, colour)."""
+    taken = np.zeros((S, S), dtype=bool)
+    objects = []
+    for k in range(n):
+        for _ in range(100):
+            sh = shape(rng)
+            h, w = max(r for r, _ in sh) + 1, max(c for _, c in sh) + 1
+            r0, c0 = int(rng.integers(0, S - h + 1)), int(rng.integers(0, S - w + 1))
+            cells = [(r0 + r, c0 + c) for r, c in sh]
+            if any(taken[max(0, r - 1): r + 2, max(0, c - 1): c + 2].any() for r, c in cells):
+                continue
+            colour = force_colour if (force_colour is not None and k == 0) else int(rng.choice(COLOURS))
+            for r, c in cells:
+                taken[r, c] = True
+            objects.append((cells, colour))
+            break
+    return objects if len(objects) == n else None
+
+
+def pick(rule, objects):
+    sizes = [len(c) for c, _ in objects]
+    tops = [min(r for r, _ in c) for c, _ in objects]
+    lefts = [min(cc for _, cc in c) for c, _ in objects]
+    if rule == 0:
+        m = max(sizes); chosen = [i for i, s in enumerate(sizes) if s == m]
+        return chosen if len(chosen) == 1 else None
+    if rule == 1:
+        m = min(sizes); chosen = [i for i, s in enumerate(sizes) if s == m]
+        return chosen if len(chosen) == 1 else None
+    if rule in (2, 3):
+        want = 2 if rule == 2 else 1
+        chosen = [i for i, (_, col) in enumerate(objects) if col == want]
+        return chosen if 0 < len(chosen) < len(objects) else None
+    vals = tops if rule == 4 else lefts
+    m = min(vals); chosen = [i for i, v in enumerate(vals) if v == m]
+    return chosen if len(chosen) == 1 else None
+
+
+def change(rule, objects, chosen):
+    """The output grid, or None when the rule does not change every chosen object or leaves the grid."""
+    out = np.zeros((S, S), dtype=np.int64)
+    for i, (cells, col) in enumerate(objects):
+        if i not in chosen:
+            for r, c in cells:
+                out[r, c] = col
+    others = np.zeros((S, S), dtype=bool)
+    for i, (cells, _) in enumerate(objects):
+        if i not in chosen:
+            for r, c in cells:
+                others[max(0, r - 1): r + 2, max(0, c - 1): c + 2] = True
+    for i in chosen:
+        cells, col = objects[i]
+        if rule in (0, 1):
+            new = [(r, c, 5 if rule == 0 else 8) for r, c in cells]
+        elif rule in (2, 3):
+            rs, cs = [r for r, _ in cells], [c for _, c in cells]
+            new = [((r, min(cs) + max(cs) - c) if rule == 2 else (min(rs) + max(rs) - r, c)) + (col,) for r, c in cells]
+            if sorted((r, c) for r, c, _ in new) == sorted(cells):
+                return None
+        elif rule == 4:
+            new = []
+        else:
+            new = [(r + 1, c, col) for r, c in cells]
+            if any(r >= S or others[r, c] for r, c, _ in new):
+                return None
+        for r, c, v in new:
+            out[r, c] = v
+    return out
+
+
+def render(objects):
+    g = np.zeros((S, S), dtype=np.int64)
+    for cells, col in objects:
+        for r, c in cells:
+            g[r, c] = col
+    return g
+
+
+def episode(args):
+    s, t, seed = args
+    rng = np.random.default_rng(seed)
+    xs, ys = [], []
+    while len(xs) < 5:
+        force = 2 if s == 2 else 1 if s == 3 else None
+        objects = place(rng, int(rng.integers(2, 5)), force)
+        if objects is None:
+            continue
+        chosen = pick(s, objects)
+        if chosen is None:
+            continue
+        y = change(t, objects, chosen)
+        if y is None:
+            continue
+        xs.append(render(objects)); ys.append(y)
+    return np.stack(xs), np.stack(ys)
+
+
+def data(args) -> None:
+    jobs, tags = [], []
+    held = set(HELD)
+    for s in range(len(SELECT)):
+        for t in range(len(CHANGE)):
+            n = args.held_episodes if (s, t) in held else args.episodes
+            for k in range(n):
+                jobs.append((s, t, hash((s, t, k, args.seed)) % (2**32)))
+                tags.append((s, t, int((s, t) in held)))
+    with Pool(args.workers) as pool:
+        got = pool.map(episode, jobs, chunksize=64)
+    x = np.stack([g[0] for g in got]).astype(np.uint8); y = np.stack([g[1] for g in got]).astype(np.uint8)
+    tags = np.array(tags)
+    np.savez_compressed(args.out, x=x, y=y, select=tags[:, 0], change=tags[:, 1], held=tags[:, 2],
+                        select_names=np.array(SELECT), change_names=np.array(CHANGE))
+    print(json.dumps({"episodes": len(x), "held-out pairs": len(held), "held-out episodes": int(tags[:, 2].sum())}), flush=True)
+
+
+# ---------------------------------------------------------------- model
+
+def build_model(ks, kt, d_sel, d_exe, layers_exe):
+    import torch
+    from torch import nn
+
+    class Block(nn.Module):
+        def __init__(self, d):
+            super().__init__()
+            self.layer = nn.TransformerEncoderLayer(d, 4, 4 * d, dropout=0.0, batch_first=True, norm_first=True)
+
+        def forward(self, x):
+            return self.layer(x)
+
+    class Selector(nn.Module):
+        """grid (N,S,S), selection code (N,) -> cell logits (N,S,S). Sees nothing but the grid and the code."""
+
+        def __init__(self):
+            super().__init__()
+            self.colour = nn.Embedding(10, d_sel); self.place = nn.Parameter(torch.randn(S * S, d_sel) * 0.02)
+            self.book = nn.Embedding(ks, d_sel)
+            self.blocks = nn.ModuleList([Block(d_sel) for _ in range(2)])
+            self.head = nn.Linear(d_sel, 1)
+
+        def forward(self, grid, s):
+            x = self.colour(grid.flatten(1)) + self.place + self.book(s)[:, None]
+            for b in self.blocks:
+                x = b(x)
+            return self.head(x).view(-1, S, S)
+
+    class Executor(nn.Module):
+        """selected cells (N,S,S) as a soft weight over the grid's colours, transformation code (N,) -> logits (N,S,S,10)."""
+
+        def __init__(self):
+            super().__init__()
+            self.colour = nn.Embedding(10, d_exe); self.place = nn.Parameter(torch.randn(S * S, d_exe) * 0.02)
+            self.book = nn.Embedding(kt, d_exe)
+            self.blocks = nn.ModuleList([Block(d_exe) for _ in range(layers_exe)])
+            self.head = nn.Linear(d_exe, 10)
+
+        def forward(self, grid, background, m, t):
+            e = m.flatten(1)[..., None] * self.colour(grid.flatten(1)) + (1 - m.flatten(1)[..., None]) * self.colour(background)[:, None]
+            code = self.book(t)[:, None]
+            x = torch.cat([code, e + self.place + code], dim=1)
+            for b in self.blocks:
+                x = b(x)
+            return self.head(x[:, 1:]).view(-1, S, S, 10)
+
+    class WhereWhat(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.selector, self.executor = Selector(), Executor()
+            self.ks, self.kt = ks, kt
+
+    return WhereWhat()
+
+
+def background(grid):
+    """The most common colour of each grid (N,S,S) -> (N,)."""
+    import torch
+    return torch.nn.functional.one_hot(grid.flatten(1), 10).sum(1).argmax(-1)
+
+
+def recompose(logits, m, grid, bg):
+    """log-probabilities of the output: where the executor gives background, the unselected input is laid back."""
+    import torch
+    p = torch.softmax(logits.float(), dim=-1)
+    one = torch.nn.functional.one_hot(grid, 10).float()
+    stays = (1 - m)[..., None] * one + m[..., None] * p
+    pb = p.gather(-1, bg[:, None, None, None].expand(-1, S, S, 1))
+    return torch.log(((1 - pb) * p + pb * stays).clamp(min=1e-8))
+
+
+def nll(logp, y):
+    return -logp.gather(-1, y[..., None]).squeeze(-1).flatten(1).sum(1)
+
+
+def train(args) -> None:
+    import torch
+    torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
+    device = torch.device("cuda")
+    with np.load(args.data) as f:
+        x, y, held = f["x"], f["y"], f["held"]
+        sel, chg = f["select"], f["change"]
+    train_rows = np.flatnonzero(held == 0)
+    model = build_model(args.ks, args.kt, args.d_sel, args.d_exe, args.layers).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
+    use_s, use_t = np.ones(args.ks), np.ones(args.kt)
+    args.out.mkdir(parents=True, exist_ok=True)
+    log = open(args.out / "train.jsonl", "w")
+    t0 = time.time()
+    for step in range(args.steps):
+        rows = rng.choice(train_rows, size=args.batch)
+        pairs = np.stack([rng.choice(5, size=2, replace=False) for _ in rows])
+        xb = torch.as_tensor(x[rows[:, None], pairs], device=device).long()             # (B,2,S,S)
+        yb = torch.as_tensor(y[rows[:, None], pairs], device=device).long()
+        b = len(rows)
+        xf, yf = xb.flatten(0, 1), yb.flatten(0, 1)
+        bg = background(xf)
+        price = args.price * max(0.0, 1 - step / args.price_until)
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+            # stage 1: every selection code makes a mask; keep the top `keep` by coverage of the changed cells less size
+            sx = xf.repeat_interleave(args.ks, 0); sc = torch.arange(args.ks, device=device).repeat(len(xf))
+            masks = torch.sigmoid(model.selector(sx, sc).float()).view(b, 2, args.ks, S, S)
+            changed = (xb != yb).float()[:, :, None]
+            cover = (masks * changed).flatten(3).sum(3) / changed.flatten(3).sum(3).clamp(min=1)
+            size = masks.flatten(3).mean(3)
+            score = (cover - args.size_cost * size).mean(1) - price * torch.as_tensor(use_s / use_s.sum(), device=device)
+            if step < args.explore_until:                                                  # early: some groups try random selection codes
+                score = score + torch.rand_like(score) * args.explore
+            top = score.topk(args.keep, dim=1).indices                                     # (B,keep)
+            # stage 2: every transformation code on every kept mask
+            m = masks.gather(2, top[:, None, :, None, None].expand(-1, 2, -1, S, S))      # (B,2,keep,S,S)
+            mm = (m > 0.5).float() if step >= args.hard_from else m
+            reps = args.keep * args.kt
+            ex = xb[:, :, None].expand(-1, -1, reps, -1, -1).reshape(-1, S, S)
+            ey = yb[:, :, None].expand(-1, -1, reps, -1, -1).reshape(-1, S, S)
+            em = mm[:, :, :, None].expand(-1, -1, -1, args.kt, -1, -1).reshape(-1, S, S)
+            et = torch.arange(args.kt, device=device).repeat(b * 2 * args.keep)
+            ebg = bg.view(b, 2)[:, :, None].expand(-1, -1, reps).reshape(-1)
+            cost = []
+            for a in range(0, len(ex), args.rows):
+                sl = slice(a, a + args.rows)
+                lg = model.executor(ex[sl], ebg[sl], em[sl], et[sl])
+                cost.append(nll(recompose(lg, em[sl], ex[sl], ebg[sl]), ey[sl]))
+            cost = torch.cat(cost).view(b, 2, args.keep, args.kt).sum(1)                   # (B,keep,kt)
+            cost = cost + args.e_size * mm.flatten(3).sum(3).sum(1)[:, :, None] + price * torch.as_tensor(use_t / use_t.sum(), device=device) * 100
+            best = cost.flatten(1).argmin(1)
+            s_star = top.gather(1, (best // args.kt)[:, None]).squeeze(1); t_star = best % args.kt
+        for v in s_star.tolist():
+            use_s[v] += 1
+        for v in t_star.tolist():
+            use_t[v] += 1
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            sc = s_star.repeat_interleave(2); tc = t_star.repeat_interleave(2)
+            soft = torch.sigmoid(model.selector(xf, sc).float())
+            mm = ((soft > 0.5).float() + soft - soft.detach()) if step >= args.hard_from else soft
+            logp = recompose(model.executor(xf, bg, mm, tc), mm, xf, bg)
+            loss_rec = nll(logp, yf).mean() / (S * S)
+            loss = loss_rec + args.m_size * soft.mean()
+        opt.zero_grad(set_to_none=True); loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
+        if (step + 1) % args.log_every == 0:
+            with torch.no_grad():
+                right = (logp.argmax(-1) == yf).flatten(1).all(1).float().mean().item()
+            rec = {"step": step + 1, "loss": round(loss_rec.item(), 4), "pairs exact": round(right, 3), "selected share": round(soft.mean().item(), 3),
+                   "selection codes used": int((use_s > 1 + 0.002 * use_s.sum()).sum()), "transformation codes used": int((use_t > 1 + 0.002 * use_t.sum()).sum()),
+                   "seconds": round(time.time() - t0)}
+            log.write(json.dumps(rec) + "\n"); log.flush()
+            print(json.dumps(rec), flush=True)
+            use_s *= 0.9; use_t *= 0.9
+    torch.save({"state": model.state_dict(), "args": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}}, args.out / "model.pt")
+
+
+def evaluate(args) -> None:
+    import torch
+    device = torch.device("cuda")
+    saved = torch.load(args.run / "model.pt", map_location=device)
+    a = saved["args"]
+    model = build_model(a["ks"], a["kt"], a["d_sel"], a["d_exe"], a["layers"]).to(device)
+    model.load_state_dict(saved["state"]); model.eval()
+    with np.load(a["data"]) as f:
+        x, y, held, sel, chg = f["x"], f["y"], f["held"], f["select"], f["change"]
+    rng = np.random.default_rng(1)
+    rows = np.concatenate([rng.choice(np.flatnonzero(held == 1), size=min(args.episodes, int((held == 1).sum())), replace=False),
+                           rng.choice(np.flatnonzero(held == 0), size=args.episodes, replace=False)])
+    ks, kt = a["ks"], a["kt"]
+    out = []
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        for i in rows:
+            xs = torch.as_tensor(x[i], device=device).long(); ys = torch.as_tensor(y[i], device=device).long()   # (5,S,S): 4 demonstrations, 1 query
+            bg = background(xs)
+            m = (torch.sigmoid(model.selector(xs.repeat_interleave(ks, 0), torch.arange(ks, device=device).repeat(5)).float()) > 0.5).float().view(5, ks, S, S)
+            ex = xs[:, None, None].expand(-1, ks, kt, -1, -1).reshape(-1, S, S)
+            em = m[:, :, None].expand(-1, -1, kt, -1, -1).reshape(-1, S, S)
+            et = torch.arange(kt, device=device).repeat(5 * ks)
+            ebg = bg[:, None].expand(-1, ks * kt).reshape(-1)
+            pred = torch.cat([recompose(model.executor(ex[s:s + 4096], ebg[s:s + 4096], em[s:s + 4096], et[s:s + 4096]), em[s:s + 4096], ex[s:s + 4096], ebg[s:s + 4096]).argmax(-1)
+                              for s in range(0, len(ex), 4096)]).view(5, ks, kt, S, S)
+            fits = (pred[:4] == ys[:4, None, None]).flatten(3).all(3).all(0)               # (ks,kt): reproduces every demonstration
+            ok = torch.nonzero(fits)
+            answer, choice = False, None
+            if len(ok):
+                sizes = m[:4].flatten(2).sum(2).sum(0)[ok[:, 0]]
+                s_, t_ = ok[sizes.argmin()].tolist()
+                answer = bool((pred[4, s_, t_] == ys[4]).all()); choice = (s_, t_)
+            out.append({"held": int(held[i]), "select": int(sel[i]), "change": int(chg[i]), "explained": bool(len(ok)), "right": answer, "codes": choice})
+    res = {}
+    for h, name in ((1, "held-out pairs"), (0, "training pairs")):
+        r = [o for o in out if o["held"] == h]
+        res[name] = {"episodes": len(r), "demonstrations explained": round(np.mean([o["explained"] for o in r]), 3), "query right": round(np.mean([o["right"] for o in r]), 3)}
+    by_s, by_t = defaultdict(Counter), defaultdict(Counter)
+    for o in out:
+        if o["held"] == 0 and o["codes"]:
+            by_s[SELECT[o["select"]]][o["codes"][0]] += 1; by_t[CHANGE[o["change"]]][o["codes"][1]] += 1
+    res["selection codes per rule, training pairs"] = {k: dict(v.most_common(3)) for k, v in by_s.items()}
+    res["transformation codes per rule, training pairs"] = {k: dict(v.most_common(3)) for k, v in by_t.items()}
+    held_rows = [o for o in out if o["held"] == 1]
+    res["held-out by pair"] = {f"{SELECT[s]}+{CHANGE[t]}": round(np.mean([o["right"] for o in held_rows if (o["select"], o["change"]) == (s, t)]), 3) for s, t in HELD}
+    print(json.dumps(res, indent=1), flush=True)
+    (args.run / "eval.json").write_text(json.dumps(res, indent=1))
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("data")
+    d.add_argument("--episodes", type=int, default=2000, help="per training pair")
+    d.add_argument("--held-episodes", type=int, default=300, help="per held-out pair")
+    d.add_argument("--workers", type=int, default=48)
+    d.add_argument("--seed", type=int, default=0)
+    d.add_argument("--out", type=Path, required=True)
+    t = sub.add_parser("train")
+    t.add_argument("--data", type=Path, required=True)
+    t.add_argument("--ks", type=int, default=16)
+    t.add_argument("--kt", type=int, default=32)
+    t.add_argument("--keep", type=int, default=4)
+    t.add_argument("--d-sel", type=int, default=64)
+    t.add_argument("--d-exe", type=int, default=128)
+    t.add_argument("--layers", type=int, default=4)
+    t.add_argument("--batch", type=int, default=32)
+    t.add_argument("--rows", type=int, default=8192)
+    t.add_argument("--steps", type=int, default=20000)
+    t.add_argument("--lr", type=float, default=3e-4)
+    t.add_argument("--size-cost", type=float, default=0.5, help="stage 1: mask score is coverage of changed cells less this times the selected share")
+    t.add_argument("--e-size", type=float, default=0.05, help="E step: cost per selected cell (in nats)")
+    t.add_argument("--m-size", type=float, default=0.02, help="M step: cost on the selected share")
+    t.add_argument("--price", type=float, default=1.0)
+    t.add_argument("--price-until", type=int, default=4000)
+    t.add_argument("--explore", type=float, default=0.5)
+    t.add_argument("--explore-until", type=int, default=3000)
+    t.add_argument("--hard-from", type=int, default=2000)
+    t.add_argument("--log-every", type=int, default=100)
+    t.add_argument("--seed", type=int, default=0)
+    t.add_argument("--out", type=Path, required=True)
+    e = sub.add_parser("eval")
+    e.add_argument("--run", type=Path, required=True)
+    e.add_argument("--episodes", type=int, default=400)
+    args = p.parse_args()
+    {"data": data, "train": train, "eval": evaluate}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()
