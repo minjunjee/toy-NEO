@@ -403,6 +403,182 @@ def evaluate(args) -> None:
     (args.run / "eval.json").write_text(json.dumps(res, indent=1))
 
 
+# ---------------------------------------------------------------- reading the selection from the demonstrations
+
+def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=32):
+    """A selection programmer reads each demonstration as its input grid and the cells that changed (never the output colours) and
+    pools the pairs into a selection vector z; the selector sees a grid and z; the executor is the one of build_model, with a
+    transformation codebook of kt codes."""
+    import torch
+    from torch import nn
+
+    class Block(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layer = nn.TransformerEncoderLayer(d, 4, 4 * d, dropout=0.0, batch_first=True, norm_first=True)
+
+        def forward(self, x):
+            return self.layer(x)
+
+    class Reader(nn.Module):
+        """input grids (N,S,S) and changed cells (N,S,S) -> one vector per pair (N,d)."""
+
+        def __init__(self):
+            super().__init__()
+            self.colour = nn.Embedding(10, d); self.change = nn.Embedding(2, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
+            self.blocks = nn.ModuleList([Block() for _ in range(layers_prog)])
+
+        def forward(self, grid, changed):
+            x = self.colour(grid.flatten(1)) + self.change(changed.flatten(1)) + self.place
+            for b in self.blocks:
+                x = b(x)
+            return x.mean(1)
+
+    class SelectorZ(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.colour = nn.Embedding(10, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
+            self.cond = nn.Linear(zdim, d)
+            self.blocks = nn.ModuleList([Block() for _ in range(layers_sel)])
+            self.head = nn.Linear(d, 1)
+
+        def forward(self, grid, z):
+            x = self.colour(grid.flatten(1)) + self.place + self.cond(z)[:, None]
+            for b in self.blocks:
+                x = b(x)
+            return self.head(x).view(-1, S, S)
+
+    class ReadModel(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.reader = Reader()
+            self.pool = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, zdim))
+            self.selector = SelectorZ()
+            self.executor = build_model(1, kt, 64, d, layers_exe).executor
+            self.kt = kt
+
+        def leave_one_out(self, x, y):
+            """(B,P,S,S) pairs -> (B,P,zdim): for each pair, z read from the other pairs."""
+            b, n = x.shape[:2]
+            e = self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1)
+            others = (e.sum(1, keepdim=True) - e) / (n - 1)
+            return self.pool(others)
+
+        def read(self, x, y):
+            """(B,K,S,S) demonstrations -> (B,zdim) from all of them."""
+            b, n = x.shape[:2]
+            return self.pool(self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1).mean(1))
+
+    return ReadModel()
+
+
+def train_read(args) -> None:
+    import torch
+    torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
+    device = torch.device("cuda")
+    with np.load(args.data) as f:
+        x, y, held, true_mask = f["x"], f["y"], f["held"], f["mask"]
+    train_rows = np.flatnonzero(held == 0)
+    model = build_read_model(args.kt, args.d, args.layers_prog, args.sel_layers, args.layers).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
+    use_t = np.ones(args.kt)
+    args.out.mkdir(parents=True, exist_ok=True)
+    log = open(args.out / "train.jsonl", "w")
+    t0 = time.time()
+    for step in range(args.steps):
+        rows = rng.choice(train_rows, size=args.batch)
+        xb = torch.as_tensor(x[rows], device=device).long(); yb = torch.as_tensor(y[rows], device=device).long()   # (B,5,S,S)
+        b, n = xb.shape[:2]
+        xf, yf = xb.flatten(0, 1), yb.flatten(0, 1)
+        bg = background(xf)
+        price = args.price * max(0.0, 1 - step / args.price_until)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            z = model.leave_one_out(xb, yb).flatten(0, 1).float()
+            soft = torch.sigmoid(model.selector(xf, z).float())
+        m = ((soft > 0.5).float() + soft - soft.detach()) if step >= args.hard_from else soft
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):              # E step: the code that explains all pairs of the episode
+            md = m.detach()
+            ex = xf.repeat_interleave(args.kt, 0); em = md.repeat_interleave(args.kt, 0); ebg = bg.repeat_interleave(args.kt, 0)
+            et = torch.arange(args.kt, device=device).repeat(len(xf))
+            cost = torch.cat([nll(recompose(model.executor(ex[a:a + args.rows], ebg[a:a + args.rows], em[a:a + args.rows], et[a:a + args.rows]),
+                                            em[a:a + args.rows], ex[a:a + args.rows], ebg[a:a + args.rows]), yf.repeat_interleave(args.kt, 0)[a:a + args.rows])
+                              for a in range(0, len(ex), args.rows)]).view(b, n, args.kt).sum(1)
+            cost = cost + price * torch.as_tensor(use_t / use_t.sum(), device=device) * 100
+            t_star = cost.argmin(1)
+        for v in t_star.tolist():
+            use_t[v] += 1
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            logp = recompose(model.executor(xf, bg, m, t_star.repeat_interleave(n)), m, xf, bg)
+            loss_rec = nll(logp, yf).mean() / (S * S)
+            loss = loss_rec + args.m_size * soft.mean()
+            if args.cover:                                                                     # observed help: cover the input cells that changed
+                want = ((xf != yf) & (xf != bg[:, None, None])).float()
+                loss = loss + args.cover * -(want * torch.log(soft.clamp(min=1e-6))).sum() / want.sum().clamp(min=1)
+        opt.zero_grad(set_to_none=True); loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
+        if (step + 1) % args.log_every == 0:
+            with torch.no_grad():
+                right = (logp.argmax(-1) == yf).flatten(1).all(1).float().mean().item()
+                tm = torch.as_tensor(true_mask[rows], device=device).float().flatten(0, 1)
+                mask_exact = ((soft > 0.5).float() == tm).flatten(1).all(1).float().mean().item()      # diagnosis only, never trained on
+            rec = {"step": step + 1, "loss": round(loss_rec.item(), 4), "pairs exact": round(right, 3), "selected share": round(soft.mean().item(), 3),
+                   "mask equals the chosen objects (diagnosis)": round(mask_exact, 3), "transformation codes used": int((use_t > 1 + 0.002 * use_t.sum()).sum()),
+                   "seconds": round(time.time() - t0)}
+            log.write(json.dumps(rec) + "\n"); log.flush(); print(json.dumps(rec), flush=True)
+            use_t *= 0.9
+    torch.save({"state": model.state_dict(), "args": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}}, args.out / "model.pt")
+
+
+def eval_read(args) -> None:
+    import torch
+    device = torch.device("cuda")
+    saved = torch.load(args.run / "model.pt", map_location=device)
+    a = saved["args"]
+    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"]).to(device)
+    model.load_state_dict(saved["state"]); model.eval()
+    with np.load(a["data"]) as f:
+        x, y, held, sel, chg, true_mask = f["x"], f["y"], f["held"], f["select"], f["change"], f["mask"]
+    rng = np.random.default_rng(1)
+    rows = np.concatenate([rng.choice(np.flatnonzero(held == 1), size=min(args.episodes, int((held == 1).sum())), replace=False),
+                           rng.choice(np.flatnonzero(held == 0), size=args.episodes, replace=False)])
+    kt, out = a["kt"], []
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        for i in rows:
+            xs = torch.as_tensor(x[i], device=device).long(); ys = torch.as_tensor(y[i], device=device).long()
+            z = model.read(xs[None, :4], ys[None, :4]).float().expand(5, -1)                      # read from the 4 demonstrations only
+            m = (torch.sigmoid(model.selector(xs, z).float()) > 0.5).float()
+            bg = background(xs)
+            pred = recompose(model.executor(xs.repeat_interleave(kt, 0), bg.repeat_interleave(kt, 0), m.repeat_interleave(kt, 0), torch.arange(kt, device=device).repeat(5)),
+                             m.repeat_interleave(kt, 0), xs.repeat_interleave(kt, 0), bg.repeat_interleave(kt, 0)).argmax(-1).view(5, kt, S, S)
+            fits = (pred[:4] == ys[:4, None]).flatten(2).all(2).all(0)                         # (kt,)
+            ok = torch.nonzero(fits).flatten().tolist()
+            t_ = ok[0] if ok else None
+            right = bool(t_ is not None and (pred[4, t_] == ys[4]).all())
+            mask_ok = bool((m[4] == torch.as_tensor(true_mask[i, 4], device=device).float()).all())
+            out.append({"held": int(held[i]), "select": int(sel[i]), "change": int(chg[i]), "explained": bool(ok), "right": right, "t": t_, "query mask right": mask_ok})
+    res = {}
+    for h, name in ((1, "held-out pairs"), (0, "training pairs")):
+        r = [o for o in out if o["held"] == h]
+        res[name] = {"episodes": len(r), "demonstrations explained": round(np.mean([o["explained"] for o in r]), 3), "query right": round(np.mean([o["right"] for o in r]), 3),
+                     "query mask equals the chosen objects": round(np.mean([o["query mask right"] for o in r]), 3)}
+        res[f"query right by selection rule, {name}"] = {SELECT[k]: round(np.mean([o["right"] for o in r if o["select"] == k]), 3) for k in range(len(SELECT)) if any(o["select"] == k for o in r)}
+        res[f"query mask right by selection rule, {name}"] = {SELECT[k]: round(np.mean([o["query mask right"] for o in r if o["select"] == k]), 3) for k in range(len(SELECT)) if any(o["select"] == k for o in r)}
+        res[f"query right by transformation rule, {name}"] = {CHANGE[k]: round(np.mean([o["right"] for o in r if o["change"] == k]), 3) for k in range(len(CHANGE)) if any(o["change"] == k for o in r)}
+    by_t = defaultdict(Counter)
+    for o in out:
+        if o["held"] == 0 and o["t"] is not None:
+            by_t[CHANGE[o["change"]]][o["t"]] += 1
+    res["transformation code purity, training pairs"] = {k: round(v.most_common(1)[0][1] / sum(v.values()), 3) for k, v in by_t.items()}
+    res["transformation codes, training pairs"] = {k: dict(v.most_common(3)) for k, v in by_t.items()}
+    major = {k: v.most_common(1)[0][0] for k, v in by_t.items()}
+    hr = [o for o in out if o["held"] == 1]
+    res["held-out right with the training code of its transformation"] = round(np.mean([o["right"] and o["t"] == major.get(CHANGE[o["change"]]) for o in hr]), 3) if hr else None
+    res["held-out by pair"] = {f"{SELECT[s_]}+{CHANGE[t_]}": round(np.mean([o["right"] for o in hr if (o["select"], o["change"]) == (s_, t_)]), 3) for s_, t_ in HELD}
+    print(json.dumps(res, indent=1), flush=True)
+    (args.run / "eval.json").write_text(json.dumps(res, indent=1))
+
+
 def oracle(args) -> None:
     """Each part alone with the answer given: the selector learns the chosen cells from the grid and the selection rule's index; the
     executor learns the output from the grid, the true mask and the transformation rule's index. Accuracy per rule on the held-out pairs'
@@ -492,8 +668,30 @@ def main() -> None:
     o.add_argument("--sel-layers", type=int, default=2)
     o.add_argument("--steps", type=int, default=8000)
     o.add_argument("--out", type=Path, required=True)
+    r = sub.add_parser("train-read", help="the selection read from the demonstrations (build_read_model)")
+    r.add_argument("--data", type=Path, required=True)
+    r.add_argument("--kt", type=int, default=32)
+    r.add_argument("--d", type=int, default=128)
+    r.add_argument("--layers-prog", type=int, default=2)
+    r.add_argument("--sel-layers", type=int, default=4)
+    r.add_argument("--layers", type=int, default=4)
+    r.add_argument("--batch", type=int, default=32)
+    r.add_argument("--rows", type=int, default=8192)
+    r.add_argument("--steps", type=int, default=20000)
+    r.add_argument("--lr", type=float, default=3e-4)
+    r.add_argument("--m-size", type=float, default=0.02)
+    r.add_argument("--cover", type=float, default=0.0, help="weight of the observed help: cover the input cells that changed")
+    r.add_argument("--price", type=float, default=1.0)
+    r.add_argument("--price-until", type=int, default=4000)
+    r.add_argument("--hard-from", type=int, default=1000)
+    r.add_argument("--log-every", type=int, default=100)
+    r.add_argument("--seed", type=int, default=0)
+    r.add_argument("--out", type=Path, required=True)
+    er = sub.add_parser("eval-read")
+    er.add_argument("--run", type=Path, required=True)
+    er.add_argument("--episodes", type=int, default=400)
     args = p.parse_args()
-    {"data": data, "train": train, "eval": evaluate, "oracle": oracle}[args.cmd](args)
+    {"data": data, "train": train, "eval": evaluate, "oracle": oracle, "train-read": train_read, "eval-read": eval_read}[args.cmd](args)
 
 
 if __name__ == "__main__":
