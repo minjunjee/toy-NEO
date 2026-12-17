@@ -1396,3 +1396,7 @@ dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 210�
 ## 17일 16:36, 매시 확인
 
 dispatcher 살아 있음, /data 237GB 남음. 첫 바퀴 programmer 평가 210개 중 199개, 찾음 11, test까지 맞음 10. 남은 11개는 세 GPU에서 돈다. 모든 연산 수확 programmer의 평가 여덟 조각 중 넷이 15:52부터 돌고, 나머지 넷은 17시 무렵 비는 GPU에서 18시 전에 시작해 20시에서 21시에 끝날 것이다. 둘째 바퀴 programmer의 beam 64 pointer 두 선택 검증은 30개 중 22개째다.
+
+## 17일 16:53, 둘째 바퀴 programmer, beam 64 pointer 두 선택
+
+찾음 7, test도 맞음 7, 어휘 안 12개 중 5. 과제당 123초. 같은 탐색으로 모든 연산 수확 programmer는 9(8), 어휘 안 8이었고 첫 바퀴 programmer는 9(8), 7이었다. 넓은 수확 87개를 더한 둘째 바퀴는 검증 네 설정에서도, 넓은 탐색에서도 나빠졌다. 학습 과제에서 더 많은 program을 거둘수록 새 과제에서 나아지지 않는다는 16일의 expert iteration 결과와 같다. 둘째 바퀴 programmer는 평가에 쓰지 않는다.
