@@ -245,6 +245,28 @@ def background(grid):
     return torch.nn.functional.one_hot(grid.flatten(1), 10).sum(1).argmax(-1)
 
 
+def agreement(za, zb, kind, tau=0.25):
+    """Label-free signal that the selection vectors read from two disjoint halves of one episode's demonstrations agree.
+    infonce: each half must pick its own episode's other half among the batch (other episodes are the negatives, so two episodes with
+    the same rule are pushed apart too). vicreg: the halves are pulled together, while every dimension keeps a spread across the
+    batch and dimensions stay uncorrelated; there are no negatives."""
+    import torch
+    import torch.nn.functional as F
+    if kind == "infonce":
+        a, b = F.normalize(za, dim=-1), F.normalize(zb, dim=-1)
+        logits = a @ b.t() / tau
+        lab = torch.arange(len(a), device=a.device)
+        return 0.5 * (F.cross_entropy(logits, lab) + F.cross_entropy(logits.t(), lab))
+    inv = F.mse_loss(za, zb)
+    var = sum(torch.relu(1 - torch.sqrt(z.var(0) + 1e-4)).mean() for z in (za, zb))
+    cov = 0.0
+    for z in (za, zb):
+        zc = z - z.mean(0)
+        c = zc.t() @ zc / max(1, len(z) - 1)
+        cov = cov + (c - torch.diag(torch.diag(c))).pow(2).sum() / z.shape[1]
+    return 25 * inv + 25 * var + cov
+
+
 def recompose(logits, m, grid, bg):
     """log-probabilities of the output: where the executor gives background, the unselected input is laid back."""
     import torch
@@ -569,7 +591,11 @@ def train_read(args) -> None:
             if touched is not None:
                 want = torch.as_tensor(touched[rows], device=device).float().flatten(0, 1)
                 sc = soft.clamp(1e-6, 1 - 1e-6)                                                # cross-entropy written out: the fused one refuses autocast
-                loss = loss + args.changed_objects * -(want * sc.log() + (1 - want) * (1 - sc).log()).mean()
+                loss = loss + args.changed_objects * -(args.pos_weight * want * sc.log() + (1 - want) * (1 - sc).log()).mean()
+            if args.agree != "none":                                                           # the two halves of the demonstrations should read alike
+                za = model.read(xb[:, :2], yb[:, :2]).float(); zb_ = model.read(xb[:, 2:4], yb[:, 2:4]).float()
+                agree_loss = agreement(za, zb_, args.agree, args.agree_tau)
+                loss = loss + args.agree_weight * agree_loss
             if args.cover:                                                                     # observed help: cover the input cells that changed
                 want = ((xf != yf) & (xf != bg[:, None, None])).float()
                 loss = loss + args.cover * -(want * torch.log(soft.clamp(min=1e-6))).sum() / want.sum().clamp(min=1)
@@ -581,7 +607,7 @@ def train_read(args) -> None:
                 tm = torch.as_tensor(true_mask[rows], device=device).float().flatten(0, 1)
                 mask_exact = ((soft > 0.5).float() == tm).flatten(1).all(1).float().mean().item()      # diagnosis only, never trained on
             rec = {"step": step + 1, "loss": round(loss_rec.item(), 4), "pairs exact": round(right, 3), "selected share": round(soft.mean().item(), 3),
-                   "mask equals the chosen objects (diagnosis)": round(mask_exact, 3), "transformation codes used": int((use_t > 1 + 0.002 * use_t.sum()).sum()),
+                   "agreement loss": round(agree_loss.item(), 4) if args.agree != "none" else None, "mask equals the chosen objects (diagnosis)": round(mask_exact, 3), "transformation codes used": int((use_t > 1 + 0.002 * use_t.sum()).sum()),
                    "seconds": round(time.time() - t0)}
             log.write(json.dumps(rec) + "\n"); log.flush(); print(json.dumps(rec), flush=True)
             use_t *= 0.9
@@ -815,6 +841,10 @@ def main() -> None:
     r.add_argument("--m-size", type=float, default=0.02)
     r.add_argument("--changed-objects", type=float, default=0.0, help="weight of an observed selector target: the input objects that hold a changed cell")
     r.add_argument("--reader-objects", action="store_true", help="the reader sees the input objects holding a changed cell instead of the changed cells")
+    r.add_argument("--pos-weight", type=float, default=1.0, help="weight of the object cells in the observed selector target's cross-entropy")
+    r.add_argument("--agree", choices=["none", "infonce", "vicreg"], default="none", help="label-free agreement of z read from demonstrations 0-1 and 2-3")
+    r.add_argument("--agree-weight", type=float, default=0.2)
+    r.add_argument("--agree-tau", type=float, default=0.25)
     r.add_argument("--executor-true-mask", action="store_true", help="diagnosis: the executor is trained on the chosen objects; the transformation code is still chosen by hard EM")
     r.add_argument("--rich", action="store_true", help="reader pools changed-cell, object-cell and all-cell means, and the pairs attend to each other")
     r.add_argument("--cover", type=float, default=0.0, help="weight of the observed help: cover the input cells that changed")
