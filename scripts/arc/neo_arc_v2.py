@@ -502,7 +502,7 @@ def evaluate2(args) -> None:
             with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
                 z0 = model.read(dx, dy).float()
             out = {}
-            for way in ("A", "B"):
+            for way in (("A", "B", "O") if args.oracle_mask else ("A", "B")):
                 z = z0.clone()
                 if way == "B":
                     z.requires_grad_(True)
@@ -517,7 +517,9 @@ def evaluate2(args) -> None:
                 cands = []
                 with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
                     soft = torch.sigmoid(model.selector(grids, z.expand(g, -1)).float()) * there
-                    for tau in (0.5, 0.3, 0.7):
+                    if way == "O":                                             # diagnosis only: the observed target of every grid, the test's from its output
+                        soft = torch.as_tensor(np.stack([observed_mask(dxn[k], dyn[k]) for k in range(nd)] + [observed_mask(tq, yq) for tq, yq in zip(tx.cpu().numpy(), ty.cpu().numpy())]), device=device) * there
+                    for tau in ((0.5,) if way == "O" else (0.5, 0.3, 0.7)):
                         m = (soft > tau).float() * there
                         em = m.repeat_interleave(kt, 0); ex = grids.repeat_interleave(kt, 0); ebg = bg.repeat_interleave(kt, 0)
                         et = torch.arange(kt, device=device).repeat(g)
@@ -553,7 +555,7 @@ def evaluate2(args) -> None:
     res = {}
     for split in ("evaluation", "training"):
         r = [o for o in rows if o["split"] == split]
-        for way in ("A", "B"):
+        for way in (("A", "B", "O") if args.oracle_mask else ("A", "B")):
             for name, sel in (("all", lambda o: True), ("B", lambda o: o["B"]), ("A", lambda o: o["A"])):
                 q = [o for o in r if sel(o)]
                 res[f"path {way}, {split}, {name}"] = {"tasks": len(q), "demonstrations explained": round(np.mean([o[f"{way} explained"] for o in q]), 3),
@@ -618,6 +620,7 @@ def main() -> None:
     e2.add_argument("--subsets", type=Path, default=Path("data/arc/arc16_subsets.json"))
     e2.add_argument("--z-steps", type=int, default=50)
     e2.add_argument("--z-lr", type=float, default=0.05)
+    e2.add_argument("--oracle-mask", action="store_true", help="diagnosis: also a path O with the observed target of every grid as the mask")
     e2.add_argument("--z-pos-weight", type=float, default=1.0, help="path B: object-cell weight of the cross-entropy that z is optimised on")
     args = p.parse_args()
     {"train": train, "eval": evaluate, "eval2": evaluate2}[args.cmd](args)
