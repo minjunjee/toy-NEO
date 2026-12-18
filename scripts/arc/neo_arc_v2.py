@@ -31,21 +31,38 @@ import numpy as np
 S, V, PAD = 16, 11, 10
 
 
-def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False, reader_objects=False):
+def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False, reader_objects=False, coords=False):
     import torch
     from torch import nn
 
     def blocks(n):
         return nn.ModuleList([nn.TransformerEncoderLayer(d, 4, 4 * d, dropout=0.0, batch_first=True, norm_first=True) for _ in range(n)])
 
+    class Coords(nn.Module):
+        """row embedding + column embedding + a linear map of (r/(S-1), c/(S-1)): above and left of are linear in the input"""
+        def __init__(self):
+            super().__init__()
+            self.row, self.col, self.lin = nn.Embedding(S, d), nn.Embedding(S, d), nn.Linear(2, d)
+            r, c = torch.meshgrid(torch.arange(S), torch.arange(S), indexing="ij")
+            self.register_buffer("r", r.flatten(), persistent=False); self.register_buffer("c", c.flatten(), persistent=False)
+
+        def forward(self):
+            return self.row(self.r) + self.col(self.c) + self.lin(torch.stack([self.r, self.c], -1).float() / (S - 1))
+
+    def position(module):
+        return module.place if module.coords is None else module.coords()
+
     class Reader(nn.Module):
         def __init__(self):
             super().__init__()
-            self.colour = nn.Embedding(V, d); self.change = nn.Embedding(2, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
+            self.colour = nn.Embedding(V, d); self.change = nn.Embedding(2, d)
+            self.coords = Coords() if coords else None
+            if not coords:
+                self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
             self.blocks = blocks(layers_read)
 
         def forward(self, grid, changed):
-            x = self.colour(grid.flatten(1)) + self.change(changed.flatten(1)) + self.place
+            x = self.colour(grid.flatten(1)) + self.change(changed.flatten(1)) + position(self)
             for b in self.blocks:
                 x = b(x)
             there = (grid.flatten(1) != PAD).float()[..., None]
@@ -59,11 +76,14 @@ def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context
     class Selector(nn.Module):
         def __init__(self):
             super().__init__()
-            self.colour = nn.Embedding(V, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02); self.cond = nn.Linear(zdim, d)
+            self.colour = nn.Embedding(V, d); self.cond = nn.Linear(zdim, d)
+            self.coords = Coords() if coords else None
+            if not coords:
+                self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
             self.blocks = blocks(layers_sel); self.head = nn.Linear(d, 1)
 
         def forward(self, grid, z):
-            x = self.colour(grid.flatten(1)) + self.place + self.cond(z)[:, None]
+            x = self.colour(grid.flatten(1)) + position(self) + self.cond(z)[:, None]
             for b in self.blocks:
                 x = b(x)
             return self.head(x).view(-1, S, S)
@@ -233,7 +253,7 @@ def train(args) -> None:
         kept = np.concatenate([by_task[t] for t in tasks])
         print(json.dumps({"observed target, selected share of the grid": round(float(touched[kept].mean()), 3),
                           "pairs whose target falls back to the changed cells": round(fallback / len(kept), 3)}), flush=True)
-    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich, reader_objects=args.reader_objects).to(device)
+    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich, reader_objects=args.reader_objects, coords=args.coords).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use = np.ones(args.kt)
@@ -278,7 +298,7 @@ def train(args) -> None:
             if touched is not None:
                 want = torch.as_tensor(tb, device=device).float().flatten(0, 1)
                 sc = soft.clamp(1e-6, 1 - 1e-6)
-                loss = loss + args.changed_objects * (-(want * sc.log() + (1 - want) * (1 - sc).log()) * there).sum() / there.sum()
+                loss = loss + args.changed_objects * (-(args.pos_weight * want * sc.log() + (1 - want) * (1 - sc).log()) * there).sum() / there.sum()
             if args.agree != "none":                                           # the two halves of the demonstrations should read alike
                 agree_loss = agreement(model.read_batch(xb[:, :2], yb[:, :2]).float(), model.read_batch(xb[:, 2:4], yb[:, 2:4]).float(), args.agree, args.agree_tau)
                 loss = loss + args.agree_weight * agree_loss
@@ -303,7 +323,7 @@ def evaluate(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False)).to(device)
+    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False), coords=a.get("coords", False)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     subsets = json.load(open(args.subsets))
     rows = []
@@ -363,6 +383,8 @@ def main() -> None:
     t.add_argument("--layers-exe", type=int, default=6)
     t.add_argument("--context", action="store_true")
     t.add_argument("--changed-objects", type=float, default=0.0, help="weight of the observed selector target: input objects holding a changed cell")
+    t.add_argument("--coords", action="store_true", help="reader and selector get row, column and coordinate positions instead of free cell vectors")
+    t.add_argument("--pos-weight", type=float, default=1.0, help="weight of the object cells in the observed target's cross-entropy")
     t.add_argument("--reader-objects", action="store_true", help="the reader sees the input objects holding a changed cell (else the changed cells)")
     t.add_argument("--agree", choices=["none", "infonce", "vicreg"], default="none", help="label-free agreement of z read from demonstrations 0-1 and 2-3")
     t.add_argument("--agree-weight", type=float, default=0.2)
