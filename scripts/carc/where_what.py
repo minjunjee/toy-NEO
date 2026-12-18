@@ -840,6 +840,17 @@ def eval_read(args) -> None:
             by_t[CHANGE[o["change"]]][o["t"]] += 1
     res["transformation code purity, training pairs"] = {k: round(v.most_common(1)[0][1] / sum(v.values()), 3) for k, v in by_t.items()}
     res["transformation codes, training pairs"] = {k: dict(v.most_common(3)) for k, v in by_t.items()}
+    # the other direction: for each code, the share of its episodes that come from its majority transformation, P(rule | code). The
+    # number above is the share of a rule's episodes on its top code, which falls when a rule is split over codes; this one falls only
+    # when a code mixes rules
+    by_code = defaultdict(Counter)
+    for rule, codes in by_t.items():
+        for c, n in codes.items():
+            by_code[c][rule] += n
+    tot = sum(sum(v.values()) for v in by_code.values())
+    res["P(rule | code), training pairs"] = {"episode-weighted": round(sum(v.most_common(1)[0][1] for v in by_code.values()) / max(1, tot), 3),
+                                              "lowest code": round(min(v.most_common(1)[0][1] / sum(v.values()) for v in by_code.values()), 3) if by_code else None,
+                                              "codes": len(by_code)}
     major = {k: v.most_common(1)[0][0] for k, v in by_t.items()}
     hr = [o for o in out if o["held"] == 1]
     res["held-out right with the training code of its transformation"] = round(np.mean([o["right"] and o["t"] == major.get(CHANGE[o["change"]]) for o in hr]), 3) if hr else None
