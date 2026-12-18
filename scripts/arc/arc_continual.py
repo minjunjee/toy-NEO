@@ -68,7 +68,7 @@ def load_tasks(path, min_rows=20, split_seed=0):
 
 def make_model(args, device):
     return A.build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, zdim=args.zdim, context=True, rich=True,
-                   reader_objects=True, coords=True, exe_loops=args.exe_loops, colour_in=args.colour_in, sel_loops=args.sel_loops).to(device)
+                   reader_objects=True, coords=True, exe_coords=bool(args.exe_coords), exe_loops=args.exe_loops, colour_in=args.colour_in, sel_loops=args.sel_loops).to(device)
 
 
 def batch_from_rows(x, y, touched, row_sets, rng, perm_on, aug=True):
@@ -352,6 +352,7 @@ def main():
         q.add_argument("--sel-loops", type=int, default=1)
         q.add_argument("--colour-in", choices=["none", "arg", "hist"], default="arg")
         q.add_argument("--perm", type=int, default=1, help="1: colour permutation of training episodes")
+        q.add_argument("--exe-coords", type=int, default=0, help="1: the executor gets row, column and coordinate positions")
         q.add_argument("--batch", type=int, default=16)
         q.add_argument("--lr", type=float, default=3e-4)
         q.add_argument("--m-size", type=float, default=0.4)
