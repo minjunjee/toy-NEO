@@ -480,6 +480,8 @@ def evaluate2(args) -> None:
     kt, pw = a["kt"], args.z_pos_weight                                        # path B: balanced by default; no size cost here
     rows = []
     for split, path in (("evaluation", args.evaluation), ("training", args.training)):
+        if split not in args.splits:
+            continue
         with np.load(path) as f:
             arc = {k: f[k] for k in f.files}
         names = [str(nm) for nm in arc["names"]]
@@ -591,25 +593,80 @@ def evaluate2(args) -> None:
                             "share": float(mt0.sum() / there[nd:].sum().clamp(min=1)), "demo IoU": masks[0][0],
                             "test IoU": float(((mt0 * tw_t).flatten(1).sum(1) / ((mt0 + tw_t) > 0).float().flatten(1).sum(1).clamp(min=1)).mean()),
                             "test mask exact": bool((mt0 == tw_t).all())}
+            # path E: a short sleep on the task's own demonstrations for the selecting side only. A copy of the reader and the selector is
+            # trained for --adapt-steps steps with the training loss of the selector (observed targets of the demonstrations, z read
+            # leave-one-out, random symmetry and colour permutation); the executor and the codebook stay frozen and shared. The
+            # (code, colour) pair is the one of path D. No test output is used.
+            if args.adapt_steps and nd >= 2 and tc:                            # only tasks whose demonstrations some (code, colour) reproduces
+                import copy
+                m2 = copy.deepcopy(model)
+                params = [q for n_, q in m2.named_parameters() if not n_.startswith("executor")]
+                for q in params:
+                    q.requires_grad_(True)
+                opt2 = torch.optim.Adam(params, lr=args.adapt_lr)
+                rng2 = np.random.default_rng(0)
+                wn = want.cpu().numpy()
+                for _ in range(args.adapt_steps):
+                    xb_, yb_, tb_ = [], [], []
+                    for _e in range(args.adapt_batch):
+                        sym = int(rng2.integers(8)); perm = np.arange(V); perm[1:10] = 1 + rng2.permutation(9)
+                        xb_.append(np.stack([transform(dxn[k], sym, perm) for k in range(nd)])); yb_.append(np.stack([transform(dyn[k], sym, perm) for k in range(nd)]))
+                        tb_.append(np.stack([(transform(np.where(dxn[k] == PAD, PAD, wn[k].astype(np.int64)), sym, np.arange(V)) == 1) for k in range(nd)]))
+                    xa = torch.as_tensor(np.stack(xb_), device=device); ya = torch.as_tensor(np.stack(yb_), device=device)
+                    ta = torch.as_tensor(np.stack(tb_), device=device).float().flatten(0, 1)
+                    with torch.autocast("cuda", dtype=torch.bfloat16):
+                        za = m2.leave_one_out(xa, ya).flatten(0, 1).float()
+                        xaf = xa.flatten(0, 1); tha = (xaf != PAD).float()
+                        sc = (torch.sigmoid(m2.selector(xaf, za).float()) * tha).clamp(1e-6, 1 - 1e-6)
+                    loss = (-(a.get("pos_weight", 1.0) * ta * sc.log() + (1 - ta) * (1 - sc).log()) * tha).sum() / tha.sum()
+                    opt2.zero_grad(); loss.backward(); opt2.step()
+                with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+                    ze = m2.read(dx, dy).float()
+                    soft = torch.sigmoid(m2.selector(grids, ze.expand(g, -1)).float()) * there
+                    masks = []
+                    for tau in (0.5, 0.3, 0.7):
+                        m = (soft > tau).float() * there
+                        iou = float(((m[:nd] * want).flatten(1).sum(1) / ((m[:nd] + want) > 0).float().flatten(1).sum(1).clamp(min=1)).mean())
+                        if not any(bool((m[nd:] == q[1]).all()) for q in masks):
+                            masks.append((iou, m[nd:]))
+                    masks.sort(key=lambda q: -q[0])
+                    answers = []
+                    for _, c, t_ in tc[:3]:
+                        for _, mt in masks[:3]:
+                            col = None if c is None else (h[nd:] if c == "hist" else torch.full((nt,), c, device=device, dtype=torch.long))
+                            pr = recompose(model.executor(tx, bg[nd:], mt, torch.full((nt,), t_, device=device), col), mt, tx, bg[nd:]).argmax(-1)
+                            if not any(bool((pr == p_).all()) for p_ in answers):
+                                answers.append(pr)
+                    answers = answers[:2]
+                    mt0 = masks[0][1]
+                    out["E"] = {"explained": bool(tc), "right": bool(answers) and bool((answers[0] == ty).all()),
+                                "right in two": any(bool((a_ == ty).all()) for a_ in answers), "code": tc[0][2] if tc else None,
+                                "share": float(mt0.sum() / there[nd:].sum().clamp(min=1)), "demo IoU": masks[0][0],
+                                "test IoU": float(((mt0 * tw_t).flatten(1).sum(1) / ((mt0 + tw_t) > 0).float().flatten(1).sum(1).clamp(min=1)).mean()),
+                                "test mask exact": bool((mt0 == tw_t).all())}
+                del m2
+            elif args.adapt_steps:
+                out["E"] = dict(out["D"])
             rows.append({"split": split, "task": name, "A": name in A, "B": name in B, **{f"{w} {k}": v for w, d_ in out.items() for k, v in d_.items()}})
     res = {}
-    for split in ("evaluation", "training"):
+    ways = ["A", "B", "D"] + (["E"] if args.adapt_steps else []) + (["O"] if args.oracle_mask else [])
+    for split in args.splits:
         r = [o for o in rows if o["split"] == split]
-        for way in (("A", "B", "D", "O") if args.oracle_mask else ("A", "B", "D")):
+        for way in ways:
             for name, sel in (("all", lambda o: True), ("B", lambda o: o["B"]), ("A", lambda o: o["A"])):
                 q = [o for o in r if sel(o)]
                 res[f"path {way}, {split}, {name}"] = {"tasks": len(q), "demonstrations explained": round(np.mean([o[f"{way} explained"] for o in q]), 3),
                                                        "right": round(np.mean([o[f"{way} right"] for o in q]), 3), "right in two attempts": round(np.mean([o[f"{way} right in two"] for o in q]), 3),
                                                        "selected share": round(np.mean([o[f"{way} share"] for o in q]), 3),
                                                        "demo mask IoU": round(np.mean([o[f"{way} demo IoU"] for o in q]), 3), "test mask IoU": round(np.mean([o[f"{way} test IoU"] for o in q]), 3)}
-                if way == "D":
-                    res[f"path {way}, {split}, {name}"]["test mask exact"] = round(np.mean([o["D test mask exact"] for o in q]), 3)
-                    res[f"path {way}, {split}, {name}"]["test mask exact among explained"] = round(np.mean([o["D test mask exact"] for o in q if o["D explained"]]), 3) if any(o["D explained"] for o in q) else None
+                if way in ("D", "E"):
+                    res[f"path {way}, {split}, {name}"]["test mask exact"] = round(np.mean([o[f"{way} test mask exact"] for o in q]), 3)
+                    res[f"path {way}, {split}, {name}"]["test mask exact among explained"] = round(np.mean([o[f"{way} test mask exact"] for o in q if o[f"{way} explained"]]), 3) if any(o[f"{way} explained"] for o in q) else None
             used = Counter(o[f"{way} code"] for o in r if o[f"{way} explained"])
             res[f"path {way}, {split}, codes"] = {"codes used by explained tasks": len(used), "codes shared by two or more tasks": sum(1 for c in used.values() if c > 1),
                                                   "explained tasks on a shared code": sum(c for c in used.values() if c > 1)}
     print(json.dumps(res, indent=1), flush=True)
-    (args.run / "eval2.json").write_text(json.dumps({"summary": res, "tasks": rows}, indent=1))
+    (args.run / args.out_name).write_text(json.dumps({"summary": res, "tasks": rows}, indent=1))
 
 
 def main() -> None:
@@ -663,6 +720,11 @@ def main() -> None:
     e2.add_argument("--subsets", type=Path, default=Path("data/arc/arc16_subsets.json"))
     e2.add_argument("--z-steps", type=int, default=50)
     e2.add_argument("--z-lr", type=float, default=0.05)
+    e2.add_argument("--adapt-steps", type=int, default=0, help="path E: steps of a per-task sleep of the reader and selector on the demonstrations' observed targets")
+    e2.add_argument("--adapt-lr", type=float, default=3e-4)
+    e2.add_argument("--adapt-batch", type=int, default=8)
+    e2.add_argument("--splits", nargs="+", default=["evaluation", "training"])
+    e2.add_argument("--out-name", default="eval2.json")
     e2.add_argument("--oracle-mask", action="store_true", help="diagnosis: also a path O with the observed target of every grid as the mask")
     e2.add_argument("--z-pos-weight", type=float, default=1.0, help="path B: object-cell weight of the cross-entropy that z is optimised on")
     args = p.parse_args()
