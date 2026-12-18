@@ -184,7 +184,29 @@ def data(args) -> None:
 
 # ---------------------------------------------------------------- model
 
-def build_model(ks, kt, d_sel, d_exe, layers_exe, layers_sel=2):
+def place_embedding(d, coords):
+    """Cell positions for a (S*S, d) grid embedding. Default: S*S free vectors, no notion of row or column order. With coords: a row
+    embedding plus a column embedding plus a linear map of the normalised coordinates (r/(S-1), c/(S-1)), so that above and left of
+    are linear in the input."""
+    import torch
+    from torch import nn
+
+    class Coords(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.row, self.col = nn.Embedding(S, d), nn.Embedding(S, d)
+            self.lin = nn.Linear(2, d)
+            r, c = torch.meshgrid(torch.arange(S), torch.arange(S), indexing="ij")
+            self.register_buffer("r", r.flatten(), persistent=False); self.register_buffer("c", c.flatten(), persistent=False)
+
+        def forward(self):
+            rc = torch.stack([self.r, self.c], -1).float() / (S - 1)
+            return self.row(self.r) + self.col(self.c) + self.lin(rc)
+
+    return Coords() if coords else None
+
+
+def build_model(ks, kt, d_sel, d_exe, layers_exe, layers_sel=2, coords=False):
     import torch
     from torch import nn
 
@@ -201,13 +223,16 @@ def build_model(ks, kt, d_sel, d_exe, layers_exe, layers_sel=2):
 
         def __init__(self):
             super().__init__()
-            self.colour = nn.Embedding(10, d_sel); self.place = nn.Parameter(torch.randn(S * S, d_sel) * 0.02)
+            self.colour = nn.Embedding(10, d_sel)
+            self.coords = place_embedding(d_sel, coords)
+            if self.coords is None:
+                self.place = nn.Parameter(torch.randn(S * S, d_sel) * 0.02)
             self.book = nn.Embedding(ks, d_sel)
             self.blocks = nn.ModuleList([Block(d_sel) for _ in range(layers_sel)])
             self.head = nn.Linear(d_sel, 1)
 
         def forward(self, grid, s):
-            x = self.colour(grid.flatten(1)) + self.place + self.book(s)[:, None]
+            x = self.colour(grid.flatten(1)) + (self.place if self.coords is None else self.coords()) + self.book(s)[:, None]
             for b in self.blocks:
                 x = b(x)
             return self.head(x).view(-1, S, S)
@@ -425,9 +450,161 @@ def evaluate(args) -> None:
     (args.run / "eval.json").write_text(json.dumps(res, indent=1))
 
 
+# ---------------------------------------------------------------- discrete selection codes chosen by the observed target
+
+def observed_objects(x, y):
+    """(..., S, S) input and output grids -> the input objects (4-connected cells of one colour other than the grid's most common
+    colour) that hold a changed cell. Computed from the pair alone: no rule, no true mask."""
+    from scipy import ndimage
+    flat_x, flat_y = x.reshape(-1, S, S), y.reshape(-1, S, S)
+    out = np.zeros(flat_x.shape, dtype=np.uint8)
+    for k in range(len(flat_x)):
+        g, ch = flat_x[k], flat_x[k] != flat_y[k]
+        bgc = np.bincount(g.flatten(), minlength=10).argmax()
+        for c in np.unique(g):
+            if c == bgc:
+                continue
+            lab, n = ndimage.label(g == c)
+            for i in range(1, n + 1):
+                if ch[lab == i].any():
+                    out[k][lab == i] = 1
+    return out.reshape(x.shape)
+
+
+def weighted_bce(soft, want, pos_weight):
+    """(..., S, S) cell probabilities against a 0/1 target, object cells weighted pos_weight; mean over cells."""
+    sc = soft.clamp(1e-6, 1 - 1e-6)
+    return -(pos_weight * want * sc.log() + (1 - want) * (1 - sc).log()).flatten(-2).mean(-1)
+
+
+def train_obs(args) -> None:
+    """Both where and what as discrete codebooks chosen by hard EM. Each episode (all 5 pairs) gets one selection code s and one
+    transformation code t. E step for s: the code whose masks best match the observed target of the 5 pairs (object-weighted cross-
+    entropy) plus an early usage price; E step for t: the code whose execution on the s mask best reproduces the 5 outputs, as in
+    train-read. M step: reconstruction through the mask, the observed-target cross-entropy for the selector, and the selected share."""
+    import torch
+    torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
+    device = torch.device("cuda")
+    with np.load(args.data) as f:
+        x, y, held, true_mask = f["x"], f["y"], f["held"], f["mask"]
+    touched = observed_objects(x, y)
+    print(json.dumps({"observed target equals the chosen objects (diagnosis)": round(float((touched == true_mask).reshape(len(x) * x.shape[1], -1).all(1).mean()), 3)}), flush=True)
+    train_rows = np.flatnonzero(held == 0)
+    model = build_model(args.ks, args.kt, args.d_sel, args.d_exe, args.layers, args.sel_layers, coords=args.coords).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s_: min(1.0, (s_ + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s_ / args.steps))))
+    use_s, use_t = np.ones(args.ks), np.ones(args.kt)
+    args.out.mkdir(parents=True, exist_ok=True)
+    log = open(args.out / "train.jsonl", "w")
+    t0 = time.time()
+    for step in range(args.steps):
+        rows = rng.choice(train_rows, size=args.batch)
+        xb = torch.as_tensor(x[rows], device=device).long(); yb = torch.as_tensor(y[rows], device=device).long()      # (B,5,S,S)
+        want = torch.as_tensor(touched[rows], device=device).float()
+        b, n = xb.shape[:2]
+        xf, yf = xb.flatten(0, 1), yb.flatten(0, 1)
+        bg = background(xf)
+        price = args.price * max(0.0, 1 - step / args.price_until)
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+            sx = xf.repeat_interleave(args.ks, 0); sc = torch.arange(args.ks, device=device).repeat(len(xf))
+            masks = torch.sigmoid(model.selector(sx, sc).float()).view(b, n, args.ks, S, S)
+            cost_s = weighted_bce(masks, want[:, :, None], args.pos_weight).sum(1)                 # (B,ks)
+            cost_s = cost_s + price * torch.as_tensor(use_s / use_s.sum(), device=device) * args.price_scale_s
+            s_star = cost_s.argmin(1)
+            ms = masks[torch.arange(b, device=device), :, s_star]                                   # (B,n,S,S)
+            md = ((ms > 0.5).float() if step >= args.hard_from else ms).flatten(0, 1)
+            ex = xf.repeat_interleave(args.kt, 0); em = md.repeat_interleave(args.kt, 0); ebg = bg.repeat_interleave(args.kt, 0)
+            et = torch.arange(args.kt, device=device).repeat(len(xf))
+            cost_t = torch.cat([nll(recompose(model.executor(ex[a:a + args.rows], ebg[a:a + args.rows], em[a:a + args.rows], et[a:a + args.rows]),
+                                              em[a:a + args.rows], ex[a:a + args.rows], ebg[a:a + args.rows]), yf.repeat_interleave(args.kt, 0)[a:a + args.rows])
+                                for a in range(0, len(ex), args.rows)]).view(b, n, args.kt).sum(1)
+            cost_t = cost_t + price * torch.as_tensor(use_t / use_t.sum(), device=device) * 100
+            t_star = cost_t.argmin(1)
+        for v in s_star.tolist():
+            use_s[v] += 1
+        for v in t_star.tolist():
+            use_t[v] += 1
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            soft = torch.sigmoid(model.selector(xf, s_star.repeat_interleave(n)).float())
+            m = ((soft > 0.5).float() + soft - soft.detach()) if step >= args.hard_from else soft
+            logp = recompose(model.executor(xf, bg, m, t_star.repeat_interleave(n)), m, xf, bg)
+            loss_rec = nll(logp, yf).mean() / (S * S)
+            loss_obs = weighted_bce(soft, want.flatten(0, 1), args.pos_weight).mean()
+            loss = loss_rec + args.changed_objects * loss_obs + args.m_size * soft.mean()
+        opt.zero_grad(set_to_none=True); loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
+        if (step + 1) % args.log_every == 0:
+            with torch.no_grad():
+                right = (logp.argmax(-1) == yf).flatten(1).all(1).float().mean().item()
+                tm = torch.as_tensor(true_mask[rows], device=device).float().flatten(0, 1)
+                mask_exact = ((soft > 0.5).float() == tm).flatten(1).all(1).float().mean().item()
+            rec = {"step": step + 1, "loss": round(loss_rec.item(), 4), "observed-target loss": round(loss_obs.item(), 4), "pairs exact": round(right, 3),
+                   "selected share": round(soft.mean().item(), 3), "mask equals the chosen objects (diagnosis)": round(mask_exact, 3),
+                   "selection codes used": int((use_s > 1 + 0.002 * use_s.sum()).sum()), "transformation codes used": int((use_t > 1 + 0.002 * use_t.sum()).sum()),
+                   "seconds": round(time.time() - t0)}
+            log.write(json.dumps(rec) + "\n"); log.flush(); print(json.dumps(rec), flush=True)
+            use_s *= 0.9; use_t *= 0.9
+    torch.save({"state": model.state_dict(), "args": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}}, args.out / "model.pt")
+
+
+def eval_obs(args) -> None:
+    """Frozen weights. The selection code is the one whose masks best match the observed targets of the 4 demonstrations; the
+    transformation code is searched on those masks so that every demonstration is reproduced; the query is answered with both."""
+    import torch
+    device = torch.device("cuda")
+    saved = torch.load(args.run / "model.pt", map_location=device)
+    a = saved["args"]
+    model = build_model(a["ks"], a["kt"], a["d_sel"], a["d_exe"], a["layers"], a["sel_layers"], coords=a.get("coords", False)).to(device)
+    model.load_state_dict(saved["state"]); model.eval()
+    with np.load(a["data"]) as f:
+        x, y, held, sel, chg, true_mask = f["x"], f["y"], f["held"], f["select"], f["change"], f["mask"]
+    rng = np.random.default_rng(1)
+    rows = np.concatenate([rng.choice(np.flatnonzero(held == 1), size=min(args.episodes, int((held == 1).sum())), replace=False),
+                           rng.choice(np.flatnonzero(held == 0), size=args.episodes, replace=False)])
+    touched = observed_objects(x[rows, :4], y[rows, :4])
+    ks, kt, out = a["ks"], a["kt"], []
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        for j, i in enumerate(rows):
+            xs = torch.as_tensor(x[i], device=device).long(); ys = torch.as_tensor(y[i], device=device).long()
+            masks = torch.sigmoid(model.selector(xs.repeat_interleave(ks, 0), torch.arange(ks, device=device).repeat(5)).float()).view(5, ks, S, S)
+            want = torch.as_tensor(touched[j], device=device).float()                               # (4,S,S), demonstrations only
+            s_ = int(weighted_bce(masks[:4], want[:, None], a["pos_weight"]).sum(0).argmin())
+            m = (masks[:, s_] > 0.5).float()
+            if args.true_mask:
+                m = torch.as_tensor(true_mask[i], device=device).float()
+            bg = background(xs)
+            pred = recompose(model.executor(xs.repeat_interleave(kt, 0), bg.repeat_interleave(kt, 0), m.repeat_interleave(kt, 0), torch.arange(kt, device=device).repeat(5)),
+                             m.repeat_interleave(kt, 0), xs.repeat_interleave(kt, 0), bg.repeat_interleave(kt, 0)).argmax(-1).view(5, kt, S, S)
+            fits = (pred[:4] == ys[:4, None]).flatten(2).all(2).all(0)
+            ok = torch.nonzero(fits).flatten().tolist()
+            t_ = ok[0] if ok else None
+            right = bool(t_ is not None and (pred[4, t_] == ys[4]).all())
+            mask_ok = bool((m[4] == torch.as_tensor(true_mask[i, 4], device=device).float()).all())
+            out.append({"held": int(held[i]), "select": int(sel[i]), "change": int(chg[i]), "explained": bool(ok), "right": right, "s": s_, "t": t_, "query mask right": mask_ok})
+    res = {}
+    for h, name in ((1, "held-out pairs"), (0, "training pairs")):
+        r = [o for o in out if o["held"] == h]
+        res[name] = {"episodes": len(r), "demonstrations explained": round(np.mean([o["explained"] for o in r]), 3), "query right": round(np.mean([o["right"] for o in r]), 3),
+                     "query mask equals the chosen objects": round(np.mean([o["query mask right"] for o in r]), 3)}
+        res[f"query mask right by selection rule, {name}"] = {SELECT[k]: round(np.mean([o["query mask right"] for o in r if o["select"] == k]), 3) for k in range(len(SELECT)) if any(o["select"] == k for o in r)}
+        res[f"query right by selection rule, {name}"] = {SELECT[k]: round(np.mean([o["right"] for o in r if o["select"] == k]), 3) for k in range(len(SELECT)) if any(o["select"] == k for o in r)}
+    for key, names, field in (("selection", SELECT, "select"), ("transformation", CHANGE, "change")):
+        code = "s" if key == "selection" else "t"
+        table = defaultdict(Counter)
+        for o in out:
+            if o["held"] == 0 and o[code] is not None:
+                table[names[o[field]]][o[code]] += 1
+        res[f"{key} code purity, training pairs"] = {k: round(v.most_common(1)[0][1] / sum(v.values()), 3) for k, v in table.items()}
+        res[f"{key} codes, training pairs"] = {k: dict(v.most_common(3)) for k, v in table.items()}
+    hr = [o for o in out if o["held"] == 1]
+    res["held-out by pair"] = {f"{SELECT[s__]}+{CHANGE[t__]}": round(np.mean([o["right"] for o in hr if (o["select"], o["change"]) == (s__, t__)]), 3) for s__, t__ in HELD}
+    print(json.dumps(res, indent=1), flush=True)
+    (args.run / ("eval_obs_truemask.json" if args.true_mask else "eval_obs.json")).write_text(json.dumps(res, indent=1))
+
+
 # ---------------------------------------------------------------- reading the selection from the demonstrations
 
-def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=32, rich=False, reader_objects=False):
+def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=32, rich=False, reader_objects=False, coords=False):
     """A selection programmer reads each demonstration as its input grid and the cells that changed (never the output colours) and
     pools the pairs into a selection vector z; the selector sees a grid and z; the executor is the one of build_model, with a
     transformation codebook of kt codes."""
@@ -447,11 +624,14 @@ def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=
 
         def __init__(self):
             super().__init__()
-            self.colour = nn.Embedding(10, d); self.change = nn.Embedding(2, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
+            self.colour = nn.Embedding(10, d); self.change = nn.Embedding(2, d)
+            self.coords = place_embedding(d, coords)
+            if self.coords is None:
+                self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
             self.blocks = nn.ModuleList([Block() for _ in range(layers_prog)])
 
         def forward(self, grid, changed):
-            x = self.colour(grid.flatten(1)) + self.change(changed.flatten(1)) + self.place
+            x = self.colour(grid.flatten(1)) + self.change(changed.flatten(1)) + (self.place if self.coords is None else self.coords())
             for b in self.blocks:
                 x = b(x)
             if not rich:
@@ -464,13 +644,16 @@ def build_read_model(kt, d=128, layers_prog=2, layers_sel=4, layers_exe=4, zdim=
     class SelectorZ(nn.Module):
         def __init__(self):
             super().__init__()
-            self.colour = nn.Embedding(10, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
+            self.colour = nn.Embedding(10, d)
+            self.coords = place_embedding(d, coords)
+            if self.coords is None:
+                self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
             self.cond = nn.Linear(zdim, d)
             self.blocks = nn.ModuleList([Block() for _ in range(layers_sel)])
             self.head = nn.Linear(d, 1)
 
         def forward(self, grid, z):
-            x = self.colour(grid.flatten(1)) + self.place + self.cond(z)[:, None]
+            x = self.colour(grid.flatten(1)) + (self.place if self.coords is None else self.coords()) + self.cond(z)[:, None]
             for b in self.blocks:
                 x = b(x)
             return self.head(x).view(-1, S, S)
@@ -553,7 +736,7 @@ def train_read(args) -> None:
                         if ch[lab == i].any():
                             touched[e, k][lab == i] = 1
         print(json.dumps({"observed target equals the chosen objects (diagnosis)": round(float((touched == true_mask).reshape(len(x) * x.shape[1], -1).all(1).mean()), 3)}), flush=True)
-    model = build_read_model(args.kt, args.d, args.layers_prog, args.sel_layers, args.layers, rich=args.rich, reader_objects=args.reader_objects).to(device)
+    model = build_read_model(args.kt, args.d, args.layers_prog, args.sel_layers, args.layers, rich=args.rich, reader_objects=args.reader_objects, coords=args.coords).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use_t = np.ones(args.kt)
@@ -619,7 +802,7 @@ def eval_read(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False)).to(device)
+    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False), coords=a.get("coords", False)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     with np.load(a["data"]) as f:
         x, y, held, sel, chg, true_mask = f["x"], f["y"], f["held"], f["select"], f["change"], f["mask"]
@@ -673,7 +856,7 @@ def probe_read(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False)).to(device)
+    model = build_read_model(a["kt"], a["d"], a["layers_prog"], a["sel_layers"], a["layers"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False), coords=a.get("coords", False)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     with np.load(a["data"]) as f:
         x, y, held, sel = f["x"], f["y"], f["held"], f["select"]
@@ -841,6 +1024,7 @@ def main() -> None:
     r.add_argument("--m-size", type=float, default=0.02)
     r.add_argument("--changed-objects", type=float, default=0.0, help="weight of an observed selector target: the input objects that hold a changed cell")
     r.add_argument("--reader-objects", action="store_true", help="the reader sees the input objects holding a changed cell instead of the changed cells")
+    r.add_argument("--coords", action="store_true", help="reader and selector get row, column and normalised-coordinate embeddings instead of free cell vectors")
     r.add_argument("--pos-weight", type=float, default=1.0, help="weight of the object cells in the observed selector target's cross-entropy")
     r.add_argument("--agree", choices=["none", "infonce", "vicreg"], default="none", help="label-free agreement of z read from demonstrations 0-1 and 2-3")
     r.add_argument("--agree-weight", type=float, default=0.2)
@@ -862,12 +1046,39 @@ def main() -> None:
     ro.add_argument("--rich", action="store_true")
     ro.add_argument("--steps", type=int, default=6000)
     ro.add_argument("--out", type=Path, required=True)
+    to = sub.add_parser("train-obs", help="selection and transformation codebooks by hard EM; selection codes chosen by the observed target")
+    to.add_argument("--data", type=Path, required=True)
+    to.add_argument("--ks", type=int, default=16)
+    to.add_argument("--kt", type=int, default=32)
+    to.add_argument("--d-sel", type=int, default=128)
+    to.add_argument("--d-exe", type=int, default=128)
+    to.add_argument("--layers", type=int, default=4)
+    to.add_argument("--sel-layers", type=int, default=4)
+    to.add_argument("--coords", action="store_true")
+    to.add_argument("--batch", type=int, default=32)
+    to.add_argument("--rows", type=int, default=8192)
+    to.add_argument("--steps", type=int, default=20000)
+    to.add_argument("--lr", type=float, default=3e-4)
+    to.add_argument("--changed-objects", type=float, default=1.0, help="weight of the observed-target cross-entropy in the M step")
+    to.add_argument("--pos-weight", type=float, default=8.0)
+    to.add_argument("--m-size", type=float, default=0.4)
+    to.add_argument("--price", type=float, default=1.0)
+    to.add_argument("--price-until", type=int, default=4000)
+    to.add_argument("--price-scale-s", type=float, default=10.0, help="usage price on selection codes, in units of the summed observed-target loss")
+    to.add_argument("--hard-from", type=int, default=3000)
+    to.add_argument("--log-every", type=int, default=100)
+    to.add_argument("--seed", type=int, default=0)
+    to.add_argument("--out", type=Path, required=True)
+    eo = sub.add_parser("eval-obs")
+    eo.add_argument("--run", type=Path, required=True)
+    eo.add_argument("--episodes", type=int, default=400)
+    eo.add_argument("--true-mask", action="store_true")
     er = sub.add_parser("eval-read")
     er.add_argument("--run", type=Path, required=True)
     er.add_argument("--episodes", type=int, default=400)
     er.add_argument("--true-mask", action="store_true", help="diagnosis: give the executor the chosen objects instead of the selector's mask")
     args = p.parse_args()
-    {"data": data, "train": train, "eval": evaluate, "oracle": oracle, "train-read": train_read, "eval-read": eval_read, "probe-read": probe_read, "reader-oracle": reader_oracle}[args.cmd](args)
+    {"data": data, "train": train, "eval": evaluate, "oracle": oracle, "train-read": train_read, "eval-read": eval_read, "probe-read": probe_read, "reader-oracle": reader_oracle, "train-obs": train_obs, "eval-obs": eval_obs}[args.cmd](args)
 
 
 if __name__ == "__main__":
