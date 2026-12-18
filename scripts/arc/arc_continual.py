@@ -305,6 +305,9 @@ def cmd_run(args):
         for p, ph in enumerate(phases):
             before = copy.deepcopy(model.state_dict()) if args.recipe == "ours" else None
             model.train()
+            # every phase is its own training run: a fresh optimiser and a warm-up and cosine schedule over the phase
+            opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+            sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s_: min(1.0, (s_ + 1) / 200) * 0.5 * (1 + math.cos(math.pi * min(1.0, s_ / args.phase_steps))))
             r = train_steps(model, opt, sched, x, y, touched, tasks, ph, memory, args, device, args.phase_steps, p * args.phase_steps, use, rng, args.recipe)
             model.eval()
             seen_now = seen + ph
