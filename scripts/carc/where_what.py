@@ -596,6 +596,14 @@ def eval_obs(args) -> None:
                 table[names[o[field]]][o[code]] += 1
         res[f"{key} code purity, training pairs"] = {k: round(v.most_common(1)[0][1] / sum(v.values()), 3) for k, v in table.items()}
         res[f"{key} codes, training pairs"] = {k: dict(v.most_common(3)) for k, v in table.items()}
+        by_code = defaultdict(Counter)                                         # the other direction: does a code mix rules?
+        for rule, codes in table.items():
+            for c, n in codes.items():
+                by_code[c][rule] += n
+        tot = sum(sum(v.values()) for v in by_code.values())
+        res[f"{key}: P(rule | code), training pairs"] = {"episode-weighted": round(sum(v.most_common(1)[0][1] for v in by_code.values()) / max(1, tot), 3),
+                                                         "lowest code": round(min(v.most_common(1)[0][1] / sum(v.values()) for v in by_code.values()), 3) if by_code else None,
+                                                         "codes": len(by_code)}
     hr = [o for o in out if o["held"] == 1]
     res["held-out by pair"] = {f"{SELECT[s__]}+{CHANGE[t__]}": round(np.mean([o["right"] for o in hr if (o["select"], o["change"]) == (s__, t__)]), 3) for s__, t__ in HELD}
     print(json.dumps(res, indent=1), flush=True)
