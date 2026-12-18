@@ -31,7 +31,7 @@ import numpy as np
 S, V, PAD = 16, 11, 10
 
 
-def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False, reader_objects=False, coords=False, exe_coords=False, exe_loops=1, colour_in="none"):
+def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False, reader_objects=False, coords=False, exe_coords=False, exe_loops=1, colour_in="none", sel_loops=1):
     import torch
     from torch import nn
 
@@ -83,9 +83,13 @@ def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context
             self.blocks = blocks(layers_sel); self.head = nn.Linear(d, 1)
 
         def forward(self, grid, z):
-            x = self.colour(grid.flatten(1)) + position(self) + self.cond(z)[:, None]
-            for b in self.blocks:
-                x = b(x)
+            x0 = self.colour(grid.flatten(1)) + position(self) + self.cond(z)[:, None]
+            x = x0
+            for loop in range(sel_loops):                                      # the same blocks again, the input added back each time
+                if loop:
+                    x = x + x0
+                for b in self.blocks:
+                    x = b(x)
             return self.head(x).view(-1, S, S)
 
     class Executor(nn.Module):
@@ -256,11 +260,14 @@ def train(args) -> None:
     import torch
     torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
     device = torch.device("cuda")
-    xs, ys, ts, off = [], [], [], 0
-    for path in args.rearc:                                                    # several task files, task ids kept apart
+    xs, ys, ts, off, task_file = [], [], [], 0, {}
+    for fi, path in enumerate(args.rearc):                                     # several task files, task ids kept apart
         with np.load(path) as f:
             xs.append(f["inputs"].astype(np.int64)); ys.append(f["outputs"].astype(np.int64)); tk = f["task"].astype(np.int64)
-        ts.append(tk + off); off += int(tk.max()) + 1
+        ts.append(tk + off)
+        for t_ in np.unique(tk + off):
+            task_file[int(t_)] = fi
+        off += int(tk.max()) + 1
     x, y, task = np.concatenate(xs), np.concatenate(ys), np.concatenate(ts)
     keep = np.array([same_size_partial(a, b) for a, b in zip(x, y)])
     by_task = {}
@@ -296,7 +303,11 @@ def train(args) -> None:
             by_task = {t: rows for t, rows in by_task.items() if len(rows) >= 5}
             tasks = sorted(by_task)
             print(json.dumps({"object pairs only: tasks": len(tasks), "pairs": int(sum(len(v) for v in by_task.values()))}), flush=True)
-    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich, reader_objects=args.reader_objects, coords=args.coords, exe_coords=args.exe_coords, exe_loops=args.exe_loops, colour_in=args.colour_in).to(device)
+    by_file = [[t_ for t_ in tasks if task_file[t_] == fi] for fi in range(len(args.rearc))]
+    shares = np.array(args.file_shares if args.file_shares else [len(v) for v in by_file], dtype=float)
+    shares = np.where(np.array([len(v) for v in by_file]) > 0, shares, 0.0); shares = shares / shares.sum()
+    print(json.dumps({"tasks per file": [len(v) for v in by_file], "episode share per file": [round(float(q), 3) for q in shares]}), flush=True)
+    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, zdim=args.zdim, context=args.context, rich=args.rich, reader_objects=args.reader_objects, coords=args.coords, exe_coords=args.exe_coords, exe_loops=args.exe_loops, colour_in=args.colour_in, sel_loops=args.sel_loops).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use = np.ones(args.kt)
@@ -307,7 +318,8 @@ def train(args) -> None:
         xb, yb = np.empty((args.batch, 5, S, S), dtype=np.int64), np.empty((args.batch, 5, S, S), dtype=np.int64)
         tb = np.zeros((args.batch, 5, S, S), dtype=np.int64)
         for i in range(args.batch):
-            rows = rng.choice(by_task[tasks[rng.integers(len(tasks))]], size=5, replace=False)
+            pool = by_file[rng.choice(len(by_file), p=shares)]                # a file by its share, then a task of that file
+            rows = rng.choice(by_task[pool[rng.integers(len(pool))]], size=5, replace=False)
             sym = int(rng.integers(8)); perm = np.arange(V)
             if not args.no_perm:
                 perm[1:10] = 1 + rng.permutation(9)
@@ -360,8 +372,14 @@ def train(args) -> None:
                 right = (logp.argmax(-1) == yf).flatten(1).all(1).float().mean().item()
                 share = (soft.sum((1, 2)) / there.sum((1, 2)).clamp(min=1)).mean().item()
                 changed = ((xf != yf).float().sum((1, 2)) / there.sum((1, 2)).clamp(min=1)).mean().item()
+                if touched is not None:                                        # the selector's hard mask against the observed target
+                    hm = (soft > 0.5).float() * there; wt = torch.as_tensor(tb, device=device).float().flatten(0, 1)
+                    iou = ((hm * wt).flatten(1).sum(1) / ((hm + wt) > 0).float().flatten(1).sum(1).clamp(min=1)).mean().item()
+                    mexact = (hm == wt).flatten(1).all(1).float().mean().item()
+                else:
+                    iou = mexact = None
             rec = {"step": step + 1, "loss": round(loss_rec.item(), 4), "pairs exact": round(right, 3), "selected share": round(share, 3),
-                   "changed share": round(changed, 3), "agreement loss": round(agree_loss.item(), 4) if args.agree != "none" else None, "codes used": int((use > 1 + 0.002 * use.sum()).sum()), "seconds": round(time.time() - t0)}
+                   "changed share": round(changed, 3), "mask IoU": round(iou, 3) if iou is not None else None, "mask exact": round(mexact, 3) if mexact is not None else None, "agreement loss": round(agree_loss.item(), 4) if args.agree != "none" else None, "codes used": int((use > 1 + 0.002 * use.sum()).sum()), "seconds": round(time.time() - t0)}
             log.write(json.dumps(rec) + "\n"); log.flush(); print(json.dumps(rec), flush=True)
             use *= 0.9
         if args.save_every and (step + 1) % args.save_every == 0:
@@ -374,7 +392,7 @@ def evaluate(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False), coords=a.get("coords", False), exe_coords=a.get("exe_coords", False), exe_loops=a.get("exe_loops", 1), colour_in=a.get("colour_in", "none")).to(device)
+    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], zdim=a.get("zdim", 32), context=a["context"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False), coords=a.get("coords", False), exe_coords=a.get("exe_coords", False), exe_loops=a.get("exe_loops", 1), colour_in=a.get("colour_in", "none"), sel_loops=a.get("sel_loops", 1)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     subsets = json.load(open(args.subsets))
     rows = []
@@ -452,14 +470,14 @@ def evaluate2(args) -> None:
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
     cin = a.get("colour_in", "none")
-    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False),
+    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], zdim=a.get("zdim", 32), context=a["context"], rich=a.get("rich", False),
                   reader_objects=a.get("reader_objects", False), coords=a.get("coords", False), exe_coords=a.get("exe_coords", False),
-                  exe_loops=a.get("exe_loops", 1), colour_in=cin).to(device)
+                  exe_loops=a.get("exe_loops", 1), colour_in=cin, sel_loops=a.get("sel_loops", 1)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     for prm in model.parameters():
         prm.requires_grad_(False)
     subsets = json.load(open(args.subsets))
-    kt, pw = a["kt"], a.get("pos_weight", 1.0)
+    kt, pw = a["kt"], args.z_pos_weight                                        # path B: balanced by default; no size cost here
     rows = []
     for split, path in (("evaluation", args.evaluation), ("training", args.training)):
         with np.load(path) as f:
@@ -525,8 +543,12 @@ def evaluate2(args) -> None:
                         break
                 right1 = bool(answers) and bool((answers[0] == ty).all())
                 right2 = right1 or (len(answers) > 1 and bool((answers[1] == ty).all()))
+                hard = (soft > 0.5).float() * there                                    # diagnosis only: the test target uses the test output
+                tw = torch.as_tensor(np.stack([observed_mask(dxn[k], dyn[k]) for k in range(nd)] + [observed_mask(tq, yq) for tq, yq in zip(tx.cpu().numpy(), ty.cpu().numpy())]), device=device)
+                ious = ((hard * tw).flatten(1).sum(1) / ((hard + tw) > 0).float().flatten(1).sum(1).clamp(min=1)).tolist()
                 out[way] = {"explained": bool(cands), "right": right1, "right in two": right2, "code": cands[0][3] if cands else None,
-                            "share": float((soft[nd:] > 0.5).float().sum() / there[nd:].sum().clamp(min=1))}
+                            "share": float((soft[nd:] > 0.5).float().sum() / there[nd:].sum().clamp(min=1)),
+                            "demo IoU": float(np.mean(ious[:nd])), "test IoU": float(np.mean(ious[nd:]))}
             rows.append({"split": split, "task": name, "A": name in A, "B": name in B, **{f"{w} {k}": v for w, d_ in out.items() for k, v in d_.items()}})
     res = {}
     for split in ("evaluation", "training"):
@@ -536,7 +558,8 @@ def evaluate2(args) -> None:
                 q = [o for o in r if sel(o)]
                 res[f"path {way}, {split}, {name}"] = {"tasks": len(q), "demonstrations explained": round(np.mean([o[f"{way} explained"] for o in q]), 3),
                                                        "right": round(np.mean([o[f"{way} right"] for o in q]), 3), "right in two attempts": round(np.mean([o[f"{way} right in two"] for o in q]), 3),
-                                                       "selected share": round(np.mean([o[f"{way} share"] for o in q]), 3)}
+                                                       "selected share": round(np.mean([o[f"{way} share"] for o in q]), 3),
+                                                       "demo mask IoU": round(np.mean([o[f"{way} demo IoU"] for o in q]), 3), "test mask IoU": round(np.mean([o[f"{way} test IoU"] for o in q]), 3)}
             used = Counter(o[f"{way} code"] for o in r if o[f"{way} explained"])
             res[f"path {way}, {split}, codes"] = {"codes used by explained tasks": len(used), "codes shared by two or more tasks": sum(1 for c in used.values() if c > 1),
                                                   "explained tasks on a shared code": sum(c for c in used.values() if c > 1)}
@@ -549,6 +572,9 @@ def main() -> None:
     sub = p.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("train")
     t.add_argument("--rearc", type=Path, nargs="+", default=[Path("data/arc/rearc_train_16.npz")], help="one or more task files, e.g. re-ARC and BARC")
+    t.add_argument("--file-shares", type=float, nargs="+", help="share of episodes drawn from each task file (default: by task count)")
+    t.add_argument("--zdim", type=int, default=32)
+    t.add_argument("--sel-loops", type=int, default=1, help="the selector's blocks run this many times with shared weights")
     t.add_argument("--colour-in", choices=["none", "arg", "hist"], default="none", help="colour input to the executor, read from the other pairs' outputs")
     t.add_argument("--kt", type=int, default=32)
     t.add_argument("--d", type=int, default=128)
@@ -592,6 +618,7 @@ def main() -> None:
     e2.add_argument("--subsets", type=Path, default=Path("data/arc/arc16_subsets.json"))
     e2.add_argument("--z-steps", type=int, default=50)
     e2.add_argument("--z-lr", type=float, default=0.05)
+    e2.add_argument("--z-pos-weight", type=float, default=1.0, help="path B: object-cell weight of the cross-entropy that z is optimised on")
     args = p.parse_args()
     {"train": train, "eval": evaluate, "eval2": evaluate2}[args.cmd](args)
 
