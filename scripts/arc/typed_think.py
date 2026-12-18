@@ -279,6 +279,14 @@ def same_value(a, b) -> bool:
     return np.array_equal(a[1], b[1])
 
 
+def digest(v) -> int:
+    """A hash that is equal exactly when same_value is true (same kind, same arrays)."""
+    if v[0] == KIND["list"]:
+        return hash((v[0], len(v[1])) + tuple((x.shape, x.dtype.str, x.tobytes()) for x in v[1]))
+    x = np.asarray(v[1])
+    return hash((v[0], x.shape, x.dtype.str, x.tobytes()))
+
+
 # ---------------------------------------------------------------- the programmer -----------------------------------------------------
 class Block(nn.Module):
     """Pre-norm attention with 2D RoPE on the first S*S tokens and a key padding mask."""
@@ -303,10 +311,53 @@ class Block(nn.Module):
         return x + F.dropout(self.ff(self.n2(x)), self.p, self.training)
 
 
+class EffectNet(nn.Module):
+    """Reads probes (ops, P, ...): the bound input grid and selection layers, the output layer by kind, input and output small tokens,
+    and pools them into one vector an operation."""
+
+    def __init__(self, d: int, ch: int = 32) -> None:
+        super().__init__()
+        self.in_grid, self.in_cells = nn.Embedding(12, ch), nn.Embedding(12, ch)
+        self.out_layer = nn.ModuleList([nn.Embedding(12, ch) for _ in range(4)])
+        self.conv = nn.Sequential(nn.Conv2d(3 * ch, 64, 3, padding=1), nn.GELU(), nn.Conv2d(64, 64, 3, padding=1), nn.GELU(), nn.Conv2d(64, 64, 3, padding=1), nn.GELU())
+        self.small_in, self.small_out = nn.Embedding(49, 64), nn.Embedding(49, 64)
+        self.kind = nn.Embedding(5, 128)
+        self.out = nn.Sequential(nn.Linear(128, d), nn.GELU(), nn.Linear(d, d))
+
+    def forward(self, t: dict):
+        ops, P = t["in_grid"].shape[:2]
+        g, c, o = t["in_grid"].long().flatten(0, 1), t["in_cells"].long().flatten(0, 1), t["out_layer"].long().flatten(0, 1)
+        k = t["out_kind"].long().flatten()
+        ol = torch.zeros(len(o), S, S, self.in_grid.embedding_dim, device=o.device, dtype=self.in_grid.weight.dtype)
+        for kk in range(4):
+            ol = ol + self.out_layer[kk](o) * (k == kk)[:, None, None, None]
+        x = torch.cat([self.in_grid(g), self.in_cells(c), ol], dim=-1).permute(0, 3, 1, 2)
+        h = self.conv(x)
+        pooled = torch.cat([h.mean(dim=(2, 3)), h.amax(dim=(2, 3))], dim=-1)                         # (ops*P, 128)
+        pooled = pooled + torch.cat([self.small_in(t["in_small"].long().flatten(0, 1)).sum(1), self.small_out(t["out_small"].long().flatten(0, 1)).sum(1)], dim=-1)
+        pooled = pooled + self.kind(torch.where(t["valid"].flatten(), k, torch.full_like(k, 4)))
+        v = self.out(pooled).view(ops, P, -1)
+        w = t["valid"].float()[..., None]
+        return (v * w).sum(1) / w.sum(1).clamp(min=1)
+
+
 class Programmer(nn.Module):
-    def __init__(self, ops: int, d: int = 256, layers: int = 4, heads: int = 8, dropout: float = 0.0) -> None:
+    def __init__(self, ops: int, d: int = 256, layers: int = 4, heads: int = 8, dropout: float = 0.0, effects: dict | None = None,
+                 reg_pos: bool = False) -> None:
         super().__init__()
         self.ops = ops
+        # reg_pos: a register token also reads where its layer is, the mean of a learned vector per cell over the cells it occupies
+        # (a selection's or list's chosen cells, a grid's extent). Without it a register token is the mean of its cells' colour
+        # vectors, the same wherever the object lies, and only the latest grid and selection are read with positions.
+        self.reg_pos = nn.Embedding(S * S, d) if reg_pos else None
+        # effects (op_probes): an operation is scored by what it does, not by its index: a small network reads every operation's
+        # probe inputs and outputs (ops_probes) into one vector, and the score is the programmer's query against that vector
+        self.effects = None
+        if effects is not None:
+            self.effects = {k: torch.as_tensor(v) for k, v in effects.items()}
+            self.effect_net = EffectNet(d)
+            self.effect_query = nn.Sequential(nn.Linear(2 * d, d), nn.GELU(), nn.Linear(d, d))
+            self._effect_cache = None
         self.cell = nn.ModuleList([nn.Embedding(12, d) for _ in range(4)])          # input, latest grid, latest selection, target
         self.layer = nn.ModuleList([nn.Embedding(12, d) for _ in range(4)])         # a register's layer, by kind
         self.kind = nn.Embedding(4, d)
@@ -336,6 +387,10 @@ class Programmer(nn.Module):
         for k in range(4):
             e = self.layer[k](st["r_layer"].flatten(3)).mean(dim=3)                                      # (B,D,R,d)
             lay = lay + e * (st["r_kind"] == k).unsqueeze(-1)
+        if self.reg_pos is not None:
+            flat = st["r_layer"].flatten(3)                                                              # (B,D,R,S*S)
+            occ = torch.where((st["r_kind"] == KIND["grid"]).unsqueeze(-1), flat != PAD, flat != 0).to(lay.dtype)
+            lay = lay + (occ @ self.reg_pos.weight.to(lay.dtype)) / occ.sum(-1, keepdim=True).clamp(min=1)
         regs = (self.kind(st["r_kind"]) + self.maker(st["r_maker"]) + lay + self.small(st["r_small"]).sum(3) + self.count(st["r_count"])
                 + self.place(torch.arange(r, device=cells.device)) + self.special[1])
         head = torch.cat([self.special[0].expand(b, dm, 1, -1), self.z_ctx.expand(b, dm, 1, -1)], dim=2)
@@ -353,13 +408,38 @@ class Programmer(nn.Module):
     def families(self, summary):
         return self.fam_head(summary)
 
+    def effect_table(self, use_cache: bool = False):
+        """(ops, d): every operation's vector from its probes; cached while the network does not learn."""
+        if use_cache and self._effect_cache is not None:
+            return self._effect_cache
+        dev = self.fam_emb.weight.device
+        if getattr(self, "_eff_dev", None) is None or next(iter(self._eff_dev.values())).device != dev:
+            self._eff_dev = {k: v.to(dev) for k, v in self.effects.items()}
+        t = self._eff_dev
+        table = self.effect_net(t)
+        if use_cache:
+            self._effect_cache = table.detach()
+        return table
+
     def operations(self, summary, fam):
+        if self.effects is not None:
+            q = self.effect_query(torch.cat([summary, self.fam_emb(fam)], dim=-1))
+            table = self.effect_table(use_cache=not self.training)
+            return q @ table.to(q.dtype).T / math.sqrt(q.shape[-1])
         return self.op_head(torch.cat([summary, self.fam_emb(fam)], dim=-1))
 
     def pointer(self, summary, regs, fam, op, role, chosen):
         """chosen (B,d): sum of the register tokens already chosen. -> logits over registers (B,R)."""
         q = self.query(torch.cat([summary, self.fam_emb(fam), self.op_emb(op.clamp(min=0).masked_fill(op < 0, self.ops)), self.role_emb(role), chosen], dim=-1))
         return torch.einsum("bd,brd->br", q, self.key(regs)) / math.sqrt(q.shape[-1])
+
+
+def load_programmer(saved: dict, device) -> Programmer:
+    """A saved programmer (programmer.pt contents) rebuilt with the options it was trained with, in eval mode."""
+    effects = dict(np.load(saved["effects_path"])) if saved.get("effects_path") else None
+    model = Programmer(saved["ops"], saved["d"], saved["layers"], effects=effects, reg_pos=saved.get("reg_pos", False)).to(device)
+    model.load_state_dict(saved["state"]); model.eval()
+    return model
 
 
 def state_arrays(regs_by_demo: list, inputs: list, targets: list, makers: list) -> dict:
@@ -456,6 +536,7 @@ def validation_tasks(steps_file: Path, processes: int) -> list:
 
 def episodes(args) -> None:
     load_programs(args.dsl)
+    typed_steps.SOURCE["load_constants"] = args.load_constants      # plans read numeric and direction constants as registers (typed_plan)
     held, encodable = validation_tasks(args.steps, args.processes)
     _, _, index, _, _ = op_index(args.steps)
     with np.load(args.train) as f:
@@ -547,6 +628,10 @@ def train(args) -> None:
     data = parts[0]
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(data["steps_file"]), device)
     eps = [e for part in parts for e in part["episodes"]]
+    long = sum(1 for e in eps if len(e["actions"]) + 1 > RMAX)
+    eps = [e for e in eps if len(e["actions"]) + 1 <= RMAX]      # a register past RMAX has no place token (plans with constants can be longer)
+    if long:
+        print(f"episodes longer than {RMAX - 1} steps left out: {long}", flush=True)
     if any(part["validation"] != data["validation"] for part in parts):
         raise ValueError("episode files hold out different validation tasks")
     t0 = time.time()
@@ -559,10 +644,13 @@ def train(args) -> None:
             if a["op"] >= 0:
                 compat[a["fam"]].add(a["op"])
     sigs = [signature(o) for o in ops]
-    model = Programmer(len(ops), args.d, args.layers, dropout=args.dropout).to(device)
+    effects = dict(np.load(args.effects)) if args.effects else None
+    model = Programmer(len(ops), args.d, args.layers, dropout=args.dropout, effects=effects, reg_pos=args.reg_pos).to(device)
     if args.init:
-        model.load_state_dict(torch.load(args.init, map_location=device)["state"])
-        print(f"from {args.init}", flush=True)
+        missing, unexpected = model.load_state_dict(torch.load(args.init, map_location=device)["state"], strict=False)
+        if unexpected or any(not k.startswith("reg_pos") for k in missing):
+            raise ValueError(f"init does not match: missing {missing}, unexpected {unexpected}")
+        print(f"from {args.init}" + (f", new {missing}" if missing else ""), flush=True)
     weights = np.array([args.long_weight if len(eps[k]["actions"]) >= args.long_from else 1.0 for k, _ in samples])
     weights = weights / weights.sum()
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
@@ -612,7 +700,8 @@ def train(args) -> None:
         if args.save_every and (it + 1) % args.save_every == 0 and it + 1 < args.iters:
             part = args.out / f"step{it + 1}"; part.mkdir(parents=True, exist_ok=True)
             torch.save({"state": model.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "compat": {int(k): sorted(v) for k, v in compat.items()},
-                        "validation": data["validation"], "steps_file": data["steps_file"]}, part / "programmer.pt")
+                        "validation": data["validation"], "steps_file": data["steps_file"], "effects_path": str(args.effects) if args.effects else None,
+                "reg_pos": args.reg_pos}, part / "programmer.pt")
         if it % 500 == 0 or it == args.iters - 1:
             with torch.no_grad():
                 fr = float((model.families(summary).argmax(-1) == fam_t).float().mean())
@@ -620,7 +709,8 @@ def train(args) -> None:
             print(json.dumps({"iter": it, "loss": round(float(loss), 4), "family right": round(fr, 3), "operation right": round(orr, 3),
                               "pointer right": round(float(torch.cat(right_p).mean()), 3) if right_p else None, "seconds": round(time.time() - start)}), flush=True)
     torch.save({"state": model.state_dict(), "ops": len(ops), "d": args.d, "layers": args.layers, "compat": {int(k): sorted(v) for k, v in compat.items()},
-                "validation": data["validation"], "steps_file": data["steps_file"]}, args.out / "programmer.pt")
+                "validation": data["validation"], "steps_file": data["steps_file"], "effects_path": str(args.effects) if args.effects else None,
+                "reg_pos": args.reg_pos}, args.out / "programmer.pt")
 
 
 # ---------------------------------------------------------------- dreams -------------------------------------------------------------
@@ -722,6 +812,19 @@ def dreams(args) -> None:
             for o in np.flatnonzero(rule[fam]):
                 if tasks_of[int(o)] and not tasks_of[int(o)] <= held_ids:
                     op_freq[fam][int(o)] = math.sqrt(rows[o])
+    pools = [{"inputs": e["inputs"]} for e in eps]
+    if args.inputs_from != "episodes":
+        # test-time inputs: the grids of the named split's tasks (demonstration and test inputs, never an output), each task's set of
+        # inputs as one dream's inputs; the programs are still drawn from the training plans and the operation weights
+        with np.load(args.arc) as f:
+            arc = {k: f[k] for k in f.files}
+        names = [str(n) for n in arc["names"]]
+        wanted = data["validation"] if args.inputs_from == "validation" else [n for n in (args.tasks or [])]
+        pools = []
+        for n in wanted:
+            t = names.index(n)
+            grids = np.concatenate([arc["demo_inputs"][arc["demo_task"] == t], arc["test_inputs"][arc["test_task"] == t]])[:, :S, :S]
+            pools.append({"inputs": np.ascontiguousarray(grids.astype(np.uint8))})
     progs = []
     while len(progs) < args.n * 3:
         if rng.random() < args.splice_share:
@@ -732,7 +835,7 @@ def dreams(args) -> None:
             continue
         p = cone(p)
         if p and len(p) <= 16:
-            progs.append((p, rng.choice(eps)))
+            progs.append((p, rng.choice(pools)))
     t0 = time.time()
     batch = [{"actions": p, "inputs": e["inputs"]} for p, e in progs]
     regs = run_waves(engine, batch)
@@ -758,6 +861,67 @@ def dreams(args) -> None:
         pickle.dump({"episodes": kept, "validation": data["validation"], "encodable": data["encodable"], "steps_file": data["steps_file"]}, f)
 
 
+# ---------------------------------------------------------------- operation probes -------------------------------------------------
+def probes(args) -> None:
+    """Every operation run on up to P probe states drawn from training episodes (registers bound to the latest of each kind), with the
+    frozen step model; the inputs and outputs are what Programmer(effects=...) reads to score operations by their effect."""
+    rng = random.Random(args.seed)
+    device = torch.device("cuda")
+    data = pickle.load(open(args.episodes, "rb"))
+    engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(data["steps_file"]), device)
+    sigs = [signature(o) for o in ops]
+    eps = data["episodes"]
+    pick = rng.sample(range(len(eps)), min(args.states, len(eps)))
+    regs = run_waves(engine, [eps[k] for k in pick])
+    states = [r[0][: t + 1] for r, k in zip(regs, pick) for t in range(len(eps[k]["actions"]) + 1)]
+    rng.shuffle(states)
+    P = args.per_op
+    items, where = [], []
+    for o in range(len(ops)):
+        g, c, sm = sigs[o]
+        fam = FAM["split"] if int(op_type[o]) == 3 else FAM["A"]
+        found = 0
+        for st in states:
+            byk = {k: [j for j in range(len(st) - 1, -1, -1) if st[j][0] == k] for k in range(4)}
+            if len(byk[KIND["grid"]]) < g or len(byk[KIND["cells"]]) < c or len(byk[KIND["small"]]) < sm:
+                continue
+            args_ = byk[KIND["grid"]][:g] + byk[KIND["cells"]][:c] + byk[KIND["small"]][:sm]
+            items.append((st, {"fam": fam, "op": o, "args": args_})); where.append((o, found, st, args_))
+            found += 1
+            if found == P:
+                break
+    vals = engine.run(items)
+    arr = {"in_grid": np.full((len(ops), P, S, S), PAD, dtype=np.uint8), "in_cells": np.zeros((len(ops), P, S, S), dtype=np.uint8),
+           "in_small": np.full((len(ops), P, 4), EMPTY, dtype=np.uint8), "out_layer": np.zeros((len(ops), P, S, S), dtype=np.uint8),
+           "out_small": np.full((len(ops), P, 2), EMPTY, dtype=np.uint8), "out_kind": np.zeros((len(ops), P), dtype=np.uint8),
+           "valid": np.zeros((len(ops), P), dtype=bool)}
+    for (o, j, st, a), v in zip(where, vals):
+        if v is None:
+            continue
+        g, c, sm = sigs[o]
+        if g:
+            arr["in_grid"][o, j] = st[a[0]][1]
+        if c:
+            arr["in_cells"][o, j] = st[a[g]][1]
+        for q in range(sm):
+            arr["in_small"][o, j, 2 * q: 2 * q + 2] = st[a[g + c + q]][1]
+        k, val = v
+        arr["out_kind"][o, j] = k
+        if k == KIND["small"]:
+            arr["out_small"][o, j] = val
+        elif k == KIND["list"]:
+            u = np.zeros((S, S), dtype=np.uint8)
+            for m in val:
+                u = np.where(u == 0, m, u)
+            arr["out_layer"][o, j] = u
+        else:
+            arr["out_layer"][o, j] = val
+        arr["valid"][o, j] = True
+    np.savez_compressed(args.out, **arr)
+    n = arr["valid"].sum(1)
+    print(f"operations {len(ops)}: probes a operation median {int(np.median(n))}, with none {int((n == 0).sum())}; executor calls {engine.calls}")
+
+
 # ---------------------------------------------------------------- search -------------------------------------------------------------
 @torch.no_grad()
 def grid_distance(regs_by_demo, targets) -> float:
@@ -771,17 +935,23 @@ def grid_distance(regs_by_demo, targets) -> float:
 
 
 def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width=16, budget=1024, max_len=14, k_fam=3, k_op=6, k_arg=2, expand=4,
-          exhaustive=False, progress_share=0.0, max_exec=20000):
+          exhaustive=False, progress_share=0.0, max_exec=20000, value=None, value_share=0.0, exh_k_arg=1, dedup=False, op_bonus=None):
     """Policy-only beam. Returns (actions or None, nodes run, executor calls).
     exhaustive: every allowed operation of each chosen family is run (registers bound by the pointer's first choice), not the
     programmer's k_op best, and every child is checked against the demonstrations; the node budget is not applied, max_exec caps the
     children of one depth. progress_share: that share of the beam keeps the children whose latest grid is nearest the target cell by
-    cell (grid_distance), the rest the children with the best programmer score."""
+    cell (grid_distance), the rest the children with the best programmer score. value (scripts/arc/typed_value.py) with value_share:
+    that share of the beam keeps the children the value scores highest."""
     device = next(model.parameters()).device
     calls0, nodes = engine.calls, 0
     if exhaustive:
-        k_op, k_arg = 10**9, 1
+        k_op, k_arg = 10**9, exh_k_arg
     beam = [{"regs": [[(KIND["grid"], x)] for x in demo_in], "acts": [], "lp": 0.0}]
+    if dedup:
+        # a state is the set of values its registers hold on every demonstration; children of any beam nodes that hold the same set
+        # (the same steps in another order, or another operation making the same value) are one state: the best-scored one is kept
+        beam[0]["dig"] = [{digest(r[0])} for r in beam[0]["regs"]]
+        beam[0]["key"] = frozenset([tuple(digest(r[0]) for r in beam[0]["regs"])])
     targets = [(KIND["grid"], y) for y in demo_out]
     beam[0]["dist"] = grid_distance(beam[0]["regs"], targets)
     role_kind = torch.tensor(ROLE_KIND, device=device)
@@ -808,6 +978,8 @@ def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width
                     partial.append((i, f, -1, roles(f, (0, 0, 0)), [], float(flp[i, f])))
                 else:
                     ol = F.log_softmax(model.operations(summary[i: i + 1], torch.tensor([f], device=device)).float().masked_fill(~(fam_ops[f] & allowed)[None], -1e9), -1)[0]
+                    if op_bonus is not None:                # a task-level prior over operations (typed_llm_hints.py): added log score
+                        ol = ol + op_bonus
                     taken = 0
                     for o in torch.argsort(ol, descending=True).tolist():
                         if ol[o] < -1e8 or taken == k_op:
@@ -849,17 +1021,40 @@ def think(model, engine, demo_in, demo_out, allowed, fam_ops, sigs, n_ops, width
             if any(x is None for x in v):
                 continue
             regs = beam[p[0]]["regs"]
-            if all(any(same_value(x, r) for r in regs[d]) for d, x in enumerate(v)):
+            if dedup:
+                dv = tuple(digest(x) for x in v)
+                if all(h in beam[p[0]]["dig"][d] for d, h in enumerate(dv)):
+                    continue                            # nothing new on any demonstration
+            elif all(any(same_value(x, r) for r in regs[d]) for d, x in enumerate(v)):
                 continue                                # nothing new on any demonstration
             act = {"fam": p[1], "op": p[2], "args": p[4]}
             child = {"regs": [regs[d] + [v[d]] for d in range(len(demo_in))], "acts": beam[p[0]]["acts"] + [act], "lp": score}
+            if dedup:
+                child["dig"] = [beam[p[0]]["dig"][d] | {h} for d, h in enumerate(dv)]
+                child["key"] = beam[p[0]]["key"] | {dv}
             if all(same_value(x, y) for x, y in zip(v, targets)):
                 return child["acts"], nodes, engine.calls - calls0
             child["dist"] = grid_distance(child["regs"], targets) if v[0][0] == KIND["grid"] else beam[p[0]]["dist"]
             children.append(child)
+        if dedup:
+            best = {}
+            for c in children:
+                if c["key"] not in best or c["lp"] > best[c["key"]]["lp"]:
+                    best[c["key"]] = c
+            children = list(best.values())
         if not children or (nodes >= budget and not exhaustive):
             break
         ranked = sorted(children, key=lambda c: -c["lp"])
+        if value is not None and value_share > 0:
+            import typed_value
+            vs = typed_value.scores(value, [state_arrays(c["regs"], demo_in, demo_out, maker_ids(c["acts"], n_ops)) for c in children], device)
+            for c, v in zip(children, vs):
+                c["v"] = v
+            by_v = int(round(width * value_share))
+            top_v = sorted(children, key=lambda c: -c["v"])[:by_v]
+            ids = {id(c) for c in top_v}
+            beam = top_v + [c for c in ranked if id(c) not in ids][: width - by_v]
+            continue
         near = int(round(width * progress_share))
         beam = ranked[: width - near]
         if near:
@@ -889,10 +1084,13 @@ def harvest(args) -> None:
     saved = torch.load(args.run / "programmer.pt", map_location=device)
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(saved["steps_file"]), device)
     _, _, _, _, rearc_names = op_index(Path(saved["steps_file"]))
-    model = Programmer(saved["ops"], saved["d"], saved["layers"]).to(device)
-    model.load_state_dict(saved["state"]); model.eval()
+    model = load_programmer(saved, device)
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
+    value_model = None
+    if getattr(args, "value", None):
+        import typed_value
+        value_model = typed_value.load_value(args.value, device)
     held_ids = {rearc_names.index(n) for n in saved["validation"] if n in rearc_names}
     allowed = torch.tensor([not (tasks_of[o] and tasks_of[o] <= held_ids) for o in range(len(ops))], device=device)
     jobs = []
@@ -914,7 +1112,8 @@ def harvest(args) -> None:
     jobs = jobs[args.part:: args.parts]
     found, t0 = [], time.time()
     for name, di, do in jobs:
-        acts, nodes, calls = think(model, engine, di, do, allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg)
+        acts, nodes, calls = think(model, engine, di, do, allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg,
+                                   exhaustive=args.exhaustive, max_exec=args.max_exec, exh_k_arg=args.exh_k_arg, value=value_model, value_share=args.value_share)
         if acts is not None:
             found.append({"task": name, "actions": acts, "inputs": np.stack(di), "outputs": np.stack(do)})
     lengths = Counter(len(f["actions"]) for f in found)
@@ -929,10 +1128,13 @@ def search(args) -> None:
     saved = torch.load(args.run / "programmer.pt", map_location=device)
     engine, ops, op_type, index, tasks_of = load_engine(args.executor, Path(saved["steps_file"]), device)
     _, _, _, _, rearc_names = op_index(Path(saved["steps_file"]))
-    model = Programmer(saved["ops"], saved["d"], saved["layers"]).to(device)
-    model.load_state_dict(saved["state"]); model.eval()
+    model = load_programmer(saved, device)
     sigs = [signature(o) for o in ops]
     fam_ops = family_rule(op_type, sigs, device)
+    value_model = None
+    if getattr(args, "value", None):
+        import typed_value
+        value_model = typed_value.load_value(args.value, device)
     held_ids = {rearc_names.index(n) for n in saved["validation"] if n in rearc_names}
     allowed = torch.ones(len(ops), dtype=torch.bool, device=device)
     for o in range(len(ops)):
@@ -954,11 +1156,16 @@ def search(args) -> None:
                 wanted.append(n)
     else:
         wanted = [n for n in names if args.tasks is None or n in args.tasks]
+    wanted = wanted[args.part:: args.parts]                # a shard of the tasks (--part of --parts), for spreading over GPUs
+    if args.skip:                                        # tasks already searched by a stopped run (their lines are in its log)
+        done = set(args.skip.read_text().split())
+        wanted = [n for n in wanted if n not in done]
     reachable = set()
     if args.split == "validation":                       # tasks whose own plan uses only allowed operations: the ceiling of the search
         import typed_chain_b
         load_programs(args.dsl)
         typed_steps.SOURCE["name_of"] = names
+        typed_steps.SOURCE["load_constants"] = args.load_constants
         for name in wanted:
             t = names.index(name)
             ok = True
@@ -969,6 +1176,15 @@ def search(args) -> None:
                 ok &= acts is not None and all(a["op"] < 0 or bool(allowed[a["op"]]) for a in acts)
             if ok:
                 reachable.add(name)
+    hint_table = json.loads(args.hints.read_text())["hints"] if args.hints else {}
+
+    def hint_bonus(task):
+        """--hint-bonus added to the log score of each of the task's first --hint-top hinted operations."""
+        bonus = torch.zeros(len(ops), device=device)
+        for o in hint_table.get(task, [])[: args.hint_top]:
+            bonus[int(o)] = args.hint_bonus
+        return bonus
+
     rows = []
     for name in wanted:
         t = names.index(name)
@@ -976,7 +1192,9 @@ def search(args) -> None:
         ti, to = arc["test_inputs"][arc["test_task"] == t][:, :S, :S], arc["test_outputs"][arc["test_task"] == t][:, :S, :S]
         t0 = time.time()
         acts, nodes, calls = think(model, engine, list(di), list(do), allowed, fam_ops, sigs, len(ops), args.width, args.budget, args.max_len, args.k_fam, args.k_op, args.k_arg,
-                                   exhaustive=args.exhaustive, progress_share=args.progress_share)
+                                   exhaustive=args.exhaustive, progress_share=args.progress_share, value=value_model, value_share=args.value_share,
+                                   max_exec=args.max_exec, exh_k_arg=args.exh_k_arg, dedup=args.dedup,
+                                   op_bonus=hint_bonus(name) if args.hints else None)
         test_right = None
         if acts is not None:
             regs = run_program(engine, acts, list(ti))
@@ -984,15 +1202,16 @@ def search(args) -> None:
         used = [ops[a["op"]] if a["op"] >= 0 else FAMILIES[a["fam"]] for a in acts] if acts else []
         rows.append({"task": name, "own plan allowed": name in reachable, "found": acts is not None, "program": used, "length": len(acts) if acts else None, "test right": test_right, "nodes": nodes, "executor calls": calls, "seconds": round(time.time() - t0, 1)})
         print(json.dumps(rows[-1]), flush=True)
-    summary = {"exhaustive": args.exhaustive, "progress share": args.progress_share, "k_fam": args.k_fam, "peak GPU memory GB": round(torch.cuda.max_memory_allocated() / 1e9, 2), "seconds a task": round(float(np.mean([r["seconds"] for r in rows])), 2) if rows else 0,
+    summary = {"exhaustive": args.exhaustive, "progress share": args.progress_share, "value": str(args.value) if args.value else None, "value share": args.value_share if args.value else 0, "k_fam": args.k_fam, "peak GPU memory GB": round(torch.cuda.max_memory_allocated() / 1e9, 2), "seconds a task": round(float(np.mean([r["seconds"] for r in rows])), 2) if rows else 0,
                "executor calls a task": round(float(np.mean([r["executor calls"] for r in rows])), 1) if rows else 0,
                "tasks": len(rows), "own plan allowed": len(reachable), "found": sum(r["found"] for r in rows), "test right": sum(bool(r["test right"]) for r in rows),
                "found among own plan allowed": sum(r["found"] for r in rows if r["own plan allowed"]),
-               "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget}
+               "vocabulary": args.vocab, "allowed operations": int(allowed.sum()), "width": args.width, "budget": args.budget, "max exec": args.max_exec, "exhaustive k_arg": args.exh_k_arg, "dedup": args.dedup}
     summary["lengths of programs found"] = sorted(Counter(r["length"] for r in rows if r["found"]).items())
     summary["operations used"] = Counter(o for r in rows if r["found"] for o in r["program"]).most_common(20)
     print(json.dumps(summary), flush=True)
-    (args.run / f"search_{args.split}_{args.vocab}_b{args.budget}{args.tag}.json").write_text(json.dumps({"summary": summary, "tasks": rows}, indent=1))
+    shard = f"_part{args.part}of{args.parts}" if args.parts > 1 else ""
+    (args.run / f"search_{args.split}_{args.vocab}_b{args.budget}{args.tag}{shard}.json").write_text(json.dumps({"summary": summary, "tasks": rows}, indent=1))
 
 
 def main() -> None:
@@ -1004,6 +1223,7 @@ def main() -> None:
     p.add_argument("--steps", type=Path, default=Path("data/arc/typed_steps16_b.npz"))
     p.add_argument("--per-task", type=int, default=150)
     p.add_argument("--demos", type=int, default=3)
+    p.add_argument("--load-constants", action="store_true")
     p.add_argument("--processes", type=int, default=200)
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("train")
@@ -1020,8 +1240,10 @@ def main() -> None:
     p.add_argument("--dropout", type=float, default=0.0)
     p.add_argument("--weight-decay", type=float, default=0.01)
     p.add_argument("--save-every", type=int, default=0, help="also save the programmer every this many steps, in <out>/step<k>")
+    p.add_argument("--effects", type=Path, help="operation probes (the probes command): operations are scored by their effect, not their index")
     p.add_argument("--long-weight", type=float, default=1.0, help="programs of --long-from steps or more are drawn this many times as often")
     p.add_argument("--long-from", type=int, default=5)
+    p.add_argument("--reg-pos", action="store_true", help="register tokens also read where their layer lies (Programmer reg_pos)")
     p = sub.add_parser("dreams")
     p.add_argument("--episodes", type=Path, required=True)
     p.add_argument("--executor", type=Path, required=True)
@@ -1030,7 +1252,18 @@ def main() -> None:
     p.add_argument("--splice-share", type=float, default=0.5)
     p.add_argument("--max-len", type=int, default=8)
     p.add_argument("--op-weight", choices=("freq", "sqrt"), default="freq", help="freq: operations as often as in the plans; sqrt: every allowed operation by the square root of its rows")
+    p.add_argument("--inputs-from", choices=("episodes", "validation", "named"), default="episodes",
+                   help="whose input grids the dreams run on: training episodes, or the validation (or --tasks) tasks' demonstration and test inputs")
+    p.add_argument("--arc", type=Path, default=Path("data/arc/arc_training_30.npz"))
+    p.add_argument("--tasks", nargs="*")
     p.add_argument("--seed", type=int, default=0)
+    p = sub.add_parser("probes")
+    p.add_argument("--episodes", type=Path, default=Path("data/arc/think_episodes.pkl"))
+    p.add_argument("--executor", type=Path, required=True)
+    p.add_argument("--states", type=int, default=800)
+    p.add_argument("--per-op", type=int, default=16)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("harvest")
     p.add_argument("--run", type=Path, required=True)
     p.add_argument("--executor", type=Path, required=True)
@@ -1047,6 +1280,11 @@ def main() -> None:
     p.add_argument("--k-fam", type=int, default=3)
     p.add_argument("--k-op", type=int, default=6)
     p.add_argument("--k-arg", type=int, default=2)
+    p.add_argument("--exhaustive", action="store_true")
+    p.add_argument("--max-exec", type=int, default=20000)
+    p.add_argument("--exh-k-arg", type=int, default=1)
+    p.add_argument("--value", type=Path)
+    p.add_argument("--value-share", type=float, default=0.0)
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("search")
     p.add_argument("--run", type=Path, required=True)
@@ -1064,9 +1302,21 @@ def main() -> None:
     p.add_argument("--k-arg", type=int, default=2)
     p.add_argument("--exhaustive", action="store_true", help="run every allowed operation of each chosen family (see think)")
     p.add_argument("--progress-share", type=float, default=0.0)
+    p.add_argument("--value", type=Path, help="a value run (scripts/arc/typed_value.py) that keeps --value-share of the beam")
+    p.add_argument("--load-constants", action="store_true", help="the step file reads constants as registers (for the own-plan count)")
+    p.add_argument("--value-share", type=float, default=1.0)
+    p.add_argument("--max-exec", type=int, default=20000, help="with --exhaustive, the most children run at one depth")
+    p.add_argument("--exh-k-arg", type=int, default=1, help="with --exhaustive, the pointer's best choices tried per register slot")
+    p.add_argument("--dedup", action="store_true", help="merge children of the whole beam that hold the same set of register values")
+    p.add_argument("--part", type=int, default=0)
+    p.add_argument("--parts", type=int, default=1)
+    p.add_argument("--skip", type=Path, help="a file of task names to leave out (already searched)")
+    p.add_argument("--hints", type=Path, help="operation hints per task (scripts/arc/typed_llm_hints.py)")
+    p.add_argument("--hint-bonus", type=float, default=3.0)
+    p.add_argument("--hint-top", type=int, default=30)
     p.add_argument("--tag", default="", help="added to the result file name")
     args = parser.parse_args()
-    {"episodes": episodes, "train": train, "dreams": dreams, "harvest": harvest, "search": search}[args.cmd](args)
+    {"episodes": episodes, "train": train, "dreams": dreams, "probes": probes, "harvest": harvest, "search": search}[args.cmd](args)
 
 
 if __name__ == "__main__":

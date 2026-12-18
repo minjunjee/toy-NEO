@@ -20,23 +20,32 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--episodes", required=True)
     parser.add_argument("--name", required=True)
-    parser.add_argument("--phases", nargs="+", required=True, help="kinds of a phase joined by commas")
+    parser.add_argument("--phases", nargs="+", required=True, help="kinds of a phase joined by commas, or full transformation names joined by ';'; a phase of names each led by '~' holds every transformation but those")
     parser.add_argument("--memory", type=int, default=2000)
+    parser.add_argument("--new-cap", type=int, default=0, help="keep at most this many groups of each new transformation of a phase, drawn at random (seed 0): how many examples a new kind is learned from")
     args = parser.parse_args()
     with np.load(args.episodes) as f:
         true, names = f["transformations"], [str(n) for n in f["names"]]
     kinds = np.array([n.split(":")[0] for n in names])
     rows = np.stack(np.meshgrid(np.arange(len(true)), np.arange(3), indexing="ij"), axis=-1).reshape(-1, 2)   # [episode, group], episode-major
     which = true.reshape(-1)                                                                                    # the transformation of each row
-    seen: list[str] = []
+    seen: list[int] = []
     for k, phase in enumerate(args.phases, start=1):
-        now = phase.split(",")
-        new = rows[np.isin(kinds[which], now)]
-        old = [rows[which == h][: args.memory] for h in range(len(names)) if kinds[h] in seen]
+        now = phase.split(";") if ";" in phase or ":" in phase else phase.split(",")    # full names hold commas: separate them with ';' 
+        if any(n.startswith("~") for n in now):                     # every transformation except the named ones (each led by "~")
+            out = {n[1:] for n in now}
+            these = [h for h in range(len(names)) if names[h] not in out and kinds[h] not in out]
+        else:                                                        # kinds, or full transformation names
+            these = [h for h in range(len(names)) if kinds[h] in now or names[h] in now]
+        new = rows[np.isin(which, these)]
+        if args.new_cap:
+            rng = np.random.default_rng(0)
+            new = np.concatenate([r[rng.permutation(len(r))[: args.new_cap]] for h in these for r in [rows[which == h]] if len(r)])
+        old = [rows[which == h][: args.memory] for h in range(len(names)) if h in seen]
         replay = np.concatenate(old) if old else np.zeros((0, 2), dtype=np.int64)
         np.savez(f"{args.name}_p{k}.npz", new=new.astype(np.int64), replay=replay.astype(np.int64))
-        print(f"{args.name}_p{k}.npz: {len(new)} groups of {now}, memory {len(replay)} groups")
-        seen += now
+        print(f"{args.name}_p{k}.npz: {len(new)} groups of {len(these)} transformations ({now}), memory {len(replay)} groups")
+        seen += these
 
 
 if __name__ == "__main__":
