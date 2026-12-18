@@ -280,6 +280,8 @@ def train(args) -> None:
             z = model.leave_one_out(xb, yb).flatten(0, 1).float()
             soft = torch.sigmoid(model.selector(xf, z).float()) * (xf != PAD).float()
         m = ((soft > 0.5).float() + soft - soft.detach()) if step >= args.hard_from else soft
+        if args.executor_observed:                                             # diagnosis: the executor gets the observed target as its mask
+            m = torch.as_tensor(tb, device=device).float().flatten(0, 1)
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
             md = m.detach()
             cost = []
@@ -383,6 +385,7 @@ def main() -> None:
     t.add_argument("--layers-exe", type=int, default=6)
     t.add_argument("--context", action="store_true")
     t.add_argument("--changed-objects", type=float, default=0.0, help="weight of the observed selector target: input objects holding a changed cell")
+    t.add_argument("--executor-observed", action="store_true", help="diagnosis: the executor is trained on the observed target as its mask; codes still by hard EM")
     t.add_argument("--coords", action="store_true", help="reader and selector get row, column and coordinate positions instead of free cell vectors")
     t.add_argument("--pos-weight", type=float, default=1.0, help="weight of the object cells in the observed target's cross-entropy")
     t.add_argument("--reader-objects", action="store_true", help="the reader sees the input objects holding a changed cell (else the changed cells)")
