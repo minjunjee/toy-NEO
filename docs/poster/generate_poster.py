@@ -667,69 +667,64 @@ def svg_fig5_arc_audit_and_deadends() -> str:
 
 
 def svg_fig6_where_what_wall() -> str:
-    """Act 4 surgical Where/What diagnostic chart + visual Topmost-vs-Leftmost concrete illustration."""
+    """Act 4: (b) Controlled Where/What SOLVED (51.7% -> 90.9% via 2D coords) + Real ARC-16 reality check."""
     out = [f'<svg viewBox="0 0 780 288" xmlns="http://www.w3.org/2000/svg" font-family="{FONT_SANS}">']
 
-    out.append(f'<text x="2" y="16" fill="{INK}" font-size="13.2" font-weight="700">(b) Surgical Where / What decomposition (6 selection × 6 change rules, 8 unseen pairs)</text>')
-    out.append(f'<text x="2" y="32" fill="{MUTED}" font-size="10.8">Modular execution works; object-property selection works; ONLY relational position hits a wall</text>')
+    out.append(f'<text x="2" y="16" fill="{INK}" font-size="13.2" font-weight="700">(b) Controlled Where / What probe SOLVED (6 × 6 rules, 8 unseen pairs, zero labels)</text>')
+    out.append(f'<text x="2" y="32" fill="{MUTED}" font-size="10.8">Blocking footprint cheats + adding 2D row/col coords lifts unseen transfer 51.7% → 90.9% (probe 99%)</text>')
 
-    bx0, bx1 = 236, 558
+    bx0, bx1 = 236, 548
     y_start = 46
-    rh = 33
+    rh = 34
 
     rows = [
-        ("1. What (Hard-EM K=32, oracle mask)", 91.9, "91.9%", BLUE, "Modular execution composes!", False),
-        ("2. Where: Color & Size (unsupervised)", 95.0, "100% / 80–100%", TEAL, "Object properties solved", False),
-        ("3a. Where: Position (raw Δ pixels)", 7.0, "93% / 87% flipped!", RED, "SHORTCUT #3: transform footprint!", True),
-        ("3b. Where: Position (object-only)", 49.5, "43–56% (E2E 46.4%)", RED, "Cheat killed → signal wall", True),
-        ("4. Same reader WITH rule labels", 91.5, "85% / 98%", BLUE_MID, "Capacity exists — signal missing!", False),
+        ("1. What only (Hard-EM K=32, oracle mask)", 91.9, "91.9%", BLUE, "Modular execution composes!", "none"),
+        ("2. Raw Δ-pixel reader (1D free pos)", 8.0, "93% / 87% flipped!", RED, "SHORTCUT #3: transform footprint!", "red"),
+        ("3. Object-only + VICReg (1D free pos)", 51.7, "51.7% (disc. 33.8%)", RED, "Cheat killed; 1D pos hid row/col", "red"),
+        ("4. + 2D Coords + 10k price (Ours, 3 seeds)", 90.9, "90.9% (disc. 86.6%)", TEAL, "SOLVED! All 8 unseen ≥ 78%", "teal"),
     ]
 
-    axis_bot = y_start + len(rows) * rh - 5
+    axis_bot = y_start + len(rows) * rh - 4
     for tick in (0, 50, 100):
         tx = bx0 + (tick / 100.0) * (bx1 - bx0)
         out.append(f'<line x1="{tx:.1f}" y1="{y_start - 4}" x2="{tx:.1f}" y2="{axis_bot}" stroke="{GRID}" stroke-width="0.9"/>')
-        out.append(f'<text x="{tx:.1f}" y="{axis_bot + 12}" text-anchor="middle" fill="{MUTED}" font-size="10.2">{tick}%</text>')
+        out.append(f'<text x="{tx:.1f}" y="{axis_bot + 13}" text-anchor="middle" fill="{MUTED}" font-size="10.2">{tick}%</text>')
 
-    for i, (lbl, val, val_txt, col, note, is_alert) in enumerate(rows):
-        yc = y_start + i * rh + 12
-        if is_alert:
-            out.append(f'<rect x="0" y="{yc - 14:.1f}" width="778" height="28" rx="2" fill="{RED_TINT}"/>')
-        elif i == 4:
-            out.append(f'<rect x="0" y="{yc - 14:.1f}" width="778" height="28" rx="2" fill="{BLUE_TINT}"/>')
+    for i, (lbl, val, val_txt, col, note, tint) in enumerate(rows):
+        yc = y_start + i * rh + 13
+        if tint == "red":
+            out.append(f'<rect x="0" y="{yc - 14.5:.1f}" width="778" height="29" rx="2" fill="{RED_TINT}"/>')
+        elif tint == "teal":
+            out.append(f'<rect x="0" y="{yc - 14.5:.1f}" width="778" height="29" rx="2" fill="{TEAL_TINT}"/>')
 
-        out.append(f'<text x="{bx0 - 8}" y="{yc + 4:.1f}" text-anchor="end" fill="{INK if (is_alert or i in (0, 4)) else BODY}" font-size="11.0" font-weight="{"700" if (is_alert or i in (0, 4)) else "400"}">{lbl}</text>')
+        is_bold = tint in ("red", "teal") or i == 0
+        out.append(f'<text x="{bx0 - 8}" y="{yc + 4:.1f}" text-anchor="end" fill="{INK if is_bold else BODY}" font-size="11.0" font-weight="{"700" if is_bold else "400"}">{lbl}</text>')
         w = max(6.0, (val / 100.0) * (bx1 - bx0))
-        if i == 4:
-            out.append(f'<rect x="{bx0}" y="{yc - 8.5:.1f}" width="{w:.1f}" height="17" rx="2" fill="{BLUE_MID}" fill-opacity="0.25" stroke="{BLUE}" stroke-width="1.6" stroke-dasharray="4 2"/>')
-        else:
-            out.append(f'<rect x="{bx0}" y="{yc - 8.5:.1f}" width="{w:.1f}" height="17" rx="2" fill="{col}"/>')
+        out.append(f'<rect x="{bx0}" y="{yc - 8.5:.1f}" width="{w:.1f}" height="17" rx="2" fill="{col}"/>')
 
         if val > 62:
-            out.append(f'<text x="{bx0 + w - 7:.1f}" y="{yc + 4:.1f}" text-anchor="end" fill="{"#FFFFFF" if i != 4 else BLUE}" font-size="10.6" font-weight="700">{val_txt}</text>')
+            out.append(f'<text x="{bx0 + w - 7:.1f}" y="{yc + 4:.1f}" text-anchor="end" fill="#FFFFFF" font-size="10.6" font-weight="700">{val_txt}</text>')
         else:
             out.append(f'<text x="{bx0 + w + 6:.1f}" y="{yc + 4:.1f}" fill="{col}" font-size="10.6" font-weight="700">{val_txt}</text>')
 
-        out.append(f'<text x="{bx1 + 12}" y="{yc + 4:.1f}" fill="{col if is_alert else INK}" font-size="10.6" font-weight="{"700" if (is_alert or i in (0, 4)) else "600"}">{note}</text>')
+        out.append(f'<text x="{bx1 + 12}" y="{yc + 4:.1f}" fill="{col if tint in ("red", "teal") else INK}" font-size="10.6" font-weight="700">{note}</text>')
 
     out.append(f'<line x1="{bx0}" y1="{y_start - 4}" x2="{bx0}" y2="{axis_bot}" stroke="{INK}" stroke-width="1.3"/>')
 
-    # --- Concrete 2-grid mini-illustration of the exact Topmost vs Leftmost mystery ---
-    out.append(f'<rect x="2" y="227" width="776" height="59" rx="3" fill="{PAPER_TINT}" stroke="{RULE}" stroke-width="1.0"/>')
+    # --- Real ARC-16 Transfer Diagnostic Strip (3 side-by-side compact evidence boxes) ---
+    out.append(f'<text x="2" y="213" fill="{INK}" font-size="11.8" font-weight="700">(c) Real ARC-16 transfer (83 re-ARC partial-edit tasks → 210 eval): where the 90.9% recipe breaks</text>')
 
-    ga = [(0, 0, TEAL), (1, 0, TEAL), (3, 2, SLATE_LIGHT), (3, 3, SLATE_LIGHT)]
-    out.append(mini_grid(12, 234, 45, 5, ga, border=TEAL))
-    out.append(f'<text x="68" y="249" fill="{INK}" font-size="10.8" font-weight="700">Why pixel loss stalls (~36% overlap):</text>')
-    out.append(f'<text x="68" y="265" fill="{BODY}" font-size="10.2">Same object is often <tspan fill="{TEAL}" font-weight="700">both</tspan> topmost &amp; leftmost;</text>')
-    out.append(f'<text x="68" y="279" fill="{MUTED}" font-size="9.8">only comparing across demos separates them.</text>')
-
-    out.append(f'<line x1="338" y1="235" x2="338" y2="278" stroke="{RULE}" stroke-width="1.0"/>')
-
-    gb = [(2, 0, BLUE), (2, 1, RED), (0, 2, SLATE_LIGHT), (0, 3, SLATE_LIGHT)]
-    out.append(mini_grid(350, 234, 45, 5, gb, border=RED))
-    out.append(f'<text x="406" y="249" fill="{RED}" font-size="10.8" font-weight="700">Why raw Δ pixels cheated (93% / 87% flipped):</text>')
-    out.append(f'<text x="406" y="265" fill="{BODY}" font-size="10.2">Down-shift’s red trail leaked “leftmost” from training pairs,</text>')
-    out.append(f'<text x="406" y="279" fill="{MUTED}" font-size="9.8">so the selector ignored object coordinates entirely!</text>')
+    cards = [
+        (2, 248, RED, "Learned selector (2D coords, 30k)", "3.5–7.0% train · 0% eval", "K=32 & K=64 both stall on training pairs"),
+        (264, 254, BLUE, "Observed target mask + context (8k)", "35.0–35.5% train (5–10×!)", "K=32: 35.0% · K=64: 35.5% (codes not wall)"),
+        (532, 246, SLATE, "Observed mask, NO context (8k)", "7.3% train (collapses!)", "52% of pairs draw on empty background"),
+    ]
+    for cx, cw, col, title, stat, sub in cards:
+        out.append(f'<rect x="{cx}" y="222" width="{cw}" height="63" rx="3" fill="{PAPER_TINT}" stroke="{RULE}" stroke-width="1.05"/>')
+        out.append(f'<rect x="{cx}" y="222" width="4.2" height="63" fill="{col}"/>')
+        out.append(f'<text x="{cx + 12}" y="239" fill="{MUTED}" font-size="10.2" font-weight="700">{title}</text>')
+        out.append(f'<text x="{cx + 12}" y="259" fill="{col}" font-size="13.0" font-weight="700">{stat}</text>')
+        out.append(f'<text x="{cx + 12}" y="276" fill="{BODY}" font-size="9.8">{sub}</text>')
 
     out.append("</svg>")
     return "".join(out)
@@ -1128,7 +1123,7 @@ footer b {{ color: {INK}; }}
     <div class="eyebrow">Compositional World Models · Continual Learning · ARC-AGI</div>
     <h1>Learning Skills One by One,<br>Composing Them Zero-Shot</h1>
     <p class="subtitle">
-      Neural networks are relentless shortcut machines. Closing <b>three hidden shortcuts</b> unlocks frozen composition, continual stacking, and 8-step planning—leaving <b>one open relational wall</b> before ARC-AGI.
+      Neural networks are relentless shortcut machines. Closing <b>three hidden shortcuts</b> unlocks frozen composition, continual stacking, 8-step planning, and <b>90.9% Where/What transfer</b>—exposing the real wall on ARC-AGI.
     </p>
     <div class="authors"><b>Daehan Won, Minjun Jee</b> <span>MLML, KAIST</span></div>
   </div>
@@ -1154,9 +1149,9 @@ footer b {{ color: {INK}; }}
     <p class="shock-copy"><b>Skills weren’t forgotten (98–100% intact)—the selector drifted.</b> At 200 mem, adding mask-keeping to DER++ <i>drops</i> it to <b>45.8%</b> (ours: <b>96.3%</b>).</p>
   </div>
   <div class="shock-card teal-top">
-    <div class="shock-kicker">3 · Depth &amp; Open ARC Frontier</div>
-    <div class="shock-stat teal">99% <span class="tag-b">L6 · 70% L8 (+10 vs Joint)</span></div>
-    <p class="shock-copy"><b>Stacked 20-rule skills beat joint training</b> at 8-step planning—yet on <b>ARC-AGI (85% Where+What)</b>, one relational puzzle stops us cold.</p>
+    <div class="shock-kicker">3 · Depth &amp; ARC-AGI Frontier</div>
+    <div class="shock-stat teal">90.9% <span class="tag-b">Where/What · 99% L6 / 70% L8</span></div>
+    <p class="shock-copy"><b>Stacked skills beat joint (+10 pts at L8)</b> &amp; 2D coords solve unseen Where/What—now confronting <b>real ARC-16</b> (<b>35%</b> oracle mask vs. <b>0%</b> learned).</p>
   </div>
 </div>
 
@@ -1239,34 +1234,34 @@ footer b {{ color: {INK}; }}
     <section class="sec">
       <div class="sec-head frontier">
         <span class="sec-badge">04</span>
-        <h2>The ARC-AGI Wall: 85% <i>Where + What</i>, One Puzzle Left</h2>
+        <h2>Toward ARC-AGI: 90.9% <i>Where/What</i> → Real ARC-16 Wall</h2>
       </div>
       <p class="hook-p">
-        Auditing all <b>400 ARC-AGI-1 Evaluation tasks</b> reveals <span class="tl">85% share the Select (Where) + Transform (What) structure</span>—yet monolithic neural codes hit <span class="bad">3.7% frozen</span> (0.7% sharing) and closed typed-state DSLs stall at <span class="bad">4.8–5.2%</span> even with 32B LLMs. Our surgical <b>6×6 Where/What probe</b> (8 unseen combos) cornered the exact last wall.
+        Auditing all <b>400 ARC-AGI-1 Evaluation tasks</b> reveals <span class="tl">85% fit Where (select) + What (transform)</span>—yet monolithic neural codes hit <span class="bad">3.7% frozen</span> (0.7% sharing) and closed DSLs stall at <span class="bad">4.8–5.2%</span> even with 32B LLMs. Adding <b>2D coordinates</b> solved our 6×6 Where/What probe (<span class="tl">51.7% → 90.9%</span>)—revealing what still breaks on real ARC-16.
       </p>
       <div class="svg-wrap">{svg_fig5_arc_audit_and_deadends()}</div>
       <div class="svg-wrap">{svg_fig6_where_what_wall()}</div>
 
       <!-- GRAND FINALE INVITATION BOX -->
       <div class="frontier-box">
-        <div class="frontier-kicker">Open Frontier · Where We Are Stuck Right Now</div>
-        <div class="frontier-title">One unsupervised signal separates 91.9% modular composition from 61.5% of ARC-AGI-1.</div>
+        <div class="frontier-kicker">Open Frontier · From 90.9% Controlled to Real ARC-AGI-1</div>
+        <div class="frontier-title">Controlled Where+What is solved (90.9%). On real ARC-16, 52% of tasks draw on empty background.</div>
         <div class="frontier-grid">
           <div class="frontier-col">
-            <h3>The exact remaining gap</h3>
+            <h3>What real ARC-16 just exposed</h3>
             <p>
-              Modular <b>What</b> composes at <b>91.9%</b>, and object-property <b>Where</b> nails Color (<b>100%</b>) &amp; Size (<b>80–100%</b>). Only relational position (<b>topmost / leftmost</b>) stalls at <b>43–56%</b>—yet with rule labels, the exact same reader hits <b>85–98%</b>!
+              Code count isn’t the wall (<b>K=32 vs. 64</b>: both <b>35%</b>). Context is vital (<b>35% → 7.3%</b> without it), and on <b>52% of re-ARC pairs</b>, the observed target falls back to raw output pixels—asking a tiny 1-pass selector to draw the answer instead of picking an input object.
             </p>
           </div>
           <div class="frontier-col">
-            <h3>Our live bet (running right now)</h3>
+            <h3>What we’re testing next (live now)</h3>
             <p>
-              <b>Episode-split contrastive invariance</b> on object-only inputs: force two demo halves of the same task to agree on latent <i>Where</i> vector <i>z</i> while separating other tasks—then transfer <i>Where+What</i> onto ARC-16 partial edits (vs. <b>3.7% / 7.7%</b> frozen floor).
+              Isolating true object-only edits (<b>26 eval tasks, 7.7% frozen floor</b>) from background drawing, adding <b>2D coords to Executor</b> + 3-pass looped capacity + BARC diversity, and testing frozen candidate-mask wake search.
             </p>
           </div>
         </div>
         <div class="frontier-ask">
-          How would YOU teach relational “Where” purely from demonstrations—with zero labels and zero footprint shortcuts? Let’s brainstorm!
+          How should a modular world model define “Where” when 52% of ARC tasks draw on empty background instead of editing an object? Let’s brainstorm!
         </div>
       </div>
     </section>
