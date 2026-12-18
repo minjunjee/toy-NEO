@@ -501,7 +501,7 @@ def evaluate2(args) -> None:
             want = torch.as_tensor(np.stack([observed_mask(dxn[k], dyn[k]) for k in range(nd)]), device=device)
             with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
                 z0 = model.read(dx, dy).float()
-            out = {}
+            out = {}; zs = {}
             for way in (("A", "B", "O") if args.oracle_mask else ("A", "B")):
                 z = z0.clone()
                 if way == "B":
@@ -514,6 +514,7 @@ def evaluate2(args) -> None:
                         loss = (-(pw * want * sc.log() + (1 - want) * (1 - sc).log()) * th).sum() / th.sum().clamp(min=1)
                         opt.zero_grad(); loss.backward(); opt.step()
                     z = z.detach()
+                zs[way] = z
                 cands = []
                 with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
                     soft = torch.sigmoid(model.selector(grids, z.expand(g, -1)).float()) * there
@@ -551,17 +552,59 @@ def evaluate2(args) -> None:
                 out[way] = {"explained": bool(cands), "right": right1, "right in two": right2, "code": cands[0][3] if cands else None,
                             "share": float((soft[nd:] > 0.5).float().sum() / there[nd:].sum().clamp(min=1)),
                             "demo IoU": float(np.mean(ious[:nd])), "test IoU": float(np.mean(ious[nd:]))}
+            # path D: the demonstrations' masks are their observed targets (computed from the demonstrations themselves, no test output),
+            # so the (code, colour) search no longer needs the selector to be exact on them; only the test grid's mask comes from the
+            # selector, with z of path A or B and the threshold ranked by how well they reproduce the demonstrations' observed targets
+            with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+                tc = []
+                emd = want.repeat_interleave(kt, 0); exd = dx.repeat_interleave(kt, 0); ebgd = bg[:nd].repeat_interleave(kt, 0)
+                etd = torch.arange(kt, device=device).repeat(nd)
+                for c in colours:
+                    col = None if c is None else (h[:nd].repeat_interleave(kt, 0) if c == "hist" else torch.full((nd * kt,), c, device=device, dtype=torch.long))
+                    logp = recompose(model.executor(exd, ebgd, emd, etd, col), emd, exd, ebgd).view(nd, kt, S, S, V)
+                    fits = (logp.argmax(-1) == dy[:, None]).flatten(2).all(2).all(0)
+                    loss = nll(logp.flatten(0, 1), dy.repeat_interleave(kt, 0)).view(nd, kt).sum(0)
+                    tc += [(float(loss[t_]), c, t_) for t_ in torch.nonzero(fits).flatten().tolist()]
+                tc.sort(key=lambda q: q[0])
+                masks = []
+                for wz in ("A", "B"):
+                    soft = torch.sigmoid(model.selector(grids, zs[wz].expand(g, -1)).float()) * there
+                    for tau in (0.5, 0.3, 0.7):
+                        m = (soft > tau).float() * there
+                        iou = float(((m[:nd] * want).flatten(1).sum(1) / ((m[:nd] + want) > 0).float().flatten(1).sum(1).clamp(min=1)).mean())
+                        if not any(bool((m[nd:] == q[1]).all()) for q in masks):
+                            masks.append((iou, m[nd:]))
+                masks.sort(key=lambda q: -q[0])
+                answers = []
+                nt = g - nd
+                for _, c, t_ in tc[:3]:
+                    for _, mt in masks[:3]:
+                        col = None if c is None else (h[nd:] if c == "hist" else torch.full((nt,), c, device=device, dtype=torch.long))
+                        pr = recompose(model.executor(tx, bg[nd:], mt, torch.full((nt,), t_, device=device), col), mt, tx, bg[nd:]).argmax(-1)
+                        if not any(bool((pr == p_).all()) for p_ in answers):
+                            answers.append(pr)
+                answers = answers[:2]
+                tw_t = torch.as_tensor(np.stack([observed_mask(tq, yq) for tq, yq in zip(tx.cpu().numpy(), ty.cpu().numpy())]), device=device)   # diagnosis only
+                mt0 = masks[0][1]
+                out["D"] = {"explained": bool(tc), "right": bool(answers) and bool((answers[0] == ty).all()),
+                            "right in two": any(bool((a_ == ty).all()) for a_ in answers), "code": tc[0][2] if tc else None,
+                            "share": float(mt0.sum() / there[nd:].sum().clamp(min=1)), "demo IoU": masks[0][0],
+                            "test IoU": float(((mt0 * tw_t).flatten(1).sum(1) / ((mt0 + tw_t) > 0).float().flatten(1).sum(1).clamp(min=1)).mean()),
+                            "test mask exact": bool((mt0 == tw_t).all())}
             rows.append({"split": split, "task": name, "A": name in A, "B": name in B, **{f"{w} {k}": v for w, d_ in out.items() for k, v in d_.items()}})
     res = {}
     for split in ("evaluation", "training"):
         r = [o for o in rows if o["split"] == split]
-        for way in (("A", "B", "O") if args.oracle_mask else ("A", "B")):
+        for way in (("A", "B", "D", "O") if args.oracle_mask else ("A", "B", "D")):
             for name, sel in (("all", lambda o: True), ("B", lambda o: o["B"]), ("A", lambda o: o["A"])):
                 q = [o for o in r if sel(o)]
                 res[f"path {way}, {split}, {name}"] = {"tasks": len(q), "demonstrations explained": round(np.mean([o[f"{way} explained"] for o in q]), 3),
                                                        "right": round(np.mean([o[f"{way} right"] for o in q]), 3), "right in two attempts": round(np.mean([o[f"{way} right in two"] for o in q]), 3),
                                                        "selected share": round(np.mean([o[f"{way} share"] for o in q]), 3),
                                                        "demo mask IoU": round(np.mean([o[f"{way} demo IoU"] for o in q]), 3), "test mask IoU": round(np.mean([o[f"{way} test IoU"] for o in q]), 3)}
+                if way == "D":
+                    res[f"path {way}, {split}, {name}"]["test mask exact"] = round(np.mean([o["D test mask exact"] for o in q]), 3)
+                    res[f"path {way}, {split}, {name}"]["test mask exact among explained"] = round(np.mean([o["D test mask exact"] for o in q if o["D explained"]]), 3) if any(o["D explained"] for o in q) else None
             used = Counter(o[f"{way} code"] for o in r if o[f"{way} explained"])
             res[f"path {way}, {split}, codes"] = {"codes used by explained tasks": len(used), "codes shared by two or more tasks": sum(1 for c in used.values() if c > 1),
                                                   "explained tasks on a shared code": sum(c for c in used.values() if c > 1)}
