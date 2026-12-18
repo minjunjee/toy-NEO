@@ -31,7 +31,7 @@ import numpy as np
 S, V, PAD = 16, 11, 10
 
 
-def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False, reader_objects=False, coords=False):
+def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False, reader_objects=False, coords=False, exe_coords=False, exe_loops=1):
     import torch
     from torch import nn
 
@@ -91,7 +91,10 @@ def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context
     class Executor(nn.Module):
         def __init__(self):
             super().__init__()
-            self.colour = nn.Embedding(V, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02); self.book = nn.Embedding(kt, d)
+            self.colour = nn.Embedding(V, d); self.book = nn.Embedding(kt, d)
+            self.coords = Coords() if exe_coords else None
+            if not exe_coords:
+                self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
             self.ctx = nn.Embedding(V, d) if context else None
             self.blocks = blocks(layers_exe); self.head = nn.Linear(d, V)
 
@@ -101,9 +104,13 @@ def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context
             if self.ctx is not None:                                           # the unmarked cells of the same grid, read only
                 e = e + (1 - mm) * self.ctx(grid.flatten(1))
             code = self.book(t)[:, None]
-            x = torch.cat([code, e + self.place + code], dim=1)
-            for b in self.blocks:
-                x = b(x)
+            x0 = torch.cat([code, e + position(self) + code], dim=1)
+            x = x0
+            for loop in range(exe_loops):                                      # the same blocks run again, the input added back each time
+                if loop:
+                    x = x + x0
+                for b in self.blocks:
+                    x = b(x)
             return self.head(x[:, 1:]).view(-1, S, S, V)
 
     class Model(nn.Module):
@@ -237,7 +244,7 @@ def train(args) -> None:
         # observed selector target from each pair itself: the input's objects (4-connected cells of one colour other than the background)
         # that hold a changed cell. No rule, no label. Computed once for the kept examples; symmetries and colour permutations keep it.
         from scipy import ndimage
-        touched = np.zeros(x.shape, dtype=np.uint8); fallback = 0
+        touched = np.zeros(x.shape, dtype=np.uint8); fallback = 0; fell = np.zeros(len(x), dtype=bool)
         for r in np.concatenate([by_task[t] for t in tasks]):
             g, ch = x[r], (x[r] != y[r]) & (x[r] != PAD)
             vals, cnt = np.unique(g[g != PAD], return_counts=True); bgc = vals[cnt.argmax()]
@@ -249,11 +256,16 @@ def train(args) -> None:
                     if ch[lab == i].any():
                         touched[r][lab == i] = 1
             if not touched[r].any():                                           # the change touches no input object (drawing on the
-                touched[r] = ch.astype(np.uint8); fallback += 1                # background): the changed cells are the target
+                touched[r] = ch.astype(np.uint8); fallback += 1; fell[r] = True  # background): the changed cells are the target
         kept = np.concatenate([by_task[t] for t in tasks])
         print(json.dumps({"observed target, selected share of the grid": round(float(touched[kept].mean()), 3),
                           "pairs whose target falls back to the changed cells": round(fallback / len(kept), 3)}), flush=True)
-    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich, reader_objects=args.reader_objects, coords=args.coords).to(device)
+        if args.object_pairs_only:                                             # keep the pairs whose change touches an input object
+            by_task = {t: rows[~fell[rows]] for t, rows in by_task.items()}
+            by_task = {t: rows for t, rows in by_task.items() if len(rows) >= 5}
+            tasks = sorted(by_task)
+            print(json.dumps({"object pairs only: tasks": len(tasks), "pairs": int(sum(len(v) for v in by_task.values()))}), flush=True)
+    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich, reader_objects=args.reader_objects, coords=args.coords, exe_coords=args.exe_coords, exe_loops=args.exe_loops).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use = np.ones(args.kt)
@@ -265,7 +277,9 @@ def train(args) -> None:
         tb = np.zeros((args.batch, 5, S, S), dtype=np.int64)
         for i in range(args.batch):
             rows = rng.choice(by_task[tasks[rng.integers(len(tasks))]], size=5, replace=False)
-            sym = int(rng.integers(8)); perm = np.arange(V); perm[1:10] = 1 + rng.permutation(9)
+            sym = int(rng.integers(8)); perm = np.arange(V)
+            if not args.no_perm:
+                perm[1:10] = 1 + rng.permutation(9)
             for k, r in enumerate(rows):
                 xb[i, k], yb[i, k] = transform(x[r], sym, perm), transform(y[r], sym, perm)
                 if touched is not None:                                        # the mask follows the grid: same symmetry, colours irrelevant
@@ -325,7 +339,7 @@ def evaluate(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False), coords=a.get("coords", False)).to(device)
+    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False), coords=a.get("coords", False), exe_coords=a.get("exe_coords", False), exe_loops=a.get("exe_loops", 1)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     subsets = json.load(open(args.subsets))
     rows = []
@@ -385,6 +399,10 @@ def main() -> None:
     t.add_argument("--layers-exe", type=int, default=6)
     t.add_argument("--context", action="store_true")
     t.add_argument("--changed-objects", type=float, default=0.0, help="weight of the observed selector target: input objects holding a changed cell")
+    t.add_argument("--exe-coords", action="store_true", help="the executor gets row, column and coordinate positions too")
+    t.add_argument("--exe-loops", type=int, default=1, help="the executor's blocks run this many times with shared weights")
+    t.add_argument("--no-perm", action="store_true", help="no colour permutation of the training episodes (symmetries stay)")
+    t.add_argument("--object-pairs-only", action="store_true", help="train only on pairs whose change touches an input object")
     t.add_argument("--executor-observed", action="store_true", help="diagnosis: the executor is trained on the observed target as its mask; codes still by hard EM")
     t.add_argument("--coords", action="store_true", help="reader and selector get row, column and coordinate positions instead of free cell vectors")
     t.add_argument("--pos-weight", type=float, default=1.0, help="weight of the object cells in the observed target's cross-entropy")
