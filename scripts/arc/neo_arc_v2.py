@@ -31,21 +31,38 @@ import numpy as np
 S, V, PAD = 16, 11, 10
 
 
-def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False):
+def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context=False, rich=False, reader_objects=False, coords=False):
     import torch
     from torch import nn
 
     def blocks(n):
         return nn.ModuleList([nn.TransformerEncoderLayer(d, 4, 4 * d, dropout=0.0, batch_first=True, norm_first=True) for _ in range(n)])
 
+    class Coords(nn.Module):
+        """row embedding + column embedding + a linear map of (r/(S-1), c/(S-1)): above and left of are linear in the input"""
+        def __init__(self):
+            super().__init__()
+            self.row, self.col, self.lin = nn.Embedding(S, d), nn.Embedding(S, d), nn.Linear(2, d)
+            r, c = torch.meshgrid(torch.arange(S), torch.arange(S), indexing="ij")
+            self.register_buffer("r", r.flatten(), persistent=False); self.register_buffer("c", c.flatten(), persistent=False)
+
+        def forward(self):
+            return self.row(self.r) + self.col(self.c) + self.lin(torch.stack([self.r, self.c], -1).float() / (S - 1))
+
+    def position(module):
+        return module.place if module.coords is None else module.coords()
+
     class Reader(nn.Module):
         def __init__(self):
             super().__init__()
-            self.colour = nn.Embedding(V, d); self.change = nn.Embedding(2, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
+            self.colour = nn.Embedding(V, d); self.change = nn.Embedding(2, d)
+            self.coords = Coords() if coords else None
+            if not coords:
+                self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
             self.blocks = blocks(layers_read)
 
         def forward(self, grid, changed):
-            x = self.colour(grid.flatten(1)) + self.change(changed.flatten(1)) + self.place
+            x = self.colour(grid.flatten(1)) + self.change(changed.flatten(1)) + position(self)
             for b in self.blocks:
                 x = b(x)
             there = (grid.flatten(1) != PAD).float()[..., None]
@@ -59,11 +76,14 @@ def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context
     class Selector(nn.Module):
         def __init__(self):
             super().__init__()
-            self.colour = nn.Embedding(V, d); self.place = nn.Parameter(torch.randn(S * S, d) * 0.02); self.cond = nn.Linear(zdim, d)
+            self.colour = nn.Embedding(V, d); self.cond = nn.Linear(zdim, d)
+            self.coords = Coords() if coords else None
+            if not coords:
+                self.place = nn.Parameter(torch.randn(S * S, d) * 0.02)
             self.blocks = blocks(layers_sel); self.head = nn.Linear(d, 1)
 
         def forward(self, grid, z):
-            x = self.colour(grid.flatten(1)) + self.place + self.cond(z)[:, None]
+            x = self.colour(grid.flatten(1)) + position(self) + self.cond(z)[:, None]
             for b in self.blocks:
                 x = b(x)
             return self.head(x).view(-1, S, S)
@@ -96,18 +116,67 @@ def build(kt, d=128, layers_read=4, layers_sel=4, layers_exe=6, zdim=32, context
             self.pool = nn.Sequential(nn.Linear(width, d), nn.GELU(), nn.Linear(d, zdim))
             self.kt = kt
 
+        def changed(self, x, y):
+            """(N,S,S) pairs -> what the reader is told changed. Default: the changed cells. With reader_objects: the input objects
+            (4-connected cells of one colour, not the background, not PAD) that hold a changed cell, so a move, a flip and a recolour of
+            the same object look alike; a pair whose change touches no input object (drawing on the background) keeps its changed cells."""
+            ch = (x != y) & (x != PAD)
+            if not reader_objects:
+                return ch.long()
+            fg = (x != background(x)[:, None, None]) & (x != PAD)
+            flag = (ch & fg).float()
+            for _ in range(S * S):
+                nb = flag.clone()
+                nb[:, 1:, :] = torch.maximum(nb[:, 1:, :], flag[:, :-1, :] * (x[:, 1:, :] == x[:, :-1, :]))
+                nb[:, :-1, :] = torch.maximum(nb[:, :-1, :], flag[:, 1:, :] * (x[:, :-1, :] == x[:, 1:, :]))
+                nb[:, :, 1:] = torch.maximum(nb[:, :, 1:], flag[:, :, :-1] * (x[:, :, 1:] == x[:, :, :-1]))
+                nb[:, :, :-1] = torch.maximum(nb[:, :, :-1], flag[:, :, 1:] * (x[:, :, :-1] == x[:, :, 1:]))
+                nb = nb * fg
+                if torch.equal(nb, flag):
+                    break
+                flag = nb
+            empty = flag.flatten(1).sum(1) == 0
+            flag[empty] = ch[empty].float()
+            return flag.long()
+
         def leave_one_out(self, x, y):
             b, n = x.shape[:2]
-            e = self.reader(x.flatten(0, 1), (x != y).long().flatten(0, 1)).view(b, n, -1)
+            e = self.reader(x.flatten(0, 1), self.changed(x.flatten(0, 1), y.flatten(0, 1))).view(b, n, -1)
             if self.across is None:
                 return self.pool((e.sum(1, keepdim=True) - e) / (n - 1))
             return torch.stack([self.pool(self.across(e[:, [i for i in range(n) if i != j]]).mean(1)) for j in range(n)], 1)
 
-        def read(self, x, y):
-            e = self.reader(x, (x != y).long())[None]
+        def read_batch(self, x, y):
+            """(B,K,S,S) demonstrations -> (B,zdim) from all K of them."""
+            b, n = x.shape[:2]
+            e = self.reader(x.flatten(0, 1), self.changed(x.flatten(0, 1), y.flatten(0, 1))).view(b, n, -1)
             return self.pool(e.mean(1) if self.across is None else self.across(e).mean(1))
 
+        def read(self, x, y):
+            return self.read_batch(x[None], y[None])
+
     return Model()
+
+
+def agreement(za, zb, kind, tau=0.1):
+    """Label-free signal that the selection vectors read from two disjoint halves of one episode's demonstrations agree.
+    infonce: each half must pick its own episode's other half among the batch. vicreg: halves pulled together, each dimension keeps
+    a spread across the batch, dimensions stay uncorrelated; no negatives."""
+    import torch
+    import torch.nn.functional as F
+    if kind == "infonce":
+        a, b = F.normalize(za, dim=-1), F.normalize(zb, dim=-1)
+        logits = a @ b.t() / tau
+        lab = torch.arange(len(a), device=a.device)
+        return 0.5 * (F.cross_entropy(logits, lab) + F.cross_entropy(logits.t(), lab))
+    inv = F.mse_loss(za, zb)
+    var = sum(torch.relu(1 - torch.sqrt(z.var(0) + 1e-4)).mean() for z in (za, zb))
+    cov = 0.0
+    for z in (za, zb):
+        zc = z - z.mean(0)
+        c = zc.t() @ zc / max(1, len(z) - 1)
+        cov = cov + (c - torch.diag(torch.diag(c))).pow(2).sum() / z.shape[1]
+    return 25 * inv + 25 * var + cov
 
 
 def background(grid):
@@ -168,7 +237,7 @@ def train(args) -> None:
         # observed selector target from each pair itself: the input's objects (4-connected cells of one colour other than the background)
         # that hold a changed cell. No rule, no label. Computed once for the kept examples; symmetries and colour permutations keep it.
         from scipy import ndimage
-        touched = np.zeros(x.shape, dtype=np.uint8)
+        touched = np.zeros(x.shape, dtype=np.uint8); fallback = 0
         for r in np.concatenate([by_task[t] for t in tasks]):
             g, ch = x[r], (x[r] != y[r]) & (x[r] != PAD)
             vals, cnt = np.unique(g[g != PAD], return_counts=True); bgc = vals[cnt.argmax()]
@@ -179,8 +248,12 @@ def train(args) -> None:
                 for i in range(1, n + 1):
                     if ch[lab == i].any():
                         touched[r][lab == i] = 1
-        print(json.dumps({"observed target, selected share of the grid": round(float(touched[np.concatenate([by_task[t] for t in tasks])].mean()), 3)}), flush=True)
-    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich).to(device)
+            if not touched[r].any():                                           # the change touches no input object (drawing on the
+                touched[r] = ch.astype(np.uint8); fallback += 1                # background): the changed cells are the target
+        kept = np.concatenate([by_task[t] for t in tasks])
+        print(json.dumps({"observed target, selected share of the grid": round(float(touched[kept].mean()), 3),
+                          "pairs whose target falls back to the changed cells": round(fallback / len(kept), 3)}), flush=True)
+    model = build(args.kt, args.d, args.layers_read, args.layers_sel, args.layers_exe, context=args.context, rich=args.rich, reader_objects=args.reader_objects, coords=args.coords).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
     use = np.ones(args.kt)
@@ -207,6 +280,8 @@ def train(args) -> None:
             z = model.leave_one_out(xb, yb).flatten(0, 1).float()
             soft = torch.sigmoid(model.selector(xf, z).float()) * (xf != PAD).float()
         m = ((soft > 0.5).float() + soft - soft.detach()) if step >= args.hard_from else soft
+        if args.executor_observed:                                             # diagnosis: the executor gets the observed target as its mask
+            m = torch.as_tensor(tb, device=device).float().flatten(0, 1)
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
             md = m.detach()
             cost = []
@@ -225,7 +300,10 @@ def train(args) -> None:
             if touched is not None:
                 want = torch.as_tensor(tb, device=device).float().flatten(0, 1)
                 sc = soft.clamp(1e-6, 1 - 1e-6)
-                loss = loss + args.changed_objects * (-(want * sc.log() + (1 - want) * (1 - sc).log()) * there).sum() / there.sum()
+                loss = loss + args.changed_objects * (-(args.pos_weight * want * sc.log() + (1 - want) * (1 - sc).log()) * there).sum() / there.sum()
+            if args.agree != "none":                                           # the two halves of the demonstrations should read alike
+                agree_loss = agreement(model.read_batch(xb[:, :2], yb[:, :2]).float(), model.read_batch(xb[:, 2:4], yb[:, 2:4]).float(), args.agree, args.agree_tau)
+                loss = loss + args.agree_weight * agree_loss
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
         if (step + 1) % args.log_every == 0:
@@ -234,7 +312,7 @@ def train(args) -> None:
                 share = (soft.sum((1, 2)) / there.sum((1, 2)).clamp(min=1)).mean().item()
                 changed = ((xf != yf).float().sum((1, 2)) / there.sum((1, 2)).clamp(min=1)).mean().item()
             rec = {"step": step + 1, "loss": round(loss_rec.item(), 4), "pairs exact": round(right, 3), "selected share": round(share, 3),
-                   "changed share": round(changed, 3), "codes used": int((use > 1 + 0.002 * use.sum()).sum()), "seconds": round(time.time() - t0)}
+                   "changed share": round(changed, 3), "agreement loss": round(agree_loss.item(), 4) if args.agree != "none" else None, "codes used": int((use > 1 + 0.002 * use.sum()).sum()), "seconds": round(time.time() - t0)}
             log.write(json.dumps(rec) + "\n"); log.flush(); print(json.dumps(rec), flush=True)
             use *= 0.9
         if args.save_every and (step + 1) % args.save_every == 0:
@@ -247,7 +325,7 @@ def evaluate(args) -> None:
     device = torch.device("cuda")
     saved = torch.load(args.run / "model.pt", map_location=device)
     a = saved["args"]
-    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False)).to(device)
+    model = build(a["kt"], a["d"], a["layers_read"], a["layers_sel"], a["layers_exe"], context=a["context"], rich=a.get("rich", False), reader_objects=a.get("reader_objects", False), coords=a.get("coords", False)).to(device)
     model.load_state_dict(saved["state"]); model.eval()
     subsets = json.load(open(args.subsets))
     rows = []
@@ -307,6 +385,13 @@ def main() -> None:
     t.add_argument("--layers-exe", type=int, default=6)
     t.add_argument("--context", action="store_true")
     t.add_argument("--changed-objects", type=float, default=0.0, help="weight of the observed selector target: input objects holding a changed cell")
+    t.add_argument("--executor-observed", action="store_true", help="diagnosis: the executor is trained on the observed target as its mask; codes still by hard EM")
+    t.add_argument("--coords", action="store_true", help="reader and selector get row, column and coordinate positions instead of free cell vectors")
+    t.add_argument("--pos-weight", type=float, default=1.0, help="weight of the object cells in the observed target's cross-entropy")
+    t.add_argument("--reader-objects", action="store_true", help="the reader sees the input objects holding a changed cell (else the changed cells)")
+    t.add_argument("--agree", choices=["none", "infonce", "vicreg"], default="none", help="label-free agreement of z read from demonstrations 0-1 and 2-3")
+    t.add_argument("--agree-weight", type=float, default=0.2)
+    t.add_argument("--agree-tau", type=float, default=0.1)
     t.add_argument("--rich", action="store_true", help="reader pools changed-cell, object-cell and all-cell means; demonstrations attend to each other")
     t.add_argument("--batch", type=int, default=16)
     t.add_argument("--steps", type=int, default=30000)
