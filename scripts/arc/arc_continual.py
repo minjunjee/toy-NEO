@@ -78,9 +78,10 @@ def batch_from_rows(x, y, touched, row_sets, rng, perm_on, aug=True):
     xb, yb, tb = (np.empty((b, 5, S, S), dtype=np.int64) for _ in range(3))
     syms = np.zeros(b, dtype=np.int64)
     for i, rows in enumerate(row_sets):
-        sym = int(rng.integers(8)) if aug else 0
+        on = aug[i] if isinstance(aug, (list, tuple)) else aug                # aug may be one flag or a flag per episode
+        sym = int(rng.integers(8)) if on else 0
         perm = np.arange(V)
-        if aug and perm_on:
+        if on and perm_on:
             perm[1:10] = 1 + rng.permutation(9)
         syms[i] = sym
         for k, r in enumerate(rows):
@@ -202,33 +203,38 @@ def heldout_accuracy(model, x, y, touched, tasks, task_ids, split, args, device,
 
 
 def train_steps(model, opt, sched, x, y, touched, tasks, active, memory, args, device, steps, step0, use, rng, recipe):
-    """steps of training on the active tasks; memory replay by the recipe"""
+    """steps of training on the active tasks; memory replay by the recipe. Every replay recipe sees the same data a step: batch minus
+    n_mem new episodes and n_mem memory episodes. Memory episodes are augmented (symmetry) only for the hard-EM recipes and only with
+    --mem-aug 1: stored codes and logits belong to the stored orientation, so DER++ cannot use a rotated memory pair."""
     import torch
     rights = []
     old = [t for t in memory]
+    em_replay = recipe in ("ours", "ours_nokeep")
+    replay = bool(old) and (em_replay or recipe in ("derpp", "derpp_keep"))
+    n_mem = max(1, int(round(args.batch * args.replay_share))) if replay else 0
+    n_new = args.batch - n_mem
     for s in range(steps):
         step = step0 + s
-        sets = [rng.choice(tasks[active[rng.integers(len(active))]]["train"], 5, replace=False) for _ in range(args.batch)]
+        sets = [rng.choice(tasks[active[rng.integers(len(active))]]["train"], 5, replace=False) for _ in range(n_new)]
+        aug = [True] * n_new
         keep_target = None
-        if recipe == "ours" and old:
-            n_mem = max(1, int(round(args.batch * args.replay_share)))
+        if replay:
             mem_tasks = [old[rng.integers(len(old))] for _ in range(n_mem)]
             mem_sets = [rng.choice(len(memory[t]["rows"]), 5, replace=False) for t in mem_tasks]
-            sets = sets[: args.batch - n_mem] + [memory[t]["rows"][ix] for t, ix in zip(mem_tasks, mem_sets)]
-        xb, yb, tb, syms = batch_from_rows(x, y, touched, sets, rng, args.perm)
-        if recipe == "ours" and old and args.keep > 0:
+        if replay and em_replay:
+            sets = sets + [memory[t]["rows"][ix] for t, ix in zip(mem_tasks, mem_sets)]
+            aug = aug + [bool(args.mem_aug)] * n_mem
+        xb, yb, tb, syms = batch_from_rows(x, y, touched, sets, rng, args.perm, aug=aug)
+        if replay and recipe == "ours" and args.keep > 0:
             keep_target = np.full((len(sets), 5, S, S), np.nan, dtype=np.float32)
-            for i in range(args.batch - n_mem, len(sets)):
-                t, ix = mem_tasks[i - (args.batch - n_mem)], mem_sets[i - (args.batch - n_mem)]
+            for i in range(n_new, len(sets)):
+                t, ix = mem_tasks[i - n_new], mem_sets[i - n_new]
                 for k, j in enumerate(ix):
                     stored = memory[t]["mask"][j].numpy()
                     tg = np.where(x[memory[t]["rows"][j]] == PAD, PAD, stored.astype(np.int64))
                     keep_target[i, k] = (A.transform(tg, int(syms[i]), np.arange(V)) == 1).astype(np.float32)
-        loss, right = episode_loss(model, xb, yb, tb, args, step, use, device, keep_target, price_step=s if recipe != "joint_all" else None)
-        if recipe in ("derpp", "derpp_keep") and old:                          # DER++ on stored episodes of old tasks, no augmentation
-            n_mem = max(1, int(round(args.batch * args.replay_share)))
-            mem_tasks = [old[rng.integers(len(old))] for _ in range(n_mem)]
-            mem_sets = [rng.choice(len(memory[t]["rows"]), 5, replace=False) for t in mem_tasks]
+        loss, right = episode_loss(model, xb, yb, tb, args, step, use, device, keep_target, price_step=s)
+        if replay and not em_replay:                                           # DER++ on stored episodes of old tasks, no augmentation
             pick = [(t, int(j)) for t, ix in zip(mem_tasks, mem_sets) for j in ix]
             rows = [memory[t]["rows"][j] for t, j in pick]
             xm = torch.as_tensor(np.stack([x[r] for r in rows]), device=device); ym = torch.as_tensor(np.stack([y[r] for r in rows]), device=device)
@@ -241,9 +247,16 @@ def train_steps(model, opt, sched, x, y, touched, tasks, active, memory, args, d
                 lg = model.executor(xm, bgm, mm, cm, colm).float()
                 lp = A.recompose(lg, mm, xm, bgm)
                 loss = loss + args.der_beta * A.nll(lp, ym).mean() / (S * S) + args.der_alpha * ((lg - lm) ** 2).mean()
-                if recipe == "derpp_keep" and args.keep > 0:                   # the selector pulled to its stored masks, z read as in training
+                if args.der_sel_mem or recipe == "derpp_keep":
                     zm = model.leave_one_out(xm.view(n_mem, 5, S, S), ym.view(n_mem, 5, S, S)).flatten(0, 1).float()
-                    scm = (torch.sigmoid(model.selector(xm, zm).float())).clamp(1e-6, 1 - 1e-6); th = (xm != PAD).float()
+                    th = (xm != PAD).float()
+                    softm = torch.sigmoid(model.selector(xm, zm).float()) * th
+                    scm = softm.clamp(1e-6, 1 - 1e-6)
+                if args.der_sel_mem:                                           # the selecting side learns from the memory pairs as in the hard-EM recipes:
+                    wantm = torch.as_tensor(np.stack([touched[r] for r in rows]), device=device).float()   # their observed target and the size cost
+                    loss = loss + (-(args.pos_weight * wantm * scm.log() + (1 - wantm) * (1 - scm).log()) * th).sum() / th.sum() \
+                        + args.m_size * (softm.sum((1, 2)) / th.sum((1, 2)).clamp(min=1)).mean()
+                if recipe == "derpp_keep" and args.keep > 0:                   # and is pulled to its stored masks
                     loss = loss + args.keep * (-(mm * scm.log() + (1 - mm) * (1 - scm).log()) * th).sum() / th.sum()
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
@@ -302,26 +315,61 @@ def cmd_run(args):
         log.write(json.dumps(rec) + "\n"); print(json.dumps(rec), flush=True)
     else:
         seen = []
-        for p, ph in enumerate(phases):
-            before = copy.deepcopy(model.state_dict()) if args.recipe == "ours" else None
-            model.train()
+        em_family = args.recipe in ("ours", "ours_nokeep")
+        retries_used, rejected = 0, 0
+
+        def run_phase(p_, ph_, steps_, rng_):
             # every phase is its own training run: a fresh optimiser and a warm-up and cosine schedule over the phase
-            opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
-            sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s_: min(1.0, (s_ + 1) / 200) * 0.5 * (1 + math.cos(math.pi * min(1.0, s_ / args.phase_steps))))
-            r = train_steps(model, opt, sched, x, y, touched, tasks, ph, memory, args, device, args.phase_steps, p * args.phase_steps, use, rng, args.recipe)
+            model.train()
+            opt_ = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+            sched_ = torch.optim.lr_scheduler.LambdaLR(opt_, lambda s_: min(1.0, (s_ + 1) / 200) * 0.5 * (1 + math.cos(math.pi * min(1.0, s_ / steps_))))
+            r_ = train_steps(model, opt_, sched_, x, y, touched, tasks, ph_, memory, args, device, steps_, p_ * args.phase_steps, use, rng_, args.recipe)
             model.eval()
+            return r_
+
+        for p, ph in enumerate(phases):
+            before = copy.deepcopy(model.state_dict()) if em_family else None
+            use_before = use.copy()
+            r = run_phase(p, ph, args.phase_steps, rng)
             seen_now = seen + ph
-            gate = None
-            if args.recipe == "ours" and p > 0 and not args.no_gate:          # two-way gate on validation pairs of every seen task
-                after_v = heldout_accuracy(model, x, y, touched, tasks, seen_now, "val", args, device, n_ep=12)
-                after_state = copy.deepcopy(model.state_dict())
-                model.load_state_dict(before)
-                before_v = heldout_accuracy(model, x, y, touched, tasks, seen_now, "val", args, device, n_ep=12)
-                ok = np.mean(list(after_v.values())) >= np.mean(list(before_v.values()))
-                if ok:
-                    model.load_state_dict(after_state)
-                gate = {"before": round(float(np.mean(list(before_v.values()))), 3), "after": round(float(np.mean(list(after_v.values()))), 3), "kept": bool(ok)}
-            if args.recipe in ("ours", "derpp", "derpp_keep"):
+            gate, kept = None, True
+            if em_family and p > 0 and not args.no_gate:
+                # two-way gate on validation pairs of every seen task, old and new. A phase passes when the mean over all of them does not
+                # fall by more than --gate-tol, or when the old tasks lose at most 3 points while the new ones gain at least 15. A phase that
+                # fails is slept once more from the weights before it (1.5 times the steps, another random stream); of two failed attempts
+                # the better is taken only if it beats the weights before. A rejected phase leaves the weights as they were and stores
+                # no memory.
+                def val_means():
+                    v = heldout_accuracy(model, x, y, touched, tasks, seen_now, "val", args, device, n_ep=12)
+                    return (float(np.mean([v[t] for t in seen_now])), float(np.mean([v[t] for t in seen])), float(np.mean([v[t] for t in ph])))
+
+                def passes(a_, b_):
+                    return a_[0] >= b_[0] - args.gate_tol or (a_[1] >= b_[1] - 0.03 and a_[2] >= b_[2] + 0.15)
+
+                after = val_means(); after_state = copy.deepcopy(model.state_dict()); use_after = use.copy()
+                model.load_state_dict(before); b4 = val_means()
+                attempts = [{"all": round(after[0], 3), "old": round(after[1], 3), "new": round(after[2], 3), "passes": bool(passes(after, b4))}]
+                chosen = ("first", after_state, use_after) if passes(after, b4) else None
+                if chosen is None and args.gate_retries > 0:
+                    retries_used += 1
+                    use[:] = use_before
+                    torch.manual_seed(args.seed * 1000 + 17 + p)
+                    run_phase(p, ph, int(1.5 * args.phase_steps), np.random.default_rng(args.seed * 1000 + 17 + p))
+                    again = val_means(); again_state = copy.deepcopy(model.state_dict()); use_again = use.copy()
+                    attempts.append({"all": round(again[0], 3), "old": round(again[1], 3), "new": round(again[2], 3), "passes": bool(passes(again, b4))})
+                    if passes(again, b4):
+                        chosen = ("retry", again_state, use_again)
+                    else:
+                        best = ("first, best of two failed", after_state, use_after, after[0]) if after[0] >= again[0] else ("retry, best of two failed", again_state, use_again, again[0])
+                        if best[3] > b4[0]:
+                            chosen = best[:3]
+                if chosen is None:
+                    model.load_state_dict(before); use[:] = use_before; kept = False; rejected += 1
+                else:
+                    model.load_state_dict(chosen[1]); use[:] = chosen[2]
+                gate = {"before": {"all": round(b4[0], 3), "old": round(b4[1], 3), "new": round(b4[2], 3)}, "attempts": attempts, "kept": kept,
+                        "chosen": chosen[0] if chosen else None}
+            if args.recipe in ("ours", "ours_nokeep", "derpp", "derpp_keep") and kept:   # a rejected phase stores nothing: its tasks were not learned
                 for t in ph:
                     memory[t] = store_memory(model, x, y, touched, tasks[t]["train"], args, device)
             seen = seen_now
@@ -334,7 +382,8 @@ def cmd_run(args):
         acc_obs = heldout_accuracy(model, x, y, touched, tasks, seen, "test", args, device, mask_mode="observed")
         rec = {"final": True, "test by task": {str(t): round(acc[t], 3) for t in seen}, "test mean": round(float(np.mean(list(acc.values()))), 3),
                "test mean with the observed mask": round(float(np.mean(list(acc_obs.values()))), 3),
-               "test by phase": [round(float(np.mean([acc[t] for t in ph])), 3) for ph in phases]}
+               "test by phase": [round(float(np.mean([acc[t] for t in ph])), 3) for ph in phases],
+               "gate retries used": retries_used, "phases rejected": rejected}
         log.write(json.dumps(rec) + "\n"); print(json.dumps(rec), flush=True)
     torch.save({"state": model.state_dict(), "args": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()}}, args.out / "model.pt")
 
@@ -370,7 +419,11 @@ def main():
     q.add_argument("--steps", type=int, default=8000)
     q = sub.choices["run"]
     q.add_argument("--tasks-from", type=Path, required=True)
-    q.add_argument("--recipe", choices=["joint", "finetune", "derpp", "derpp_keep", "ours"], required=True)
+    q.add_argument("--recipe", choices=["joint", "finetune", "derpp", "derpp_keep", "ours", "ours_nokeep"], required=True)
+    q.add_argument("--mem-aug", type=int, default=0, help="1: memory episodes of the hard-EM recipes get a random symmetry (DER++ cannot: stored codes and logits belong to one orientation)")
+    q.add_argument("--der-sel-mem", type=int, default=1, help="1: DER++ recipes train the reader and selector on memory pairs with the observed target and size cost, as the hard-EM recipes do; 0: the first version, the selector never sees memory")
+    q.add_argument("--gate-tol", type=float, default=0.02)
+    q.add_argument("--gate-retries", type=int, default=1)
     q.add_argument("--phases", type=int, default=4)
     q.add_argument("--phase-steps", type=int, default=2000)
     q.add_argument("--order-seed", type=int, default=0)
