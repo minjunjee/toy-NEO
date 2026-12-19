@@ -312,7 +312,7 @@ def cmd_run(args):
             model.eval()
             seen_now = seen + ph
             gate = None
-            if args.recipe == "ours" and p > 0:                               # two-way gate on validation pairs of every seen task
+            if args.recipe == "ours" and p > 0 and not args.no_gate:          # two-way gate on validation pairs of every seen task
                 after_v = heldout_accuracy(model, x, y, touched, tasks, seen_now, "val", args, device, n_ep=12)
                 after_state = copy.deepcopy(model.state_dict())
                 model.load_state_dict(before)
@@ -377,6 +377,7 @@ def main():
     q.add_argument("--memory", type=int, default=30, help="training pairs kept per finished task")
     q.add_argument("--replay-share", type=float, default=0.5, help="ours: share of each batch drawn from memory episodes of old tasks")
     q.add_argument("--keep", type=float, default=1.0, help="weight of pulling the selector to its stored masks (mask keeping)")
+    q.add_argument("--no-gate", action="store_true", help="ours without the two-way gate: every phase is kept")
     q.add_argument("--der-alpha", type=float, default=0.5)
     q.add_argument("--der-beta", type=float, default=1.0)
     args = p.parse_args()
