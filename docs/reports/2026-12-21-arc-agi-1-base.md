@@ -27,7 +27,7 @@ Looped mdlARC다. 저장소는 github.com/mvakde/mdlARC이고 README에 ARC Priz
 
 셋째, 사용자가 세 번 말한 규칙이다. 되는 방법을 통째로 옮겨 실제 벤치마크에서 먼저 돌리고, 분석은 그 실행에서 한다.
 
-조건을 분명히 적는다. 이 방법은 평가 과제의 시연을 답하기 전에 학습에 넣는다. 11월 조사에서 "미리 넣어 학습하는 계열"이라고 부른 쪽이고, VARC처럼 과제를 받은 뒤 과제마다 고치는 계열과 조건이 다르다. 시연을 학습에 넣지 않고 읽기만 한 값은 11월 조사 기록에 과제 40개에서 12.5%로 적혀 있다. 우리 말로는 깨어서 읽기만 한 값이 12.5%이고 시연으로 잠을 잔 뒤가 70에서 81%다.
+조건을 분명히 적는다. 이 방법은 평가 과제의 시연을 답하기 전에 학습에 넣는다. 11월 조사에서 "미리 넣어 학습하는 계열"이라고 부른 쪽이고, VARC처럼 과제를 받은 뒤 과제마다 고치는 계열과 조건이 다르다. 시연을 학습에 넣지 않고 읽기만 한 값은 ARC-AGI-1에서는 저자의 글에 없다. 11월 조사 기록의 12.5%는 저자의 글 부록 A.4를 다시 읽어 보니 ARC-AGI-2의 검증 과제 40개에서 잰 값이었고, 같은 자리에서 시연으로 전체를 학습하면 32.5%였다. ARC-AGI-1에서 읽기만 한 값과 잠을 잔 뒤의 값은 두 단계 실행으로 우리가 직접 잰다.
 
 ## 방향을 그대로 가져가는 길
 
@@ -41,3 +41,19 @@ Looped mdlARC다. 저장소는 github.com/mvakde/mdlARC이고 README에 ARC Priz
 받은 저장소의 코드를 실행하는 것을 Claude Code의 권한 검사가 두 번 막았다. 자료 받기 스크립트와, 이미 디스크에 있는 자료를 저장소의 함수로 묶는 스크립트다. 우회하지 않았다. 사용자의 허락이 필요하다.
 
 허락 없이 해 둔 것. 실행 환경 `/data/minjun_dev/toy-NEO/arc/external/venv_mdlarc`에 torch 2.8.0과 flash-attn 2.8.3을 깔았고 우리 GPU에서 varlen attention의 forward와 backward가 도는 것을 확인했다. 자료 넷은 저장소가 고정한 commit으로 `/data/minjun_dev/toy-NEO/arc/`에 있다. ARC-AGI와 re-arc는 원래 있던 것이 같은 commit이었고, ARC-AGI-2와 ConceptARC는 git으로 받았다. 자료를 저장소의 형태로 놓는 스크립트는 `scripts/arc/external/mdlarc_assets.py`에 써 두었고 실행하지 않았다.
+
+## 12월 21일 00:47, 실행을 걸었다
+
+사용자가 00:20쯤 받은 코드의 실행을 허락했다. 환경은 두 번 고쳤다. torch 2.8에서는 저장소의 decode 컴파일이 실패했고, torch 2.14의 header는 flash-attn 2.8.3이 쓰는 C++17로 빌드되지 않았다. 저자가 Kaggle에서 쓴 것과 같은 torch 2.11.0에 CUDA 13 빌드를 깔고, flash-attn 2.8.3.post1을 우리 GPU 종류에 맞춰 소스에서 빌드했다. 환경은 `/data/minjun_dev/toy-NEO/arc/external/venv_mdl211`이다. 실행마다 저장소의 복사본을 따로 둔다. 저장소가 만든 자료를 `assets/` 한 곳에 쓰기 때문에, 자료 설정이 다른 실행이 같은 복사본을 쓰면 서로 덮어쓴다. 복사본은 `/data/minjun_dev/toy-NEO/arc/external/mdl_work/`, 결과는 `/data/minjun_dev/toy-NEO/runs_mdlarc/`, 우리가 쓴 spec은 `configs/arc_mdl/`에 있다.
+
+| GPU | 실행 | spec | 한 epoch | 330 epoch |
+|---|---|---|---|---|
+| 0 | 81.38% 설정 그대로, seed 42 | 저장소의 `arc1_d384x6_rearc.json` | 143초 | 13.1시간 |
+| 1 | 68.38% 설정 그대로 | 저장소의 `arc1_d384x6.json` | 57초 | 5.2시간 |
+| 2, 5, 6 | 81.38% 설정의 학습 seed 43, 44, 45 | `rearc_s43.json` 등 | 152에서 156초 | 14시간쯤 |
+| 3 | 두 단계, RE-ARC 있음 | `twostage_rearc.json` | 141초 | 12.9시간, 그 뒤 잠 180 epoch |
+| 4 | 두 단계, RE-ARC 없음 | `twostage_base.json` | 44초 | 4.0시간, 그 뒤 잠 180 epoch |
+
+두 단계 실행은 평가 과제의 시연 없이 사전 학습하고, 평가 과제를 읽기만 해서 답한 값을 잰 뒤, 평가 과제의 시연으로 모든 weight를 180 epoch 학습하고 다시 잰다. 잠의 설정은 저자의 글 부록 A.4의 것이다. NorMuon 0.0008, AdamW 0.00014, 같은 모양의 일정이다. seed 셋은 두 가지에 쓴다. 저자의 폭 256 모델이 seed 둘에서 66.25와 62.00%로 4점 벌어졌으므로 재현값의 흔들림을 알아야 하고, 모델 넷의 후보를 합쳐 다수결하면 하나보다 오를 수 있다. 모델 하나의 후보 안에 정답이 있는 비율이 저자 값으로 88.0%다.
+
+RE-ARC가 있는 실행은 GPU 메모리를 85GB까지 쓴다. 한 장에 하나만 돈다.
