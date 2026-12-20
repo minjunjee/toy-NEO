@@ -1,0 +1,22 @@
+{
+ "select": {
+  "rows": 9566,
+  "task never seen, exact %": 91.17,
+  "task seen, exact %": 97.59
+ },
+ "query": {
+  "rows": 32002,
+  "task never seen, exact %": 95.99,
+  "task seen, exact %": 99.14
+ },
+ "transform": {
+  "rows": 8491,
+  "task never seen, exact %": 91.52,
+  "task seen, exact %": 97.63
+ },
+ "next object": {
+  "rows": 14216,
+  "task never seen, exact %": 90.5,
+  "task seen, exact %": 94.0
+ }
+}

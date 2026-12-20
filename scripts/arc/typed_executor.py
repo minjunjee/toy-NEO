@@ -132,6 +132,28 @@ def loss_and_right(model, batch):
     return loss, right
 
 
+def row_loss_and_right(model, batch):
+    """As loss_and_right, but the loss of every row (averaged over the passes) instead of the batch mean; used where rows of several
+    operations are fitted side by side (scripts/arc/typed_holdout.py)."""
+    grids, masks, smalls, op, typ, og, om, osm, done = [t.long() for t in batch]
+    outs = model.passes(grids, masks, smalls, op, done)
+    active = ((grids != PAD).any(dim=1) | (og != PAD) | (masks != 0).any(dim=1) | (om != 0) | (done != 0)).flatten(1)
+    area = active.sum(dim=1).clamp(min=1)
+    rows = 0.0
+    for lg, lm, ls in outs:
+        ce_g = F.cross_entropy(lg.float().flatten(0, 1), og.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
+        ce_m = F.cross_entropy(lm.float().flatten(0, 1), om.flatten(), reduction="none").view(len(op), -1).sum(dim=1) / area
+        ce_s = F.cross_entropy(ls.float().flatten(0, 1), osm.flatten(), reduction="none").view(len(op), -1).mean(dim=1)
+        rows = rows + torch.where(typ == 2, ce_g, torch.where((typ == 0) | (typ == 3), ce_m, ce_s)) / len(outs)
+    lg, lm, ls = outs[-1]
+    with torch.no_grad():
+        rg = (lg.argmax(-1) == og.flatten(1)).all(dim=1)
+        rm = (lm.argmax(-1) == om.flatten(1)).all(dim=1)
+        rs = (ls.argmax(-1) == osm).all(dim=1)
+        right = torch.where(typ == 2, rg, torch.where((typ == 0) | (typ == 3), rm, rs))
+    return rows, right
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--steps", type=Path, required=True)
@@ -148,13 +170,21 @@ def main() -> None:
     parser.add_argument("--init", type=Path, help="a checkpoint to go on from; its weights are loaded, a new pass gate starts at zero")
     parser.add_argument("--carry", choices=("gate", "linear"), default="gate")
     parser.add_argument("--no-detach", action="store_true")
+    parser.add_argument("--hold-tasks", type=Path, help="json with 'folds', lists of task numbers; the tasks of --fold give no row to training or to gate 1")
+    parser.add_argument("--fold", type=int, default=0)
+    parser.add_argument("--compile", action="store_true", help="torch.compile the training step: same losses, about 1.8 times the speed")
     args = parser.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     device = torch.device("cuda")
     with np.load(args.steps) as f:
         d = {k: f[k] for k in f.files}
     held = held_out(d["task"], d["example"], args.held)
-    train_idx, test_idx = np.flatnonzero(~held), np.flatnonzero(held)
+    held_tasks = sorted(int(t) for t in json.loads(args.hold_tasks.read_text())["folds"][args.fold]) if args.hold_tasks else []
+    away = np.isin(d["task"], held_tasks)
+    train_idx, test_idx = np.flatnonzero(~held & ~away), np.flatnonzero(held & ~away)
+    if held_tasks:
+        assert not np.isin(d["task"][train_idx], held_tasks).any() and not np.isin(d["task"][test_idx], held_tasks).any()
+        print(f"held-out tasks {len(held_tasks)} (fold {args.fold}): {int(away.sum())} rows left out", flush=True)
     if "done" not in d:
         d["done"] = np.zeros_like(d["out_mask"])
     gpu = [torch.from_numpy(np.ascontiguousarray(d[k])).to(device) for k in FIELDS]            # kept small on the card; a batch is cast in loss_and_right
@@ -170,6 +200,7 @@ def main() -> None:
     warm = max(1, args.iters // 50)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.iters))))
     tr = torch.tensor(train_idx, device=device)
+    step_fn = torch.compile(loss_and_right) if args.compile else loss_and_right
     iters = 30 if args.profile else args.iters
     start = time.time()
 
@@ -189,7 +220,7 @@ def main() -> None:
     for it in range(iters):
         j = tr[torch.randint(len(tr), (args.batch,), device=device)]
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            loss, right = loss_and_right(model, [t[j] for t in gpu])
+            loss, right = step_fn(model, [t[j] for t in gpu])
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
         if it % 1000 == 0 or it == iters - 1:
@@ -206,7 +237,7 @@ def main() -> None:
         return
     args.out.mkdir(parents=True, exist_ok=True)
     torch.save({"state": model.state_dict(), "ops": int(len(d["ops"])), "d": args.d, "layers": args.layers, "version": 3 if phase_b else 2, "loops": args.loops,
-                "carry": args.carry, "detach": not args.no_detach}, args.out / "executor.pt")
+                "carry": args.carry, "detach": not args.no_detach, "held_tasks": held_tasks}, args.out / "executor.pt")
     final = gate()
     (args.out / "gate1.json").write_text(json.dumps({"held-out exact %": final, "passes 95% on every type": all(v >= 95 for v in final.values())}, indent=1))
     print(json.dumps({"gate 1": final}), flush=True)

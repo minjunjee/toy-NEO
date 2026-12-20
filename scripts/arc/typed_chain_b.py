@@ -92,21 +92,14 @@ def load_programs(dsl: Path, names: list) -> None:
     typed_steps.SOURCE["name_of"] = names
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--steps", type=Path, required=True)
-    parser.add_argument("--steps-a", type=Path, help="Phase A step file, to count Phase A encodable tasks beside")
-    parser.add_argument("--run", type=Path)
-    parser.add_argument("--dsl", type=Path, default=Path("/data/minjun_dev/toy-NEO/arc/re-arc"))
-    parser.add_argument("--arc", type=Path, default=Path("data/arc/arc_training_30.npz"))
-    parser.add_argument("--processes", type=int, default=128)
-    parser.add_argument("--load-constants", action="store_true")
-    args = parser.parse_args()
-    typed_steps.SOURCE["load_constants"] = args.load_constants
-    with np.load(args.arc) as f:
+def prepare(arc_path: Path, dsl: Path, steps_path: Path, load_constants: bool, processes: int) -> dict:
+    """Plans every demonstration and test pair of the ARC training tasks against a step file. Returns the pairs that can be run
+    (ready), the operation index of the step file, the tasks every pair of which can be run (encodable) and the counts main prints."""
+    typed_steps.SOURCE["load_constants"] = load_constants
+    with np.load(arc_path) as f:
         arc = {k: f[k] for k in f.files}
     names = [str(n) for n in arc["names"]]
-    load_programs(args.dsl, names)
+    load_programs(dsl, names)
     programmed = {t for t, n in enumerate(names) if n in typed_steps.SOURCE["programs"]}
 
     def as_tuple(a):
@@ -114,10 +107,10 @@ def main() -> None:
 
     jobs = [(int(t), kind, i, as_tuple(arc[f"{kind}_inputs"][i]), as_tuple(arc[f"{kind}_outputs"][i]))
             for kind in ("demo", "test") for i, t in enumerate(arc[f"{kind}_task"]) if int(t) in programmed]
-    with Pool(args.processes) as pool:
+    with Pool(processes) as pool:
         pairs = pool.map(plan_pair, jobs, chunksize=2)
 
-    with np.load(args.steps) as f:
+    with np.load(steps_path) as f:
         index = {(int(ty), str(o)): k for k, (ty, o) in enumerate(zip(f["op_type"], f["ops"]))}
         op_task = defaultdict(set)
         for o, t in zip(f["op"], f["task"]):
@@ -138,6 +131,23 @@ def main() -> None:
     for p in ready:
         ops_of[p[0]].update(index[(s["type"], s["text"])] for s in p[4] if "text" in s)
     single = {t for t in encodable if any(len(op_task[o]) == 1 for o in ops_of[t])}
+    return {"names": names, "programmed": programmed, "jobs": jobs, "pairs": pairs, "index": index, "op_task": op_task, "status": status,
+            "ready": ready, "pairs_of": pairs_of, "encodable": encodable, "ops_of": ops_of, "single": single}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--steps", type=Path, required=True)
+    parser.add_argument("--steps-a", type=Path, help="Phase A step file, to count Phase A encodable tasks beside")
+    parser.add_argument("--run", type=Path)
+    parser.add_argument("--dsl", type=Path, default=Path("/data/minjun_dev/toy-NEO/arc/re-arc"))
+    parser.add_argument("--arc", type=Path, default=Path("data/arc/arc_training_30.npz"))
+    parser.add_argument("--processes", type=int, default=128)
+    parser.add_argument("--load-constants", action="store_true")
+    parser.add_argument("--out-name", default="gate2_b.json", help="file name of the result inside --run")
+    args = parser.parse_args()
+    pre = prepare(args.arc, args.dsl, args.steps, args.load_constants, args.processes)
+    programmed, jobs, pairs, index, status, ready, pairs_of, encodable, single = (pre[k] for k in ("programmed", "jobs", "pairs", "index", "status", "ready", "pairs_of", "encodable", "single"))
     result = {"tasks with a solution program": len(programmed), "pairs by status": dict(status.most_common()),
               "plan refusals": dict(Counter(p[3] for p in pairs if p[3].startswith("plan")).most_common(8)),
               "encodable tasks": len(encodable), "of them using an operation only one re-ARC task has": len(single)}
@@ -156,16 +166,13 @@ def main() -> None:
         result.update(run_chain(args, ready, index, encodable, single))
     print(json.dumps(result, indent=1))
     if args.run:
-        (args.run / "gate2_b.json").write_text(json.dumps(result, indent=1))
+        (args.run / args.out_name).write_text(json.dumps(result, indent=1))
 
 
-def run_chain(args, ready, index, encodable, single) -> dict:
+def chain_runner(model, index, device):
+    """run(pair) -> (the last grid equals the pair's output, the first node that went wrong or None). The step model is read at call
+    time, so a caller may change its weights or code rows in place between runs. The model must be in eval mode."""
     import torch
-    from typed_executor import build
-    device = torch.device("cuda")
-    saved = torch.load(args.run / "executor.pt", map_location=device)
-    model = build(saved).to(device)
-    model.load_state_dict(saved["state"]); model.eval()
 
     @torch.no_grad()
     def step(typ, op, rows):
@@ -203,8 +210,6 @@ def run_chain(args, ready, index, encodable, single) -> dict:
             got = lists.get(s["var"])
             return got is not None and len(got) == len(s["true"]) and all(np.array_equal(a, b) for a, b in zip(got, s["true"]))
         return s["var"] in made and np.array_equal(made[s["var"]], s["true"])
-
-    first_wrong = Counter()
 
     def do(s, made, lists):
         """Runs one node; False when the run cannot go on."""
@@ -284,13 +289,25 @@ def run_chain(args, ready, index, encodable, single) -> dict:
             if not ok:
                 break
         last = p[4][-1]["var"]
-        right_ = last in made and np.array_equal(made[last], p[6])
-        first_wrong[(right_, first)] += 1
-        return right_
+        return bool(last in made and np.array_equal(made[last], p[6])), first
 
+    return run
+
+
+def run_chain(args, ready, index, encodable, single) -> dict:
+    import torch
+    from typed_executor import build
+    device = torch.device("cuda")
+    saved = torch.load(args.run / "executor.pt", map_location=device)
+    model = build(saved).to(device)
+    model.load_state_dict(saved["state"]); model.eval()
+    run = chain_runner(model, index, device)
+    first_wrong = Counter()
     right = defaultdict(lambda: {"demo": [], "test": []})
     for p in ready:
-        right[p[0]][p[1]].append(run(p))
+        right_, first = run(p)
+        first_wrong[(right_, first)] += 1
+        right[p[0]][p[1]].append(right_)
     shared = [t for t in encodable if t not in single]
 
     def count(ts):
