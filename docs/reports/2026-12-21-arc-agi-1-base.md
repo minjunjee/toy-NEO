@@ -313,3 +313,15 @@ RE-ARC로 학습한 모델에서의 쌓기. 시작은 평가 과제를 전혀 �
 갱신 횟수를 맞춘 대조. 폭 384의 Looped mdlARC를 답이 있는 과제 907개 가운데 무작위 454개, 부분집합 seed 0으로 무작위 초기값에서 660 epoch 학습했다. 330 epoch의 두 배이고 갱신 횟수가 907개 모델과 같다. 마지막 epoch의 학습 sequence 통째 정답 99.37%. 평가 과제 400개를 weight를 고치지 않고 16가지 판의 단순 다수결로 풀면 test 출력을 모두 맞힌 과제가 10.75%다. 같은 454개를 330 epoch 학습한 모델은 9.00%, 907개를 330 epoch 학습한 모델은 22.25%다. 갱신을 두 배로 해도 1.75점만 오르므로, 과제 수에 따른 차이는 갱신 횟수가 아니라 아는 과제의 수에서 온다.
 
 첫 제약 학습의 중간. 54 epoch에서 학습 sequence 통째 정답이 18.12%, loss 0.1255다. 제약 없는 같은 설정은 같은 epoch에서 29.87%, 0.0961이었다. 학습이 더디다. 최종 값은 330 epoch 뒤 평가로 본다.
+
+## 12월 22일 00:53, 둘째 제약의 구현과 검사, 대기열
+
+둘째 제약. 시연 pair가 자기 pair만 읽고 test 입력은 읽지 않는다. 원래 모델에서는 시연 pair가 자기 pair와 test 입력을 함께 읽는다. 환경 변수 `MDLARC_NEO_DEMO_READS`가 `pair+target`이면 원래 동작, `pair`면 제약이다. 고친 곳은 packed 경로의 `group_attention.packed_prefix_layout`과 dense 기준 경로의 mask 둘이고, sequence format 이름에 표시가 붙는다. 시연의 state는 prompt를 채울 때 한 번 계산되므로 decode 쪽은 고칠 것이 없다.
+
+검사가 버그 하나를 잡았다. dense 경로에서 START token이 첫 시연 pair와 같은 pair 번호를 갖고 있어서, 첫 pair의 query가 START를 계속 읽고 있었다. packed 경로는 읽지 않는다. 두 경로의 logit이 0.08 넘게 달라 검사가 멈췄고, dense 쪽 mask에서 hub의 key를 명시적으로 빼서 맞췄다.
+
+두 제약의 네 조합 모두에서 통과한 것. 읽는 key의 구조, dense 경로와 packed 경로의 logit 일치, split cache decode와 packed forward의 일치, 저장소의 `ablation_validation.py`. decode 검사는 forward의 가장 큰 두 logit 차이가 0.06보다 작은 자리를 동점으로 보고 뺀다. 무작위 가중치의 작은 모델에서 그런 자리가 36개 중 넷 나왔다. 저장소의 단위 테스트 수는 기본 mode에서 원본과 같다. 원래 mode와 견준 logit 차이는 첫 제약만 2.7에서 3.4, 둘째 제약만 0.8에서 4.4, 둘 다 3.1에서 4.4다.
+
+대기열. GPU 1의 BARC 실행이 끝나면 둘째 제약만 건 학습 `neo_pair_base`를, GPU 2의 BARC 실행이 끝나면 두 제약을 다 건 학습 `neo_end_pair_base`를 건다. 둘 다 RE-ARC 없는 68.38% 설정이고 330 epoch이다. 실행 스크립트는 `scripts/arc/external/mdlarc_neo_launch.sh`다.
+
+첫 제약 학습의 중간. 124 epoch에서 학습 sequence 통째 정답 39.93%, 제약 없는 같은 설정은 52.21%였다. BARC를 더한 두 학습은 76 epoch 중 47째와 25 epoch 중 15째이고 학습 sequence 통째 정답이 둘 다 40.5%다.

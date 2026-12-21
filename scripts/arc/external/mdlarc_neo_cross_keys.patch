@@ -1,7 +1,7 @@
 diff -ruN --exclude __pycache__ /data/minjun_dev/toy-NEO/arc/external/mdlARC/src/common.py /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/common.py
 --- /data/minjun_dev/toy-NEO/arc/external/mdlARC/src/common.py	2026-12-20 14:58:53.362451870 +0000
-+++ /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/common.py	2026-12-21 13:49:21.321420333 +0000
-@@ -50,7 +50,13 @@
++++ /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/common.py	2026-12-21 15:49:23.549304742 +0000
+@@ -50,7 +50,19 @@
  # One start token followed by three input/output pairs, each at most 30x30.
  MAX_SEQ_LEN = 1 + (DEMO_PAIRS + 1) * (MAX_PAIR_LEN - 1)
  SEQUENCE_FORMAT = "two_demo_bidirectional_v1"
@@ -12,7 +12,13 @@ diff -ruN --exclude __pycache__ /data/minjun_dev/toy-NEO/arc/external/mdlARC/src
 +CROSS_KEYS = os.environ.get("MDLARC_NEO_CROSS_KEYS", "all").strip().lower()
 +if CROSS_KEYS not in ("all", "end"):
 +    raise ValueError("MDLARC_NEO_CROSS_KEYS must be all or end.")
-+GROUP_SEQUENCE_FORMAT = "all_demo_pair_group_target_roles_two_lookup_v1" + ("" if CROSS_KEYS == "all" else f"_cross_{CROSS_KEYS}")
++# Second NEO constraint: what a demonstration pair reads. "pair+target": its own pair and the target input, the original model.
++# "pair": its own pair only, so the demonstrations are read without knowing which input they will be applied to.
++DEMO_READS = os.environ.get("MDLARC_NEO_DEMO_READS", "pair+target").strip().lower()
++if DEMO_READS not in ("pair+target", "pair"):
++    raise ValueError("MDLARC_NEO_DEMO_READS must be pair+target or pair.")
++GROUP_SEQUENCE_FORMAT = ("all_demo_pair_group_target_roles_two_lookup_v1" + ("" if CROSS_KEYS == "all" else f"_cross_{CROSS_KEYS}")
++                         + ("" if DEMO_READS == "pair+target" else "_demo_pair"))
  IGNORE_INDEX = -100
  
  AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
@@ -62,6 +68,29 @@ diff -ruN --exclude __pycache__ /data/minjun_dev/toy-NEO/arc/external/mdlARC/src
          del prompt_kvs
          kernel = choose_kv_cache_kernel(device, layers[0][0].dtype, head_dim, getattr(model.config, "FA", 2))
          cache = (layers, demo_lengths, target_lengths, kernel)
+diff -ruN --exclude __pycache__ /data/minjun_dev/toy-NEO/arc/external/mdlARC/src/group_attention.py /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/group_attention.py
+--- /data/minjun_dev/toy-NEO/arc/external/mdlARC/src/group_attention.py	2026-12-20 14:58:53.363451876 +0000
++++ /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/group_attention.py	2026-12-21 15:49:23.549304742 +0000
+@@ -7,7 +7,7 @@
+ 
+ import torch
+ 
+-from common import END_PAIR_TOKEN_ID, START_TOKEN_ID
++from common import DEMO_READS, END_PAIR_TOKEN_ID, START_TOKEN_ID
+ 
+ 
+ def role_positions(positions: torch.Tensor, target_input_z: torch.Tensor) -> torch.Tensor:
+@@ -78,6 +78,10 @@
+         own = demo_indices[demo_cu[:-1].long()[kv_groups] + torch.minimum(kv_positions, local_lengths - 1)]
+         shared = hub_indices[hub_cu[:-1].long()[demo_sequences[kv_groups]] + (kv_positions - local_lengths).clamp(min=0)]
+         demo_keys = torch.where(kv_positions < local_lengths, own, shared)
++        if DEMO_READS == "pair":
++            # NEO constraint: a demonstration pair reads its own tokens only, not the target input
++            kv_lengths = demo_lengths
++            demo_keys = demo_indices
+     else:
+         kv_lengths = lengths.new_empty(0)
+         demo_keys = demo_indices
 diff -ruN --exclude __pycache__ /data/minjun_dev/toy-NEO/arc/external/mdlARC/src/target_demo_attention.py /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/target_demo_attention.py
 --- /data/minjun_dev/toy-NEO/arc/external/mdlARC/src/target_demo_attention.py	2026-12-20 14:58:53.363451876 +0000
 +++ /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/target_demo_attention.py	2026-12-21 13:49:21.321420333 +0000
@@ -118,18 +147,24 @@ diff -ruN --exclude __pycache__ /data/minjun_dev/toy-NEO/arc/external/mdlARC/src
      longest_prompt_target = int(target_lengths.max())
 diff -ruN --exclude __pycache__ /data/minjun_dev/toy-NEO/arc/external/mdlARC/src/tinytransformer.py /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/tinytransformer.py
 --- /data/minjun_dev/toy-NEO/arc/external/mdlARC/src/tinytransformer.py	2026-12-20 14:58:53.363451876 +0000
-+++ /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/tinytransformer.py	2026-12-21 13:55:03.739095345 +0000
-@@ -43,6 +43,7 @@
++++ /data/minjun_dev/toy-NEO/arc/external/mdlARC_neo/src/tinytransformer.py	2026-12-21 15:50:07.127172421 +0000
+@@ -43,6 +43,8 @@
  from attention_runtime import load_fa4_varlen_func
  from stable_losses import hard_target_cross_entropy
  from common import (
 +    CROSS_KEYS,
++    DEMO_READS,
      END_PAIR_TOKEN_ID,
      IGNORE_INDEX,
      MAX_SEQ_LEN,
-@@ -1872,6 +1873,13 @@
+@@ -1871,7 +1873,18 @@
+             pair_ids, hub = padded_prefix_structure(input_ids, attention_mask, prefix_lengths)
              same_pair = pair_ids[:, :, None] == pair_ids[:, None, :]
              prefix_allowed = hub[:, :, None] | hub[:, None, :] | same_pair
++            if DEMO_READS == "pair":
++                # NEO constraint: a query inside a demonstration pair reads that pair only. START shares the first pair's
++                # number here but belongs to the hub, so hub keys are taken out explicitly, as in the packed layout.
++                prefix_allowed = hub[:, :, None] | (same_pair & ~hub[:, None, :])
              invalid = invalid | (prefix_queries & ~prefix_allowed)
 +            if CROSS_KEYS == "end" and self.config.split_target_demo_attention:
 +                # NEO constraint (models with the separate demo lookup only, as in the packed path): a query outside the demonstration pairs (START, the target input, the target output) reads of
