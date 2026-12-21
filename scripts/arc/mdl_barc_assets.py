@@ -55,6 +55,9 @@ def main() -> None:
     (args.out / "challenges.json").write_text(json.dumps(out))
     for name in ("priv_challenges.json", "solutions.json"):
         shutil.copy(args.base / name, args.out / name)
+    rearc = args.base / "rearc_challenges.json"                         # the generated examples of the ARC-AGI-1 training tasks, when the base set uses them
+    if rearc.exists() and not (args.out / rearc.name).exists():
+        (args.out / rearc.name).symlink_to(rearc)
     print(json.dumps({"lines that do not parse": broken, "usable BARC tasks": len(kept), "added": args.n, "pairs a task": args.pairs, "pretraining tasks": len(out),
                       "solved pairs in the set": sum(len(t.get("train", [])) + len([p for p in t.get("test", []) if "output" in p]) for t in out.values())}))
 
