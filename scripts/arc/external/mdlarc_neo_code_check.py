@@ -17,6 +17,8 @@ With random weights and three tiny tasks it checks
   3. the loss sends a gradient into the codes, so the first pass is trained through the second
   4. greedy decoding through the split cache gives, at every position with a clear best token, the token the packed forward puts first
   5. batched packed input (the three tasks in one batch) gives the logits of the single-task runs
+  6. the whole model compiled as one graph agrees with the dense reference and gives every parameter a finite gradient
+  7. three prompts of different lengths decoded in one batch (left padding) give the tokens of the single decodes
 The logits of check 1 are saved to <out.pt>; they must differ from the layerwise mode's file, the sign that the mode does something.
 """
 import random
@@ -114,6 +116,7 @@ def run(kind, demos, target):
 
 
 saved = {}
+singles = {}
 for n, (demos, target) in enumerate(tasks):
     tokens, sep, _, _ = inputs(demos, target)
     ends = (tokens[: sep + 1] == END_PAIR_TOKEN_ID).nonzero().flatten().tolist()
@@ -175,6 +178,7 @@ for n, (demos, target) in enumerate(tasks):
     clear = [i for i, g in enumerate((top2[:, 0] - top2[:, 1]).tolist()) if g >= 0.06]
     assert all(new[i] == first[i] for i in clear), "the split-cache decode and the packed forward disagree at a position with a clear best token"
     print(f"4. task {n}: decoded {len(new)} tokens; {len(clear)} positions have a clear best token and all agree with the packed forward")
+    singles[n] = (prompt, new, set(clear))
 
 # 5. the three tasks in one packed batch
 parts = [inputs(demos, target) for demos, target in tasks]
@@ -197,6 +201,15 @@ for kind in ("full", "split"):
         assert diff < NOISE, f"{kind}: task {n} in a batch differs from the same task alone by {diff:.4f}"
         offset += lengths[n]
     print(f"5. packed {kind}: the three tasks in one batch give the logits of the single runs")
+
+# 7. prompts of different lengths decoded in one batch (left padding in the prompt pass) give the single-prompt decodes
+together = batched_greedy_generate(model, [singles[n][0] for n in singles], [0] * len(singles), torch.device("cuda"), max_new_tokens=12)
+for n, generated in enumerate(together):
+    prompt, alone, clear = singles[n]
+    new = generated[len(prompt):]
+    differ = [i for i, (a, b) in enumerate(zip(new, alone)) if a != b]
+    assert not differ or differ[0] not in clear, f"task {n}: the batched decode leaves the single decode at position {differ[0]}, which has a clear best token"
+    print(f"7. task {n}: decoded in a batch of three prompts, " + ("the same tokens as alone" if not differ else f"same up to a tie at position {differ[0]}"))
 
 # 6. the whole model compiled as one graph, the way training runs it (compile_scope: model), in the split form
 from train import _enable_compile_scalar_capture  # noqa: E402
