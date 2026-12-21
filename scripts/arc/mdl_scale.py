@@ -37,6 +37,8 @@ def main() -> None:
     parser.add_argument("--assets", type=Path, default=EXT / "mdl_work/twostage_base/assets")
     parser.add_argument("--base-spec", type=Path, default=REPO / "specs/data_squeeze/arc1_d384x6.json")
     parser.add_argument("--tag", default="scale")
+    parser.add_argument("--train-batch", type=int, help="sequences in a batch; the base spec's when not given")
+    parser.add_argument("--accumulate", type=int, help="batches an update is accumulated over; the base spec's when not given")
     args = parser.parse_args()
     if not 0 <= args.gpu <= 3:
         raise SystemExit("GPUs 0 to 3 only (user rule from 2026-12-21)")
@@ -50,6 +52,10 @@ def main() -> None:
     base = json.loads(args.base_spec.read_text())
     dataset = dict(base["dataset"], style="finetune")
     defaults = dict(base["defaults"], kept_checkpoint_every=0, rolling_checkpoint_every=0, epochs=args.epochs)
+    if args.train_batch:
+        defaults["batch_size"] = args.train_batch
+    if args.accumulate:
+        defaults["gradient_accumulation_steps"] = args.accumulate
     work = EXT / "mdl_work" / args.tag
     work.mkdir(parents=True, exist_ok=True)
     rows = []
