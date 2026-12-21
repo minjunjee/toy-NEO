@@ -276,3 +276,34 @@ GPU 규칙. 사용자가 22시쯤 "이번 작업 끝나면 GPU 0에서 3만 써"
 | 907 | 22.25% | 22.3% |
 
 907개 위로 넓히기. `scripts/arc/mdl_barc_assets.py`가 BARC 합성 과제를 사전 학습 집합에 더한다. BARC는 언어 모델이 ARC-AGI-1 학습 과제의 seed에서 쓴 생성기가 만든 과제이고 평가 과제는 들어 있지 않다. 받아 둔 파일은 11,561줄이고 한 줄이 잘려 있어 건너뛰었으며, 처음 5개 pair가 30칸 이하의 바른 격자인 과제가 11,298개다. 과제마다 pair 5개를 쓴다. 907개에 2,721개를 더한 3,628개 집합은 76 epoch, 10,000개를 더한 10,907개 집합은 25 epoch으로 학습한다. 풀이 pair의 수가 4.33배와 13.25배라서, 갱신 횟수를 907개 모델의 20,790번에 맞춘 것이다. 메모리를 위해 갱신 한 번의 sequence 64개를 16개씩 네 번에 나눈다. GPU 1과 2에서 돈다.
+
+## 12월 21일 23:02, RE-ARC 모델의 쌓기 끝, 첫 제약의 구현과 검사, 첫 제약 학습 시작
+
+RE-ARC로 학습한 모델에서의 쌓기. 시작은 평가 과제를 전혀 보지 않고 RE-ARC 자료로 330 epoch 학습한 폭 384의 Looped mdlARC다. 평가 과제 400개를 100개씩 네 묶음으로 나눠 지난 묶음의 시연과 함께 180 epoch씩 추가 학습했다. 평가는 16가지 판과 크기를 바꾼 판의 단순 다수결이고 값은 test 출력을 모두 맞힌 과제의 비율이다.
+
+| 모델 | 전체 | 묶음 1 | 묶음 2 | 묶음 3 | 묶음 4 |
+|---|---|---|---|---|---|
+| 추가 학습 전 | 37.00 | 38 | 35 | 44 | 31 |
+| 네 묶음을 차례로 추가 학습한 뒤 | 71.75 | 72 | 68 | 76 | 71 |
+| 400개의 시연으로 한 번에 추가 학습한 모델, 같은 평가 | 75.25 | | | | |
+
+나눠 학습한 것이 한 번에 학습한 것보다 3.5점 낮다. RE-ARC 없는 모델에서는 55.50 대 59.25로 3.75점이었다. 아직 학습하지 않은 묶음 4는 31, 32, 31, 30%로 오르지 않았다.
+
+첫 제약의 구현. 고친 코드는 `/data/minjun_dev/toy-NEO/arc/external/mdlARC_neo`에 있고 원본과의 차이는 `scripts/arc/external/mdlarc_neo_cross_keys.patch`다. 환경 변수 `MDLARC_NEO_CROSS_KEYS`가 `all`이면 원래 동작이고 `end`면 제약이 걸린다. 제약은 target pair, 곧 test 입력과 쓰는 중인 출력이 시연을 읽는 lookup의 key를 시연 pair마다 끝 token 하나로 줄이는 것이다. 시연 pair가 자기 pair와 test 입력을 읽는 것은 그대로다. 고친 곳은 다섯이다.
+
+1. `common.py`. mode를 읽고, sequence format 이름에 mode를 붙인다. 저장소는 checkpoint의 format 이름이 다르면 읽기를 거부하므로, 제약을 걸고 학습한 checkpoint를 제약 없이 평가하거나 그 반대로 하면 오류가 난다.
+2. `target_demo_attention.build_split_layout`. 학습과 prompt 채우기에 쓰는 packed 경로의 `cross` 묶음 key.
+3. `tinytransformer._build_prefix_lm_sdpa_mask`. dense 기준 경로의 mask. 시연 밖의 query가 시연의 끝 token 아닌 token을 보지 못하게 한다. 따로 정규화하는 lookup이 있는 모델에만 건다.
+4. `target_demo_attention.split_prompt_cache`와 `evaluate.py`. decode의 시연 buffer에 끝 token의 key와 value만 넣는다. target 쪽 buffer는 그대로다.
+5. `cached_attention`. 고치지 않은 단일 cache 경로이고, 제약이 켜진 채 들어오면 오류를 낸다. 우도로 다시 줄 세우는 평가가 이 경로를 쓰므로 제약 모델은 단순 다수결로 평가한다.
+
+검사, `scripts/arc/external/mdlarc_neo_check.py`.
+
+- 구조. packed 경로의 lookup key가 mode `end`에서는 시연 pair마다 끝 token 하나와 정확히 같고, mode `all`에서는 시연의 모든 token과 같다.
+- dense 경로와 packed 경로의 logit. 작은 과제 둘에서는 mode `end`의 차이가 0이고, 9칸에서 10칸 격자 다섯 pair의 과제에서는 두 mode 모두 0.047이다. 반정밀도에서 두 kernel이 내는 차이의 크기다.
+- decode와 forward. split cache로 한 token씩 쓴 12개 token이, prompt와 그 token들을 한 번에 넣은 packed forward의 argmax와 세 과제 모두에서 같다.
+- 두 mode의 logit은 같은 가중치에서 2.7에서 3.4 다르다. 제약이 실제로 계산을 바꾼다.
+- 저장소의 `ablation_validation.py`가 두 mode에서 통과한다.
+- 저장소의 단위 테스트는 기본 mode에서 원본과 같은 수다. 통과 1,161, 실패 145, 오류 11이고, 실패는 원본도 이 환경에서 똑같이 난다.
+
+첫 제약 학습. 68.38% 설정, 곧 RE-ARC 없이 답이 있는 과제 907개와 평가 과제 400개의 시연으로 무작위 초기값에서 330 epoch 학습하는 설정에 제약만 걸어 GPU 0에서 돌린다. 견줄 값은 제약 없는 같은 설정의 단순 다수결 68.25%와 후보 안에 정답이 있는 비율 79.38%다.
