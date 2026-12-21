@@ -45,8 +45,8 @@ def main() -> None:
     parser.add_argument("--train-assets", type=Path, default=EXT / "mdl_work/twostage_base/assets", help="challenges.json of the pretraining set, for --replay train")
     parser.add_argument("--base-spec", type=Path, default=REPO / "specs/data_squeeze/arc1_d384x6.json")
     args = parser.parse_args()
-    if not 0 <= args.gpu <= 6:
-        raise SystemExit("GPUs 0 to 6 only")
+    if not 0 <= args.gpu <= 3:
+        raise SystemExit("GPUs 0 to 3 only (user rule from 2026-12-21)")
     work = EXT / "mdl_work" / args.name
     work.mkdir(parents=True, exist_ok=True)
     tasks = json.loads((args.assets / "priv_challenges.json").read_text())

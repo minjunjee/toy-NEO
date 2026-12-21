@@ -38,8 +38,8 @@ def main() -> None:
     parser.add_argument("--base-spec", type=Path, default=REPO / "specs/data_squeeze/arc1_d384x6.json")
     parser.add_argument("--tag", default="scale")
     args = parser.parse_args()
-    if not 0 <= args.gpu <= 6:
-        raise SystemExit("GPUs 0 to 6 only")
+    if not 0 <= args.gpu <= 3:
+        raise SystemExit("GPUs 0 to 3 only (user rule from 2026-12-21)")
     known = json.loads((args.assets / "challenges.json").read_text())
     tasks = json.loads((args.assets / "priv_challenges.json").read_text())
     solutions = json.loads((args.assets / "solutions.json").read_text())

@@ -36,8 +36,8 @@ def main() -> None:
     parser.add_argument("--eval-batch", type=int, default=96)
     parser.add_argument("--name", default="pool_rescore")
     args = parser.parse_args()
-    if not 0 <= args.gpu <= 6:
-        raise SystemExit("GPUs 0 to 6 only")
+    if not 0 <= args.gpu <= 3:
+        raise SystemExit("GPUs 0 to 3 only (user rule from 2026-12-21)")
     work = EXT / "mdl_work" / args.name
     work.mkdir(parents=True, exist_ok=True)
     members = []
