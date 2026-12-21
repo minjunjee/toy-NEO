@@ -325,3 +325,28 @@ RE-ARC로 학습한 모델에서의 쌓기. 시작은 평가 과제를 전혀 �
 대기열. GPU 1의 BARC 실행이 끝나면 둘째 제약만 건 학습 `neo_pair_base`를, GPU 2의 BARC 실행이 끝나면 두 제약을 다 건 학습 `neo_end_pair_base`를 건다. 둘 다 RE-ARC 없는 68.38% 설정이고 330 epoch이다. 실행 스크립트는 `scripts/arc/external/mdlarc_neo_launch.sh`다.
 
 첫 제약 학습의 중간. 124 epoch에서 학습 sequence 통째 정답 39.93%, 제약 없는 같은 설정은 52.21%였다. BARC를 더한 두 학습은 76 epoch 중 47째와 25 epoch 중 15째이고 학습 sequence 통째 정답이 둘 다 40.5%다.
+
+## 12월 22일 02:10, 셋째 제약의 구현과 검사
+
+셋째 제약. code를 한 번만 계산한다. 앞의 두 제약까지는 test 쪽이 각 층에서 시연 pair의 끝 token이 그 층에서 갖는 state를 읽는다. 층이 28번 적용되므로 pair 하나가 test 쪽에 넘기는 것은 384차원 vector 28개다. 셋째 제약에서는 시연 pair를 먼저 혼자 28번의 적용 끝까지 계산하고, 끝 token의 마지막 state를 RMS로 정규화한 384차원 vector 하나를 그 pair의 code로 삼는다. test 쪽은 모든 층에서 그 vector 하나만 읽는다. 각 층은 자기 key 사영과 value 사영으로 같은 vector를 읽는다. 랩 NEO에서 programmer가 낸 code 하나를 executor가 모든 층에서 받는 것과 같은 형태다. 새 parameter는 없다.
+
+환경 변수 `MDLARC_NEO_CODE`가 `layerwise`면 앞의 동작, `once`면 제약이다. `once`는 앞의 두 제약이 켜져 있어야 한다. pair의 code가 그 pair에만 달려 있어야 하고, test 쪽이 pair에서 읽는 것이 code뿐이어야 하기 때문이다. sequence format 이름에 `_code_once`가 붙어 다른 mode의 checkpoint를 거부한다. 작업은 따로 만든 복사본 `/data/minjun_dev/toy-NEO/arc/external/mdlARC_neo_code`에서 했다. 대기 중이던 두 실행이 `mdlARC_neo`를 복사해 가므로 그 복사본은 건드리지 않았다. 원본과의 차이는 `scripts/arc/external/mdlarc_neo_code.patch`에 있다.
+
+구현은 세 곳이다.
+
+1. block의 attention 입력. `code_pin`이 주어지면 끝 token 자리의 attention 입력을 code로 바꾼다. 그 층의 key와 value가 code의 사영이 된다.
+2. dense 기준 경로와 생성의 prompt 경로. 모든 token을 두 번 계산한다. 첫 번째에서 code를 얻고, 두 번째에서 끝 token 자리에 code를 넣는다.
+3. 학습에 쓰는 packed 경로. 시연 token만 pair별 구간으로 먼저 계산해 code를 얻고, 나머지 token에 pair마다 끝 token 하나를 붙인 짧은 sequence를 원래의 forward로 계산한다. 두 번째 계산에서 시연 token은 아무에게도 읽히지 않으므로 빼도 결과가 같다. 계산량은 원래 forward 한 번과 같다. index 목록은 `target_demo_attention.build_code_once_plan`이 collate 단계에서 만든다. 같은 packed 경로를 모든 token에 두 번 돌리는 형태도 `MDLARC_NEO_CODE_PASSES=full`로 남겨 대조에 쓴다.
+
+검사, `scripts/arc/external/mdlarc_neo_code_check.py`. 무작위 가중치의 작은 모델과 과제 셋이다.
+
+- 두 계산의 index 목록. 첫 계산은 시연 token 전부를 pair마다 한 구간으로 갖고, 둘째 계산은 START, pair마다 끝 token 하나, test 입력, test 출력을 갖고, 그 lookup의 key는 끝 token들과 정확히 같다.
+- 세 구현의 일치. dense 경로, packed 경로의 두 번 계산, packed 경로의 나눠 계산이 시연 밖의 모든 token에서 같은 logit을 낸다. 작은 과제 둘은 차이 0, 큰 과제는 0.0625로 반정밀도 한두 눈금이다. code도 세 구현에서 같다.
+- code가 자기 pair에만 달려 있다. 한 pair의 칸 하나를 바꾸면 그 pair의 code는 움직이고 다른 pair의 code는 정확히 그대로다. test 입력을 바꾸면 code는 정확히 그대로이고 test 쪽 logit은 움직인다.
+- loss의 gradient가 code로 들어간다. 첫 계산이 둘째 계산을 거쳐 학습된다.
+- split cache로 한 token씩 쓴 답이, 가장 큰 logit이 분명한 모든 자리에서 packed forward의 argmax와 같다.
+- 세 과제를 한 batch에 넣은 결과가 하나씩 넣은 결과와 같다.
+- 모델 전체를 compile한 forward가 dense 기준과 0.07 안에서 같고 모든 parameter에 유한한 gradient가 간다. 학습이 쓰는 방식이다.
+- 같은 가중치에서 층별로 읽는 mode와 code를 한 번 계산하는 mode의 logit은 2.1에서 3.8 다르다. 제약이 계산을 바꾼다.
+- 앞의 네 조합은 새 복사본에서도 이전 복사본과 logit이 정확히 같다. 차이 0.0이다.
+- 저장소의 실행 전 검사 `ablation_validation.py`는 기본 mode와 새 mode에서 통과한다. 나눠 계산하는 형태는 시연 token 자리에 0을 돌려주므로, 그 mode에서만 시연 밖의 token으로 비교하게 고쳤다.
