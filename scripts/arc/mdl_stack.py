@@ -82,6 +82,8 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=180)
     parser.add_argument("--views", type=int, default=16)
     parser.add_argument("--train-batch", type=int, default=32)
+    parser.add_argument("--accumulate", type=int, default=1, help="batches a sleep update is accumulated over")
+    parser.add_argument("--eval-batch", type=int, help="decode batch size; the base spec's when not given")
     args = parser.parse_args()
     if not 0 <= args.gpu <= 6:
         raise SystemExit("GPUs 0 to 6 only")
@@ -98,7 +100,7 @@ def main() -> None:
     batches = [sorted(names[i] for i in part) for part in np.array_split(order, args.batches)]
     base = json.loads(args.base_spec.read_text())
     dataset = dict(base["dataset"], style="finetune")
-    defaults = dict(base["defaults"])
+    defaults = dict(base["defaults"], kept_checkpoint_every=0, rolling_checkpoint_every=0)
 
     def evaluate(stage: int, checkpoint: Path) -> dict:
         copy = work / "eval"
@@ -108,7 +110,7 @@ def main() -> None:
         run_name = f"{args.name}-eval{stage}"
         spec = {"run_name": run_name, "eval_only": True, "checkpoint": str(checkpoint), "skip_data_build": True, "validate_cuda": False,
                 "score_results": True, "visualize": False, "dataset": dataset, "enable_finetune": False, "defaults": defaults,
-                "eval_defaults": dict(base["eval_defaults"], max_augments=args.views, inference_rescore=False),
+                "eval_defaults": dict(base["eval_defaults"], max_augments=args.views, inference_rescore=False, **({"batch_size": args.eval_batch} if args.eval_batch else {})),
                 "evals": {"all": {"checkpoint": "checkpoint", "mode": "full-decode"}}}
         launch(copy, spec, args.gpu, work / f"eval{stage}.log")
         keep = work / f"eval{stage}"
@@ -136,7 +138,7 @@ def main() -> None:
         spec = {"run_name": run_name, "finetune_only": True, "checkpoint": str(checkpoint), "skip_data_build": True, "skip_evals": True,
                 "validate_cuda": False, "score_results": False, "visualize": False, "dataset": dataset, "enable_finetune": True, "defaults": defaults,
                 "finetune_defaults": {"epochs": args.epochs, "normuon_lr": 0.0008, "adamw_lr": 0.00014, "batch_size": args.train_batch,
-                                      "gradient_accumulation_steps": 1},
+                                      "gradient_accumulation_steps": args.accumulate},
                 "finetunes": {"sleep": {}}}
         launch(copy, spec, args.gpu, work / f"sleep{k}.log")
         checkpoint = RUNS / run_name / "finetunes" / "sleep" / "tiny.pt"
