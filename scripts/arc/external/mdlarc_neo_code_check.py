@@ -225,25 +225,34 @@ for n, generated in enumerate(together):
     assert not differ or differ[0] not in clear, f"task {n}: the batched decode leaves the single decode at position {differ[0]}, which has a clear best token"
     print(f"7. task {n}: decoded in a batch of three prompts, " + ("the same tokens as alone" if not differ else f"same up to a tie at position {differ[0]}"))
 
-# 6. the whole model compiled as one graph, the way training runs it (compile_scope: model), in the split form
+# 6. the whole model compiled as one graph, the way training runs it (compile_scope: model), in the split form.
+#    aot_eager runs the traced graph with the ordinary kernels: it must reproduce the eager forward, which shows the trace has the
+#    same logic. inductor generates its own half-precision kernels: its logits are reported and held to a loose bound, far below
+#    the difference a wrong index list makes (above 1 in the mode comparison).
 from train import _enable_compile_scalar_capture  # noqa: E402
 _enable_compile_scalar_capture()
 model._codes_from = original_codes_from
 tt.CODE_PASSES = "split"
-compiled = torch.compile(model)
-for n, (demos, target) in enumerate(tasks + tasks[:1]):                      # the first task again: a second call of the same shapes
-    tokens, sep, _, packed = inputs(demos, target)
-    ends = (tokens[: sep + 1] == END_PAIR_TOKEN_ID).nonzero().flatten().tolist()
-    outside = torch.tensor([0] + list(range(ends[-1] + 1, len(tokens))))
-    model.zero_grad(set_to_none=True)
-    out = compiled(**packed)
-    diff = float((out["logits"].float()[outside].cpu() - saved[n % len(tasks)]).abs().max())
-    assert diff < NOISE, f"compiled split forward differs from the dense reference by {diff:.4f} on task {n}"
-    out["loss"].backward()
-    assert all(q.grad is not None and bool(torch.isfinite(q.grad).all()) for q in model.parameters() if q.requires_grad), "a parameter has no finite gradient"
-    print(f"6. task {n % len(tasks)}: compiled split forward agrees with the dense reference ({diff:.4f}); every parameter has a finite gradient")
-batch_out = compiled(**batch)
-assert bool(torch.isfinite(batch_out["loss"]))
-print("6. compiled split forward runs on the three-task batch, loss", round(float(batch_out["loss"]), 4))
+for backend, bound in (("aot_eager", 1e-3), ("inductor", 0.25)):
+    compiled = torch.compile(model, backend=backend)
+    for n, (demos, target) in enumerate(tasks + tasks[:1]):                  # the first task again: a second call of the same shapes
+        tokens, sep, _, packed = inputs(demos, target)
+        ends = (tokens[: sep + 1] == END_PAIR_TOKEN_ID).nonzero().flatten().tolist()
+        outside = torch.tensor([0] + list(range(ends[-1] + 1, len(tokens))))
+        with torch.no_grad():
+            eager = model(**packed)["logits"].float()[outside].cpu()
+        model.zero_grad(set_to_none=True)
+        out = compiled(**packed)
+        logits = out["logits"].detach().float()[outside].cpu()
+        diff, dense_diff = float((logits - eager).abs().max()), float((logits - saved[n % len(tasks)]).abs().max())
+        assert diff < bound, f"{backend}: compiled split forward differs from the eager one by {diff:.4f} on task {n}"
+        out["loss"].backward()
+        assert all(q.grad is not None and bool(torch.isfinite(q.grad).all()) for q in model.parameters() if q.requires_grad), "a parameter has no finite gradient"
+        print(f"6. {backend}, task {n % len(tasks)}: compiled split forward vs eager {diff:.4f}, vs the dense reference {dense_diff:.4f}; every parameter has a finite gradient")
+    batch_out = compiled(**batch)
+    assert bool(torch.isfinite(batch_out["loss"]))
+    print(f"6. {backend}: compiled split forward runs on the three-task batch, loss", round(float(batch_out["loss"]), 4))
+    del compiled
+    torch._dynamo.reset()
 torch.save({"mode": "code once", "logits": saved}, sys.argv[2])
 print("checks passed under MDLARC_NEO_CODE=once")
