@@ -21,7 +21,9 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, sys.argv[1])
+import common  # noqa: E402
 from common import CROSS_KEYS, GROUP_SEQUENCE_FORMAT, compute_positions_3d, encode_context  # noqa: E402
+CROSS_TAIL = getattr(common, "CROSS_TAIL", 1)               # the copies before the relaxation knob read the end token alone
 from evaluate import batched_greedy_generate  # noqa: E402
 from tinytransformer import TinyTransformer, TinyTransformerConfig  # noqa: E402
 
@@ -41,7 +43,7 @@ tasks = [
 ]
 
 # 0. the structure itself: which demonstration tokens the target pair's lookup may read
-from common import END_PAIR_TOKEN_ID  # noqa: E402
+from common import END_PAIR_TOKEN_ID, START_TOKEN_ID  # noqa: E402
 from target_demo_attention import build_split_layout  # noqa: E402
 for demos, target in tasks:
     tokens, sep = encode_context(demos, target)
@@ -50,10 +52,13 @@ for demos, target in tasks:
     ends = (tokens[: sep + 1] == END_PAIR_TOKEN_ID).nonzero().flatten()
     demo_tokens = int(ends[-1]) if len(ends) else 0             # tokens 1 .. last demonstration end token are the demonstrations
     if CROSS_KEYS == "end":
-        assert keys.tolist() == ends.tolist() and len(keys) == len(demos), "the packed lookup must read exactly one end token a demonstration pair"
+        ends_list = ends.tolist()
+        pair_starts = [1] + [e + 1 for e in ends_list[:-1]]
+        expected = [i for a, b in zip(pair_starts, ends_list) for i in range(max(a, b - CROSS_TAIL + 1), b + 1)]
+        assert keys.tolist() == expected and len(ends_list) == len(demos), "the packed lookup must read exactly the last CROSS_TAIL tokens of each demonstration pair"
     else:
         assert keys.tolist() == list(range(1, demo_tokens + 1)), "the packed lookup must read every demonstration token"
-print("structure: the packed lookup reads", "one end token a demonstration pair" if CROSS_KEYS == "end" else "every demonstration token")
+print("structure: the packed lookup reads", f"the last {CROSS_TAIL} token(s) of each demonstration pair" if CROSS_KEYS == "end" else "every demonstration token")
 from common import DEMO_READS  # noqa: E402
 for demos, target in tasks:
     tokens, sep = encode_context(demos, target)
@@ -94,14 +99,18 @@ for n, (demos, target) in enumerate(tasks):
     prompt = tokens[: sep + 1].tolist()
     generated = batched_greedy_generate(model, [prompt], [0], torch.device("cuda"), max_new_tokens=12)[0]
     new = generated[len(prompt):]
-    full = torch.tensor(generated, dtype=torch.long)
+    # A random model may write <start> or <end_pair>; what follows such a token is not a well-formed target output (the position
+    # counters restart), so the comparison stops at the first one: its prediction still counts, the tokens after it do not.
+    cut = next((i for i, t in enumerate(new) if t in (START_TOKEN_ID, END_PAIR_TOKEN_ID)), len(new) - 1)
+    new = new[: cut + 1]
+    full = torch.tensor(prompt + new[:cut], dtype=torch.long)       # the inputs that the predictions 0 .. cut need
     fpos = compute_positions_3d(full[None]).cuda()
     again = dict(input_ids=full.cuda(), example_ids=torch.tensor([0], device="cuda"), sep_indices=torch.tensor([sep], device="cuda", dtype=torch.int32),
                  positions_3d=fpos[0], cu_seqlens=torch.tensor([0, len(full)], device="cuda", dtype=torch.int32), max_seqlen=len(full))
     with torch.no_grad():
         logits = model(**again)["logits"].float()
-    first = logits[len(prompt) - 1: len(full) - 1].argmax(-1).tolist()
-    top2 = logits[len(prompt) - 1: len(full) - 1].topk(2, dim=-1).values
+    first = logits[len(prompt) - 1: len(full)].argmax(-1).tolist()
+    top2 = logits[len(prompt) - 1: len(full)].topk(2, dim=-1).values
     margin = float((top2[:, 0] - top2[:, 1]).min()) if len(new) else float("nan")
     print(f"task {n}: decoded {len(new)} tokens {new}; forward argmax {first}; smallest top-2 margin {margin:.4f}")
     # a position where the forward's two best logits are closer than half-precision noise is a tie: either token may be decoded

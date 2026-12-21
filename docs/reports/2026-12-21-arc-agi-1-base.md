@@ -379,3 +379,31 @@ RE-ARC로 학습한 모델에서의 쌓기. 시작은 평가 과제를 전혀 �
 대기열. 첫 제약만 건 학습이 GPU 0에서 끝나면 세 제약을 모두 건 학습 `neo_once_base`가 올라간다. RE-ARC 없는 저자 설정 330 epoch, batch 32에 누적 2, 평가는 80가지 변형의 단순 다수결이다. 실행 스크립트는 `scripts/arc/external/mdlarc_neo_code_launch.sh`다. 둘째 제약만 건 학습은 02:15에 GPU 1에서, 두 제약을 건 학습은 02:14에 GPU 2에서 시작했다.
 
 첫 제약 학습의 중간. 197 epoch에서 학습 sequence 통째 정답 50.99%, 제약 없는 같은 설정은 61.47%였다. 150 epoch에서는 43.62% 대 55.66%였다.
+
+## 12월 22일 03:08, 제약 학습의 중간 값, GPU 0의 순서 변경, 첫 제약을 푸는 손잡이
+
+제약 학습의 중간 값. 모두 RE-ARC 없는 저자 설정이고, 학습 sequence의 출력을 통째로 맞힌 비율이다.
+
+| epoch | 제약 없음 | test 쪽이 끝 token만 읽음 | 시연 pair가 test 입력을 읽지 않음 | 두 제약 |
+|---|---|---|---|---|
+| 20 | 6.88% | 2.76% | 7.19% | 2.90% |
+| 34 | 17.08% | 7.98% | 17.39% | 9.01% |
+| 42 | 23.22% | 12.46% | 23.99%, 43 epoch | 12.54% |
+| 267 | 69.50% | 57.79% | | |
+
+읽는 법. 시연 pair가 test 입력을 읽지 않게 하는 둘째 제약은 지금까지 학습 속도를 늦추지 않는다. 늦추는 것은 test 쪽이 pair마다 끝 token 하나만 읽게 하는 첫 제약이다. 두 제약을 함께 걸어도 첫 제약만 건 것과 같다. 평가 정답률은 330 epoch 뒤에 나온다.
+
+GPU 0의 순서 변경. 첫 제약 학습이 끝나면 세 제약 학습 앞에 55분짜리 실험 하나를 먼저 돌린다. 답이 있는 과제 907개와 BARC 합성 과제 2,721개로 76 epoch 학습한 모델에, 평가 과제 400개의 시연으로 180 epoch 추가 학습을 시키고 16가지 변형의 단순 다수결로 평가한다. 견줄 값은 907개만으로 학습한 모델에 같은 추가 학습을 한 59.25%이고 후보 안에 정답이 있는 비율은 67.12%다. 읽기만 한 정답률은 33.00% 대 22.25%로 BARC 쪽이 높았다. 이 차이가 추가 학습 뒤에도 남는지 본다. 남으면 가장 높은 설정에 BARC를 더하는 12시간짜리 학습을 08시에 걸 근거가 된다. 지금 같이 올리지 않는 이유는 memory다. 추가 학습이 batch 32에서 58.7 GiB를 쓰고 빈 GPU가 없다. 세 제약 학습은 한 시간 늦어져 11시쯤 끝난다.
+
+첫 제약을 푸는 손잡이. 환경 변수 `MDLARC_NEO_CROSS_TAIL=k`를 주면 test 쪽이 시연 pair의 끝 token 하나 대신 마지막 k개 token을 읽는다. pair가 k보다 짧으면 전부 읽는다. k가 1이면 첫 제약 그대로이고, k가 pair 길이를 넘으면 제약 없는 모델이다. pair 하나가 넘기는 vector 수를 1, 4, 16, 64로 늘리며 제약 없는 성능이 어디서 돌아오는지 재려는 것이다. sequence를 바꾸지 않고 읽는 key의 목록만 바꾼다. `group_attention.pair_tail`이 각 시연 token에서 자기 pair의 끝 token까지의 거리를 구하고, packed 경로의 key 목록, dense 경로의 mask, decode의 split cache, code를 한 번 계산하는 경로의 index 목록이 모두 이 함수를 쓴다. 복사본은 `/data/minjun_dev/toy-NEO/arc/external/mdlARC_neo_tail`이고 원본과의 차이는 `scripts/arc/external/mdlarc_neo_tail.patch`, 실행 스크립트는 `scripts/arc/external/mdlarc_neo_run.sh`다.
+
+검사.
+
+- k가 1일 때 네 조합의 logit이 이전 복사본과 정확히 같다. 차이 0.0이다. code를 한 번 계산하는 mode도 같다.
+- k가 1, 2, 4, 16, 64일 때 읽는 key의 구조, dense 경로와 packed 경로의 logit 일치, decode와 forward의 일치가 모두 통과한다.
+- 작은 과제 둘은 pair가 16 token보다 짧아서 k가 16과 64일 때 logit이 제약 없는 모델과 정확히 같다. 큰 과제는 k가 64여도 0.23 다르다. pair가 64 token보다 길기 때문이다.
+- 저장소의 `ablation_validation.py`가 기본 mode, k 4, k 16, code를 한 번 계산하는 mode에서 통과한다.
+
+검사 스크립트의 결함 하나를 고쳤다. 무작위 가중치 모델이 `<start>` token을 답으로 쓰면 그 뒤의 위치 계산이 다시 시작되어 forward와 견줄 수 없다. decode와 forward의 비교를 처음 나온 `<start>`나 `<end_pair>`에서 멈추게 했다. 그 token의 예측까지는 견준다.
+
+compile한 forward의 수치 차이. 작은 모델 전체를 compile한 packed forward와 dense forward의 logit 차이를 mode별로 쟀다. 제약 없는 원래 mode에서 0.047에서 0.063, 두 제약에서 같은 값, k 3에서 0.035에서 0.070, code를 한 번 계산하는 mode에서 0.052에서 0.070이다. compile 자체가 내는 차이가 0.05에서 0.07이다. code를 한 번 계산하면서 k가 3인 조합만 한 과제에서 0.094와 0.121이 나왔다. compile하지 않은 같은 계산은 dense와 차이가 0이다. 구조가 틀렸을 때의 차이는 1을 넘으므로 수치 차이로 보지만, 이 조합은 돌리기 전에 더 확인한다. 당장 돌릴 것은 층별로 읽는 mode의 k 4, 16, 64다.

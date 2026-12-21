@@ -28,14 +28,22 @@ import torch
 
 sys.path.insert(0, sys.argv[1])
 import tinytransformer as tt  # noqa: E402
+import common  # noqa: E402
 from common import CODE, CROSS_KEYS, DEMO_READS, END_PAIR_TOKEN_ID, GROUP_SEQUENCE_FORMAT, START_TOKEN_ID, compute_positions_3d, encode_context  # noqa: E402
+K = getattr(common, "CROSS_TAIL", 1)                        # tokens at the end of a pair whose final states are its code
+
+
+def code_places(ends):
+    """positions of the code tokens of every pair, given the positions of the pairs' end tokens."""
+    starts = [1] + [e + 1 for e in ends[:-1]]
+    return [list(range(max(a, b - K + 1), b + 1)) for a, b in zip(starts, ends)]
 from evaluate import batched_greedy_generate  # noqa: E402
 from target_demo_attention import build_code_once_plan  # noqa: E402
 from tinytransformer import TinyTransformer, TinyTransformerConfig  # noqa: E402
 
 assert torch.cuda.is_available()
 assert (CODE, CROSS_KEYS, DEMO_READS) == ("once", "end", "pair"), "run under MDLARC_NEO_CODE=once with end and pair"
-print("sequence format", GROUP_SEQUENCE_FORMAT)
+print("sequence format", GROUP_SEQUENCE_FORMAT, "| code tokens a pair", K)
 NOISE = 0.08                                                # bf16 kernels on different batch layouts round differently
 rng = random.Random(0)
 grid = lambda h, w: [[rng.randrange(10) for _ in range(w)] for _ in range(h)]  # noqa: E731
@@ -57,14 +65,15 @@ for demos, target in tasks:
     assert plan["demo_rows"].tolist() == list(range(1, ends[-1] + 1)), "the programmer pass must hold exactly the demonstration tokens"
     starts = [1] + [e + 1 for e in ends[:-1]]
     assert plan["pair_cu"].tolist() == [0] + [e for e in ends], "one varlen segment a demonstration pair"
-    assert [int(plan["demo_rows"][i]) for i in plan["code_in_demo"]] == ends, "the code is read at each pair's end token"
-    kept = [0] + ends + list(range(ends[-1] + 1, len(tokens)))
-    assert plan["exec_rows"].tolist() == kept, "the executor pass must hold START, the end tokens, the target input and output"
-    assert [kept[i] for i in plan["code_in_exec"]] == ends and plan["code_in_exec"].tolist() == list(range(1, len(ends) + 1))
-    assert int(plan["exec_sep"][0]) == sep - (ends[-1] - len(ends)) and int(plan["exec_max"]) == len(kept)
+    places = [i for pair in code_places(ends) for i in pair]
+    assert [int(plan["demo_rows"][i]) for i in plan["code_in_demo"]] == places, "the code is read at the last K tokens of each pair"
+    kept = [0] + places + list(range(ends[-1] + 1, len(tokens)))
+    assert plan["exec_rows"].tolist() == kept, "the executor pass must hold START, the code tokens, the target input and output"
+    assert [kept[i] for i in plan["code_in_exec"]] == places and plan["code_in_exec"].tolist() == list(range(1, len(places) + 1))
+    assert int(plan["exec_sep"][0]) == sep - (ends[-1] - len(places)) and int(plan["exec_max"]) == len(kept)
     cross = plan["exec_layout"]["split_target_demo_layout"]["cross"]
-    assert cross["k"].tolist() == plan["code_in_exec"].tolist(), "the executor's lookup must read exactly the pinned end tokens"
-    assert sorted(cross["q"].tolist()) == [0] + list(range(len(ends) + 1, len(kept))), "every token outside the demonstrations uses the lookup"
+    assert cross["k"].tolist() == plan["code_in_exec"].tolist(), "the executor's lookup must read exactly the pinned code tokens"
+    assert sorted(cross["q"].tolist()) == [0] + list(range(len(places) + 1, len(kept))), "every token outside the demonstrations uses the lookup"
     assert starts == [1 + s for s in plan["pair_cu"].tolist()[:-1]]
 print("0. index lists of the programmer pass and the executor pass are right")
 
@@ -125,11 +134,12 @@ for n, (demos, target) in enumerate(tasks):
     for kind in ("full", "split"):
         d_logits = float((out[kind][0][outside] - out["dense"][0][outside]).abs().max())
         d_codes = float((out[kind][1] - out["dense"][1]).abs().max())
-        assert out[kind][1].shape == (len(demos), 96)
+        assert out[kind][1].shape == (sum(len(pair) for pair in code_places(ends)), 96)
         assert d_logits < NOISE and d_codes < NOISE, f"task {n}: {kind} differs from the dense reference: logits {d_logits:.4f}, codes {d_codes:.4f}"
         print(f"1. task {n}: packed {kind:5s} vs dense: logits outside the demonstrations differ by at most {d_logits:.4f}, codes by {d_codes:.4f}")
-    dropped = torch.tensor([i for i in range(1, ends[-1] + 1) if i not in ends])
-    assert float(out["split"][0][dropped].abs().max()) == 0.0, "the split form returns zeros at the dropped demonstration tokens"
+    dropped = torch.tensor([i for i in range(1, ends[-1] + 1) if not any(i in pair for pair in code_places(ends))])
+    assert dropped.numel() == 0 or float(out["split"][0][dropped].abs().max()) == 0.0, "the split form returns zeros at the dropped demonstration tokens"
+    first = len(code_places(ends)[0])                       # the codes of the first pair come first
     saved[n] = out["dense"][0][outside].cpu()
 
     # 2. a pair's code depends on that pair alone
@@ -137,16 +147,16 @@ for n, (demos, target) in enumerate(tasks):
     edited = [dict(d, input=[list(r) for r in d["input"]]) for d in demos]
     edited[0]["input"][0][0] = (edited[0]["input"][0][0] + 3) % 10
     moved = run("split", edited, target)[1]
-    assert float((moved[0] - base[0]).abs().max()) > 0.01, "an edit inside a pair must move that pair's code"
-    assert float((moved[1:] - base[1:]).abs().max()) < NOISE, "an edit inside one pair must not move another pair's code"
+    assert float((moved[:first] - base[:first]).abs().max()) > 0.01, "an edit inside a pair must move that pair's code"
+    assert float((moved[first:] - base[first:]).abs().max()) < NOISE, "an edit inside one pair must not move another pair's code"
     other_target = dict(target, input=[[(c + 5) % 10 for c in r] for r in target["input"]])
     same = run("split", demos, other_target)
     assert float((same[1] - base).abs().max()) < NOISE, "the target input must not move any code"
     assert float((same[0][outside] - out["split"][0][outside]).abs().max()) > 0.01, "the target input must move the target logits"
     moved_dense = run("dense", edited, target)[1]
-    assert float((moved_dense[1:] - out["dense"][1][1:]).abs().max()) < NOISE and float((moved_dense[0] - out["dense"][1][0]).abs().max()) > 0.01
-    print(f"2. task {n}: a code moves with its own pair ({float((moved[0] - base[0]).abs().max()):.3f}), not with another pair "
-          f"({float((moved[1:] - base[1:]).abs().max()):.4f}) or the target input ({float((same[1] - base).abs().max()):.4f})")
+    assert float((moved_dense[first:] - out["dense"][1][first:]).abs().max()) < NOISE and float((moved_dense[:first] - out["dense"][1][:first]).abs().max()) > 0.01
+    print(f"2. task {n}: a code moves with its own pair ({float((moved[:first] - base[:first]).abs().max()):.3f}), not with another pair "
+          f"({float((moved[first:] - base[first:]).abs().max()):.4f}) or the target input ({float((same[1] - base).abs().max()):.4f})")
 
     # 3. the loss trains the first pass through the codes
     for kind in ("full", "split"):
@@ -167,14 +177,18 @@ for n, (demos, target) in enumerate(tasks):
     prompt = tokens[: sep + 1].tolist()
     generated = batched_greedy_generate(model, [prompt], [0], torch.device("cuda"), max_new_tokens=12)[0]
     new = generated[len(prompt):]
-    full = torch.tensor(generated, dtype=torch.long)
+    # A random model may write <start> or <end_pair>; what follows such a token is not a well-formed target output (the position
+    # counters restart), so the comparison stops at the first one: its prediction still counts, the tokens after it do not.
+    cut = next((i for i, t in enumerate(new) if t in (START_TOKEN_ID, END_PAIR_TOKEN_ID)), len(new) - 1)
+    new = new[: cut + 1]
+    full = torch.tensor(prompt + new[:cut], dtype=torch.long)       # the inputs that the predictions 0 .. cut need
     fpos = compute_positions_3d(full[None]).cuda()
     again = dict(input_ids=full.cuda(), example_ids=torch.tensor([0], device="cuda"), sep_indices=torch.tensor([sep], device="cuda", dtype=torch.int32),
                  positions_3d=fpos[0], cu_seqlens=torch.tensor([0, len(full)], device="cuda", dtype=torch.int32), max_seqlen=len(full))
     with torch.no_grad():
         logits = model(**again)["logits"].float()
-    first = logits[len(prompt) - 1: len(full) - 1].argmax(-1).tolist()
-    top2 = logits[len(prompt) - 1: len(full) - 1].topk(2, dim=-1).values
+    first = logits[len(prompt) - 1: len(full)].argmax(-1).tolist()
+    top2 = logits[len(prompt) - 1: len(full)].topk(2, dim=-1).values
     clear = [i for i, g in enumerate((top2[:, 0] - top2[:, 1]).tolist()) if g >= 0.06]
     assert all(new[i] == first[i] for i in clear), "the split-cache decode and the packed forward disagree at a position with a clear best token"
     print(f"4. task {n}: decoded {len(new)} tokens; {len(clear)} positions have a clear best token and all agree with the packed forward")
@@ -192,7 +206,7 @@ for kind in ("full", "split"):
     recorded.clear()
     with torch.no_grad():
         logits = model(**batch)["logits"].float()
-    assert recorded[0].shape[0] == sum(len(d) for d, _ in tasks)
+    assert recorded[0].shape[0] == sum(len(pair) for p in parts for pair in code_places((p[0][: p[1] + 1] == END_PAIR_TOKEN_ID).nonzero().flatten().tolist()))
     offset = 0
     for n, p in enumerate(parts):
         ends = (p[0][: p[1] + 1] == END_PAIR_TOKEN_ID).nonzero().flatten().tolist()
@@ -207,7 +221,7 @@ together = batched_greedy_generate(model, [singles[n][0] for n in singles], [0] 
 for n, generated in enumerate(together):
     prompt, alone, clear = singles[n]
     new = generated[len(prompt):]
-    differ = [i for i, (a, b) in enumerate(zip(new, alone)) if a != b]
+    differ = [i for i, (a, b) in enumerate(zip(new, alone)) if a != b]              # alone stops at the first <start> or <end_pair>
     assert not differ or differ[0] not in clear, f"task {n}: the batched decode leaves the single decode at position {differ[0]}, which has a clear best token"
     print(f"7. task {n}: decoded in a batch of three prompts, " + ("the same tokens as alone" if not differ else f"same up to a tie at position {differ[0]}"))
 
