@@ -243,3 +243,19 @@ RE-ARC로 학습한 모델에서의 쌓기, 둘째 단계까지. 시작은 평�
 네 모델의 후보를 우도 합으로 고르는 실험은 첫 모델의 채점이 39분에 끝났다. 그 모델 혼자의 우도로 합친 후보를 고르면 80.38%다.
 
 NEO의 제약을 거는 자리를 코드에서 확인했다. `src/target_demo_attention.py`의 `build_split_layout`이 attention의 묶음을 색인 목록으로 만든다. test 쪽이 시연을 읽는 묶음은 `cross`이고 key가 시연의 모든 token이다. 시연 pair가 자기 pair와 test 입력을 읽는 묶음은 `spokes`다. 저장소에 병목 선택지는 없다. 학습 경로와 decode의 KV cache 경로가 따로 있어서 둘을 함께 고쳐야 한다.
+
+## 12월 21일 21:47, 중간 값과 첫 제약의 구현 계획
+
+RE-ARC로 학습한 모델에서의 쌓기, 셋째 단계. 묶음 1, 2, 3으로 추가 학습한 뒤 전체 62.25%, 묶음별 75, 70, 74%, 아직 학습하지 않은 묶음 4는 30%다. 묶음 4는 네 단계에 걸쳐 31, 32, 31, 30%다.
+
+네 모델의 후보를 우도 합으로 고르는 실험은 셋째 모델까지 채점이 끝났다. 모델 하나의 우도만으로 합친 후보를 고르면 80.38, 80.25, 82.38%다.
+
+첫 제약의 구현 계획. 제약은 test 쪽이 시연을 읽을 때 시연 pair마다 token 하나, 곧 pair의 끝 token만 읽게 하는 것이다. 지금은 시연의 모든 token을 읽는다. 저장소에서 같은 attention이 세 군데에 구현돼 있다.
+
+1. 학습과 prompt 채우기에 쓰는 packed 경로. `target_demo_attention.build_split_layout`이 만드는 `cross` 묶음의 key를 시연의 끝 token으로 줄인다.
+2. 답을 쓰는 decode 경로. `split_prompt_cache`에 넘기는 시연 mask를 끝 token으로 줄인다.
+3. dense 대체 경로인 `padded_attention`과 `cached_attention`. 우리 실행에서는 쓰이지 않는다. 제약이 켜진 채 이 경로에 들어오면 오류를 내게 해서, 조용히 다른 계산이 되는 일을 막는다.
+
+선택지는 모델 config의 값 하나로 두고 기본값은 지금 동작이다. 고친 뒤에는 저장소의 `ablation_validation.py`가 하는 검사, 곧 한 번에 계산한 값과 한 token씩 쓴 값이 같은지를 제약을 켠 채로 통과시킨다. 고친 코드는 원본과 따로 `/data/minjun_dev/toy-NEO/arc/external/mdlARC_neo`에 두고 patch를 이 저장소에 남긴다.
+
+이 제약은 층마다 걸린다. 시연의 끝 token은 28번의 블록 통과마다 값이 새로 계산되므로, test 쪽은 pair마다 폭 384의 vector를 28번 읽는다. 한 번 계산한 code 하나를 넘기는 NEO의 programmer보다 느슨하다. 이 느슨한 제약에서 정답률이 얼마나 깎이는지가 첫 점이다.
