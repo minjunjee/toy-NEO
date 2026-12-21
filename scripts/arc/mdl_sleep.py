@@ -40,6 +40,7 @@ def main() -> None:
     parser.add_argument("--accumulate", type=int, default=1)
     parser.add_argument("--views", type=int, default=80)
     parser.add_argument("--no-rescore", action="store_true")
+    parser.add_argument("--eval-batch", type=int, help="decode batch size; the base spec's when not given (lower it when the decode runs out of memory)")
     parser.add_argument("--assets", type=Path, default=EXT / "mdl_work/twostage_base/assets", help="priv_challenges.json and solutions.json of the 400 tasks")
     parser.add_argument("--train-assets", type=Path, default=EXT / "mdl_work/twostage_base/assets", help="challenges.json of the pretraining set, for --replay train")
     parser.add_argument("--base-spec", type=Path, default=REPO / "specs/data_squeeze/arc1_d384x6.json")
@@ -88,6 +89,8 @@ def main() -> None:
     eval_defaults = dict(base["eval_defaults"], max_augments=args.views)
     if args.no_rescore:
         eval_defaults["inference_rescore"] = False
+    if args.eval_batch:
+        eval_defaults["batch_size"] = args.eval_batch
     spec = {"run_name": run_name, "eval_only": True, "checkpoint": str(checkpoint), "skip_data_build": True, "validate_cuda": False,
             "score_results": True, "visualize": False, "dataset": dataset, "enable_finetune": False, "defaults": defaults,
             "eval_defaults": eval_defaults, "evals": {"all": {"checkpoint": "checkpoint", "mode": "full-decode"}}}
