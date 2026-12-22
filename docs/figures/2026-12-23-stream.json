@@ -531,6 +531,158 @@
    ]
   }
  },
+ "3 pairs a rule, no sleep": {
+  "all 512 rules": {
+   "mean": 43.7,
+   "seeds": [
+    37.5,
+    50.4,
+    43.1
+   ]
+  },
+  "the last 256 rules": {
+   "mean": 41.8,
+   "seeds": [
+    35.4,
+    49.2,
+    40.9
+   ]
+  },
+  "new rules at the end of each stage": [
+   {
+    "mean": 35.3,
+    "seeds": [
+     28.9,
+     43.6,
+     33.5
+    ]
+   },
+   {
+    "mean": 33.4,
+    "seeds": [
+     24.3,
+     37.5,
+     38.3
+    ]
+   },
+   {
+    "mean": 40.5,
+    "seeds": [
+     35.0,
+     48.7,
+     37.9
+    ]
+   },
+   {
+    "mean": 41.8,
+    "seeds": [
+     35.4,
+     49.2,
+     40.9
+    ]
+   }
+  ],
+  "never met, new pairing, 3 pairs": {
+   "mean": 46.6,
+   "seeds": [
+    36.1,
+    52.2,
+    51.6
+   ]
+  },
+  "never met, new what, 3 pairs": {
+   "mean": 19.1,
+   "seeds": [
+    18.2,
+    22.6,
+    16.4
+   ]
+  },
+  "never met, new where, 3 pairs": {
+   "mean": 18.7,
+   "seeds": [
+    14.3,
+    19.6,
+    22.1
+   ]
+  }
+ },
+ "15 pairs a rule, sleep": {
+  "all 512 rules": {
+   "mean": 89.4,
+   "seeds": [
+    84.0,
+    91.3,
+    92.7
+   ]
+  },
+  "the last 256 rules": {
+   "mean": 89.1,
+   "seeds": [
+    83.3,
+    91.1,
+    93.0
+   ]
+  },
+  "new rules at the end of each stage": [
+   {
+    "mean": 83.3,
+    "seeds": [
+     80.8,
+     85.9,
+     83.1
+    ]
+   },
+   {
+    "mean": 84.5,
+    "seeds": [
+     78.7,
+     84.7,
+     90.2
+    ]
+   },
+   {
+    "mean": 86.3,
+    "seeds": [
+     79.3,
+     90.7,
+     89.0
+    ]
+   },
+   {
+    "mean": 89.1,
+    "seeds": [
+     83.3,
+     91.1,
+     93.0
+    ]
+   }
+  ],
+  "never met, new pairing, 3 pairs": {
+   "mean": 81.8,
+   "seeds": [
+    72.3,
+    85.1,
+    87.9
+   ]
+  },
+  "never met, new what, 3 pairs": {
+   "mean": 37.2,
+   "seeds": [
+    36.5,
+    41.5,
+    33.6
+   ]
+  },
+  "never met, new where, 3 pairs": {
+   "mean": 28.2,
+   "seeds": [
+    25.6,
+    25.3,
+    33.7
+   ]
+  }
+ },
  "15 pairs a rule, other views": {
   "all 512 rules": {
    "mean": 84.7,
@@ -680,6 +832,82 @@
     56.0,
     59.9,
     70.9
+   ]
+  }
+ },
+ "100, 30, 10, 3 pairs, sleep, all at once in four rounds": {
+  "all 512 rules": {
+   "mean": 83.5,
+   "seeds": [
+    75.7,
+    85.4,
+    89.3
+   ]
+  },
+  "the last 256 rules": {
+   "mean": 78.2,
+   "seeds": [
+    67.9,
+    81.0,
+    85.6
+   ]
+  },
+  "new rules at the end of each stage": [
+   {
+    "mean": 68.0,
+    "seeds": [
+     55.8,
+     71.9,
+     76.4
+    ]
+   },
+   {
+    "mean": 74.6,
+    "seeds": [
+     62.9,
+     78.4,
+     82.4
+    ]
+   },
+   {
+    "mean": 76.6,
+    "seeds": [
+     66.5,
+     79.7,
+     83.5
+    ]
+   },
+   {
+    "mean": 78.2,
+    "seeds": [
+     67.9,
+     81.0,
+     85.6
+    ]
+   }
+  ],
+  "never met, new pairing, 3 pairs": {
+   "mean": 79.5,
+   "seeds": [
+    68.4,
+    83.2,
+    86.8
+   ]
+  },
+  "never met, new what, 3 pairs": {
+   "mean": 29.7,
+   "seeds": [
+    27.3,
+    31.4,
+    30.5
+   ]
+  },
+  "never met, new where, 3 pairs": {
+   "mean": 27.6,
+   "seeds": [
+    26.8,
+    24.1,
+    31.9
    ]
   }
  },
@@ -1264,6 +1492,158 @@
     15.2,
     17.2,
     23.1
+   ]
+  }
+ },
+ "from 32,768 pairs, 39,936 in all, other views and sleep": {
+  "all 512 rules": {
+   "mean": 87.2,
+   "seeds": [
+    83.8,
+    87.9,
+    89.9
+   ]
+  },
+  "the last 256 rules": {
+   "mean": 84.3,
+   "seeds": [
+    79.9,
+    85.6,
+    87.4
+   ]
+  },
+  "new rules at the end of each stage": [
+   {
+    "mean": 90.8,
+    "seeds": [
+     90.4,
+     89.8,
+     92.2
+    ]
+   },
+   {
+    "mean": 88.5,
+    "seeds": [
+     86.5,
+     87.3,
+     91.8
+    ]
+   },
+   {
+    "mean": 88.9,
+    "seeds": [
+     84.7,
+     90.2,
+     91.8
+    ]
+   },
+   {
+    "mean": 84.3,
+    "seeds": [
+     79.9,
+     85.6,
+     87.4
+    ]
+   }
+  ],
+  "never met, new pairing, 3 pairs": {
+   "mean": 83.8,
+   "seeds": [
+    79.3,
+    84.0,
+    88.2
+   ]
+  },
+  "never met, new what, 3 pairs": {
+   "mean": 75.8,
+   "seeds": [
+    73.8,
+    74.5,
+    78.9
+   ]
+  },
+  "never met, new where, 3 pairs": {
+   "mean": 57.4,
+   "seeds": [
+    51.8,
+    54.4,
+    66.2
+   ]
+  }
+ },
+ "from 8,192 pairs, 15,360 in all, other views and sleep": {
+  "all 512 rules": {
+   "mean": 77.0,
+   "seeds": [
+    74.8,
+    75.7,
+    80.5
+   ]
+  },
+  "the last 256 rules": {
+   "mean": 73.9,
+   "seeds": [
+    71.0,
+    73.2,
+    77.4
+   ]
+  },
+  "new rules at the end of each stage": [
+   {
+    "mean": 78.3,
+    "seeds": [
+     79.5,
+     73.3,
+     82.0
+    ]
+   },
+   {
+    "mean": 78.4,
+    "seeds": [
+     79.0,
+     77.5,
+     78.7
+    ]
+   },
+   {
+    "mean": 78.7,
+    "seeds": [
+     74.2,
+     77.1,
+     84.8
+    ]
+   },
+   {
+    "mean": 73.9,
+    "seeds": [
+     71.0,
+     73.2,
+     77.4
+    ]
+   }
+  ],
+  "never met, new pairing, 3 pairs": {
+   "mean": 72.8,
+   "seeds": [
+    68.8,
+    71.9,
+    77.7
+   ]
+  },
+  "never met, new what, 3 pairs": {
+   "mean": 70.6,
+   "seeds": [
+    68.1,
+    67.1,
+    76.5
+   ]
+  },
+  "never met, new where, 3 pairs": {
+   "mean": 50.8,
+   "seeds": [
+    43.3,
+    49.7,
+    59.4
    ]
   }
  }
