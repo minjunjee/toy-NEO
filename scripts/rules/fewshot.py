@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""How well a trained learner (scripts/rules/pretrain.py) takes on the 62 test rules from n example pairs, its weights frozen.
+
+A test rule gives 100 pairs that supports are drawn from and 128 queries (data/rules/test.npz, the same for every learner). For n = 1,
+2, 3, 5, 10 and 30 three supports are drawn, for n = 100 all pairs are the support. Nothing but the support is used to choose or fit.
+
+Code learners, in the order a new rule is met:
+  reuse   the known rules' codes are run on the support and the one that explains it best (least loss) answers. For `split` the WHERE
+          code and the WHAT code are chosen apart, so a WHERE of one rule can meet a WHAT of another.
+  fit     a new code is found by gradient descent on the support's loss plus the loss of the code under a Gaussian fitted to the known
+          codes, from the three best known codes and from the Gaussian's mean; the start that ends lowest is kept.
+  ladder  reuse when the reused code reproduces the whole support, otherwise fit. This is what a learner that tries what it has before
+          making something new does, and it is the number to read.
+In context: the support is read as examples. Nothing is chosen or fitted.
+
+    python scripts/rules/fewshot.py --run runs/rules/split_r128_s0
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import nets  # noqa: E402
+import world  # noqa: E402
+
+CHUNK = 16384
+
+
+class Tests:
+    """New rules on the device. The first `pool` pairs of a rule are for supports, the rest are queries."""
+
+    def __init__(self, x, y, kinds, supports: dict, pool: int, device) -> None:
+        self.x, self.y = torch.from_numpy(x).to(device).long(), torch.from_numpy(y).to(device).long()
+        self.kinds, self.supports = np.asarray(kinds), {n: torch.from_numpy(s).to(device) for n, s in supports.items()}   # n -> (rules, draws, n)
+        self.mark = world.observed(self.x.flatten(0, 1), self.y.flatten(0, 1)).view(self.x.shape)
+        self.pool, self.rules, self.device = pool, len(self.x), device
+
+    @classmethod
+    def saved(cls, folder: Path, device) -> "Tests":
+        info = json.loads((folder / "rules.json").read_text())
+        with np.load(folder / "test.npz") as f:
+            return cls(f["x"], f["y"], f["kinds"], {n: f[f"support_{n}"] for n in info["sizes"]}, info["support"], device)
+
+    @classmethod
+    def tuning(cls, folder: Path, count: int, seed: int, device, each: int = 20) -> "Tests":
+        """Rules for choosing how a code is fitted, none of them a test rule and none known to the model: known parts in a new pairing,
+        and, while the known set does not cover the unreserved WHAT parts yet, rules with a WHAT part it lacks. Also rules it knows,
+        on fresh pairs: fitting must find again what training found."""
+        info = json.loads((folder / "rules.json").read_text())
+        have = world.known(info, count, seed)
+        a, b = {r[0] for r in have}, {r[1] for r in have}
+        rest = world.known(info, len(info["pool"]), seed)[max(512, count):]
+        groups = {"tuning: known": have[:each], "tuning: new pairing": [r for r in rest if r[0] in a and r[1] in b][:each], "tuning: new what": [r for r in rest if r[0] in a and r[1] not in b][:each]}
+        rules, kinds = [r for g in groups.values() for r in g], [k for k, g in groups.items() for _ in g]
+        x, y = world.pairs(rules, 164, "tuning")
+        rng = np.random.default_rng(1)
+        return cls(x, y, kinds, {n: np.stack([[rng.permutation(100)[:n] for _ in range(2)] for _ in rules]) for n in (1, 3, 10, 30)}, 100, device)
+
+
+def score_known(loss_of, table: torch.Tensor, rules: int, pairs: int, take):
+    """Loss (nats) and exactness of every known code on every support pair: (rules, pairs, codes)."""
+    codes = len(table)
+    index = torch.arange(rules * pairs * codes, device=table.device)
+    loss, right = [], []
+    for part in index.split(CHUNK):
+        row, c = part // codes, part % codes
+        a, b = loss_of(take(row // pairs, row % pairs), table[c])
+        loss.append(a); right.append(b)
+    return torch.cat(loss).view(rules, pairs, codes), torch.cat(right).view(rules, pairs, codes)
+
+
+def fit(loss_of, take, support: torch.Tensor, starts: torch.Tensor, table: torch.Tensor, steps: int, lr: float, prior: float = 1.0, most: int = 32):
+    """New codes for (rules, draws) supports of n pairs by descent from each of the `starts` (rules, draws, k, size), in units of the
+    known codes' spread. The loss is that of the support in nats plus `prior` times the Gaussian's. -> codes (rules, draws, size), exact on
+    the whole support (rules, draws)."""
+    r, d, k, size = starts.shape
+    n = support.shape[-1]
+    mean, spread = table.mean(0), table.std(0).clamp(min=1e-3) if len(table) > 1 else torch.full_like(table[0], 0.1)
+    u = ((starts.flatten(0, 2) - mean) / spread).requires_grad_(True)
+    opt = torch.optim.Adam([u], lr=lr)
+    rule = torch.arange(r, device=u.device).view(r, 1, 1, 1).expand(r, d, k, n).reshape(-1, n)
+    which = support[:, :, None].expand(r, d, k, n).reshape(-1, n)
+    per = min(n, most)
+    def descend(rows, columns, scale):
+        """Adds the gradient of sum over codes of (scale * loss of the columns) for a slice of the codes."""
+        total = torch.zeros(len(rows), device=u.device)
+        right = torch.ones(len(rows), dtype=torch.bool, device=u.device)
+        flat_rule, flat_pair = rule[rows].gather(1, columns).flatten(), which[rows].gather(1, columns).flatten()
+        owner = rows[:, None].expand(-1, columns.shape[1]).flatten()
+        for part in torch.arange(len(owner), device=u.device).split(CHUNK // 2):
+            a, b = loss_of(take(flat_rule[part], flat_pair[part]), mean + spread * u[owner[part]])
+            if torch.is_grad_enabled():
+                (a.sum() * scale).backward()
+            slot = torch.div(part, columns.shape[1], rounding_mode="floor")
+            total.index_add_(0, slot, a.detach().float()); right.index_put_((slot[~b],), torch.zeros((), dtype=torch.bool, device=u.device))
+        return total, right
+    everyone = torch.arange(len(u), device=u.device)
+    for step in range(steps):
+        for g in opt.param_groups:
+            g["lr"] = lr * 0.5 * (1 + np.cos(np.pi * step / steps)) + 0.02 * lr
+        opt.zero_grad(set_to_none=True)
+        columns = torch.arange(n, device=u.device).expand(len(u), -1) if n <= per else torch.rand(len(u), n, device=u.device).argsort(1)[:, :per]
+        descend(everyone, columns, n / per)
+        (0.5 * prior * u.square().sum()).backward()
+        opt.step()
+    with torch.no_grad():
+        total, right = descend(everyone, torch.arange(n, device=u.device).expand(len(u), -1), 1.0)
+        final = (total + 0.5 * prior * u.square().sum(1)).view(r, d, k)
+    best = final.argmin(2)
+    at = (torch.arange(r, device=u.device)[:, None], torch.arange(d, device=u.device)[None], best)
+    return (mean + spread * u.detach()).view(r, d, k, size)[at], right.view(r, d, k)[at]
+
+
+@torch.no_grad()
+def ask(answer, tests: Tests, codes: list[torch.Tensor]) -> torch.Tensor:
+    """Share of the queries answered exactly by the codes [(rules, draws, size), ...] -> (rules, draws)."""
+    r, d = codes[0].shape[:2]
+    q = tests.x.shape[1] - tests.pool
+    x, y = tests.x[:, tests.pool:], tests.y[:, tests.pool:]
+    right = []
+    for part in torch.arange(r * d * q, device=tests.device).split(CHUNK):
+        rule, draw, k = part // (d * q), part // q % d, part % q
+        right.append((answer(x[rule, k], *(c[rule, draw] for c in codes)) == y[rule, k]).all(-1))
+    return torch.cat(right).view(r, d, q).float().mean(2)
+
+
+def coded(model, kind: str, tests: Tests, steps: int, lr: float, prior: float, keep: dict | None = None) -> tuple[dict, dict]:
+    """{method: {n: (rules, draws) share of queries right}} for the code learners, and how often the ladder reused. With `keep` the ladder's
+    codes are left in it: {n: {part: (rules, draws, size)}}."""
+    if kind == "split":
+        halves = {"where": (model.where.table, lambda b, c: model.select_loss(b[0], b[2], c)), "what": (model.what.table, lambda b, c: model.act_loss(b[0], b[1], b[2], c))}
+        answer = lambda x, a, b: model.answer(x, a, b)[0]  # noqa: E731
+    else:
+        halves = {"code": (model.code.table, lambda b, c: model.loss(b[0], b[1], c))}
+        answer = model.answer
+    take = lambda rule, k: (tests.x[rule, k], tests.y[rule, k], tests.mark[rule, k])  # noqa: E731
+    known = {}
+    for name, (table, loss_of) in halves.items():
+        with torch.no_grad():
+            known[name] = score_known(loss_of, table.detach(), tests.rules, tests.pool, take)
+    out, reused = {"reuse": {}, "fit": {}, "ladder": {}}, {}
+    for n, support in tests.supports.items():
+        codes = {"reuse": [], "fit": [], "ladder": []}
+        for name, (table, loss_of) in halves.items():
+            table = table.detach()
+            loss, right = known[name]
+            rows = torch.arange(tests.rules, device=tests.device)[:, None, None]
+            total, whole = loss[rows, support].sum(2), right[rows, support].all(2)                          # (rules, draws, codes)
+            order = total.argsort(-1)
+            first = order[..., 0]
+            old, solved = table[first], whole.gather(2, first[..., None]).squeeze(2)
+            starts = torch.cat([table[order[..., : min(3, len(table))]], table.mean(0).expand(*first.shape, 1, -1)], dim=2)
+            new, _ = fit(loss_of, take, support, starts, table, steps, lr, prior)
+            codes["reuse"].append(old); codes["fit"].append(new); codes["ladder"].append(torch.where(solved[..., None], old, new))
+            reused.setdefault(name, {})[n] = solved
+            if keep is not None:
+                keep.setdefault(n, {})[name] = codes["ladder"][-1]
+        for method, c in codes.items():
+            out[method][n] = ask(answer, tests, c)
+    return out, reused
+
+
+@torch.no_grad()
+def in_context(model, tests: Tests, batch: int = 32) -> dict:
+    out = {}
+    x, y = tests.x[:, tests.pool:], tests.y[:, tests.pool:]
+    for n, support in tests.supports.items():
+        got = torch.zeros(support.shape[:2], device=tests.device)
+        for rule in range(tests.rules):
+            for draw in range(support.shape[1]):
+                s = support[rule, draw]
+                right = [(model(tests.x[rule, s][None], tests.y[rule, s][None], q[None]).argmax(-1)[0] == a).all(-1) for q, a in zip(x[rule].split(batch), y[rule].split(batch))]
+                got[rule, draw] = torch.cat(right).float().mean()
+        out[n] = got
+    return {"in context": out}
+
+
+def load(run: Path, device):
+    saved = torch.load(run / "model.pt", map_location=device, weights_only=False)
+    model = nets.build(saved["kind"], len(saved["rules"])).to(device)
+    model.load_state_dict(saved["model"])
+    return model.eval().requires_grad_(False), saved
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--world", type=Path, default=Path("data/rules"))
+    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--fit-steps", type=int, default=200)
+    parser.add_argument("--fit-lr", type=float, default=0.1, help="in units of the known codes' spread")
+    parser.add_argument("--fit-prior", type=float, default=1.0, help="weight of the Gaussian of the known codes")
+    parser.add_argument("--tuning", action="store_true", help="answer the tuning rules instead of the test rules (to choose the options above)")
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    device = torch.device(args.device)
+    torch.manual_seed(0); torch.set_float32_matmul_precision("high")
+    model, saved = load(args.run, device)
+    tests = Tests.tuning(args.world, len(saved["rules"]), saved["args"]["seed"], device) if args.tuning else Tests.saved(args.world, device)
+    kind, started = saved["kind"], time.time()
+    with torch.autocast(device.type, dtype=torch.bfloat16):
+        got, reused = (in_context(model, tests), {}) if kind == "in_context" else coded(model, kind, tests, args.fit_steps, args.fit_lr, args.fit_prior)
+    groups = list(dict.fromkeys(tests.kinds.tolist()))
+    pick = {g: torch.from_numpy(tests.kinds == g).to(device) for g in groups}
+    table = {method: {g: {str(n): round(100 * float(v[pick[g]].mean()), 2) for n, v in by_n.items()} for g in groups} for method, by_n in got.items()}
+    out = {"run": args.run.name, "kind": kind, "known rules": len(saved["rules"]), "seed": saved["args"]["seed"], "seconds": round(time.time() - started),
+           "fit": {"steps": args.fit_steps, "lr": args.fit_lr, "prior": args.fit_prior}, "accuracy %": table,
+           "per rule %": {m: {str(n): [round(100 * float(a), 1) for a in v.mean(1)] for n, v in by_n.items()} for m, by_n in got.items()},
+           "ladder reused the known code %": {name: {g: {str(n): round(100 * float(v[pick[g]].float().mean()), 1) for n, v in by_n.items()} for g in groups} for name, by_n in reused.items()}}
+    if args.out or not args.tuning:
+        (args.out or args.run / "fewshot.json").write_text(json.dumps(out))
+    print(json.dumps({k: v for k, v in out.items() if k != "per rule %"}, indent=1))
+
+
+if __name__ == "__main__":
+    main()
