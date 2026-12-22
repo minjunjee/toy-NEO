@@ -17,7 +17,7 @@ rules, so that a rule met three times is not rehearsed on three pairs alone. The
 two points, measured on held pairs that no training sees; otherwise the weights from before it come back and only the codes stay.
 
 Measured after every stage: the new rules on 64 fresh pairs each, right after waking up to them and after the sleep; all rules met before;
-and the 62 test rules, never met, from 1 to 100 pairs.
+and the 62 test rules, never met, from --sizes pairs.
 
     python scripts/rules/stream.py --seed 0 --schedule shrinking --sleep --out runs/rules/stream_shrinking_sleep_s0
 """
@@ -119,6 +119,7 @@ def main() -> None:
     parser.add_argument("--dreams", type=int, default=64)
     parser.add_argument("--allowed", type=float, default=2.0, help="points the rules met before may lose in a sleep")
     parser.add_argument("--fit-steps", type=int, default=300)
+    parser.add_argument("--sizes", type=int, nargs="+", default=[1, 3, 10], help="pairs the 62 test rules are tried from after every stage")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--workers", type=int, default=32)
     args = parser.parse_args()
@@ -137,6 +138,7 @@ def main() -> None:
     autocast = lambda: torch.autocast(device.type, dtype=torch.bfloat16)  # noqa: E731
     pairs = SCHEDULES[args.schedule]
     tests = fewshot.Tests.saved(args.world, device)
+    tests.supports = {n: s for n, s in tests.supports.items() if n in args.sizes}
     groups = list(dict.fromkeys(tests.kinds.tolist()))
 
     first = pretrain.Known(order[:start], 1024, f"known/{args.seed}", device, args.workers)
@@ -181,13 +183,29 @@ def main() -> None:
             model.train().requires_grad_(True)
             opt, schedule = pretrain.optimizer(model, args.lr, args.steps, args.steps // 20 + 1)
             night = Night(store, met)
-            for _ in range(args.steps):
-                with autocast():
-                    loss, _ = pretrain.step_loss(model, "split", night, args.batch, 6, 0.1, 1e-3)
-                opt.zero_grad(set_to_none=True); loss.backward()
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-                opt.step(); schedule.step()
+            # The networks were compiled while their weights were fixed, and that graph passes no gradient to them even after they are set
+            # free (12-22: a sleep that changed nothing). A sleep therefore runs without the compiled graphs, and is checked.
+            with torch.compiler.set_stance("force_eager"):
+                for step in range(args.steps):
+                    with autocast():
+                        loss, _ = pretrain.step_loss(model, "split", night, args.batch, 6, 0.1, 1e-3)
+                    opt.zero_grad(set_to_none=True); loss.backward()
+                    if step == 0:
+                        silent = [name for name, p in model.named_parameters() if p.grad is None]
+                        if silent:
+                            raise RuntimeError(f"the sleep does not reach {len(silent)} tensors, {silent[0]} among them")
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                    opt.step(); schedule.step()
             model.eval().requires_grad_(False)
+            now = model.state_dict()
+            row["change of the weights in the sleep, relative"] = round(float(torch.stack([(now[k] - v).norm() / v.norm().clamp(min=1e-6) for k, v in before.items() if v.ndim == 2 and not k.endswith("table")]).mean()), 4)
+            with torch.no_grad(), autocast():                             # and the compiled graphs must see the weights the sleep left
+                rule, x_, y_, _ = night.batch(256)
+                a = model.answer(x_, model.where(rule), model.what(rule))[0]
+                with torch.compiler.set_stance("force_eager"):
+                    b = model.answer(x_, model.where(rule), model.what(rule))[0]
+                if (a != b).float().mean() > 0.002:
+                    raise RuntimeError("the compiled networks do not answer with the weights the sleep left")
             with autocast():
                 old_after = exact_by_rule(model, hx[:met, :64], hy[:met, :64]).mean()
             row["rules met before, held pairs for the judgement, before and after the sleep %"] = [round(100 * float(old_before), 2), round(100 * float(old_after), 2)]
