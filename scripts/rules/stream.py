@@ -158,6 +158,7 @@ def main() -> None:
     parser.add_argument("--batch", type=int, default=512)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--dreams", type=int, default=64)
+    parser.add_argument("--first", type=int, default=1024, help="pairs of each of the first rules kept for replay; not more than the start was trained on")
     parser.add_argument("--allowed", type=float, default=2.0, help="points the rules met before may lose in a sleep")
     parser.add_argument("--fit-steps", type=int, default=300)
     parser.add_argument("--sizes", type=int, nargs="+", default=[1, 3, 10], help="pairs the 62 test rules are tried from after every stage")
@@ -171,6 +172,8 @@ def main() -> None:
     model, saved = fewshot.load(args.start or Path(f"runs/rules/split_r32_s{args.seed}"), device)
     if saved["kind"] != "split" or saved["args"]["seed"] != args.seed:
         raise SystemExit("the stream starts from the split model of the same seed")
+    if args.first > saved["args"]["pairs"] // len(saved["rules"]):
+        raise SystemExit("the start has not seen that many pairs a rule: give --first")
     info = json.loads((args.world / "rules.json").read_text())
     start = len(saved["rules"])
     order = world.known(info, args.upto[-1], args.seed)
@@ -184,7 +187,7 @@ def main() -> None:
     tests.supports = {n: s for n, s in tests.supports.items() if n in args.sizes}
     groups = list(dict.fromkeys(tests.kinds.tolist()))
 
-    first = pretrain.Known(order[:start], 1024, f"known/{args.seed}", device, args.workers)
+    first = pretrain.Known(order[:start], args.first, f"known/{args.seed}", device, args.workers)
 
     def begun() -> Store:
         store = Store(device)
@@ -308,7 +311,7 @@ def main() -> None:
         row["rules by the stage they came in %"] = [round(100 * float(by_rule[a:b].mean()), 2) for a, b in zip(edges, edges[1:])]
         row["test rules %"], row["seconds"] = report_tests(), round(time.time() - started)
         rows.append(row)
-        (args.out / "stream.json").write_text(json.dumps({"seed": args.seed, "schedule": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds, "views": args.views, "pairs a new rule": pairs, "rows": rows}))
+        (args.out / "stream.json").write_text(json.dumps({"seed": args.seed, "schedule": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds, "views": args.views, "dreams": args.dreams, "first": args.first, "start": str(args.start), "pairs a new rule": pairs, "rows": rows}))
         print(json.dumps({**{k: v for k, v in row.items() if k != "test rules %"}, "test rules, 3 pairs": {g: row["test rules %"]["ladder"][g].get("3") for g in groups}}), flush=True)
     torch.save({"model": model.state_dict(), "kind": "split", "rules": order[:met], "args": {**saved["args"], "stream": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds}, **({"views": [v.cpu() for v in seen]} if args.views else {})}, args.out / "model.pt")
 

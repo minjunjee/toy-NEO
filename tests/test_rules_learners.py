@@ -203,7 +203,7 @@ def test_a_stream_runs_and_keeps_the_weights_when_awake_only(sleep, folder, tmp_
     pretrain.main()
     monkeypatch.setattr(stream, "SCHEDULES", {"shrinking": [4, 2]})
     monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "shrinking", "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--upto", "6", "9",
-                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--fit-steps", "1", "--device", "cpu", "--workers", "4", *(["--sleep"] if sleep else [])])
+                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--first", "64", "--fit-steps", "1", "--device", "cpu", "--workers", "4", *(["--sleep"] if sleep else [])])
     stream.main()
     rows = json.loads((tmp_path / "s" / "stream.json").read_text())["rows"]
     assert [r["rules met"] for r in rows] == [4, 6, 9] and len(rows[2]["rules by the stage they came in %"]) == 3
@@ -222,7 +222,7 @@ def test_at_once_every_rule_is_tried_with_the_codes_from_before_alone(rounds, fo
     seen, coded = [], fewshot.coded
     monkeypatch.setattr(fewshot, "coded", lambda model, kind, tests, *a, **k: seen.append((k.get("among"), tests.rules, sorted(tests.supports))) or coded(model, kind, tests, *a, **k))
     monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "shrinking", "--sleep", "--at-once", "--rounds", str(rounds), "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--upto", "6", "9",
-                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--fit-steps", "1", "--device", "cpu", "--workers", "4"])
+                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--first", "64", "--fit-steps", "1", "--device", "cpu", "--workers", "4"])
     stream.main()
     d = json.loads((tmp_path / "s" / "stream.json").read_text())
     assert d["at once"] and [r["rules met"] for r in d["rows"]] == [4] + [9] * rounds and d["rows"][-1]["new rules"] == 5 and d["rows"][-1]["pairs a new rule"] == [4, 2]
@@ -250,7 +250,7 @@ def test_a_stream_with_views_runs_and_keeps_a_view_a_rule(folder, tmp_path, monk
     pretrain.main()
     monkeypatch.setattr(stream, "SCHEDULES", {"shrinking": [4, 2]})
     monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "shrinking", "--sleep", "--views", "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--upto", "6", "9",
-                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--fit-steps", "1", "--sizes", "1", "3", "--device", "cpu", "--workers", "4"])
+                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--first", "64", "--fit-steps", "1", "--sizes", "1", "3", "--device", "cpu", "--workers", "4"])
     stream.main()
     d, saved = json.loads((tmp_path / "s" / "stream.json").read_text()), torch.load(tmp_path / "s" / "model.pt", weights_only=False)
     assert d["views"] and [r["rules met"] for r in d["rows"]] == [4, 6, 9] and all(len(r["rules with a code in another view %, where and what"]) == 2 for r in d["rows"][1:])
@@ -269,3 +269,13 @@ def test_a_sleep_in_the_plain_view_is_the_sleep_without_views():
     shown = stream.Shown(store, sight, torch.tensor([0, 4, 20])).take(torch.tensor([0, 1, 2]), torch.tensor([1, 6, 3]))
     at = torch.tensor([1, 4 + 2, 8 + 3])
     assert torch.equal(sight.off(shown[0], torch.tensor([0, 4, 20])), x[at]) and torch.equal(sight.mark_off(shown[2], torch.tensor([0, 4, 20])), (x > 5)[at])
+
+
+def test_a_stream_replays_no_more_than_its_start_has_seen(folder, tmp_path, monkeypatch):
+    run = tmp_path / "start"
+    monkeypatch.setattr(sys, "argv", ["pretrain", "--kind", "split", "--rules", "4", "--world", str(folder), "--out", str(run), "--pairs", "256", "--steps", "1", "--batch", "16",
+                                      "--device", "cpu", "--workers", "4", "--no-compile"])
+    pretrain.main()
+    monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "three", "--first", "65", "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--device", "cpu", "--workers", "4"])
+    with pytest.raises(SystemExit, match="--first"):
+        stream.main()
