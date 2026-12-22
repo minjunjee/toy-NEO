@@ -3,7 +3,8 @@
 
 Every run sees the same number of distinct pairs (--pairs, divided over its rules) and takes the same number of updates on the same
 number of output grids, so runs differ only in how many rules those pairs show. A code learner takes a batch of pairs with their
-rules' codes. The in-context learner takes a quarter as many groups: 1 to --examples example pairs of one rule and four new inputs.
+rules' codes. The in-context learner takes a quarter as many groups: 1 to --examples example pairs of one rule and four new inputs. With
+--views it sees every group turned or flipped at random and with its nine colours permuted, as models for ARC are trained.
 
     python scripts/rules/pretrain.py --kind split --rules 128 --seed 0 --out runs/rules/split_r128_s0
 """
@@ -50,12 +51,14 @@ def optimizer(model, lr: float, steps: int, warmup: int, decay: float = 0.05):
     return opt, torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warmup) * (0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps)))))
 
 
-def step_loss(model, kind: str, data: Known, batch: int, examples: int, noise: float, prior: float):
+def step_loss(model, kind: str, data: Known, batch: int, examples: int, noise: float, prior: float, views: nets.Views | None = None):
     """(loss to descend, share of exactly right grids) of one batch."""
     if kind == "in_context":
         b, n = batch // 4, int(torch.randint(1, examples + 1, (1,)))
         rule = torch.randint(data.rules, (b, 1), device=data.device)
         x, y, _ = data.take(rule, torch.randint(data.m, (b, n + 4), device=data.device))
+        if views is not None:
+            x, y = views.at_random(x, y)
         z = model(x[:, :n], y[:, :n], x[:, n:]).float()
         want = y[:, n:]
         return F.cross_entropy(z.flatten(0, 2), want.flatten()), (z.argmax(-1) == want).all(-1).float().mean()
@@ -107,10 +110,14 @@ def main() -> None:
     parser.add_argument("--prior", type=float, default=1e-3, help="weight of the mean square of the codes")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--workers", type=int, default=64)
+    parser.add_argument("--views", action="store_true", help="in context: random turns, flips and colours of every group")
     parser.add_argument("--no-compile", action="store_true")
     parser.add_argument("--log-every", type=int, default=500)
     args = parser.parse_args()
     device = torch.device(args.device)
+    if args.views and args.kind != "in_context":
+        raise SystemExit("--views is for the learner that reads its examples: a code belongs to a rule in one view")
+    views = nets.Views(device) if args.views else None
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     torch.set_float32_matmul_precision("high")
     info = json.loads((args.world / "rules.json").read_text())
@@ -131,7 +138,7 @@ def main() -> None:
     total, exact, started = 0.0, 0.0, time.time()
     for step in range(1, args.steps + 1):
         with torch.autocast(device.type, dtype=torch.bfloat16):
-            loss, right = run(model, args.kind, data, args.batch, args.examples, args.noise, args.prior)
+            loss, right = run(model, args.kind, data, args.batch, args.examples, args.noise, args.prior, views)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

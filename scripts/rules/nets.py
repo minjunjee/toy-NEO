@@ -138,11 +138,18 @@ class Split(nn.Module):
         want = torch.where(still(x, mark), torch.zeros_like(y), y)
         return F.cross_entropy(z.flatten(0, 1), want.flatten(), reduction="none").view(len(x), -1).sum(1), (z.argmax(-1) == want).all(1)
 
+    def pick(self, x: Tensor, where: Tensor) -> Tensor:
+        """The mark of the objects a WHERE code chooses."""
+        return (self.selector(x, where).squeeze(-1) > 0) & (x != 0)
+
+    def draw(self, chosen: Tensor, what: Tensor) -> Tensor:
+        """What a WHAT code makes of a grid that holds only the chosen objects."""
+        return self.executor(chosen, what).argmax(-1)
+
     def answer(self, x: Tensor, where: Tensor, what: Tensor) -> tuple[Tensor, Tensor]:
         """The output grid and the mark, from the two codes alone."""
-        mark = (self.selector(x, where).squeeze(-1) > 0) & (x != 0)
-        drawn = self.executor(selected(x, mark), what).argmax(-1)
-        return torch.where(still(x, mark), x, drawn), mark
+        mark = self.pick(x, where)
+        return torch.where(still(x, mark), x, self.draw(selected(x, mark), what)), mark
 
 
 class OneCode(nn.Module):
@@ -184,6 +191,46 @@ class InContext(nn.Module):
         for block in self.answering:
             x = block(x, memory=m)
         return self.head(self.norm(x)).view(b, q, CELLS, COLOURS)
+
+
+class Views:
+    """Other ways to look at a grid (N,100), one view a grid (N,): 0 is the grid as it is, 1 to 7 are its turns and flips, 8 to 43 the
+    grid with two of the nine colours swapped. `on` shows a grid in a view, `off` takes a grid of the view back."""
+
+    def __init__(self, device="cpu") -> None:
+        index = torch.arange(CELLS).view(S, S)
+        turns = [grid.rot90(k).flatten() for grid in (index, index.flip(1)) for k in range(4)]
+        swaps = []
+        for a in range(1, COLOURS):
+            for b in range(a + 1, COLOURS):
+                c = torch.arange(COLOURS); c[a], c[b] = b, a
+                swaps.append(c)
+        self.cells = torch.stack(turns + [index.flatten()] * len(swaps)).to(device)
+        self.colour = torch.stack([torch.arange(COLOURS)] * len(turns) + swaps).to(device)
+        self.back = self.cells.argsort(1)
+        self.names = ["as it is"] + [f"{'flipped, ' if i > 3 else ''}turned by {90 * (i % 4)}" for i in range(1, 8)] + [f"colours {a} and {b} swapped" for a in range(1, COLOURS) for b in range(a + 1, COLOURS)]
+
+    def __len__(self) -> int:
+        return len(self.cells)
+
+    def on(self, grid: Tensor, view: Tensor) -> Tensor:
+        return self.colour[view].gather(1, grid.gather(1, self.cells[view]))
+
+    def off(self, grid: Tensor, view: Tensor) -> Tensor:
+        return self.colour[view].gather(1, grid).gather(1, self.back[view])          # a swap undoes itself
+
+    def mark_on(self, mark: Tensor, view: Tensor) -> Tensor:
+        return mark.gather(1, self.cells[view])
+
+    def mark_off(self, mark: Tensor, view: Tensor) -> Tensor:
+        return mark.gather(1, self.back[view])
+
+    def at_random(self, *grids: Tensor) -> tuple[Tensor, ...]:
+        """Groups (B,n,100) of grids that belong together, each group turned or flipped at random and its nine colours permuted."""
+        b, device = len(grids[0]), grids[0].device
+        cells = self.cells[torch.randint(8, (b,), device=device)][:, None]
+        colour = torch.cat([torch.zeros(b, 1, dtype=torch.long, device=device), 1 + torch.rand(b, COLOURS - 1, device=device).argsort(1)], 1)[:, None]
+        return tuple(colour.expand(-1, g.shape[1], -1).gather(2, g.gather(2, cells.expand(-1, g.shape[1], -1))) for g in grids)
 
 
 KINDS = {"split": Split, "one_code": OneCode, "in_context": lambda rules: InContext()}
