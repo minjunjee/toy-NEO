@@ -23,7 +23,7 @@ from figure import AXIS, INK, MUTED, SECONDARY, SURFACE, frame  # noqa: E402
 
 ARMS = {"3 pairs a rule, sleep": "nodreams_three", "3 pairs a rule, other views": "stream_three_awake_views", "3 pairs a rule, other views and sleep": "nodreams_three_views",
         "100, 30, 10, 3 pairs, no sleep": "stream_shrinking_awake", "100, 30, 10, 3 pairs, sleep": "nodreams_shrinking", "100, 30, 10, 3 pairs, other views": "stream_shrinking_awake_views", "100, 30, 10, 3 pairs, other views and sleep": "nodreams_shrinking_views",
-        "15 pairs a rule, other views": "stream_flat_awake_views", "15 pairs a rule, other views and sleep": "nodreams_flat_views",
+        "3 pairs a rule, no sleep": "stream_three_awake", "15 pairs a rule, sleep": "nodreams_flat", "15 pairs a rule, other views": "stream_flat_awake_views", "15 pairs a rule, other views and sleep": "nodreams_flat_views",
         "100, 30, 10, 3 pairs, sleep, all at once in four rounds": "nodreams_at_once4_shrinking",
         "own pairs added: 3 pairs a rule, sleep": "stream_three_sleep", "own pairs added: 3 pairs a rule, other views and sleep": "stream_three_sleep_views", "own pairs added: 100, 30, 10, 3 pairs, sleep": "stream_shrinking_sleep",
         "own pairs added: 100, 30, 10, 3 pairs, other views and sleep": "stream_shrinking_sleep_views", "own pairs added: 15 pairs a rule, sleep": "stream_flat_sleep", "own pairs added: 15 pairs a rule, other views and sleep": "stream_flat_sleep_views",
