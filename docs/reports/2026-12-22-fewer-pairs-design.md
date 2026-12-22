@@ -123,7 +123,7 @@ weight를 고정했을 때 36%에서 멈추던 새 what이, 규칙마다 pair 3�
 
 버그와 고친 것. 흐름 실행의 첫 판에서 잠을 잔 쪽과 안 잔 쪽의 값이 소수점까지 같았다. 네트워크를 weight가 고정된 채로 compile하면, 나중에 고정을 풀어도 그 그래프가 weight로 gradient를 보내지 않는다. 59개 tensor 가운데 0개였다. 잠은 compile하지 않은 채 돌리게 고쳤고, 첫 갱신에서 gradient를 받지 못한 tensor가 있으면 멈추고, 잠 뒤에 compile된 네트워크의 답이 새 weight의 답과 같은지 확인한다. 새 code를 맞추는 쪽은 compile 여부에 따른 gradient 방향의 일치도가 0.999 이상이라, 앞에 적은 weight 고정 결과는 그대로다. 위 표의 실행은 compile을 쓰지 않는다.
 
-## 23:15, 필요한 pair가 줄어드는 까닭, 흐름의 첫 seed
+## 23:10, 필요한 pair가 줄어드는 까닭, 흐름의 첫 seed
 
 ### 까닭 둘을 갈라 쟀다
 
