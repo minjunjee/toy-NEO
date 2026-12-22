@@ -14,6 +14,7 @@ import absorb  # noqa: E402
 import fewshot  # noqa: E402
 import nets  # noqa: E402
 import pretrain  # noqa: E402
+import stream  # noqa: E402
 import world  # noqa: E402
 
 
@@ -135,3 +136,45 @@ def test_tuning_rules_are_neither_known_nor_test_rules(folder):
     assert set(tests.kinds) == {"tuning: known", "tuning: new pairing", "tuning: new what"} and tests.x.shape == (9, 164, 100)
     rest = set(world.known(info, len(info["pool"]), 0)[512:])
     assert not rest & {tuple(r) for v in info["tests"].values() for r in v} and not rest & set(world.known(info, 512, 0))
+
+
+def test_store_draws_each_rule_from_its_own_pairs():
+    store = stream.Store("cpu")
+    pair = lambda v, n: (torch.full((n, 100), v), torch.full((n, 100), v), torch.zeros(n, 100, dtype=torch.bool))  # noqa: E731
+    store.add(*pair(1, 5), torch.tensor([5]))
+    x, y, m = (torch.cat(p) for p in zip(pair(2, 1), pair(3, 7)))
+    store.add(x, y, m, torch.tensor([1, 7]))
+    rule, x, y, _ = store.take(torch.tensor([0, 1, 2] * 200))
+    assert (x[:, 0] == rule + 1).all() and (y == x).all()
+    rule, x, _, _ = stream.Night(store, 1).batch(100)
+    assert (rule[:50] >= 1).all() and (rule[50:] == 0).all() and (x[:, 0] == rule + 1).all()
+
+
+@pytest.mark.parametrize("sleep", (True, False))
+def test_a_stream_runs_and_keeps_the_weights_when_awake_only(sleep, folder, tmp_path, monkeypatch):
+    run = tmp_path / "start"
+    monkeypatch.setattr(sys, "argv", ["pretrain", "--kind", "split", "--rules", "4", "--world", str(folder), "--out", str(run), "--pairs", "256", "--steps", "1", "--batch", "16",
+                                      "--device", "cpu", "--workers", "4", "--no-compile"])
+    pretrain.main()
+    monkeypatch.setattr(stream, "SCHEDULES", {"shrinking": [4, 2]})
+    monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "shrinking", "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--upto", "6", "9",
+                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--fit-steps", "1", "--device", "cpu", "--workers", "4", *(["--sleep"] if sleep else [])])
+    stream.main()
+    rows = json.loads((tmp_path / "s" / "stream.json").read_text())["rows"]
+    assert [r["rules met"] for r in rows] == [4, 6, 9] and len(rows[2]["rules by the stage they came in %"]) == 3
+    a, b = (torch.load(p / "model.pt", weights_only=False)["model"] for p in (run, tmp_path / "s"))
+    same = all((a[k] == b[k]).all() for k in a if not k.endswith("table"))
+    assert b["where.table"].shape[0] == 9 and (b["what.table"][:4] == a["what.table"]).all() == (not sleep) and same == (not sleep)
+
+
+def test_dreams_are_what_the_codes_do_and_only_for_rules_that_hold(folder):
+    x, y = (torch.from_numpy(a).long() for a in world.pairs(world.known(json.loads((folder / "rules.json").read_text()), 3, 0), 2, "dream", workers=2))
+    store = stream.Store("cpu")
+    store.add(x[0], y[0], world.observed(x[0], y[0]), torch.tensor([2]))
+
+    class Erase:                                                            # stands in for the model: rubs out everything
+        def answer(self, grid, where, what):
+            return torch.zeros_like(grid), grid != 0
+    code = torch.zeros(2, 1)
+    dx, dy, dm, count = stream.dream(Erase(), code, code, torch.tensor([True, False]), store, x[1:], y[1:], world.observed(x[1:], y[1:]), 5)
+    assert count.tolist() == [7, 2] and (dy[2:7] == 0).all() and (dm[2:7] == (dx[2:7] != 0)).all() and (dx[7:] == x[2]).all()
