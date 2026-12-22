@@ -63,6 +63,38 @@ def test_new_rules_are_absorbed_beside_the_known_ones(kind, folder, tmp_path, mo
     assert json.loads((tmp_path / "scratch" / "absorb_n3.json").read_text())["known rules"] == 0
 
 
+def test_rules_share_the_mean_code_of_the_known_ones_among_them():
+    codes = nets.Codes(6, 3)
+    old = codes.table.detach().clone()
+    codes.share(torch.tensor([0, 1, 0, 2, 1, 2]), 3, first=3)                 # rules 0 to 2 are known; row 2 belongs to new rules alone
+    assert codes.table.shape == (3, 3)
+    now = codes(torch.arange(6)).detach()
+    want = torch.stack([(old[0] + old[2]) / 2, old[1], (old[3] + old[5]) / 2])
+    assert torch.allclose(now, want[[0, 1, 0, 2, 1, 2]])
+    codes(torch.tensor([3, 5])).sum().backward()
+    assert codes.table.grad[2].tolist() == [2, 2, 2] and codes.table.grad[:2].abs().sum() == 0
+
+
+def test_the_bound_gives_rules_of_one_part_one_code(folder, tmp_path, monkeypatch):
+    run = tmp_path / "split"
+    small = ["--world", str(folder), "--device", "cpu"]
+    monkeypatch.setattr(sys, "argv", ["pretrain", "--kind", "split", "--rules", "4", "--out", str(run), "--pairs", "256", "--steps", "1", "--batch", "16", "--workers", "4", "--no-compile", *small])
+    pretrain.main()
+    monkeypatch.setattr(sys, "argv", ["fewshot", "--run", str(run), "--fit-steps", "1", *small])
+    fewshot.main()
+    seen, build = [], absorb.fewshot.load
+    monkeypatch.setattr(absorb.fewshot, "load", lambda *a: seen.append(build(*a)) or seen[-1])
+    monkeypatch.setattr(sys, "argv", ["absorb", "--run", str(run), "--share-parts", "--n", "3", "--steps", "2", "--batch", "16", "--memory", "64", "--fit-steps", "2", "--workers", "4", *small])
+    absorb.main()
+    got = json.loads((run / "shared_n3.json").read_text())
+    assert not (run / "absorb_n3.json").exists() and len(got["per rule %"]) == 6
+    model, saved = seen[0]
+    everyone = [tuple(r) for r in saved["rules"]] + [tuple(r) for r in np.load(folder / "test.npz")["rules"].tolist()]
+    for side, codes in enumerate((model.where, model.what)):
+        assert len(codes.table) == len({r[side] for r in everyone})
+        assert all((codes.which[i] == codes.which[j]) == (a[side] == b[side]) for i, a in enumerate(everyone) for j, b in enumerate(everyone))
+
+
 def test_a_mixed_batch_is_half_new_and_numbers_the_new_rules_after_the_known(folder):
     info = json.loads((folder / "rules.json").read_text())
     memory = pretrain.Known(world.known(info, 4, 0), 8, "memory", "cpu", workers=2)
@@ -180,7 +212,8 @@ def test_a_stream_runs_and_keeps_the_weights_when_awake_only(sleep, folder, tmp_
     assert b["where.table"].shape[0] == 9 and (b["what.table"][:4] == a["what.table"]).all() == (not sleep) and same == (not sleep)
 
 
-def test_at_once_every_rule_is_tried_with_the_codes_from_before_alone(folder, tmp_path, monkeypatch):
+@pytest.mark.parametrize("rounds", (1, 2))
+def test_at_once_every_rule_is_tried_with_the_codes_from_before_alone(rounds, folder, tmp_path, monkeypatch):
     run = tmp_path / "start"
     monkeypatch.setattr(sys, "argv", ["pretrain", "--kind", "split", "--rules", "4", "--world", str(folder), "--out", str(run), "--pairs", "256", "--steps", "1", "--batch", "16",
                                       "--device", "cpu", "--workers", "4", "--no-compile"])
@@ -188,14 +221,16 @@ def test_at_once_every_rule_is_tried_with_the_codes_from_before_alone(folder, tm
     monkeypatch.setattr(stream, "SCHEDULES", {"shrinking": [4, 2]})
     seen, coded = [], fewshot.coded
     monkeypatch.setattr(fewshot, "coded", lambda model, kind, tests, *a, **k: seen.append((k.get("among"), tests.rules, sorted(tests.supports))) or coded(model, kind, tests, *a, **k))
-    monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "shrinking", "--sleep", "--at-once", "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--upto", "6", "9",
+    monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "shrinking", "--sleep", "--at-once", "--rounds", str(rounds), "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--upto", "6", "9",
                                       "--steps", "2", "--batch", "16", "--dreams", "4", "--fit-steps", "1", "--device", "cpu", "--workers", "4"])
     stream.main()
     d = json.loads((tmp_path / "s" / "stream.json").read_text())
-    assert d["at once"] and [r["rules met"] for r in d["rows"]] == [4, 9] and d["rows"][1]["new rules"] == 5 and d["rows"][1]["pairs a new rule"] == [4, 2]
-    assert len(d["rows"][1]["rules by the stage they came in %"]) == 3
-    assert [s for s in seen if s[0]] == [(4, 2, [4]), (4, 3, [2])]
-    assert torch.load(tmp_path / "s" / "model.pt", weights_only=False)["model"]["where.table"].shape[0] == 9
+    assert d["at once"] and [r["rules met"] for r in d["rows"]] == [4] + [9] * rounds and d["rows"][-1]["new rules"] == 5 and d["rows"][-1]["pairs a new rule"] == [4, 2]
+    assert len(d["rows"][-1]["rules by the stage they came in %"]) == 3
+    waking = [s for s in seen if s[1] in (2, 3)]                             # not the test rules: the first time with the 4 codes known before, then with all
+    assert waking == [(4, 2, [4]), (4, 3, [2])] + [(None, 2, [4]), (None, 3, [2])] * (rounds - 1)
+    saved = torch.load(tmp_path / "s" / "model.pt", weights_only=False)
+    assert saved["model"]["where.table"].shape[0] == saved["model"]["what.table"].shape[0] == len(saved["rules"]) == 9
 
 
 def test_dreams_are_what_the_codes_do_and_only_for_rules_that_hold(folder):

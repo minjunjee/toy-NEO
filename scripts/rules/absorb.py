@@ -8,6 +8,9 @@ rule: what the n pairs are worth without knowledge.
 
 The n pairs are the first support drawn for each rule in data/rules/test.npz, the queries are the same as in fewshot.py.
 
+With --share-parts (split only) the rules that truly have the same WHERE part share one WHERE code, and the same for WHAT. A learner is
+never told this; it is the best that merging codes could do, a bound to know before building it. Written to shared_n<n>.json.
+
     python scripts/rules/absorb.py --run runs/rules/split_r128_s0 --n 10
     python scripts/rules/absorb.py --scratch split --n 10 --seed 0 --out runs/rules/scratch_split_s0
 """
@@ -75,6 +78,7 @@ def main() -> None:
     parser.add_argument("--memory", type=int, default=1 << 17, help="pairs of known rules kept for replay, over all of them")
     parser.add_argument("--noise", type=float, default=0.1)
     parser.add_argument("--prior", type=float, default=1e-3)
+    parser.add_argument("--share-parts", action="store_true", help="one code a true part, over known and new rules")
     parser.add_argument("--fit-steps", type=int, default=300)
     parser.add_argument("--fit-lr", type=float, default=0.3)
     parser.add_argument("--fit-prior", type=float, default=0.1)
@@ -83,6 +87,8 @@ def main() -> None:
     args = parser.parse_args()
     if bool(args.run) == bool(args.scratch):
         raise SystemExit("give --run or --scratch")
+    if args.share_parts and (args.scratch or json.loads((args.run / "fewshot.json").read_text())["kind"] != "split"):
+        raise SystemExit("only the split learner has a WHERE code and a WHAT code to share")
     device = torch.device(args.device)
     torch.set_float32_matmul_precision("high")
     tests = fewshot.Tests.saved(args.world, device)
@@ -103,6 +109,11 @@ def main() -> None:
                 part = {"where": "where", "what": "what", "code": "code"}[name]
                 old = getattr(model, part)
                 old.table = torch.nn.Parameter(torch.cat([old.table.detach(), table[:, 0].to(old.table.dtype)]))
+        if args.share_parts:
+            everyone = [tuple(r) for r in rules] + [tuple(r) for r in tests.names]
+            for side, table in enumerate((model.where, model.what)):
+                number = {p: i for i, p in enumerate(dict.fromkeys(r[side] for r in everyone))}
+                table.share(torch.tensor([number[r[side]] for r in everyone], device=device), len(number), len(rules))
         model.requires_grad_(True)
     else:
         kind, rules, seed, memory = args.scratch, [], args.seed, None
@@ -132,16 +143,17 @@ def main() -> None:
             tests.supports = {args.n: support[:, None]}
             got = fewshot.in_context(model, tests)["in context"][args.n][:, 0]
         else:
-            tables = [model.where.table, model.what.table] if kind == "split" else [model.code.table]
+            new_ones = torch.arange(len(rules), len(rules) + tests.rules, device=device)
+            tables = [model.where(new_ones), model.what(new_ones)] if kind == "split" else [model.code(new_ones)]
             answer = (lambda x, a, b: model.answer(x, a, b)[0]) if kind == "split" else model.answer
-            got = fewshot.ask(answer, tests, [t[len(rules):, None] for t in tables])[:, 0]
+            got = fewshot.ask(answer, tests, [t[:, None] for t in tables])[:, 0]
     groups = list(dict.fromkeys(tests.kinds.tolist()))
     out = {"run": args.run.name if args.run else f"scratch {kind}", "kind": kind, "known rules": len(rules), "seed": seed, "n": args.n, "steps": args.steps, "seconds": round(time.time() - started),
            "accuracy %": {g: round(100 * float(got[torch.from_numpy(tests.kinds == g).to(device)].mean()), 2) for g in groups}, "per rule %": [round(100 * float(v), 1) for v in got],
            "known rules exact % before and after": [before, pretrain.known_exact(model, kind, fresh)] if fresh else None, "step, loss, batch exact %": trace}
     folder = args.out or args.run
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"absorb_n{args.n}.json").write_text(json.dumps(out))
+    (folder / f"{'shared' if args.share_parts else 'absorb'}_n{args.n}.json").write_text(json.dumps(out))
     print(json.dumps({k: v for k, v in out.items() if k != "per rule %"}), flush=True)
 
 

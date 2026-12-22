@@ -71,7 +71,9 @@ class Tests:
     def saved(cls, folder: Path, device) -> "Tests":
         info = json.loads((folder / "rules.json").read_text())
         with np.load(folder / "test.npz") as f:
-            return cls(f["x"], f["y"], f["kinds"], {n: f[f"support_{n}"] for n in info["sizes"]}, info["support"], device)
+            out = cls(f["x"], f["y"], f["kinds"], {n: f[f"support_{n}"] for n in info["sizes"]}, info["support"], device)
+            out.names = f["rules"].tolist()                              # (WHERE, WHAT) of each rule, for bounds and reports only
+        return out
 
     @classmethod
     def tuning(cls, folder: Path, count: int, seed: int, device, each: int = 20) -> "Tests":

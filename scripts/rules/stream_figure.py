@@ -4,7 +4,7 @@
 Three panels against the number of rules met: the rules that came in with a stage, tried at its end; all rules met so far; and rules of
 known parts in a pairing never met, from three pairs. A line is a schedule of pairs, with sleep between the stages, or the shrinking
 schedule without any. Thin lines are seeds, thick ones their mean. The square is the same rules with the same pairs as the shrinking
-schedule, all in one stage and one sleep. The dashed line is the model trained at once on as many rules with 2,048 to 32,768 pairs each.
+schedule, all in one stage and one sleep; the diamond the same met and slept on four times over, the updates in all being equal. The dashed line is the model trained at once on as many rules with 2,048 to 32,768 pairs each.
 
     python scripts/rules/stream_figure.py --out docs/figures/2026-12-22-stream
 """
@@ -33,11 +33,11 @@ def main() -> None:
     parser.add_argument("--runs", type=Path, default=Path("runs/rules"))
     parser.add_argument("--out", type=Path, required=True, help="path without ending")
     args = parser.parse_args()
-    got, at_once = defaultdict(dict), {}
+    got, at_once = defaultdict(dict), {1: {}, 4: {}}
     for f in sorted(args.runs.glob("stream_*/stream.json")):
         d = json.loads(f.read_text())
         if d.get("at once"):
-            at_once[d["seed"]] = d["rows"]
+            at_once[d.get("rounds", 1)][d["seed"]] = d["rows"]
         else:
             got[d["schedule"], d["sleep"]][d["seed"]] = d["rows"]
     seeds, joint = {s for runs in got.values() for s in runs}, defaultdict(list)
@@ -60,9 +60,10 @@ def main() -> None:
             if by_rules:
                 xs = sorted(by_rules)
                 ax.plot(xs, [np.mean(by_rules[x]) for x in xs], color=colour, linewidth=2.2, marker="o", markersize=8, markeredgecolor=SURFACE, markeredgewidth=1.6, label=label)
-        last = [rows[1] for rows in at_once.values() if len(rows) > 1]
-        if last:
-            ax.plot([last[0]["rules met"]], [np.mean([value(r) for r in last])], color=ARMS[0][3], marker="s", markersize=9, markerfacecolor=SURFACE, markeredgewidth=2, linestyle="none", label="the same pairs all at once, one long sleep")
+        for rounds, marker, name_ in ((1, "s", "the same pairs all at once, one long sleep"), (4, "D", "all at once, met and slept on four times")):
+            last = [rows[rounds] for rows in at_once[rounds].values() if len(rows) > rounds]
+            if last:
+                ax.plot([last[0]["rules met"]], [np.mean([value(r) for r in last])], color=ARMS[0][3], marker=marker, markersize=8, markerfacecolor=SURFACE, markeredgewidth=2, linestyle="none", label=name_)
         if p == 2 and joint:
             xs = sorted(r for r in joint if r >= 32)
             ax.plot(xs, [np.mean(joint[r]) for r in xs], color=INK, linewidth=1.1, linestyle=(0, (4, 3)), label="trained at once, thousands of pairs a rule")
@@ -75,13 +76,13 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out.with_name(args.out.name + ".png"), dpi=180, facecolor=SURFACE, bbox_inches="tight")
     table = {}
-    for runs, sleep, label in [(got[schedule, sleep], sleep, label) for schedule, sleep, label, _ in ARMS] + [(at_once, True, "100, 30, 10, 3 pairs all at once, one long sleep")]:
+    for runs, sleep, label in [(got[schedule, sleep], sleep, label) for schedule, sleep, label, _ in ARMS] + [(at_once[1], True, "100, 30, 10, 3 pairs all at once, one long sleep"), (at_once[4], True, "100, 30, 10, 3 pairs all at once, four rounds")]:
         for i in range(1, max((len(r) for r in runs.values()), default=0)):
             rows = [r[i] for r in runs.values() if len(r) > i]
             mean = lambda f: [round(float(np.mean([f(r) for r in rows])), 1), [round(f(r), 1) for r in rows]]  # noqa: E731
-            table[f"{label}, {rows[0]['rules met']} met"] = {
+            table[f"{label}, {rows[0]['rules met']} met" + (f", round {i}" if "rounds" in label else "")] = {
                 "seeds": len(rows), "pairs a new rule": rows[0]["pairs a new rule"], "new rules by known codes alone": mean(lambda r: r["new rules by known codes alone %"]), "new rules after waking": mean(lambda r: r["new rules after waking %"]),
-                **({"new rules after the sleep": mean(lambda r: r["new rules after the sleep %"]), "sleeps kept": sum(r["sleep kept"] for r in rows)} if sleep else {}), "all rules met": mean(lambda r: r["all rules met %"]),
+                **({"new rules after the sleep": mean(lambda r: r["new rules after the sleep %"]), "the last 256 rules": mean(lambda r: r["rules by the stage they came in %"][-1]), "sleeps kept": sum(r["sleep kept"] for r in rows)} if sleep else {}), "all rules met": mean(lambda r: r["all rules met %"]),
                 **{f"never met, {g}, 3 pairs": mean(lambda r, g=g: r["test rules %"]["ladder"][g]["3"]) for g in ("new pairing", "new what", "new where")}}
     args.out.with_name(args.out.name + ".json").write_text(json.dumps(table, indent=1))
     for k, v in table.items():

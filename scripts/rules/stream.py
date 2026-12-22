@@ -17,7 +17,9 @@ rules, so that a rule met three times is not rehearsed on three pairs alone. The
 two points, measured on held pairs that no training sees; otherwise the weights from before it come back and only the codes stay.
 
 With --at-once the same rules with the same pairs all come in one stage and one sleep, with as many updates as the sleeps of all stages
-together and every rule as likely in a batch as another: what the order of the stream is worth, the data being equal.
+together and every rule as likely in a batch as another: what the order of the stream is worth, the data being equal. With --rounds 4 this
+is cut into four: after a sleep all these rules are met again with the same pairs, now with the weights and codes the sleep left, and slept
+on again, the updates in all being the same. That is as many wakings and sleeps as the stream has, without its order.
 
 Measured after every stage: the new rules on 64 fresh pairs each, right after waking up to them and after the sleep; all rules met before;
 and the 62 test rules, never met, from --sizes pairs.
@@ -116,6 +118,7 @@ def main() -> None:
     parser.add_argument("--schedule", choices=tuple(SCHEDULES), required=True)
     parser.add_argument("--sleep", action="store_true")
     parser.add_argument("--at-once", action="store_true", help="every rule in one stage")
+    parser.add_argument("--rounds", type=int, default=1, help="with --at-once: times the rules are met and slept on")
     parser.add_argument("--start", type=Path, help="the 32-rule run; runs/rules/split_r32_s<seed> when not given")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--world", type=Path, default=Path("data/rules"))
@@ -149,8 +152,13 @@ def main() -> None:
     groups = list(dict.fromkeys(tests.kinds.tolist()))
 
     first = pretrain.Known(order[:start], 1024, f"known/{args.seed}", device, args.workers)
-    store = Store(device)
-    store.add(first.x.flatten(0, 1), first.y.flatten(0, 1), first.mark.flatten(0, 1), torch.full((start,), first.m, device=device))
+
+    def begun() -> Store:
+        store = Store(device)
+        store.add(first.x.flatten(0, 1), first.y.flatten(0, 1), first.mark.flatten(0, 1), torch.full((start,), first.m, device=device))
+        return store
+
+    store = begun()
     hx, hy = world.pairs(order, 128, f"held/{args.seed}", workers=args.workers)          # 64 pairs to judge a sleep, 64 to report
     hx, hy = torch.from_numpy(hx).to(device), torch.from_numpy(hy).to(device)
 
@@ -164,9 +172,12 @@ def main() -> None:
     print(json.dumps({"stage": 0, "test rules, 3 pairs": {g: rows[0]["test rules %"]["ladder"][g].get("3") for g in groups}}), flush=True)
     met, started = start, time.time()
     plan = list(zip(args.upto, pairs))                                    # the rules met up to here come with n pairs each
-    stages = [plan] if args.at_once else [[b] for b in plan]
+    stages = [plan] * args.rounds if args.at_once else [[b] for b in plan]
     for stage, blocks in enumerate(stages, start=1):
-        begin, parts = met, []                                            # the rules met before the stage; what is measured on each block
+        again = args.at_once and stage > 1                                # the same rules once more: their pairs and dreams are laid out anew
+        begin, parts = start if again else met, []                        # the rules met before the stage; what is measured on each block
+        if again:
+            store, met = begun(), start
         for upto, n in blocks:
             rules = order[met:upto]
             x, y = world.pairs(rules, n, f"stream/{args.seed}", workers=args.workers)
@@ -174,7 +185,7 @@ def main() -> None:
                                 {n: np.arange(n)[None, None].repeat(len(rules), 0)}, n, device)
             codes = {}
             with autocast():
-                got, reused = fewshot.coded(model, "split", new, args.fit_steps, 0.3, 0.1, keep=codes, among=begin)
+                got, reused = fewshot.coded(model, "split", new, args.fit_steps, 0.3, 0.1, keep=codes, among=None if again else begin)
             where, what = codes[n]["where"][:, 0].float(), codes[n]["what"][:, 0].float()
             sx, sy, sm = new.x[:, :n], new.y[:, :n], new.mark[:, :n]
             with torch.no_grad(), autocast():
@@ -183,8 +194,9 @@ def main() -> None:
                 made = dream(model, where, what, exact, store, sx, sy, sm, args.dreams if args.sleep else 0)
             parts.append(torch.stack([got["ladder"][n][:, 0], got["reuse"][n][:, 0], (reused["where"][n] & reused["what"][n])[:, 0].float(), exact.float()]))
             store.add(*made)
-            model.where.table = torch.nn.Parameter(torch.cat([model.where.table.detach(), where]), requires_grad=False)
-            model.what.table = torch.nn.Parameter(torch.cat([model.what.table.detach(), what]), requires_grad=False)
+            for part, found in ((model.where, where), (model.what, what)):
+                table = part.table.detach()
+                part.table = torch.nn.Parameter(torch.cat([table[:met], found, table[upto:]]), requires_grad=False)
             met = upto
         awake = 100 * torch.cat(parts, 1).mean(1)
         row = {"stage": stage, "rules met": met, "new rules": met - begin, "pairs a new rule": blocks[0][1] if len(blocks) == 1 else [n for _, n in blocks], "new rules after waking %": round(float(awake[0]), 2),
@@ -194,7 +206,7 @@ def main() -> None:
         if args.sleep:
             before = copy.deepcopy(model.state_dict())
             model.train().requires_grad_(True)
-            steps = args.steps * len(blocks)
+            steps = args.steps * len(blocks) // (len(stages) if args.at_once else 1)
             opt, schedule = pretrain.optimizer(model, args.lr, steps, steps // 20 + 1)
             night = Night(store, begin, even=args.at_once)
             # The networks were compiled while their weights were fixed, and that graph passes no gradient to them even after they are set
@@ -235,9 +247,9 @@ def main() -> None:
         row["rules by the stage they came in %"] = [round(100 * float(by_rule[a:b].mean()), 2) for a, b in zip(edges, edges[1:])]
         row["test rules %"], row["seconds"] = report_tests(), round(time.time() - started)
         rows.append(row)
-        (args.out / "stream.json").write_text(json.dumps({"seed": args.seed, "schedule": args.schedule, "sleep": args.sleep, "at once": args.at_once, "pairs a new rule": pairs, "rows": rows}))
+        (args.out / "stream.json").write_text(json.dumps({"seed": args.seed, "schedule": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds, "pairs a new rule": pairs, "rows": rows}))
         print(json.dumps({**{k: v for k, v in row.items() if k != "test rules %"}, "test rules, 3 pairs": {g: row["test rules %"]["ladder"][g].get("3") for g in groups}}), flush=True)
-    torch.save({"model": model.state_dict(), "kind": "split", "rules": order[:met], "args": {**saved["args"], "stream": args.schedule, "sleep": args.sleep, "at once": args.at_once}}, args.out / "model.pt")
+    torch.save({"model": model.state_dict(), "kind": "split", "rules": order[:met], "args": {**saved["args"], "stream": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds}}, args.out / "model.pt")
 
 
 if __name__ == "__main__":

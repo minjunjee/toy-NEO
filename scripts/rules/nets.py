@@ -86,13 +86,25 @@ class CodedGrid(nn.Module):
 
 
 class Codes(nn.Module):
+    """A row a rule. With `which` (rules,) set, rule r uses row which[r], so rules can share a code."""
+
     def __init__(self, rules: int, size: int, start: float = 0.1) -> None:
         super().__init__()
-        self.table = nn.Parameter(torch.randn(rules, size) * start)
+        self.table, self.which = nn.Parameter(torch.randn(rules, size) * start), None
 
     def forward(self, rule: Tensor, noise: float = 0.0) -> Tensor:
-        z = self.table[rule]
+        z = self.table[rule if self.which is None else self.which[rule]]
         return z + noise * torch.randn_like(z) if noise else z
+
+    def share(self, which: Tensor, count: int, first: int) -> None:
+        """Rules with the same number in `which` (rules,), 0 to count - 1, get one row: the mean of the rows of those among the `first`
+        rules, or of all of them when none is."""
+        old = self.table.detach()
+        weight = (torch.arange(len(which), device=which.device) < first).float()
+        weight = torch.where(torch.zeros(count, device=which.device).index_add_(0, which, weight)[which] > 0, weight, torch.ones_like(weight))
+        total = torch.zeros(count, device=which.device).index_add_(0, which, weight)
+        rows = torch.zeros(count, old.shape[1], device=old.device, dtype=old.dtype).index_add_(0, which, old * weight[:, None]) / total[:, None]
+        self.table, self.which = nn.Parameter(rows), which
 
 
 def selected(x: Tensor, mark: Tensor) -> Tensor:
