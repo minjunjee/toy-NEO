@@ -28,7 +28,8 @@ ARMS = {"3 pairs a rule, sleep": "nodreams_three", "3 pairs a rule, other views"
         "own pairs added: 3 pairs a rule, sleep": "stream_three_sleep", "own pairs added: 3 pairs a rule, other views and sleep": "stream_three_sleep_views", "own pairs added: 100, 30, 10, 3 pairs, sleep": "stream_shrinking_sleep",
         "own pairs added: 100, 30, 10, 3 pairs, other views and sleep": "stream_shrinking_sleep_views", "own pairs added: 15 pairs a rule, sleep": "stream_flat_sleep", "own pairs added: 15 pairs a rule, other views and sleep": "stream_flat_sleep_views",
         "own pairs added: 100, 30, 10, 3 pairs, all at once, one sleep": "stream_shrinking_at_once", "own pairs added: 100, 30, 10, 3 pairs, all at once in four rounds": "stream_shrinking_at_once4",
-        "from 32,768 pairs, 39,936 in all, other views and sleep": "grown39936", "from 8,192 pairs, 15,360 in all, other views and sleep": "grown15360"}
+        "from 32,768 pairs, 39,936 in all, other views and sleep": "grown39936", "from 8,192 pairs, 15,360 in all, other views and sleep": "grown15360",
+        "78 pairs a rule from the first on, 39,936 in all, other views and sleep": "evenly39936", "30 pairs a rule from the first on, 15,360 in all, other views and sleep": "evenly15360"}
 SHOWN = [("100, 30, 10, 3 pairs, other views and sleep", "#104281"), ("3 pairs a rule, other views and sleep", "#2a78d6"), ("3 pairs a rule, other views", "#1baf7a"), ("3 pairs a rule, sleep", "#eb6834")]
 PANELS = [("new rules, at the end of the stage they came in", lambda r: r["rules by the stage they came in %"][-1]), ("all rules met so far", lambda r: r["all rules met %"])]
 

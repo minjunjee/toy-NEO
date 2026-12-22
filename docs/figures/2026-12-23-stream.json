@@ -1646,5 +1646,157 @@
     59.4
    ]
   }
+ },
+ "78 pairs a rule from the first on, 39,936 in all, other views and sleep": {
+  "all 512 rules": {
+   "mean": 67.9,
+   "seeds": [
+    69.3,
+    67.4,
+    67.0
+   ]
+  },
+  "the last 256 rules": {
+   "mean": 70.1,
+   "seeds": [
+    70.6,
+    70.9,
+    68.8
+   ]
+  },
+  "new rules at the end of each stage": [
+   {
+    "mean": 58.0,
+    "seeds": [
+     62.8,
+     55.5,
+     55.6
+    ]
+   },
+   {
+    "mean": 61.0,
+    "seeds": [
+     67.3,
+     60.6,
+     55.2
+    ]
+   },
+   {
+    "mean": 61.9,
+    "seeds": [
+     61.5,
+     58.7,
+     65.5
+    ]
+   },
+   {
+    "mean": 70.1,
+    "seeds": [
+     70.6,
+     70.9,
+     68.8
+    ]
+   }
+  ],
+  "never met, new pairing, 3 pairs": {
+   "mean": 62.6,
+   "seeds": [
+    65.8,
+    61.5,
+    60.4
+   ]
+  },
+  "never met, new what, 3 pairs": {
+   "mean": 61.6,
+   "seeds": [
+    63.7,
+    62.2,
+    58.8
+   ]
+  },
+  "never met, new where, 3 pairs": {
+   "mean": 35.2,
+   "seeds": [
+    37.7,
+    36.0,
+    32.1
+   ]
+  }
+ },
+ "30 pairs a rule from the first on, 15,360 in all, other views and sleep": {
+  "all 512 rules": {
+   "mean": 52.4,
+   "seeds": [
+    54.8,
+    51.4,
+    51.0
+   ]
+  },
+  "the last 256 rules": {
+   "mean": 54.1,
+   "seeds": [
+    55.2,
+    53.2,
+    53.9
+   ]
+  },
+  "new rules at the end of each stage": [
+   {
+    "mean": 41.6,
+    "seeds": [
+     44.0,
+     43.1,
+     37.6
+    ]
+   },
+   {
+    "mean": 50.2,
+    "seeds": [
+     56.0,
+     50.9,
+     43.6
+    ]
+   },
+   {
+    "mean": 48.3,
+    "seeds": [
+     49.8,
+     46.9,
+     48.1
+    ]
+   },
+   {
+    "mean": 54.1,
+    "seeds": [
+     55.2,
+     53.2,
+     53.9
+    ]
+   }
+  ],
+  "never met, new pairing, 3 pairs": {
+   "mean": 44.1,
+   "seeds": [
+    47.1,
+    43.1,
+    42.0
+   ]
+  },
+  "never met, new what, 3 pairs": {
+   "mean": 47.6,
+   "seeds": [
+    51.2,
+    46.4,
+    45.1
+   ]
+  },
+  "never met, new where, 3 pairs": {
+   "mean": 31.7,
+   "seeds": [
+    28.2,
+    33.1,
+    33.7
+   ]
+  }
  }
 }
