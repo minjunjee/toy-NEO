@@ -39,7 +39,7 @@ def main() -> None:
         if d.get("at once"):
             at_once[d.get("rounds", 1)][d["seed"]] = d["rows"]
         else:
-            got[d["schedule"], d["sleep"]][d["seed"]] = d["rows"]
+            got[d["schedule"] + (" in views" if d.get("views") else ""), d["sleep"]][d["seed"]] = d["rows"]
     seeds, joint = {s for runs in got.values() for s in runs}, defaultdict(list)
     for f in args.runs.glob("split_r*_s*/fewshot.json"):
         d = json.loads(f.read_text())
@@ -76,7 +76,7 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out.with_name(args.out.name + ".png"), dpi=180, facecolor=SURFACE, bbox_inches="tight")
     table = {}
-    for runs, sleep, label in [(got[schedule, sleep], sleep, label) for schedule, sleep, label, _ in ARMS] + [(at_once[1], True, "100, 30, 10, 3 pairs all at once, one long sleep"), (at_once[4], True, "100, 30, 10, 3 pairs all at once, four rounds")]:
+    for runs, sleep, label in [(got[schedule, sleep], sleep, label) for schedule, sleep, label, _ in ARMS] + [(got[schedule + " in views", sleep], sleep, label + ", known codes in other views") for schedule, sleep, label in (("shrinking", True, "100, 30, 10, 3 pairs, with sleep"), ("flat", True, "15 pairs each stage, with sleep"), ("three", True, "3 pairs each stage, with sleep"), ("three", False, "3 pairs each stage, no sleep"))] + [(at_once[1], True, "100, 30, 10, 3 pairs all at once, one long sleep"), (at_once[4], True, "100, 30, 10, 3 pairs all at once, four rounds")]:
         for i in range(1, max((len(r) for r in runs.values()), default=0)):
             rows = [r[i] for r in runs.values() if len(r) > i]
             mean = lambda f: [round(float(np.mean([f(r) for r in rows])), 1), [round(f(r), 1) for r in rows]]  # noqa: E731

@@ -21,6 +21,10 @@ together and every rule as likely in a batch as another: what the order of the s
 is cut into four: after a sleep all these rules are met again with the same pairs, now with the weights and codes the sleep left, and slept
 on again, the updates in all being the same. That is as many wakings and sleeps as the stream has, without its order.
 
+With --views a new rule's codes are looked for by the ladder of scripts/rules/views.py: a known code may be used in another view of the
+grid, and the rule keeps the view its WHERE code and its WHAT code were found in. In a sleep each half then sees the rule's pairs in that
+view, so what comes in a mirror trains the code it mirrors.
+
 Measured after every stage: the new rules on 64 fresh pairs each, right after waking up to them and after the sleep; all rules met before;
 and the 62 test rules, never met, from --sizes pairs.
 
@@ -40,7 +44,9 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fewshot  # noqa: E402
+import nets  # noqa: E402
 import pretrain  # noqa: E402
+import views  # noqa: E402
 import world  # noqa: E402
 
 UPTO = [64, 128, 256, 512]
@@ -82,17 +88,39 @@ class Night:
         return self.store.take(torch.cat([new, torch.randint(self.old, (n - half,), device=self.device)]))
 
 
+class Shown:
+    """The stored pairs of the rules met, each rule's in the view one half of the model knows it in (for views.distinct)."""
+
+    def __init__(self, store: Store, sight: nets.Views, view) -> None:
+        self.store, self.sight, self.view = store, sight, view
+
+    def take(self, rule, k):
+        at = self.store.first[rule] + k % self.store.count[rule]
+        x, y, mark, v = self.store.x[at].long(), self.store.y[at].long(), self.store.mark[at], self.view[rule]
+        return self.sight.on(x, v), self.sight.on(y, v), self.sight.mark_on(mark, v)
+
+
+def viewed_loss(model, night, batch: int, noise: float, prior: float, sight: nets.Views, seen):
+    """pretrain.step_loss for `split`, each half of the model seeing a rule's pairs in the view it knows the rule in."""
+    rule, x, y, mark = night.batch(batch)
+    where, what, (a, b) = model.where(rule, noise), model.what(rule, noise), (v[rule] for v in seen)
+    pick = model.select_loss(sight.on(x, a), sight.mark_on(mark, a), where)[0]
+    draw = model.act_loss(sight.on(x, b), sight.on(y, b), sight.mark_on(mark, b), what)[0]
+    return (pick.mean() + draw.mean()) / nets.CELLS + prior * (where.square().mean() + what.square().mean())
+
+
 @torch.no_grad()
-def dream(model, where, what, exact, store: Store, x, y, mark, wanted: int, tries: int = 4):
+def dream(answer, exact, store: Store, x, y, mark, wanted: int, tries: int = 4):
     """The stage's own pairs (rules, n, 100) plus, for every rule whose codes reproduce all of them, up to `wanted` pairs made by running
-    the codes on stored inputs of other rules. A made pair counts only when the rule changed something. -> pairs laid end to end, count."""
+    the codes on stored inputs of other rules: `answer` (x, rule of the stage) gives the output and the mark. A made pair counts only when
+    the rule changed something. -> pairs laid end to end, count."""
     rules, n = x.shape[:2]
     xs, ys, marks, counts = [], [], [], []
     for r in range(rules):
         parts = [(x[r], y[r], mark[r])]
         if wanted and exact[r]:
             q = store.x[torch.randint(len(store.x), (wanted * tries,), device=store.device)].long()
-            out, said = model.answer(q, where[r].expand(len(q), -1), what[r].expand(len(q), -1))
+            out, said = answer(q, torch.full((len(q),), r, device=store.device))
             good = torch.nonzero(said.any(1) & (out != q).any(1)).flatten()[:wanted]
             parts.append((q[good], out[good], said[good]))
         xs.append(torch.cat([p[0] for p in parts])); ys.append(torch.cat([p[1] for p in parts])); marks.append(torch.cat([p[2] for p in parts]))
@@ -101,13 +129,15 @@ def dream(model, where, what, exact, store: Store, x, y, mark, wanted: int, trie
 
 
 @torch.no_grad()
-def exact_by_rule(model, x, y, first: int = 0) -> torch.Tensor:
-    """(rules, m, 100) held pairs of rules numbered from `first`, answered with the rules' own codes -> share right a rule."""
+def exact_by_rule(model, x, y, first: int = 0, sight: nets.Views | None = None, seen=None) -> torch.Tensor:
+    """(rules, m, 100) held pairs of rules numbered from `first`, answered with the rules' own codes, in the rules' own views when there
+    are any -> share right a rule."""
     rules, m = x.shape[:2]
     rule = torch.arange(first, first + rules, device=x.device).repeat_interleave(m)
     right = []
     for part in torch.arange(len(rule), device=x.device).split(fewshot.CHUNK):
-        out, _ = model.answer(x.flatten(0, 1)[part].long(), model.where(rule[part]), model.what(rule[part]))
+        codes = model.where(rule[part]), model.what(rule[part])
+        out = model.answer(x.flatten(0, 1)[part].long(), *codes)[0] if sight is None else views.answer(model, "split", sight, x.flatten(0, 1)[part].long(), *codes, *(v[rule[part]] for v in seen))
         right.append((out == y.flatten(0, 1)[part].long()).all(-1))
     return torch.cat(right).view(rules, m).float().mean(1)
 
@@ -119,6 +149,7 @@ def main() -> None:
     parser.add_argument("--sleep", action="store_true")
     parser.add_argument("--at-once", action="store_true", help="every rule in one stage")
     parser.add_argument("--rounds", type=int, default=1, help="with --at-once: times the rules are met and slept on")
+    parser.add_argument("--views", action="store_true", help="a known code may be used in another view of the grid")
     parser.add_argument("--start", type=Path, help="the 32-rule run; runs/rules/split_r32_s<seed> when not given")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--world", type=Path, default=Path("data/rules"))
@@ -134,6 +165,8 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=32)
     args = parser.parse_args()
     device = torch.device(args.device)
+    if args.views and args.at_once:
+        raise SystemExit("--views goes with the stream, not with --at-once")
     torch.manual_seed(args.seed); torch.set_float32_matmul_precision("high")
     model, saved = fewshot.load(args.start or Path(f"runs/rules/split_r32_s{args.seed}"), device)
     if saved["kind"] != "split" or saved["args"]["seed"] != args.seed:
@@ -162,9 +195,20 @@ def main() -> None:
     hx, hy = world.pairs(order, 128, f"held/{args.seed}", workers=args.workers)          # 64 pairs to judge a sleep, 64 to report
     hx, hy = torch.from_numpy(hx).to(device), torch.from_numpy(hy).to(device)
 
+    sight = nets.Views(device) if args.views else None
+    seen = [torch.zeros(start, dtype=torch.long, device=device) for _ in range(2)]       # with --views: the view of each rule met, for WHERE and WHAT
+
+    def groups_now() -> dict:
+        """The rows of the codes that differ in what they do."""
+        return {name: views.distinct(loss_of, table, Shown(store, sight, v))[0] for (name, (table, loss_of)), v in zip(views.halves_of(model, "split").items(), seen)}
+
     def report_tests() -> dict:
         with autocast():
-            got, _ = fewshot.coded(model, "split", tests, args.fit_steps, 0.3, 0.1)
+            if args.views:
+                got, _ = views.coded(model, "split", tests, sight, groups_now(), args.fit_steps, 0.3, 0.1)
+                got = {"reuse": got["reuse in views"], "ladder": got["ladder with views"]}
+            else:
+                got, _ = fewshot.coded(model, "split", tests, args.fit_steps, 0.3, 0.1)
         return {m: {g: {str(n): round(100 * float(v[torch.from_numpy(tests.kinds == g).to(device)].mean()), 2) for n, v in by_n.items()} for g in groups} for m, by_n in got.items()}
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -185,13 +229,27 @@ def main() -> None:
                                 {n: np.arange(n)[None, None].repeat(len(rules), 0)}, n, device)
             codes = {}
             with autocast():
-                got, reused = fewshot.coded(model, "split", new, args.fit_steps, 0.3, 0.1, keep=codes, among=None if again else begin)
+                if args.views:
+                    got, how = views.coded(model, "split", new, sight, groups_now(), args.fit_steps, 0.3, 0.1, keep=codes)
+                    got, reused = {"reuse": got["reuse in views"], "ladder": got["ladder with views"]}, {h: {n: by[n] < 2} for h, by in how.items()}
+                    fresh = [codes[n][h][1][:, 0] for h in ("where", "what")]
+                    codes, seen = {n: {h: codes[n][h][0] for h in ("where", "what")}}, [torch.cat([v, f]) for v, f in zip(seen, fresh)]
+                else:
+                    got, reused = fewshot.coded(model, "split", new, args.fit_steps, 0.3, 0.1, keep=codes, among=None if again else begin)
             where, what = codes[n]["where"][:, 0].float(), codes[n]["what"][:, 0].float()
             sx, sy, sm = new.x[:, :n], new.y[:, :n], new.mark[:, :n]
+
+            def answer(x, r):
+                """Output and mark of x under the codes just found for rule r of the stage, in their views."""
+                if not args.views:
+                    return model.answer(x, where[r], what[r])                                             # noqa: B023
+                a = fresh[0][r]                                                                             # noqa: B023
+                return views.answer(model, "split", sight, x, where[r], what[r], a, fresh[1][r]), sight.mark_off(model.pick(sight.on(x, a), where[r]), a)  # noqa: B023
+
             with torch.no_grad(), autocast():
                 owner = torch.arange(len(rules), device=device).repeat_interleave(n)
-                exact = (model.answer(sx.flatten(0, 1), where[owner], what[owner])[0] == sy.flatten(0, 1)).all(-1).view(len(rules), n).all(1)
-                made = dream(model, where, what, exact, store, sx, sy, sm, args.dreams if args.sleep else 0)
+                exact = (answer(sx.flatten(0, 1), owner)[0] == sy.flatten(0, 1)).all(-1).view(len(rules), n).all(1)
+                made = dream(answer, exact, store, sx, sy, sm, args.dreams if args.sleep else 0)
             parts.append(torch.stack([got["ladder"][n][:, 0], got["reuse"][n][:, 0], (reused["where"][n] & reused["what"][n])[:, 0].float(), exact.float()]))
             store.add(*made)
             for part, found in ((model.where, where), (model.what, what)):
@@ -201,8 +259,11 @@ def main() -> None:
         awake = 100 * torch.cat(parts, 1).mean(1)
         row = {"stage": stage, "rules met": met, "new rules": met - begin, "pairs a new rule": blocks[0][1] if len(blocks) == 1 else [n for _, n in blocks], "new rules after waking %": round(float(awake[0]), 2),
                "new rules by known codes alone %": round(float(awake[1]), 2), "both codes reused %": round(float(awake[2]), 1), "new rules whose codes reproduce their pairs %": round(float(awake[3]), 1)}
+        eyes = (sight, seen) if args.views else ()
+        if args.views:
+            row["rules with a code in another view %, where and what"] = [round(100 * float((v[begin:] > 0).float().mean()), 1) for v in seen]
         with autocast():
-            old_before = exact_by_rule(model, hx[:begin, :64], hy[:begin, :64]).mean()
+            old_before = exact_by_rule(model, hx[:begin, :64], hy[:begin, :64], 0, *eyes).mean()
         if args.sleep:
             before = copy.deepcopy(model.state_dict())
             model.train().requires_grad_(True)
@@ -214,7 +275,7 @@ def main() -> None:
             with torch.compiler.set_stance("force_eager"):
                 for step in range(steps):
                     with autocast():
-                        loss, _ = pretrain.step_loss(model, "split", night, args.batch, 6, 0.1, 1e-3)
+                        loss = viewed_loss(model, night, args.batch, 0.1, 1e-3, sight, seen) if args.views else pretrain.step_loss(model, "split", night, args.batch, 6, 0.1, 1e-3)[0]
                     opt.zero_grad(set_to_none=True); loss.backward()
                     if step == 0:
                         silent = [name for name, p in model.named_parameters() if p.grad is None]
@@ -233,23 +294,23 @@ def main() -> None:
                 if (a != b).float().mean() > 0.002:
                     raise RuntimeError("the compiled networks do not answer with the weights the sleep left")
             with autocast():
-                old_after = exact_by_rule(model, hx[:begin, :64], hy[:begin, :64]).mean()
+                old_after = exact_by_rule(model, hx[:begin, :64], hy[:begin, :64], 0, *eyes).mean()
             row["rules met before, held pairs for the judgement, before and after the sleep %"] = [round(100 * float(old_before), 2), round(100 * float(old_after), 2)]
             row["sleep kept"] = bool(100 * (old_before - old_after) <= args.allowed)
             if not row["sleep kept"]:
                 model.load_state_dict(before)
             with autocast():
-                row["new rules after the sleep %"] = round(100 * float(exact_by_rule(model, hx[begin:met, 64:], hy[begin:met, 64:], begin).mean()), 2)
+                row["new rules after the sleep %"] = round(100 * float(exact_by_rule(model, hx[begin:met, 64:], hy[begin:met, 64:], begin, *eyes).mean()), 2)
         with autocast():
-            by_rule = exact_by_rule(model, hx[:met, 64:], hy[:met, 64:])
+            by_rule = exact_by_rule(model, hx[:met, 64:], hy[:met, 64:], 0, *eyes)
         edges = [0, start, *[u for u in args.upto if u <= met]]
         row["all rules met %"] = round(100 * float(by_rule.mean()), 2)
         row["rules by the stage they came in %"] = [round(100 * float(by_rule[a:b].mean()), 2) for a, b in zip(edges, edges[1:])]
         row["test rules %"], row["seconds"] = report_tests(), round(time.time() - started)
         rows.append(row)
-        (args.out / "stream.json").write_text(json.dumps({"seed": args.seed, "schedule": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds, "pairs a new rule": pairs, "rows": rows}))
+        (args.out / "stream.json").write_text(json.dumps({"seed": args.seed, "schedule": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds, "views": args.views, "pairs a new rule": pairs, "rows": rows}))
         print(json.dumps({**{k: v for k, v in row.items() if k != "test rules %"}, "test rules, 3 pairs": {g: row["test rules %"]["ladder"][g].get("3") for g in groups}}), flush=True)
-    torch.save({"model": model.state_dict(), "kind": "split", "rules": order[:met], "args": {**saved["args"], "stream": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds}}, args.out / "model.pt")
+    torch.save({"model": model.state_dict(), "kind": "split", "rules": order[:met], "args": {**saved["args"], "stream": args.schedule, "sleep": args.sleep, "at once": args.at_once, "rounds": args.rounds}, **({"views": [v.cpu() for v in seen]} if args.views else {})}, args.out / "model.pt")
 
 
 if __name__ == "__main__":

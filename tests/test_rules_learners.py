@@ -238,9 +238,34 @@ def test_dreams_are_what_the_codes_do_and_only_for_rules_that_hold(folder):
     store = stream.Store("cpu")
     store.add(x[0], y[0], world.observed(x[0], y[0]), torch.tensor([2]))
 
-    class Erase:                                                            # stands in for the model: rubs out everything
-        def answer(self, grid, where, what):
-            return torch.zeros_like(grid), grid != 0
-    code = torch.zeros(2, 1)
-    dx, dy, dm, count = stream.dream(Erase(), code, code, torch.tensor([True, False]), store, x[1:], y[1:], world.observed(x[1:], y[1:]), 5)
+    erase = lambda grid, rule: (torch.zeros_like(grid), grid != 0)          # noqa: E731  stands in for the codes: rubs out everything
+    dx, dy, dm, count = stream.dream(erase, torch.tensor([True, False]), store, x[1:], y[1:], world.observed(x[1:], y[1:]), 5)
     assert count.tolist() == [7, 2] and (dy[2:7] == 0).all() and (dm[2:7] == (dx[2:7] != 0)).all() and (dx[7:] == x[2]).all()
+
+
+def test_a_stream_with_views_runs_and_keeps_a_view_a_rule(folder, tmp_path, monkeypatch):
+    run = tmp_path / "start"
+    monkeypatch.setattr(sys, "argv", ["pretrain", "--kind", "split", "--rules", "4", "--world", str(folder), "--out", str(run), "--pairs", "256", "--steps", "20", "--batch", "32", "--lr", "1e-3", "--warmup", "4",
+                                      "--device", "cpu", "--workers", "4", "--no-compile"])
+    pretrain.main()
+    monkeypatch.setattr(stream, "SCHEDULES", {"shrinking": [4, 2]})
+    monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "shrinking", "--sleep", "--views", "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--upto", "6", "9",
+                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--fit-steps", "1", "--sizes", "1", "3", "--device", "cpu", "--workers", "4"])
+    stream.main()
+    d, saved = json.loads((tmp_path / "s" / "stream.json").read_text()), torch.load(tmp_path / "s" / "model.pt", weights_only=False)
+    assert d["views"] and [r["rules met"] for r in d["rows"]] == [4, 6, 9] and all(len(r["rules with a code in another view %, where and what"]) == 2 for r in d["rows"][1:])
+    assert [len(v) for v in saved["views"]] == [9, 9] and all((v[:4] == 0).all() and v.max() < 44 for v in saved["views"])
+
+
+def test_a_sleep_in_the_plain_view_is_the_sleep_without_views():
+    model, store, sight = nets.Split(3), stream.Store("cpu"), nets.Views()
+    x = torch.randint(0, 10, (12, 100))
+    store.add(x, x.flip(1), x > 5, torch.tensor([4, 4, 4]))
+    night, plain, losses = stream.Night(store, 1), [torch.zeros(3, dtype=torch.long)] * 2, []
+    for f in (lambda: pretrain.step_loss(model, "split", night, 16, 6, 0.1, 1e-3)[0], lambda: stream.viewed_loss(model, night, 16, 0.1, 1e-3, sight, plain)):
+        torch.manual_seed(0)
+        losses.append(f())
+    assert torch.equal(*losses)
+    shown = stream.Shown(store, sight, torch.tensor([0, 4, 20])).take(torch.tensor([0, 1, 2]), torch.tensor([1, 6, 3]))
+    at = torch.tensor([1, 4 + 2, 8 + 3])
+    assert torch.equal(sight.off(shown[0], torch.tensor([0, 4, 20])), x[at]) and torch.equal(sight.mark_off(shown[2], torch.tensor([0, 4, 20])), (x > 5)[at])

@@ -105,9 +105,10 @@ def answer(model, kind: str, views: nets.Views, x, *found):
     return torch.where(nets.still(x, mark), x, made)
 
 
-def coded(model, kind: str, tests: fewshot.Tests, views: nets.Views | None, groups: dict, steps: int, lr: float, prior: float) -> tuple[dict, dict]:
+def coded(model, kind: str, tests: fewshot.Tests, views: nets.Views | None, groups: dict, steps: int, lr: float, prior: float, keep: dict | None = None) -> tuple[dict, dict]:
     """{method: {n: (rules, draws) share of queries right}} and {half: {n: (rules, draws) 0 known as it is, 1 known in a view, 2 new}}.
-    `groups`: the rows of each half to try in the other views. Without views this is fewshot.py's ladder."""
+    `groups`: the rows of each half to try in the other views. Without views this is fewshot.py's ladder. With `keep` the ladder's codes
+    and views are left in it: {n: {half: (codes (rules, draws, size), views (rules, draws))}}."""
     halves, sight = halves_of(model, kind), views or nets.Views(tests.device)
     take = lambda rule, k: (tests.x[rule, k], tests.y[rule, k], tests.mark[rule, k])  # noqa: E731
     known = {name: fewshot.score_known(loss_of, table, tests.rules, tests.pool, take) for name, (table, loss_of) in halves.items()} if tests.rules else {}
@@ -139,6 +140,8 @@ def coded(model, kind: str, tests: fewshot.Tests, views: nets.Views | None, grou
                 new[rule, draw] = fewshot.fit(loss_of, lambda i, k: (x[i, k], y[i, k], mark[i, k]), torch.arange(m, device=tests.device), torch.arange(n, device=tests.device).expand(m, -1), starts, table, steps, lr, prior)[0]  # noqa: B023
             codes["ladder with views"].append(new); seen["ladder with views"].append(view)
             how.setdefault(name, {})[n] = by
+            if keep is not None:
+                keep.setdefault(n, {})[name] = (new, view)
         for method in out:
             out[method][n] = fewshot.ask(lambda x, *found: answer(model, kind, sight, x, *found), tests, [*codes[method], *seen[method]])
     return out, how
