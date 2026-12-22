@@ -41,9 +41,9 @@ def needed(curve: dict, goal: float = 90.0) -> float:
 def collect(folder: Path):
     runs = defaultdict(dict)                                             # (kind, method) -> {(known rules, seed): {group: {pairs: accuracy}}}
     for f in sorted(folder.glob("*_r*_s*/fewshot.json")):
-        if f.parent.name.startswith("pilot"):
-            continue
         d = json.loads(f.read_text())
+        if not f.parent.name.startswith(d["kind"] + "_r"):               # runs with other settings carry another name
+            continue
         for method, by_group in d["accuracy %"].items():
             runs[d["kind"], method][d["known rules"], d["seed"]] = by_group
     weights = defaultdict(dict)                                          # kind -> {(known rules, seed, pairs): {group: accuracy}}
@@ -89,7 +89,7 @@ def draw(runs, best, value, path: Path, title: str, ylabel: str, ceiling, needed
         else:
             ax.set_ylim(0, 104)
     axes[-1].set_xticks([8, 32, 128, 512], ["8", "32", "128", "512"]); axes[-1].set_xlabel("rules known before")
-    axes[0].legend(loc="lower left" if needed_scale else "upper left", frameon=False, fontsize=10.5, labelcolor=SECONDARY)
+    axes[0].legend(loc="lower left" if needed_scale else "center left", bbox_to_anchor=(0, 0) if needed_scale else (0, 0.66), frameon=False, fontsize=10.5, labelcolor=SECONDARY)
     fig.suptitle(title, x=0.125, y=0.935, ha="left", fontsize=14.5, color=INK)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=180, facecolor=SURFACE, bbox_inches="tight"); plt.close(fig)

@@ -692,7 +692,7 @@ BARC를 더한 두 단계 학습의 첫 평가. 폭 384의 Looped mdlARC, 제약
 
 GPU 0에 vector 1개 모델의 학습 seed 44 반복 `neo_once_base_s44`를 올렸다.
 
-## 12월 22일 21:45, 가장 높은 설정에 BARC를 더한 두 단계 학습의 최종 결과
+## 12월 22일 21:41, 가장 높은 설정에 BARC를 더한 두 단계 학습의 최종 결과
 
 폭 384의 Looped mdlARC, parameter 1,890만 개, 제약 없음. RE-ARC 예시, ConceptARC와 ARC-AGI-2의 과제 507개, BARC 합성 과제 2,721개로 무작위 초기값에서 75 epoch 학습한 뒤, 평가 과제 400개의 시연으로 모든 weight를 180 epoch 더 학습했다. 평가 과제 400개를 weight를 고치지 않고 80가지 변형과 우도 줄 세우기로 풀었다.
 
