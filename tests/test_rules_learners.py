@@ -138,6 +138,17 @@ def test_tuning_rules_are_neither_known_nor_test_rules(folder):
     assert not rest & {tuple(r) for v in info["tests"].values() for r in v} and not rest & set(world.known(info, 512, 0))
 
 
+def test_recombined_rules_pair_known_parts_that_never_met(folder):
+    info = json.loads((folder / "rules.json").read_text())
+    tests = {tuple(r) for rules in info["tests"].values() for r in rules}
+    for count, seed in ((8, 0), (32, 1), (512, 2)):
+        have = set(world.known(info, count, seed))
+        rules = fewshot.recombined_rules(info, count, seed)
+        assert 0 < len(rules) == len(set(rules)) <= 48 and not set(rules) & (have | tests)
+        assert not set(rules) & set(fewshot.tuning_rules(info, count, seed)["tuning: new pairing"])
+        assert all(a in {r[0] for r in have} and b in {r[1] for r in have} for a, b in rules)
+
+
 def test_store_draws_each_rule_from_its_own_pairs():
     store = stream.Store("cpu")
     pair = lambda v, n: (torch.full((n, 100), v), torch.full((n, 100), v), torch.zeros(n, 100, dtype=torch.bool))  # noqa: E731
@@ -148,6 +159,8 @@ def test_store_draws_each_rule_from_its_own_pairs():
     assert (x[:, 0] == rule + 1).all() and (y == x).all()
     rule, x, _, _ = stream.Night(store, 1).batch(100)
     assert (rule[:50] >= 1).all() and (rule[50:] == 0).all() and (x[:, 0] == rule + 1).all()
+    rule, x, _, _ = stream.Night(store, 1, even=True).batch(6000)
+    assert (x[:, 0] == rule + 1).all() and (rule.bincount(minlength=3) > 1800).all()
 
 
 @pytest.mark.parametrize("sleep", (True, False))
@@ -165,6 +178,24 @@ def test_a_stream_runs_and_keeps_the_weights_when_awake_only(sleep, folder, tmp_
     a, b = (torch.load(p / "model.pt", weights_only=False)["model"] for p in (run, tmp_path / "s"))
     same = all((a[k] == b[k]).all() for k in a if not k.endswith("table"))
     assert b["where.table"].shape[0] == 9 and (b["what.table"][:4] == a["what.table"]).all() == (not sleep) and same == (not sleep)
+
+
+def test_at_once_every_rule_is_tried_with_the_codes_from_before_alone(folder, tmp_path, monkeypatch):
+    run = tmp_path / "start"
+    monkeypatch.setattr(sys, "argv", ["pretrain", "--kind", "split", "--rules", "4", "--world", str(folder), "--out", str(run), "--pairs", "256", "--steps", "1", "--batch", "16",
+                                      "--device", "cpu", "--workers", "4", "--no-compile"])
+    pretrain.main()
+    monkeypatch.setattr(stream, "SCHEDULES", {"shrinking": [4, 2]})
+    seen, coded = [], fewshot.coded
+    monkeypatch.setattr(fewshot, "coded", lambda model, kind, tests, *a, **k: seen.append((k.get("among"), tests.rules, sorted(tests.supports))) or coded(model, kind, tests, *a, **k))
+    monkeypatch.setattr(sys, "argv", ["stream", "--seed", "0", "--schedule", "shrinking", "--sleep", "--at-once", "--start", str(run), "--world", str(folder), "--out", str(tmp_path / "s"), "--upto", "6", "9",
+                                      "--steps", "2", "--batch", "16", "--dreams", "4", "--fit-steps", "1", "--device", "cpu", "--workers", "4"])
+    stream.main()
+    d = json.loads((tmp_path / "s" / "stream.json").read_text())
+    assert d["at once"] and [r["rules met"] for r in d["rows"]] == [4, 9] and d["rows"][1]["new rules"] == 5 and d["rows"][1]["pairs a new rule"] == [4, 2]
+    assert len(d["rows"][1]["rules by the stage they came in %"]) == 3
+    assert [s for s in seen if s[0]] == [(4, 2, [4]), (4, 3, [2])]
+    assert torch.load(tmp_path / "s" / "model.pt", weights_only=False)["model"]["where.table"].shape[0] == 9
 
 
 def test_dreams_are_what_the_codes_do_and_only_for_rules_that_hold(folder):

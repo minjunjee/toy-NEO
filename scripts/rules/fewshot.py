@@ -14,12 +14,17 @@ Code learners, in the order a new rule is met:
           does, and it is the number to read.
 In context: the support is read as examples. Nothing is chosen or fitted.
 
+With --recombined the rules are not the 62 test rules but up to 48 pairings of parts this very learner knows, each known from other
+rules and never seen together. The test rules mix two causes, whether the parts are known at all and whether a learner can put known
+parts together from a few pairs; these measure the second alone.
+
     python scripts/rules/fewshot.py --run runs/rules/split_r128_s0
 """
 from __future__ import annotations
 
 import argparse
 import json
+import random
 import sys
 import time
 from pathlib import Path
@@ -33,6 +38,24 @@ import world  # noqa: E402
 
 CHUNK = 16384
 DRAWS = {5: 2, 10: 2, 30: 1, 100: 1}                                     # supports drawn for a size, three where not said: large ones differ little
+
+
+def tuning_rules(info: dict, count: int, seed: int, each: int = 20) -> dict:
+    """Rules for choosing how a code is fitted, none of them a test rule: known ones, known parts in a new pairing, and, while the known
+    set does not cover the unreserved WHAT parts yet, rules with a WHAT part it lacks."""
+    have = world.known(info, count, seed)
+    a, b = {r[0] for r in have}, {r[1] for r in have}
+    rest = world.known(info, len(info["pool"]), seed)[max(512, count):]
+    return {"tuning: known": have[:each], "tuning: new pairing": [r for r in rest if r[0] in a and r[1] in b][:each], "tuning: new what": [r for r in rest if r[0] in a and r[1] not in b][:each]}
+
+
+def recombined_rules(info: dict, count: int, seed: int, most: int = 48) -> list:
+    """Rules whose WHERE part and WHAT part some known rules have, but no known rule has together. No test rule, no tuning rule."""
+    have = world.known(info, count, seed)
+    a, b = {r[0] for r in have}, {r[1] for r in have}
+    out = set(have) | set(tuning_rules(info, count, seed)["tuning: new pairing"]) | {tuple(r) for rules in info["tests"].values() for r in rules}
+    left = [r for r in map(tuple, info["pool"]) if r[0] in a and r[1] in b and r not in out]
+    return random.Random(f"recombined/{seed}").sample(left, min(most, len(left)))
 
 
 class Tests:
@@ -52,18 +75,19 @@ class Tests:
 
     @classmethod
     def tuning(cls, folder: Path, count: int, seed: int, device, each: int = 20) -> "Tests":
-        """Rules for choosing how a code is fitted, none of them a test rule and none known to the model: known parts in a new pairing,
-        and, while the known set does not cover the unreserved WHAT parts yet, rules with a WHAT part it lacks. Also rules it knows,
-        on fresh pairs: fitting must find again what training found."""
-        info = json.loads((folder / "rules.json").read_text())
-        have = world.known(info, count, seed)
-        a, b = {r[0] for r in have}, {r[1] for r in have}
-        rest = world.known(info, len(info["pool"]), seed)[max(512, count):]
-        groups = {"tuning: known": have[:each], "tuning: new pairing": [r for r in rest if r[0] in a and r[1] in b][:each], "tuning: new what": [r for r in rest if r[0] in a and r[1] not in b][:each]}
+        """`tuning_rules`, the known ones among them on fresh pairs: fitting must find again what training found."""
+        groups = tuning_rules(json.loads((folder / "rules.json").read_text()), count, seed, each)
         rules, kinds = [r for g in groups.values() for r in g], [k for k, g in groups.items() for _ in g]
         x, y = world.pairs(rules, 164, "tuning")
         rng = np.random.default_rng(1)
         return cls(x, y, kinds, {n: np.stack([[rng.permutation(100)[:n] for _ in range(2)] for _ in rules]) for n in (1, 3, 10, 30)}, 100, device)
+
+    @classmethod
+    def recombined(cls, folder: Path, count: int, seed: int, device, pool: int = 20) -> "Tests":
+        rules = recombined_rules(json.loads((folder / "rules.json").read_text()), count, seed)
+        x, y = world.pairs(rules, pool + 128, "recombined")
+        rng = np.random.default_rng(2)
+        return cls(x, y, ["parts known, pairing new"] * len(rules), {n: np.stack([[rng.permutation(pool)[:n] for _ in range(2)] for _ in rules]) for n in (1, 3, 10)}, pool, device)
 
 
 def score_known(loss_of, table: torch.Tensor, rules: int, pairs: int, take):
@@ -131,14 +155,14 @@ def ask(answer, tests: Tests, codes: list[torch.Tensor]) -> torch.Tensor:
     return torch.cat(right).view(r, d, q).float().mean(2)
 
 
-def coded(model, kind: str, tests: Tests, steps: int, lr: float, prior: float, keep: dict | None = None, known_starts: int = 1) -> tuple[dict, dict]:
+def coded(model, kind: str, tests: Tests, steps: int, lr: float, prior: float, keep: dict | None = None, known_starts: int = 1, among: int | None = None) -> tuple[dict, dict]:
     """{method: {n: (rules, draws) share of queries right}} for the code learners, and how often the ladder reused. With `keep` the ladder's
-    codes are left in it: {n: {part: (rules, draws, size)}}."""
+    codes are left in it: {n: {part: (rules, draws, size)}}. With `among` only the first so many known codes are there to be tried."""
     if kind == "split":
-        halves = {"where": (model.where.table, lambda b, c: model.select_loss(b[0], b[2], c)), "what": (model.what.table, lambda b, c: model.act_loss(b[0], b[1], b[2], c))}
+        halves = {"where": (model.where.table[:among], lambda b, c: model.select_loss(b[0], b[2], c)), "what": (model.what.table[:among], lambda b, c: model.act_loss(b[0], b[1], b[2], c))}
         answer = lambda x, a, b: model.answer(x, a, b)[0]  # noqa: E731
     else:
-        halves = {"code": (model.code.table, lambda b, c: model.loss(b[0], b[1], c))}
+        halves = {"code": (model.code.table[:among], lambda b, c: model.loss(b[0], b[1], c))}
         answer = model.answer
     take = lambda rule, k: (tests.x[rule, k], tests.y[rule, k], tests.mark[rule, k])  # noqa: E731
     known = {}
@@ -202,6 +226,7 @@ def main() -> None:
     parser.add_argument("--fit-lr", type=float, default=0.3, help="in units of the known codes' spread")
     parser.add_argument("--fit-prior", type=float, default=0.1, help="weight of the Gaussian of the known codes")
     parser.add_argument("--tuning", action="store_true", help="answer the tuning rules instead of the test rules (to choose the options above)")
+    parser.add_argument("--recombined", action="store_true", help="answer new pairings of parts this learner knows; writes recombined.json")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     device = torch.device(args.device)
@@ -211,7 +236,8 @@ def main() -> None:
         for net in ("selector", "executor", "net"):
             if hasattr(model, net):
                 getattr(model, net).compile(dynamic=True)
-    tests = Tests.tuning(args.world, len(saved["rules"]), saved["args"]["seed"], device) if args.tuning else Tests.saved(args.world, device)
+    own = (args.world, len(saved["rules"]), saved["args"]["seed"], device)
+    tests = Tests.tuning(*own) if args.tuning else Tests.recombined(*own) if args.recombined else Tests.saved(args.world, device)
     kind, started = saved["kind"], time.time()
     with torch.autocast(device.type, dtype=torch.bfloat16):
         got, reused = (in_context(model, tests), {}) if kind == "in_context" else coded(model, kind, tests, args.fit_steps, args.fit_lr, args.fit_prior, known_starts=args.known_starts)
@@ -223,7 +249,7 @@ def main() -> None:
            "per rule %": {m: {str(n): [round(100 * float(a), 1) for a in v.mean(1)] for n, v in by_n.items()} for m, by_n in got.items()},
            "ladder reused the known code %": {name: {g: {str(n): round(100 * float(v[pick[g]].float().mean()), 1) for n, v in by_n.items()} for g in groups} for name, by_n in reused.items()}}
     if args.out or not args.tuning:
-        (args.out or args.run / "fewshot.json").write_text(json.dumps(out))
+        (args.out or args.run / ("recombined.json" if args.recombined else "fewshot.json")).write_text(json.dumps(out | {"rules": tests.rules}))
     print(json.dumps({k: v for k, v in out.items() if k != "per rule %"}, indent=1))
 
 
