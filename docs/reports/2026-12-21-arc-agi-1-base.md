@@ -603,3 +603,9 @@ code vector 4개 학습. 모델은 폭 384의 Looped mdlARC, parameter 1,890만 
 가장 높은 설정의 세 제약 학습은 140 epoch에서 37.76%, 제약 없는 같은 설정은 47.32%였다. BARC를 더한 두 단계 학습은 75 epoch 중 30째이고 한 epoch 493초다.
 
 GPU 2에 code vector 16개 학습 `neo_once_tail16_base`를 64개 학습 뒤로 걸었다. 1, 4, 16, 64, 모든 token으로 곡선의 점을 채운다.
+
+## 12월 22일 13:05, 중간 값과 그림
+
+끝난 실험은 없다. 학습 sequence의 출력을 통째로 맞힌 비율이 160 epoch에서 제약 없음 56.65%, code vector 1개 45.51%, 4개 46.75%, 64개 50.79%, pair의 모든 token 52.37%다. 가장 높은 설정의 세 제약 학습은 180 epoch에서 41.63%, 제약 없는 같은 설정은 49.90%였다. BARC를 더한 두 단계 학습은 75 epoch 중 38째다.
+
+그림. `scripts/arc/mdl_code_curve.py`가 `docs/figures/2026-12-22-code-vectors.png`를 그린다. 위쪽은 epoch별 학습 곡선, 아래쪽은 pair가 넘기는 code vector 수에 따른 평가 과제 정답률과 후보 안에 정답이 있는 비율이다. 지금은 1개, 4개, 제약 없음의 점만 있고 나머지는 실행이 끝나는 대로 다시 그린다.
