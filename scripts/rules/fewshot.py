@@ -2,15 +2,16 @@
 """How well a trained learner (scripts/rules/pretrain.py) takes on the 62 test rules from n example pairs, its weights frozen.
 
 A test rule gives 100 pairs that supports are drawn from and 128 queries (data/rules/test.npz, the same for every learner). For n = 1,
-2, 3, 5, 10 and 30 three supports are drawn, for n = 100 all pairs are the support. Nothing but the support is used to choose or fit.
+2, 3, 5, 10 and 30 up to three supports are drawn (DRAWS), for n = 100 all pairs are the support. Nothing but the support is used to choose
+or fit.
 
 Code learners, in the order a new rule is met:
   reuse   the known rules' codes are run on the support and the one that explains it best (least loss) answers. For `split` the WHERE
           code and the WHAT code are chosen apart, so a WHERE of one rule can meet a WHAT of another.
-  fit     a new code is found by gradient descent on the support's loss plus the loss of the code under a Gaussian fitted to the known
-          codes, from the three best known codes and from the Gaussian's mean; the start that ends lowest is kept.
-  ladder  reuse when the reused code reproduces the whole support, otherwise fit. This is what a learner that tries what it has before
-          making something new does, and it is the number to read.
+  ladder  the reused code stands when it reproduces the whole support. Otherwise a new code is found by gradient descent on the
+          support's loss plus the loss of the code under a Gaussian fitted to the known codes, from the best known codes and from the
+          Gaussian's mean; the start that ends lowest is kept. This is what a learner that tries what it has before making something new
+          does, and it is the number to read.
 In context: the support is read as examples. Nothing is chosen or fitted.
 
     python scripts/rules/fewshot.py --run runs/rules/split_r128_s0
@@ -31,6 +32,7 @@ import nets  # noqa: E402
 import world  # noqa: E402
 
 CHUNK = 16384
+DRAWS = {5: 2, 10: 2, 30: 1, 100: 1}                                     # supports drawn for a size, three where not said: large ones differ little
 
 
 class Tests:
@@ -38,7 +40,7 @@ class Tests:
 
     def __init__(self, x, y, kinds, supports: dict, pool: int, device) -> None:
         self.x, self.y = torch.from_numpy(x).to(device).long(), torch.from_numpy(y).to(device).long()
-        self.kinds, self.supports = np.asarray(kinds), {n: torch.from_numpy(s).to(device) for n, s in supports.items()}   # n -> (rules, draws, n)
+        self.kinds, self.supports = np.asarray(kinds), {n: torch.from_numpy(s[:, : DRAWS.get(n, 3)]).to(device) for n, s in supports.items()}   # n -> (rules, draws, n)
         self.mark = world.observed(self.x.flatten(0, 1), self.y.flatten(0, 1)).view(self.x.shape)
         self.pool, self.rules, self.device = pool, len(self.x), device
 
@@ -76,46 +78,44 @@ def score_known(loss_of, table: torch.Tensor, rules: int, pairs: int, take):
     return torch.cat(loss).view(rules, pairs, codes), torch.cat(right).view(rules, pairs, codes)
 
 
-def fit(loss_of, take, support: torch.Tensor, starts: torch.Tensor, table: torch.Tensor, steps: int, lr: float, prior: float = 1.0, most: int = 32):
-    """New codes for (rules, draws) supports of n pairs by descent from each of the `starts` (rules, draws, k, size), in units of the
-    known codes' spread. The loss is that of the support in nats plus `prior` times the Gaussian's. -> codes (rules, draws, size), exact on
-    the whole support (rules, draws)."""
-    r, d, k, size = starts.shape
-    n = support.shape[-1]
+def fit(loss_of, take, rule: torch.Tensor, support: torch.Tensor, starts: torch.Tensor, table: torch.Tensor, steps: int, lr: float, prior: float = 1.0, most: int = 16):
+    """New codes for m supports: rule (m,), its n pairs (m,n), by descent from each of the `starts` (m,k,size), in units of the known codes'
+    spread. The loss is that of the support in nats plus `prior` times the Gaussian's; a step sees at most `most` pairs of a support.
+    -> codes (m,size), exact on the whole support (m,)."""
+    m, k, size = starts.shape
+    n, device = support.shape[1], starts.device
     mean, spread = table.mean(0), table.std(0).clamp(min=1e-3) if len(table) > 1 else torch.full_like(table[0], 0.1)
-    u = ((starts.flatten(0, 2) - mean) / spread).requires_grad_(True)
+    u = ((starts.flatten(0, 1) - mean) / spread).requires_grad_(True)
     opt = torch.optim.Adam([u], lr=lr)
-    rule = torch.arange(r, device=u.device).view(r, 1, 1, 1).expand(r, d, k, n).reshape(-1, n)
-    which = support[:, :, None].expand(r, d, k, n).reshape(-1, n)
+    rules, pairs_ = rule.repeat_interleave(k), support.repeat_interleave(k, 0)
     per = min(n, most)
-    def descend(rows, columns, scale):
-        """Adds the gradient of sum over codes of (scale * loss of the columns) for a slice of the codes."""
-        total = torch.zeros(len(rows), device=u.device)
-        right = torch.ones(len(rows), dtype=torch.bool, device=u.device)
-        flat_rule, flat_pair = rule[rows].gather(1, columns).flatten(), which[rows].gather(1, columns).flatten()
-        owner = rows[:, None].expand(-1, columns.shape[1]).flatten()
-        for part in torch.arange(len(owner), device=u.device).split(CHUNK // 2):
-            a, b = loss_of(take(flat_rule[part], flat_pair[part]), mean + spread * u[owner[part]])
-            if torch.is_grad_enabled():
+
+    def descend(columns, scale, learn):
+        """Loss of each code on the given columns of its support, and whether all of them are right; with `learn` the gradient is added."""
+        width = columns.shape[1]
+        owner = torch.arange(len(u), device=device).repeat_interleave(width)
+        which = pairs_.gather(1, columns).flatten()
+        loss, right = [], []
+        for part in torch.arange(len(owner), device=device).split(CHUNK // 2):
+            a, b = loss_of(take(rules[owner[part]], which[part]), mean + spread * u[owner[part]])
+            if learn:
                 (a.sum() * scale).backward()
-            slot = torch.div(part, columns.shape[1], rounding_mode="floor")
-            total.index_add_(0, slot, a.detach().float()); right.index_put_((slot[~b],), torch.zeros((), dtype=torch.bool, device=u.device))
-        return total, right
-    everyone = torch.arange(len(u), device=u.device)
+            loss.append(a.detach().float()); right.append(b)
+        return torch.cat(loss).view(-1, width).sum(1), torch.cat(right).view(-1, width).all(1)
+
+    everything = torch.arange(n, device=device).expand(len(u), -1)
     for step in range(steps):
         for g in opt.param_groups:
-            g["lr"] = lr * 0.5 * (1 + np.cos(np.pi * step / steps)) + 0.02 * lr
+            g["lr"] = lr * (0.02 + 0.98 * 0.5 * (1 + np.cos(np.pi * step / steps)))
         opt.zero_grad(set_to_none=True)
-        columns = torch.arange(n, device=u.device).expand(len(u), -1) if n <= per else torch.rand(len(u), n, device=u.device).argsort(1)[:, :per]
-        descend(everyone, columns, n / per)
+        descend(everything if n <= per else torch.rand(len(u), n, device=device).argsort(1)[:, :per], n / per, True)
         (0.5 * prior * u.square().sum()).backward()
         opt.step()
     with torch.no_grad():
-        total, right = descend(everyone, torch.arange(n, device=u.device).expand(len(u), -1), 1.0)
-        final = (total + 0.5 * prior * u.square().sum(1)).view(r, d, k)
-    best = final.argmin(2)
-    at = (torch.arange(r, device=u.device)[:, None], torch.arange(d, device=u.device)[None], best)
-    return (mean + spread * u.detach()).view(r, d, k, size)[at], right.view(r, d, k)[at]
+        total, right = descend(everything, 1.0, False)
+        best = (total + 0.5 * prior * u.square().sum(1)).view(m, k).argmin(1)
+    at = (torch.arange(m, device=device), best)
+    return (mean + spread * u.detach()).view(m, k, size)[at], right.view(m, k)[at]
 
 
 @torch.no_grad()
@@ -131,7 +131,7 @@ def ask(answer, tests: Tests, codes: list[torch.Tensor]) -> torch.Tensor:
     return torch.cat(right).view(r, d, q).float().mean(2)
 
 
-def coded(model, kind: str, tests: Tests, steps: int, lr: float, prior: float, keep: dict | None = None) -> tuple[dict, dict]:
+def coded(model, kind: str, tests: Tests, steps: int, lr: float, prior: float, keep: dict | None = None, known_starts: int = 1) -> tuple[dict, dict]:
     """{method: {n: (rules, draws) share of queries right}} for the code learners, and how often the ladder reused. With `keep` the ladder's
     codes are left in it: {n: {part: (rules, draws, size)}}."""
     if kind == "split":
@@ -145,9 +145,9 @@ def coded(model, kind: str, tests: Tests, steps: int, lr: float, prior: float, k
     for name, (table, loss_of) in halves.items():
         with torch.no_grad():
             known[name] = score_known(loss_of, table.detach(), tests.rules, tests.pool, take)
-    out, reused = {"reuse": {}, "fit": {}, "ladder": {}}, {}
+    out, reused = {"reuse": {}, "ladder": {}}, {}
     for n, support in tests.supports.items():
-        codes = {"reuse": [], "fit": [], "ladder": []}
+        codes = {"reuse": [], "ladder": []}
         for name, (table, loss_of) in halves.items():
             table = table.detach()
             loss, right = known[name]
@@ -156,9 +156,12 @@ def coded(model, kind: str, tests: Tests, steps: int, lr: float, prior: float, k
             order = total.argsort(-1)
             first = order[..., 0]
             old, solved = table[first], whole.gather(2, first[..., None]).squeeze(2)
-            starts = torch.cat([table[order[..., : min(3, len(table))]], table.mean(0).expand(*first.shape, 1, -1)], dim=2)
-            new, _ = fit(loss_of, take, support, starts, table, steps, lr, prior)
-            codes["reuse"].append(old); codes["fit"].append(new); codes["ladder"].append(torch.where(solved[..., None], old, new))
+            new = old.clone()
+            if not solved.all():
+                rule, draw = torch.nonzero(~solved, as_tuple=True)
+                starts = torch.cat([table[order[rule, draw, : min(known_starts, len(table))]], table.mean(0).expand(len(rule), 1, -1)], dim=1)
+                new[rule, draw] = fit(loss_of, take, rule, support[rule, draw], starts, table, steps, lr, prior)[0]
+            codes["reuse"].append(old); codes["ladder"].append(new)
             reused.setdefault(name, {})[n] = solved
             if keep is not None:
                 keep.setdefault(n, {})[name] = codes["ladder"][-1]
@@ -194,24 +197,29 @@ def main() -> None:
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--world", type=Path, default=Path("data/rules"))
     parser.add_argument("--device", default="cuda")
-    parser.add_argument("--fit-steps", type=int, default=200)
-    parser.add_argument("--fit-lr", type=float, default=0.1, help="in units of the known codes' spread")
-    parser.add_argument("--fit-prior", type=float, default=1.0, help="weight of the Gaussian of the known codes")
+    parser.add_argument("--fit-steps", type=int, default=300)
+    parser.add_argument("--known-starts", type=int, default=1, help="how many of the best known codes a descent starts from")
+    parser.add_argument("--fit-lr", type=float, default=0.3, help="in units of the known codes' spread")
+    parser.add_argument("--fit-prior", type=float, default=0.1, help="weight of the Gaussian of the known codes")
     parser.add_argument("--tuning", action="store_true", help="answer the tuning rules instead of the test rules (to choose the options above)")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     device = torch.device(args.device)
     torch.manual_seed(0); torch.set_float32_matmul_precision("high")
     model, saved = load(args.run, device)
+    if device.type == "cuda":                                            # the networks run on millions of grids in chunks of one size
+        for net in ("selector", "executor", "net"):
+            if hasattr(model, net):
+                getattr(model, net).compile(dynamic=True)
     tests = Tests.tuning(args.world, len(saved["rules"]), saved["args"]["seed"], device) if args.tuning else Tests.saved(args.world, device)
     kind, started = saved["kind"], time.time()
     with torch.autocast(device.type, dtype=torch.bfloat16):
-        got, reused = (in_context(model, tests), {}) if kind == "in_context" else coded(model, kind, tests, args.fit_steps, args.fit_lr, args.fit_prior)
+        got, reused = (in_context(model, tests), {}) if kind == "in_context" else coded(model, kind, tests, args.fit_steps, args.fit_lr, args.fit_prior, known_starts=args.known_starts)
     groups = list(dict.fromkeys(tests.kinds.tolist()))
     pick = {g: torch.from_numpy(tests.kinds == g).to(device) for g in groups}
     table = {method: {g: {str(n): round(100 * float(v[pick[g]].mean()), 2) for n, v in by_n.items()} for g in groups} for method, by_n in got.items()}
     out = {"run": args.run.name, "kind": kind, "known rules": len(saved["rules"]), "seed": saved["args"]["seed"], "seconds": round(time.time() - started),
-           "fit": {"steps": args.fit_steps, "lr": args.fit_lr, "prior": args.fit_prior}, "accuracy %": table,
+           "fit": {"steps": args.fit_steps, "lr": args.fit_lr, "prior": args.fit_prior, "known starts": args.known_starts}, "accuracy %": table,
            "per rule %": {m: {str(n): [round(100 * float(a), 1) for a in v.mean(1)] for n, v in by_n.items()} for m, by_n in got.items()},
            "ladder reused the known code %": {name: {g: {str(n): round(100 * float(v[pick[g]].float().mean()), 1) for n, v in by_n.items()} for g in groups} for name, by_n in reused.items()}}
     if args.out or not args.tuning:

@@ -40,7 +40,7 @@ def test_a_learner_trains_and_answers_new_rules(kind, folder, tmp_path, monkeypa
     monkeypatch.setattr(sys, "argv", ["fewshot", "--run", str(run), "--world", str(folder), "--device", "cpu", "--fit-steps", "2"])
     fewshot.main()
     got = json.loads((run / "fewshot.json").read_text())
-    methods = {"in context"} if kind == "in_context" else {"reuse", "fit", "ladder"}
+    methods = {"in context"} if kind == "in_context" else {"reuse", "ladder"}
     assert set(got["accuracy %"]) == methods
     for by_group in got["accuracy %"].values():
         assert set(by_group) == {"new pairing", "new what", "new where"} and all(set(v) == {"1", "3", "20"} for v in by_group.values())
@@ -114,10 +114,12 @@ def test_fit_finds_a_code_that_exists():
     loss_of = lambda rule, code: (50 * (code - truth[rule]).square().sum(1), (code - truth[rule]).abs().amax(1) < 0.1)  # noqa: E731
     take = lambda rule, k: rule  # noqa: E731
     for n in (1, 40):
-        support = torch.stack([torch.randperm(64)[:n] for _ in range(6)]).view(3, 2, n)
-        code, right = fewshot.fit(loss_of, take, support, table.mean(0).expand(3, 2, 1, -1), table, 200, 0.1, prior=0.01)
-        assert code.shape == (3, 2, 8) and right.all()
-        assert (code - truth[:, None]).abs().max() < 0.1
+        rule = torch.tensor([2, 0, 1, 1])
+        support = torch.stack([torch.randperm(64)[:n] for _ in rule])
+        starts = torch.stack([table.mean(0).expand(4, -1), table[:4]], dim=1)
+        code, right = fewshot.fit(loss_of, take, rule, support, starts, table, 200, 0.1, prior=0.01)
+        assert code.shape == (4, 8) and right.all()
+        assert (code - truth[rule]).abs().max() < 0.1
 
 
 def test_score_known_is_the_loss_of_each_pair_under_each_code():
