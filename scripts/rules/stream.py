@@ -145,7 +145,8 @@ def exact_by_rule(model, x, y, first: int = 0, sight: nets.Views | None = None, 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seed", type=int, required=True)
-    parser.add_argument("--schedule", choices=tuple(SCHEDULES), required=True)
+    parser.add_argument("--schedule", choices=tuple(SCHEDULES), default="flat")
+    parser.add_argument("--each", type=int, help="pairs of every new rule, whatever the stage, in place of the schedule's")
     parser.add_argument("--sleep", action="store_true")
     parser.add_argument("--at-once", action="store_true", help="every rule in one stage")
     parser.add_argument("--rounds", type=int, default=1, help="with --at-once: times the rules are met and slept on")
@@ -182,7 +183,7 @@ def main() -> None:
         for net in ("selector", "executor"):
             getattr(model, net).compile(dynamic=True)
     autocast = lambda: torch.autocast(device.type, dtype=torch.bfloat16)  # noqa: E731
-    pairs = SCHEDULES[args.schedule]
+    pairs = [args.each] * len(args.upto) if args.each else SCHEDULES[args.schedule]
     tests = fewshot.Tests.saved(args.world, device)
     tests.supports = {n: s for n, s in tests.supports.items() if n in args.sizes}
     groups = list(dict.fromkeys(tests.kinds.tolist()))
