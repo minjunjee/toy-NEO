@@ -1,0 +1,24 @@
+{
+ "members": [
+  "repro_rearc",
+  "rearc_s43",
+  "rearc_s44",
+  "rearc_s45",
+  "rearc_s46",
+  "rearc_s47"
+ ],
+ "scorer": "rearc_s44",
+ "tasks": 400,
+ "top k": 6,
+ "views": 16,
+ "pseudo-tasks": 6541,
+ "pooled votes, top-2 %": 82.5,
+ "pooled votes, tasks fully solved": 329,
+ "rule A, the two most consistent, top-2 %": 60.5,
+ "rule A, the two most consistent, tasks fully solved": 240,
+ "rule B, vote winner then the most consistent of the rest, top-2 %": 80.88,
+ "rule B, vote winner then the most consistent of the rest, tasks fully solved": 323,
+ "answer among the top k, top-2 %": 88.5,
+ "answer among the top k, tasks fully solved": 353,
+ "seconds": 1235
+}
