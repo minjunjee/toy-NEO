@@ -759,55 +759,71 @@
   ]
  },
  "3 pairs each stage, with sleep, 512 met": {
-  "seeds": 1,
+  "seeds": 3,
   "pairs a new rule": 3,
   "new rules by known codes alone": [
-   35.3,
+   45.1,
    [
-    35.3
+    35.3,
+    48.6,
+    51.3
    ]
   ],
   "new rules after waking": [
-   33.8,
+   43.6,
    [
-    33.8
+    33.8,
+    47.1,
+    50.0
    ]
   ],
   "new rules after the sleep": [
-   34.9,
+   44.5,
    [
-    34.9
+    34.9,
+    48.0,
+    50.6
    ]
   ],
   "the last 256 rules": [
-   34.9,
+   44.5,
    [
-    34.9
+    34.9,
+    48.0,
+    50.6
    ]
   ],
-  "sleeps kept": 1,
+  "sleeps kept": 3,
   "all rules met": [
-   40.5,
+   48.7,
    [
-    40.5
+    40.5,
+    52.7,
+    52.9
    ]
   ],
   "never met, new pairing, 3 pairs": [
-   35.1,
+   42.2,
    [
-    35.1
+    35.1,
+    44.9,
+    46.7
    ]
   ],
   "never met, new what, 3 pairs": [
-   10.9,
+   12.8,
    [
-    10.9
+    10.9,
+    14.6,
+    12.9
    ]
   ],
   "never met, new where, 3 pairs": [
-   8.9,
+   12.8,
    [
-    8.9
+    8.9,
+    13.1,
+    16.3
    ]
   ]
  },
@@ -1242,7 +1258,7 @@
   ]
  },
  "100, 30, 10, 3 pairs all at once, four rounds, 512 met, round 3": {
-  "seeds": 1,
+  "seeds": 3,
   "pairs a new rule": [
    100,
    30,
@@ -1250,57 +1266,73 @@
    3
   ],
   "new rules by known codes alone": [
-   81.6,
+   74.5,
    [
+    65.7,
+    76.3,
     81.6
    ]
   ],
   "new rules after waking": [
-   81.7,
+   74.6,
    [
+    65.7,
+    76.3,
     81.7
    ]
   ],
   "new rules after the sleep": [
-   80.6,
+   73.6,
    [
+    64.6,
+    75.5,
     80.6
    ]
   ],
   "the last 256 rules": [
-   76.7,
+   68.2,
    [
+    57.7,
+    70.3,
     76.7
    ]
   ],
-  "sleeps kept": 1,
+  "sleeps kept": 3,
   "all rules met": [
-   81.7,
+   75.2,
    [
+    66.7,
+    77.0,
     81.7
    ]
   ],
   "never met, new pairing, 3 pairs": [
-   75.3,
+   67.1,
    [
+    57.9,
+    68.0,
     75.3
    ]
   ],
   "never met, new what, 3 pairs": [
-   18.9,
+   20.7,
    [
+    17.5,
+    25.6,
     18.9
    ]
   ],
   "never met, new where, 3 pairs": [
-   24.6,
+   20.5,
    [
+    17.7,
+    19.1,
     24.6
    ]
   ]
  },
  "100, 30, 10, 3 pairs all at once, four rounds, 512 met, round 4": {
-  "seeds": 1,
+  "seeds": 3,
   "pairs a new rule": [
    100,
    30,
@@ -1308,51 +1340,67 @@
    3
   ],
   "new rules by known codes alone": [
-   82.0,
+   74.6,
    [
+    65.3,
+    76.5,
     82.0
    ]
   ],
   "new rules after waking": [
-   82.0,
+   74.6,
    [
+    65.3,
+    76.5,
     82.0
    ]
   ],
   "new rules after the sleep": [
-   80.9,
+   73.5,
    [
+    64.3,
+    75.4,
     80.9
    ]
   ],
   "the last 256 rules": [
-   77.4,
+   68.5,
    [
+    57.9,
+    70.3,
     77.4
    ]
   ],
-  "sleeps kept": 1,
+  "sleeps kept": 3,
   "all rules met": [
-   82.0,
+   75.1,
    [
+    66.5,
+    76.8,
     82.0
    ]
   ],
   "never met, new pairing, 3 pairs": [
-   71.8,
+   65.9,
    [
+    57.0,
+    69.0,
     71.8
    ]
   ],
   "never met, new what, 3 pairs": [
-   19.6,
+   19.8,
    [
+    15.1,
+    24.8,
     19.6
    ]
   ],
   "never met, new where, 3 pairs": [
-   23.1,
+   18.5,
    [
+    15.2,
+    17.2,
     23.1
    ]
   ]
