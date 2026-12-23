@@ -5,7 +5,7 @@ to choose among its answers.
 For a test input of a task whose demonstrations keep the grid size, every answer g of the whole-output model scores
     its share of that model's votes  +  the share of the cells model's votes for the cells that g changes
 and the two best are given, ties by the first term. Input copies are dropped before, as in the plain votes. A task that changes size keeps
-the whole-output model's two most voted answers. The rule was written down on 2026-12-23 at 14:10, before the cells model had finished
+the whole-output model's two most voted answers. The rule was written down on 2026-12-23 at 14:05, before the cells model had finished
 training; it has nothing to set.
 
 The score is the author's: the mean over the 400 evaluation tasks of the share of a task's test outputs that are among the two answers.
