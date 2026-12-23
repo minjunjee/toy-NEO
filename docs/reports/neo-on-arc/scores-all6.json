@@ -1,0 +1,110 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_all6_s42": 56.5,
+  "neo_on_arc_base_s42": 51.62,
+  "neo_on_arc_base_each_s42": 53.37,
+  "neo_on_arc_base_vectors_s42": 58.0,
+  "NEO": 50.5,
+  "six vectors": 56.56
+ },
+ "runs": {
+  "neo_on_arc_base_all6_s42": [
+   "neo_on_arc_base_all6_s42"
+  ],
+  "neo_on_arc_base_s42": [
+   "neo_on_arc_base_s42"
+  ],
+  "neo_on_arc_base_each_s42": [
+   "neo_on_arc_base_each_s42"
+  ],
+  "neo_on_arc_base_vectors_s42": [
+   "neo_on_arc_base_vectors_s42"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "six vectors": [
+   "neo_on_arc_base_vectors_s42",
+   "neo_on_arc_base_vectors_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_all6_s42 - neo_on_arc_base_s42": [
+   4.88,
+   1.5,
+   8.38
+  ],
+  "neo_on_arc_base_all6_s42 - neo_on_arc_base_each_s42": [
+   3.12,
+   -0.25,
+   6.5
+  ],
+  "neo_on_arc_base_all6_s42 - neo_on_arc_base_vectors_s42": [
+   -1.5,
+   -4.62,
+   1.62
+  ],
+  "neo_on_arc_base_all6_s42 - NEO": [
+   6.0,
+   3.12,
+   8.94
+  ],
+  "neo_on_arc_base_all6_s42 - six vectors": [
+   -0.06,
+   -2.94,
+   2.75
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_each_s42": [
+   -1.75,
+   -5.12,
+   1.5
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_vectors_s42": [
+   -6.38,
+   -9.75,
+   -3.12
+  ],
+  "neo_on_arc_base_s42 - NEO": [
+   1.12,
+   -0.56,
+   2.81
+  ],
+  "neo_on_arc_base_s42 - six vectors": [
+   -4.94,
+   -8.19,
+   -1.81
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_vectors_s42": [
+   -4.62,
+   -8.0,
+   -1.25
+  ],
+  "neo_on_arc_base_each_s42 - NEO": [
+   2.88,
+   -0.19,
+   6.0
+  ],
+  "neo_on_arc_base_each_s42 - six vectors": [
+   -3.19,
+   -6.38,
+   -0.12
+  ],
+  "neo_on_arc_base_vectors_s42 - NEO": [
+   7.5,
+   4.5,
+   10.56
+  ],
+  "neo_on_arc_base_vectors_s42 - six vectors": [
+   1.44,
+   -0.12,
+   3.0
+  ],
+  "NEO - six vectors": [
+   -6.06,
+   -8.81,
+   -3.44
+  ]
+ }
+}

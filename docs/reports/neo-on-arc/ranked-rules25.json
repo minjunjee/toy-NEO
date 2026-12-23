@@ -1,0 +1,398 @@
+{
+ "tasks with a written program": 400,
+ "draws": 400,
+ "all codes": {
+  "neo_on_arc_base_rules25_s42": {
+   "first 500": {
+    "times": 1.8,
+    "95%": [
+     1.5,
+     2.15
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.63,
+    "95%": [
+     1.44,
+     1.85
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 0": {
+   "first 500": {
+    "times": 1.86,
+    "95%": [
+     1.54,
+     2.4
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.66,
+    "95%": [
+     1.43,
+     1.93
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 1": {
+   "first 500": {
+    "times": 1.88,
+    "95%": [
+     1.57,
+     2.27
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.65,
+    "95%": [
+     1.42,
+     1.91
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 2": {
+   "first 500": {
+    "times": 1.88,
+    "95%": [
+     1.55,
+     2.33
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.62,
+    "95%": [
+     1.43,
+     1.89
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 3": {
+   "first 500": {
+    "times": 1.86,
+    "95%": [
+     1.53,
+     2.28
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.66,
+    "95%": [
+     1.44,
+     1.92
+    ],
+    "share at least one code": true
+   }
+  }
+ },
+ "code 1 alone": {
+  "neo_on_arc_base_rules25_s42": {
+   "first 500": {
+    "times": 1.69,
+    "95%": [
+     1.4,
+     2.08
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.63,
+    "95%": [
+     1.44,
+     1.87
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 0": {
+   "first 500": {
+    "times": 1.82,
+    "95%": [
+     1.52,
+     2.25
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.54,
+    "95%": [
+     1.31,
+     1.84
+    ],
+    "share at least one code": false
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 1": {
+   "first 500": {
+    "times": 1.82,
+    "95%": [
+     1.49,
+     2.21
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.56,
+    "95%": [
+     1.37,
+     1.82
+    ],
+    "share at least one code": false
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 2": {
+   "first 500": {
+    "times": 1.95,
+    "95%": [
+     1.62,
+     2.36
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.55,
+    "95%": [
+     1.35,
+     1.78
+    ],
+    "share at least one code": false
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 3": {
+   "first 500": {
+    "times": 1.81,
+    "95%": [
+     1.5,
+     2.27
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.53,
+    "95%": [
+     1.35,
+     1.76
+    ],
+    "share at least one code": false
+   }
+  }
+ },
+ "codes 2.. under another code 1": {
+  "neo_on_arc_base_rules25_s42": {
+   "first 500": {
+    "times": 1.49,
+    "95%": [
+     1.26,
+     1.74
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.4,
+    "95%": [
+     1.25,
+     1.58
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 0": {
+   "first 500": {
+    "times": 1.48,
+    "95%": [
+     1.25,
+     1.75
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.39,
+    "95%": [
+     1.24,
+     1.55
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 1": {
+   "first 500": {
+    "times": 1.44,
+    "95%": [
+     1.23,
+     1.66
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.43,
+    "95%": [
+     1.25,
+     1.6
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 2": {
+   "first 500": {
+    "times": 1.42,
+    "95%": [
+     1.21,
+     1.62
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.32,
+    "95%": [
+     1.18,
+     1.48
+    ],
+    "share at least one code": true
+   }
+  },
+  "k-means on neo_on_arc_base_vectors_rules25_s42, seed 3": {
+   "first 500": {
+    "times": 1.51,
+    "95%": [
+     1.28,
+     1.79
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.46,
+    "95%": [
+     1.26,
+     1.67
+    ],
+    "share at least one code": true
+   }
+  }
+ },
+ "difference, the run less the other": {
+  "neo_on_arc_base_rules25_s42": {
+   "all codes": {
+    "k-means on neo_on_arc_base_vectors_rules25_s42, seed 0": {
+     "first 500": [
+      -0.06,
+      -0.45,
+      0.17
+     ],
+     "first 1000": [
+      -0.03,
+      -0.2,
+      0.13
+     ]
+    },
+    "k-means on neo_on_arc_base_vectors_rules25_s42, seed 1": {
+     "first 500": [
+      -0.09,
+      -0.41,
+      0.21
+     ],
+     "first 1000": [
+      -0.02,
+      -0.16,
+      0.15
+     ]
+    },
+    "k-means on neo_on_arc_base_vectors_rules25_s42, seed 2": {
+     "first 500": [
+      -0.08,
+      -0.4,
+      0.18
+     ],
+     "first 1000": [
+      0.02,
+      -0.14,
+      0.16
+     ]
+    },
+    "k-means on neo_on_arc_base_vectors_rules25_s42, seed 3": {
+     "first 500": [
+      -0.07,
+      -0.34,
+      0.19
+     ],
+     "first 1000": [
+      -0.03,
+      -0.18,
+      0.12
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "k-means on neo_on_arc_base_vectors_rules25_s42, seed 0": {
+     "first 500": [
+      0.01,
+      -0.26,
+      0.28
+     ],
+     "first 1000": [
+      0.01,
+      -0.16,
+      0.19
+     ]
+    },
+    "k-means on neo_on_arc_base_vectors_rules25_s42, seed 1": {
+     "first 500": [
+      0.05,
+      -0.16,
+      0.3
+     ],
+     "first 1000": [
+      -0.03,
+      -0.17,
+      0.15
+     ]
+    },
+    "k-means on neo_on_arc_base_vectors_rules25_s42, seed 2": {
+     "first 500": [
+      0.07,
+      -0.18,
+      0.34
+     ],
+     "first 1000": [
+      0.08,
+      -0.1,
+      0.24
+     ]
+    },
+    "k-means on neo_on_arc_base_vectors_rules25_s42, seed 3": {
+     "first 500": [
+      -0.02,
+      -0.28,
+      0.24
+     ],
+     "first 1000": [
+      -0.06,
+      -0.27,
+      0.12
+     ]
+    }
+   }
+  }
+ },
+ "difference, all codes less code 1 alone": {
+  "neo_on_arc_base_rules25_s42": {
+   "first 500": [
+    0.11,
+    -0.18,
+    0.39
+   ],
+   "first 1000": [
+    0.0,
+    -0.12,
+    0.16
+   ]
+  }
+ }
+}
