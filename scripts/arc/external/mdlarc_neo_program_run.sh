@@ -22,6 +22,9 @@ set -e
 U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31)
 E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; W=$E/mdl_work/$1; A=$E/mdl_work/repro_rearc/assets
 [ -d $W ] && { echo "$W exists"; exit 1; }
+# The memory of a GPU under evaluation swings by tens of GiB, so a single reading says little; ask who holds it as well.
+for P in $(pgrep -u "$(id -u)" -f "launch_run.py --config"); do grep -qz "^CUDA_VISIBLE_DEVICES=${U[$2]}" /proc/$P/environ 2>/dev/null && { echo "GPU $2 is held by pid $P"; exit 1; }; done
+[[ $1 == *rules* && ! ${OUTPUT_RULES:-0} =~ [1-9] ]] && { echo "$1 is named for the output rules, but OUTPUT_RULES is not set"; exit 1; }
 RULES=${OUTPUT_RULES:-0}; C=$E/${SOURCE:-mdlARC_neo_program}
 [[ $RULES =~ ^(0(\.[0-9]+)?|1(\.0+)?|\.[0-9]+)$ ]] || { echo "OUTPUT_RULES is a share between 0 and 1, not '$RULES'"; exit 1; }
 if [[ $RULES =~ [1-9] ]]; then
