@@ -1,0 +1,59 @@
+{
+ "neo_on_arc_rearc_s42.npz": {
+  "steps": 6,
+  "variance of the vectors of steps 2.. that a linear map of vector 1 gives, tasks left out of the fit": [
+   0.988,
+   0.982,
+   0.974,
+   0.928,
+   0.876
+  ],
+  "bits a program holds, step by step (from counts, too low for long programs)": [
+   8.26,
+   0.64,
+   0.32,
+   0.41,
+   1.6,
+   0.89
+  ],
+  "together": 12.1,
+  "at most": 54.0,
+  "different codes in a program, mean": 3.04,
+  "code guessed from the code before it, tasks left out %": [
+   86.2,
+   91.2,
+   87.3,
+   45.3,
+   55.5
+  ],
+  "their mean %": 73.1,
+  "code guessed from code 1, tasks left out %": [
+   86.2,
+   82.8,
+   77.3,
+   40.9,
+   34.5
+  ],
+  "different codes that stand before a code, median by step": [
+   6,
+   5,
+   5,
+   4,
+   9
+  ],
+  "1 or more of codes 2.. shared under another code 1, best view": {
+   "task pairs": 7934,
+   "tasks in them": 400,
+   "likeness": 0.1502,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.271
+  },
+  "2 or more of codes 2.. shared under another code 1, best view": {
+   "task pairs": 2305,
+   "tasks in them": 389,
+   "likeness": 0.1588,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.344
+  }
+ }
+}
