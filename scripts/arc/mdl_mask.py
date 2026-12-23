@@ -6,6 +6,8 @@ For every saved evaluation (candidates.json.gz of the Looped mdlARC runs) the tw
 mdl_stack.solved_tasks. A task counts when all its test inputs have, among the two,
   answer   the right output
   cells    an output that changes exactly the right cells, whatever it writes there
+  cells, votes together   the same when the votes of all answers that change the same cells are summed first: the most this model knows
+           about the cells with two attempts
   colours  among the tasks right on `cells`, the share also right on `answer`
   divided  the model says only which cells change, the demonstrations say what they become: votes are summed over the answers that change
            the same cells, and for the two sets of cells with the most votes the colours are written anew, by the one colour every changed
@@ -63,7 +65,7 @@ def divided(x, ranked: list, votes: list, what) -> list:
 
 def judged(folder: Path, tasks: dict, solutions: dict) -> dict:
     """task -> (every test output right, every set of changed cells right, the answer among all candidates, the cells among all, every
-    output right when the work is divided)."""
+    output right when the work is divided, the cells with the votes summed)."""
     with gzip.open(folder / "candidates.json.gz", "rt") as f:
         pairs = json.load(f)["pairs"]
     got = {}
@@ -75,8 +77,9 @@ def judged(folder: Path, tasks: dict, solutions: dict) -> dict:
         answer = [g.shape == y.shape and bool((g == y).all()) for g in ranked]
         cells = [g.shape == x.shape == y.shape and bool(((g != x) == (y != x)).all()) for g in ranked]
         anew = divided(x, ranked, votes, colours_of(tasks[name])) if keeps_size(tasks[name]) else ranked[:2]
-        got.setdefault(name, []).append((any(answer[:2]), any(cells[:2]), any(answer), any(cells), any(g.shape == y.shape and bool((g == y).all()) for g in anew)))
-    return {t: tuple(all(r[k] for r in rows) for k in range(5)) for t, rows in got.items()}
+        right = lambda g: g.shape == x.shape == y.shape and bool(((g != x) == (y != x)).all())  # noqa: B023,E731
+        got.setdefault(name, []).append((any(answer[:2]), any(cells[:2]), any(answer), any(cells), any(g.shape == y.shape and bool((g == y).all()) for g in anew), any(right(g) for g in divided(x, ranked, votes, None))))
+    return {t: tuple(all(r[k] for r in rows) for k in range(6)) for t, rows in got.items()}
 
 
 def main() -> None:
@@ -93,9 +96,9 @@ def main() -> None:
     for entry in args.evals:
         name, folder = entry.split("=", 1)
         got = judged(Path(folder), tasks, solutions)
-        rows = np.array([got.get(t, (False,) * 5) for t in sorted(same)], float)
+        rows = np.array([got.get(t, (False,) * 6) for t in sorted(same)], float)
         answer, cells = rows[:, 0].mean(), rows[:, 1].mean()
-        table[name] = {"all 400 tasks, answer %": round(100 * float(np.mean([got.get(t, (False,))[0] for t in tasks])), 2), "tasks that keep the size": len(same), "answer %": round(100 * answer, 1), "divided %": round(100 * rows[:, 4].mean(), 1), "cells %": round(100 * cells, 1),
+        table[name] = {"all 400 tasks, answer %": round(100 * float(np.mean([got.get(t, (False,))[0] for t in tasks])), 2), "tasks that keep the size": len(same), "answer %": round(100 * answer, 1), "divided %": round(100 * rows[:, 4].mean(), 1), "cells %": round(100 * cells, 1), "cells, votes together %": round(100 * rows[:, 5].mean(), 1),
                        "colours, given the cells %": round(100 * answer / cells, 1) if cells else None, "answer among all candidates %": round(100 * rows[:, 2].mean(), 1), "cells among all candidates %": round(100 * rows[:, 3].mean(), 1)}
         print(name, json.dumps(table[name]), flush=True)
     if args.out:

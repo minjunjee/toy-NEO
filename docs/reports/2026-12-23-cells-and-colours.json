@@ -5,6 +5,7 @@
   "answer %": 0.0,
   "divided %": 0.0,
   "cells %": 1.1,
+  "cells, votes together %": 1.1,
   "colours, given the cells %": 0.0,
   "answer among all candidates %": 0.7,
   "cells among all candidates %": 2.6
@@ -15,6 +16,7 @@
   "answer %": 1.1,
   "divided %": 1.1,
   "cells %": 4.4,
+  "cells, votes together %": 4.8,
   "colours, given the cells %": 25.0,
   "answer among all candidates %": 1.5,
   "cells among all candidates %": 5.9
@@ -25,6 +27,7 @@
   "answer %": 1.9,
   "divided %": 1.9,
   "cells %": 5.2,
+  "cells, votes together %": 7.0,
   "colours, given the cells %": 35.7,
   "answer among all candidates %": 2.6,
   "cells among all candidates %": 7.8
@@ -35,6 +38,7 @@
   "answer %": 3.3,
   "divided %": 3.7,
   "cells %": 12.6,
+  "cells, votes together %": 15.6,
   "colours, given the cells %": 26.5,
   "answer among all candidates %": 4.8,
   "cells among all candidates %": 18.1
@@ -45,6 +49,7 @@
   "answer %": 1.9,
   "divided %": 2.2,
   "cells %": 13.7,
+  "cells, votes together %": 16.3,
   "colours, given the cells %": 13.5,
   "answer among all candidates %": 5.2,
   "cells among all candidates %": 20.0
@@ -55,6 +60,7 @@
   "answer %": 4.1,
   "divided %": 4.1,
   "cells %": 12.6,
+  "cells, votes together %": 13.3,
   "colours, given the cells %": 32.4,
   "answer among all candidates %": 4.8,
   "cells among all candidates %": 16.7
@@ -65,6 +71,7 @@
   "answer %": 7.4,
   "divided %": 7.4,
   "cells %": 21.5,
+  "cells, votes together %": 23.0,
   "colours, given the cells %": 34.5,
   "answer among all candidates %": 10.0,
   "cells among all candidates %": 26.3
@@ -75,6 +82,7 @@
   "answer %": 10.4,
   "divided %": 10.4,
   "cells %": 21.9,
+  "cells, votes together %": 24.1,
   "colours, given the cells %": 47.5,
   "answer among all candidates %": 13.7,
   "cells among all candidates %": 27.8
@@ -85,6 +93,7 @@
   "answer %": 10.4,
   "divided %": 10.4,
   "cells %": 23.7,
+  "cells, votes together %": 27.0,
   "colours, given the cells %": 43.8,
   "answer among all candidates %": 15.2,
   "cells among all candidates %": 31.5
@@ -95,6 +104,7 @@
   "answer %": 20.4,
   "divided %": 20.0,
   "cells %": 34.8,
+  "cells, votes together %": 34.8,
   "colours, given the cells %": 58.5,
   "answer among all candidates %": 27.4,
   "cells among all candidates %": 43.7
@@ -105,6 +115,7 @@
   "answer %": 31.5,
   "divided %": 31.1,
   "cells %": 45.6,
+  "cells, votes together %": 48.1,
   "colours, given the cells %": 69.1,
   "answer among all candidates %": 42.2,
   "cells among all candidates %": 56.3
@@ -115,6 +126,7 @@
   "answer %": 31.5,
   "divided %": 30.7,
   "cells %": 45.2,
+  "cells, votes together %": 45.2,
   "colours, given the cells %": 69.7,
   "answer among all candidates %": 38.1,
   "cells among all candidates %": 51.1
@@ -125,6 +137,7 @@
   "answer %": 38.5,
   "divided %": 38.5,
   "cells %": 51.1,
+  "cells, votes together %": 51.5,
   "colours, given the cells %": 75.4,
   "answer among all candidates %": 53.3,
   "cells among all candidates %": 63.3
@@ -135,6 +148,7 @@
   "answer %": 65.6,
   "divided %": 61.9,
   "cells %": 73.3,
+  "cells, votes together %": 72.6,
   "colours, given the cells %": 89.4,
   "answer among all candidates %": 77.8,
   "cells among all candidates %": 83.0
@@ -145,6 +159,7 @@
   "answer %": 62.2,
   "divided %": 61.5,
   "cells %": 71.1,
+  "cells, votes together %": 71.5,
   "colours, given the cells %": 87.5,
   "answer among all candidates %": 75.9,
   "cells among all candidates %": 80.7
@@ -155,6 +170,7 @@
   "answer %": 76.7,
   "divided %": 75.9,
   "cells %": 81.9,
+  "cells, votes together %": 81.9,
   "colours, given the cells %": 93.7,
   "answer among all candidates %": 84.8,
   "cells among all candidates %": 87.4
@@ -165,6 +181,7 @@
   "answer %": 78.5,
   "divided %": 75.6,
   "cells %": 80.7,
+  "cells, votes together %": 80.7,
   "colours, given the cells %": 97.2,
   "answer among all candidates %": 85.9,
   "cells among all candidates %": 88.1
