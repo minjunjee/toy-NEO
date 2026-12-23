@@ -196,9 +196,12 @@ class InContext(nn.Module):
 
 
 class SplitInContext(nn.Module):
-    def __init__(self) -> None:
+    """Two widths of the two halves, about the same size in all: finding the objects from examples is much harder than drawing them, so
+    `wide_split_in_context` gives most of its parameters to the selector."""
+
+    def __init__(self, selector: int = 168, executor: int = 184) -> None:
         super().__init__()
-        self.selector, self.executor = InContext(168, 6, out=1), InContext(184, 8)
+        self.selector, self.executor = InContext(selector, 6 if selector == 168 else 8, out=1), InContext(executor, 8)
 
     def halves(self, ex: Tensor, ey: Tensor, marks: Tensor, qx: Tensor, mark: Tensor | None = None) -> tuple[Tensor, Tensor, Tensor]:
         """Examples with the marks their pairs show, and new inputs -> mark logits (B,q,100), the drawing (B,q,100,10), the mark it was
@@ -254,7 +257,7 @@ class Views:
         return tuple(colour.expand(-1, g.shape[1], -1).gather(2, g.gather(2, cells.expand(-1, g.shape[1], -1))) for g in grids)
 
 
-KINDS = {"split": Split, "one_code": OneCode, "in_context": lambda rules: InContext(), "split_in_context": lambda rules: SplitInContext()}
+KINDS = {"split": Split, "one_code": OneCode, "in_context": lambda rules: InContext(), "split_in_context": lambda rules: SplitInContext(), "wide_split_in_context": lambda rules: SplitInContext(224, 112)}
 
 
 def build(kind: str, rules: int) -> nn.Module:

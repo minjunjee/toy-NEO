@@ -27,7 +27,7 @@ import nets  # noqa: E402
 import world  # noqa: E402
 
 
-READS = ("in_context", "split_in_context")                                 # the learners that read examples and have no code
+READS = ("in_context", "split_in_context", "wide_split_in_context")                                 # the learners that read examples and have no code
 
 
 class Known:
@@ -64,7 +64,7 @@ def step_loss(model, kind: str, data: Known, batch: int, examples: int, noise: f
         if views is not None:
             x, y = views.at_random(x, y)
             mark = world.observed(x, y)
-        if kind == "split_in_context":
+        if kind != "in_context":
             pick, drawn, _ = model.halves(x[:, :n], y[:, :n], mark[:, :n], x[:, n:], mark[:, n:])
             x, y, mark, pick, drawn = x[:, n:], y[:, n:], mark[:, n:], pick.float(), drawn.float()
             there, want = x != 0, torch.where(nets.still(x, mark), torch.zeros_like(y), y)
