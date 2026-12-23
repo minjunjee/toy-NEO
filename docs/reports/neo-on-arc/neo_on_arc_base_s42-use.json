@@ -73,6 +73,17 @@
    "loss": 0.1278,
    "of those right before, still right %": 86.17
   },
+  "other order after 1": {
+   "right %": 33.49,
+   "loss": 0.1214,
+   "of those right before, still right %": 90.93
+  },
+  "told by code 1": {
+   "right %": 28.16,
+   "loss": 0.1402,
+   "of those right before, still right %": 76.19,
+   "later codes guessed right %": 54.0
+  },
   "half precision": {
    "codes that change %": 2.45,
    "programs that change %": 13.32,

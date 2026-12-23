@@ -18,6 +18,6 @@ if [ -f $OWN/specs/neo/$1.environment.json ]; then
   while IFS= read -r V; do export "$V"; done < <($E/venv_mdl211/bin/python -c 'import json, sys; [print(f"{k}={v}") for k, v in json.load(open(sys.argv[1])).items()]' $OWN/specs/neo/$1.environment.json)
   [ "$MDLARC_NEO_PROGRAM" = "$3" ] || { echo "$1 was trained with a program of $MDLARC_NEO_PROGRAM, not $3"; exit 1; }
 fi
-[ $3 = off ] || $E/venv_mdl211/bin/python scripts/arc/mdl_program_use.py --code $SRC --checkpoint $C --out docs/reports/neo-on-arc/$NAME-use.json
 $E/venv_mdl211/bin/python scripts/arc/mdl_programs.py read --code $SRC --checkpoint $C --out $R/programs/$NAME.npz
+[ $3 = off ] || $E/venv_mdl211/bin/python scripts/arc/mdl_program_use.py --code $SRC --checkpoint $C --reading $R/programs/$NAME.npz --out docs/reports/neo-on-arc/$NAME-use.json
 echo "$(TZ=Asia/Seoul date +%H:%M) measured $NAME"

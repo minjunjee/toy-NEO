@@ -1,0 +1,505 @@
+diff -ruN --exclude __pycache__ --exclude runs --exclude assets --exclude assets_tmp mdlARC_neo_program/src/common.py mdlARC_neo_next/src/common.py
+--- mdlARC_neo_program/src/common.py	2026-12-23 09:18:06.860952113 +0000
++++ mdlARC_neo_next/src/common.py	2026-12-23 14:05:31.914808083 +0000
+@@ -93,10 +93,34 @@
+     raise ValueError("MDLARC_NEO_PROGRAM needs MDLARC_NEO_CODE=once.")
+ if BOOK_ENTRIES < 2 or BOOK_SIZE < 1:
+     raise ValueError("MDLARC_NEO_BOOK_ENTRIES must be at least 2 and MDLARC_NEO_BOOK_SIZE at least 1.")
++# How the executor reads the program. "step": iteration t of the loop reads code t and no other, the program of NEO. "all": every
++# iteration reads all codes at once, each through a matrix of its own place, the latent of a model with a codebook and no program; with
++# PROGRAM_LENGTH=1 it is the single code of a latent action model. PROGRAM_LENGTH is the number of codes, 0 for one an iteration.
++PROGRAM_READ = os.environ.get("MDLARC_NEO_PROGRAM_READ", "step").strip().lower()
++PROGRAM_LENGTH = int(os.environ.get("MDLARC_NEO_PROGRAM_LENGTH", "0"))
++if PROGRAM_READ not in ("step", "all"):
++    raise ValueError("MDLARC_NEO_PROGRAM_READ must be step or all.")
++if PROGRAM_LENGTH < 0 or (PROGRAM_LENGTH and PROGRAM_READ == "step"):
++    raise ValueError("MDLARC_NEO_PROGRAM_LENGTH is a number of codes and needs MDLARC_NEO_PROGRAM_READ=all; read step by step there is one code an iteration.")
++if PROGRAM == "off" and PROGRAM_READ != "step":
++    raise ValueError("MDLARC_NEO_PROGRAM_READ needs a program.")
++# How a program is written (neo_program.py). "end": all codes at once, from the end token's final state. "each": code t from the end token's
++# state after loop iteration t of the pair's own pass; in iteration t + 1 every token of the pair reads code t as the test side does.
++# PROGRAM_FEED=blank keeps that timing and that lookup but hands every iteration the blank: the control without feedback.
++PROGRAM_WRITE = os.environ.get("MDLARC_NEO_PROGRAM_WRITE", "end").strip().lower()
++PROGRAM_FEED = os.environ.get("MDLARC_NEO_PROGRAM_FEED", "code").strip().lower()
++if PROGRAM_WRITE not in ("end", "each") or PROGRAM_FEED not in ("code", "blank"):
++    raise ValueError("MDLARC_NEO_PROGRAM_WRITE must be end or each, MDLARC_NEO_PROGRAM_FEED code or blank.")
++if PROGRAM_WRITE == "each" and (PROGRAM == "off" or CROSS_TAIL != 1 or PROGRAM_READ != "step"):
++    raise ValueError("MDLARC_NEO_PROGRAM_WRITE=each needs a program read step by step and MDLARC_NEO_CROSS_TAIL=1.")
++if PROGRAM_FEED != "code" and PROGRAM_WRITE != "each":
++    raise ValueError("MDLARC_NEO_PROGRAM_FEED=blank needs MDLARC_NEO_PROGRAM_WRITE=each.")
+ GROUP_SEQUENCE_FORMAT = ("all_demo_pair_group_target_roles_two_lookup_v1" + ("" if CROSS_KEYS == "all" else f"_cross_{CROSS_KEYS}")
+                          + ("" if CROSS_TAIL == 1 else f"_tail{CROSS_TAIL}")
+                          + ("" if DEMO_READS == "pair+target" else "_demo_pair") + ("" if CODE == "layerwise" else "_code_once")
+-                         + {"off": "", "vectors": f"_program_vectors{BOOK_SIZE}", "codes": f"_program_codes{BOOK_ENTRIES}x{BOOK_SIZE}"}[PROGRAM])
++                         + {"off": "", "vectors": f"_program_vectors{BOOK_SIZE}", "codes": f"_program_codes{BOOK_ENTRIES}x{BOOK_SIZE}"}[PROGRAM]
++                         + ("" if PROGRAM_READ == "step" else f"_read_all{PROGRAM_LENGTH or ''}")
++                         + ("" if PROGRAM_WRITE == "end" else "_each") + ("" if PROGRAM_FEED == "code" else "_unfed"))
+ # In this share of the training sequences the outputs go through one more operation, a flip or an exchange of two colours
+ # (output_rules.py). It changes which tasks are trained on and nothing about how a sequence is read, so it is not part of the format.
+ OUTPUT_RULES = float(os.environ.get("MDLARC_NEO_OUTPUT_RULES", "0"))
+diff -ruN --exclude __pycache__ --exclude runs --exclude assets --exclude assets_tmp mdlARC_neo_program/src/neo_program.py mdlARC_neo_next/src/neo_program.py
+--- mdlARC_neo_program/src/neo_program.py	2026-12-23 08:25:35.680197229 +0000
++++ mdlARC_neo_next/src/neo_program.py	2026-12-23 14:05:31.899808032 +0000
+@@ -12,6 +12,10 @@
+            wherever it stands in a program
+   blank    what the lookup reads in the layers before and after the loop: one learned vector, the same for every task
+ 
++With `at_once` the program is not run step by step: every iteration reads all codes together, each written by a matrix of its own place and
++then added up. That is the latent of a model with a codebook but no program, the comparison for NEO, and with one step the single code
++of a latent action model. The number of codes, the codebook, its loss and its moves are the same.
++
+ The choice and the loss are those of toy-NEO's VQ (src/components/codes.py with stochastic: false and commitment_grad: true, the form
+ its transformer runs use): both sides at length 1, the nearest code, mean over steps and dimensions of (code - vector)^2 pulling the
+ code and 0.25 times the same pulling the vector, straight-through gradient. A code that is hardly used is moved onto a vector of the
+@@ -30,12 +34,13 @@
+ 
+ 
+ class Program(nn.Module):
+-    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25) -> None:
++    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25, at_once: int = 0) -> None:
+         super().__init__()
++        self.at_once = at_once                              # the number of iterations that each read all codes, 0: iteration t reads code t
+         self.width, self.steps, self.entries, self.size, self.commitment = width, steps, entries, size, commitment
+         # Plain parameters of a module that is neither Linear nor Embedding: the optimizer builder puts them under AdamW without decay.
+         self.read = nn.Parameter(torch.randn(steps, width, size) * width ** -0.5)
+-        self.write = nn.Parameter(torch.randn(size, width))
++        self.write = nn.Parameter(torch.randn(*((steps,) if at_once else ()), size, width))
+         self.blank = nn.Parameter(torch.randn(width))
+         self.register_buffer("centre", torch.zeros(steps, size))
+         self.register_buffer("batches_seen", torch.zeros((), dtype=torch.long))
+@@ -54,7 +59,7 @@
+     def forward(self, states: torch.Tensor):
+         """states (pairs, width): the final states of the pairs' end tokens.
+ 
+-        Returns what the lookup reads (pairs, 1 + steps, width), the blank first and then the code of every step; the codebook loss and
++        Returns what the lookup reads (pairs, 1 + iterations, width), the blank first and then what every iteration reads; the codebook loss and
+         the chosen codes (pairs, steps), None without a codebook; and the vectors before their step's mean is taken off (pairs, steps, size).
+         """
+         with torch.autocast(device_type=states.device.type, enabled=False):
+@@ -70,9 +75,39 @@
+                         + self.commitment * (nearest.detach() - vectors).square().mean(dim=(1, 2))).mean()
+                 values = vectors + (nearest - vectors).detach()
+             blank = self.blank.float().expand(states.size(0), 1, self.width)
+-            read = torch.cat((blank, values @ self.write.float()), dim=1)
++            if self.at_once:
++                step = torch.einsum("psc,scw->pw", values, self.write.float())[:, None].expand(-1, self.at_once, -1)
++            else:
++                step = values @ self.write.float()
++            read = torch.cat((blank, step), dim=1)
+             return F.rms_norm(read, (self.width,)), loss, chosen, raw.detach()
+ 
++    def blank_read(self, pairs: int) -> torch.Tensor:
++        """What a layer reads where there is no code (pairs, width)."""
++        with torch.autocast(device_type=self.blank.device.type, enabled=False):
++            return F.rms_norm(self.blank.float(), (self.width,)).expand(pairs, self.width)
++
++    def write_step(self, states: torch.Tensor, step: int):
++        """One code of every pair, from the end tokens' states after loop iteration step + 1: (pairs, width) -> what a layer reads of it
++        (pairs, width), this step's codebook loss, the chosen codes (pairs,) and the vectors before their mean is taken off (pairs, size)."""
++        with torch.autocast(device_type=states.device.type, enabled=False):
++            raw = F.rms_norm(states.float(), (self.width,)) @ self.read[step].float()
++            vectors = F.normalize(raw - self.centre[step], dim=-1)
++            values, loss, chosen = vectors, None, None
++            if self.entries:
++                codes = F.normalize(self.codes.float(), dim=-1)
++                chosen = (vectors.detach() @ codes.detach().t()).argmax(dim=-1)
++                nearest = codes.index_select(0, chosen)
++                loss = (nearest - vectors.detach()).square().mean() + self.commitment * (nearest.detach() - vectors).square().mean()
++                values = vectors + (nearest - vectors).detach()
++            return F.rms_norm(values @ self.write.float(), (self.width,)), loss, chosen, raw.detach()
++
++    def finish(self, reads: list, steps: list):
++        """The same four things as forward, from the parts of write_step."""
++        losses, chosen, raw = zip(*steps)
++        return (torch.stack(reads, dim=1), torch.stack(losses).mean() if self.entries else None,
++                torch.stack(chosen, dim=1) if self.entries else None, torch.stack(raw, dim=1))
++
+     @torch.no_grad()
+     def count(self, raw: torch.Tensor, chosen: torch.Tensor | None, batches: int = 1):
+         """After a batch: move every step's running mean and every code's running share towards this batch, and return how often each step
+@@ -105,6 +140,25 @@
+         return int(unused.numel())
+ 
+     @torch.no_grad()
++    def report_steps(self, chosen: torch.Tensor, sequence: torch.Tensor) -> str:
++        """Whether the steps say different things, from the programs of an epoch (programs, steps) and the sequence each was written for.
++
++        told    for steps 2 to the last: how often a code is the one that most of the other programs with the same code before it have there.
++                1: the step before settles this one, so the program is one name written several times
++        agree   for every step: how often two pairs of one sequence, that is of one task in one view, choose the same code
++        """
++        told = []
++        for before, here in zip(chosen.t()[:-1], chosen.t()[1:]):
++            table = torch.bincount(before * self.entries + here, minlength=self.entries ** 2).view(self.entries, self.entries)
++            others = table.index_select(0, before)
++            others.scatter_add_(1, here[:, None], torch.full_like(here[:, None], -1))
++            told.append(float(((others.argmax(dim=1) == here) & (others.amax(dim=1) > 0)).float().mean()))
++        pairs = lambda n: (n * (n - 1)).sum()  # noqa: E731
++        agree = [float(pairs(torch.unique(sequence * self.entries + column, return_counts=True)[1]) / pairs(torch.unique(sequence, return_counts=True)[1]))
++                 for column in chosen.t()]
++        return "told=" + "/".join(f"{v:.2f}" for v in told) + " agree=" + "/".join(f"{v:.2f}" for v in agree)
++
++    @torch.no_grad()
+     def report(self, counts: torch.Tensor) -> str:
+         """How the codebook was used, from counts (steps, codes) over an epoch.
+ 
+diff -ruN --exclude __pycache__ --exclude runs --exclude assets --exclude assets_tmp mdlARC_neo_program/src/target_demo_attention.py mdlARC_neo_next/src/target_demo_attention.py
+--- mdlARC_neo_program/src/target_demo_attention.py	2026-12-21 17:56:01.838563773 +0000
++++ mdlARC_neo_next/src/target_demo_attention.py	2026-12-23 14:05:31.899808032 +0000
+@@ -110,6 +110,8 @@
+     return dict(
+         demo_rows=demo_rows, pair_cu=_cu(pair_lengths), pair_max=int(pair_lengths.max().item()) if pair_lengths.numel() else 0,
+         demo_lengths=demo_lengths, code_in_demo=codes[demo_rows].nonzero().flatten(),
++        pair_in_demo=torch.repeat_interleave(torch.arange(pair_lengths.numel(), device=input_ids.device), pair_lengths),
++        pair_sequence=rows[demo_rows][codes[demo_rows]],
+         exec_rows=exec_rows, exec_cu=exec_cu, exec_sep=(exec_prefix - 1).to(torch.int32), exec_max=int(exec_lengths.max().item()),
+         code_in_exec=codes[exec_rows].nonzero().flatten(), exec_layout={"attention_pattern": "pair_group", **exec_layout},
+     )
+diff -ruN --exclude __pycache__ --exclude runs --exclude assets --exclude assets_tmp mdlARC_neo_program/src/tinytransformer.py mdlARC_neo_next/src/tinytransformer.py
+--- mdlARC_neo_program/src/tinytransformer.py	2026-12-23 08:25:35.681197235 +0000
++++ mdlARC_neo_next/src/tinytransformer.py	2026-12-23 14:48:41.620551700 +0000
+@@ -54,6 +54,10 @@
+     IGNORE_INDEX,
+     MAX_SEQ_LEN,
+     PROGRAM,
++    PROGRAM_FEED,
++    PROGRAM_LENGTH,
++    PROGRAM_READ,
++    PROGRAM_WRITE,
+     START_TOKEN_ID,
+     VOCAB_SIZE,
+     compute_positions_3d,
+@@ -724,6 +728,20 @@
+             "flash_attn_varlen_qkvpacked_func, or flash_attn_varlen_kvpacked_func."
+         )
+ 
++    def _mix_own_code(self, attn_output, hidden_states, own_code):
++        """MDLARC_NEO_PROGRAM_WRITE=each: the tokens of a demonstration pair read the code their own pair wrote last, through the gate and the
++        value projection of the test side's lookup. With one code a query the lookup's softmax is 1, so its output is the code's value.
++        attn_output (tokens, heads, head_dim) and hidden_states (tokens, width) in token order; own_code: the pairs' tokens among them
++        (None: all), the pair of each, and what the pairs' codes read as (pairs, width)."""
++        tokens, pair, codes = own_code
++        value = self.qkv_proj(codes.to(hidden_states.dtype)).view(-1, 3, self.n_heads, self.head_dim)[:, 2].to(attn_output.dtype)
++        local = attn_output if tokens is None else attn_output.index_select(0, tokens)
++        gate = self.target_demo_gate(hidden_states if tokens is None else hidden_states.index_select(0, tokens))
++        gate = gate.sigmoid().to(attn_output.dtype).unsqueeze(-1)
++        # One code is read by every token of its pair, so its gradient is a sum of hundreds; summed in bf16 it was 2% off and different every run.
++        mixed = (1 - gate) * local + gate * value.float().index_select(0, pair).to(value.dtype)
++        return mixed if tokens is None else attn_output.index_copy(0, tokens, mixed)
++
+     def _apply_varlen_prefix_lm_attention(
+         self,
+         queries: torch.Tensor,
+@@ -798,6 +816,7 @@
+         max_seqlen: Optional[int] = None,
+         prefix_lm_layout: Optional[PackedPrefixLMLayout] = None,
+         rope_tables: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
++        own_code: Optional[tuple] = None,
+     ) -> torch.Tensor:
+         if hidden_states.dim() == 2:
+             if cu_seqlens is None:
+@@ -867,6 +886,8 @@
+                     dropout_p=self.dropout_p if self.training else 0.0,
+                     is_causal=is_causal,
+                 )
++            if own_code is not None:
++                attn_output = self._mix_own_code(attn_output, hidden_states, own_code)
+             attn_output = attn_output.contiguous().view(total_tokens, dim)
+             return self.out_proj(attn_output)
+ 
+@@ -905,10 +926,10 @@
+                 causal_mask=causal_mask, sdpa_mask=sdpa_mask,
+                 dropout_p=self.dropout_p if self.training else 0.0, is_causal=is_causal)
+ 
+-        attn_output = (
+-            attn_output.transpose(1, 2).contiguous().view(batch_size, seq_len, dim)
+-        )
+-        return self.out_proj(attn_output)
++        attn_output = attn_output.transpose(1, 2).contiguous()
++        if own_code is not None:
++            attn_output = self._mix_own_code(attn_output.view(-1, self.n_heads, self.head_dim), hidden_states.reshape(-1, dim), own_code)
++        return self.out_proj(attn_output.view(batch_size, seq_len, dim))
+ 
+     def forward_with_cache(
+         self,
+@@ -924,6 +945,7 @@
+         prefix_lm_layout: Optional[PackedPrefixLMLayout] = None,
+         demo_attention_mask: Optional[torch.Tensor] = None,
+         split_cache: Optional[tuple] = None,
++        own_code: Optional[tuple] = None,
+     ) -> Tuple[
+         torch.Tensor,
+         Optional[Tuple[torch.Tensor, torch.Tensor]],
+@@ -1072,9 +1094,10 @@
+                 dropout_p=0.0,
+                 is_causal=causal_mask is not None,
+             )
+-        attn_output = (
+-            attn_output.transpose(1, 2).contiguous().view(batch_size, seq_len, dim)
+-        )
++        attn_output = attn_output.transpose(1, 2).contiguous()
++        if own_code is not None:
++            attn_output = self._mix_own_code(attn_output.view(-1, self.n_heads, self.head_dim), hidden_states.reshape(-1, dim), own_code)
++        attn_output = attn_output.view(batch_size, seq_len, dim)
+ 
+         # --- Return output AND the new KVs so we can build the buffer ---
+         return self.out_proj(attn_output), (keys, values)
+@@ -1198,6 +1221,7 @@
+         norm_gains: Optional[torch.Tensor] = None,
+         rope_tables: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
+         code_pin: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
++        own_code: Optional[tuple] = None,
+     ) -> torch.Tensor:
+         hidden_states = self._apply_input_shortcut(
+             hidden_states,
+@@ -1222,6 +1246,7 @@
+             max_seqlen=max_seqlen,
+             prefix_lm_layout=prefix_lm_layout,
+             rope_tables=rope_tables,
++            own_code=own_code,
+         )
+         hidden_states = hidden_states + attn_output
+ 
+@@ -1252,6 +1277,7 @@
+         norm_gains: Optional[torch.Tensor] = None,
+         split_cache: Optional[tuple] = None,
+         code_pin: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
++        own_code: Optional[tuple] = None,
+     ) -> Tuple[
+         torch.Tensor,
+         Optional[Tuple[torch.Tensor, torch.Tensor]],
+@@ -1281,6 +1307,7 @@
+                 prefix_lm_layout=prefix_lm_layout,
+                 demo_attention_mask=demo_attention_mask,
+                 split_cache=split_cache,
++                own_code=own_code,
+             )
+         )
+         hidden_states = hidden_states + attn_output
+@@ -1413,7 +1440,8 @@
+             if config.loop_iterations < 2:
+                 raise ValueError("MDLARC_NEO_PROGRAM gives one code to each iteration of the loop; loop_iterations must exceed 1.")
+             with torch.random.fork_rng(devices=[]):
+-                self.program = Program(config.d_model, config.loop_iterations, BOOK_ENTRIES if PROGRAM == "codes" else 0, BOOK_SIZE)
++                self.program = Program(config.d_model, PROGRAM_LENGTH or config.loop_iterations, BOOK_ENTRIES if PROGRAM == "codes" else 0, BOOK_SIZE,
++                                       at_once=config.loop_iterations if PROGRAM_READ == "all" else 0)
+ 
+         # Without task embeddings the task tables would have no lookup,
+         # gradient or optimizer state, so they are deleted. They are still
+@@ -1895,15 +1923,47 @@
+             return code_pin
+         return code_pin[0], code_pin[1][:, self._loop_iteration_of[logical_idx]]
+ 
+-    def _padded_code_rows(self, input_ids, attention_mask, prefix_lengths) -> Optional[torch.Tensor]:
+-        """Flat [batch * seq] indices of the demonstration end tokens under MDLARC_NEO_CODE=once, else None."""
++    def _start_writing(self, ends, tokens, pair=None) -> Optional[dict]:
++        """The program in the making under MDLARC_NEO_PROGRAM_WRITE=each, else None. ends: the rows of the pairs' end tokens, ascending;
++        tokens: the rows of all tokens of the pairs (None: every row); pair: the pair of each of those tokens."""
++        if self.program is None or PROGRAM_WRITE != "each":
++            return None
++        pair = torch.searchsorted(ends, tokens) if pair is None else pair              # the first end token at or after a token is its pair's
++        return dict(ends=ends, tokens=tokens, pair=pair, reads=[self.program.blank_read(ends.size(0))], steps=[])
++
++    def _own_code_at(self, writing, logical_idx: int):
++        """What the pairs' tokens read in one application of a layer: in loop iteration t the code written after iteration t - 1, the blank before that."""
++        if writing is None:
++            return None
++        place = 0 if PROGRAM_FEED == "blank" else max(self._loop_iteration_of[logical_idx] - 1, 0)
++        return writing["tokens"], writing["pair"], writing["reads"][place]
++
++    def _write_after(self, writing, hidden_states, logical_idx: int) -> bool:
++        """After the last layer of loop iteration t: choose code t from the end tokens' states. True once the program is complete."""
++        step = None if writing is None else self._loop_iteration_end.get(logical_idx)
++        if step is None:
++            return False
++        read, *parts = self.program.write_step(hidden_states.reshape(-1, hidden_states.size(-1)).index_select(0, writing["ends"]), step - 1)
++        writing["reads"].append(read)
++        writing["steps"].append(parts)
++        return step == self.config.loop_iterations
++
++    def _written(self, writing, end_states) -> Tuple[torch.Tensor, dict]:
++        """_write_codes, or the program written step by step."""
++        if writing is None:
++            return self._write_codes(end_states())
++        read, loss, chosen, raw = self.program.finish(writing["reads"], writing["steps"])
++        return read, dict(code_raw=raw, **({} if loss is None else dict(code_loss=loss, code_chosen=chosen)))
++
++    def _padded_code_rows(self, input_ids, attention_mask, prefix_lengths) -> Optional[Tuple[torch.Tensor, torch.Tensor]]:
++        """Flat [batch * seq] indices of the demonstration end tokens under MDLARC_NEO_CODE=once and of all tokens of the pairs, else None."""
+         if not self._code_once():
+             return None
+         _, hub = padded_prefix_structure(input_ids, attention_mask, prefix_lengths)
+         positions = torch.arange(input_ids.size(1), device=input_ids.device)[None, :]
+         demo = attention_mask & (positions < prefix_lengths.view(-1, 1)) & ~hub
+         rows = (demo & pair_tail(demo & (input_ids == END_PAIR_TOKEN_ID), CROSS_TAIL)).flatten().nonzero().flatten()
+-        return rows if rows.numel() else None
++        return (rows, demo.flatten().nonzero().flatten()) if rows.numel() else None
+ 
+     @torch.compiler.disable
+     def _code_once_plan(self, input_ids, cu_seqlens, prefix_lengths, precomputed: Optional[dict]) -> dict:
+@@ -1936,6 +1996,7 @@
+             take(token_input_residual), take(example_input_residual), take(dihedral_input_residual))
+         positions, tables = take(pos_xyz), (take(rope_tables[0]), take(rope_tables[1]))
+         prelude_states = None
++        writing = self._start_writing(plan["code_in_demo"], None, plan["pair_in_demo"])
+         for logical_idx, layer_idx in enumerate(self.layer_schedule):
+             states, prelude_states = self._loop_input(states, prelude_states, logical_idx)
+             block_input = states
+@@ -1946,11 +2007,15 @@
+                 prefix_lm_layout=None, rope_tables=tables,
+                 value_embed=self._lookup_value_embedding(
+                     layer_idx, example_ids, seq_lengths=plan["demo_lengths"], total_tokens=total),
++                own_code=self._own_code_at(writing, logical_idx),
+                 **self._loop_block_options(logical_idx),
+             )
+             states = self._loop_gate(block_input, states, logical_idx)
+             states, prelude_states = self._loop_output(states, prelude_states, logical_idx)
+-        return self._write_codes(states.index_select(0, plan["code_in_demo"]))
++            if self._write_after(writing, states, logical_idx):
++                break                                       # the layers after the loop have nothing to add to a finished program
++        read, written = self._written(writing, lambda: states.index_select(0, plan["code_in_demo"]))
++        return read, dict(written, code_sequence=plan["pair_sequence"]) if "code_chosen" in written else written
+ 
+     def _build_prefix_lm_sdpa_mask(
+         self,
+@@ -2492,12 +2557,14 @@
+         # MDLARC_NEO_CODE=once: a first pass over the whole stack gives the code of every demonstration pair, then the pass that
+         # counts reads those codes at every layer (the reference form: both passes run over every token).
+         code_rows = self._padded_code_rows(input_ids, attention_mask, prefix_lengths)
++        code_rows, pair_tokens = (None, None) if code_rows is None else code_rows
+         code_pin, written = None, {}
+         embedded_states = hidden_states
+         exit_states = []
+         for final_pass in ((False, True) if code_rows is not None else (True,)):
+             hidden_states = embedded_states
+             prelude_states = None
++            writing = None if final_pass else self._start_writing(code_rows, pair_tokens)
+             for logical_idx, layer_idx in enumerate(self.layer_schedule):
+                 block = self.blocks[layer_idx]
+                 hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
+@@ -2514,6 +2581,7 @@
+                     is_causal=False,
+                     value_embed=self._lookup_value_embedding(layer_idx, example_ids),
+                     code_pin=self._pin_at(code_pin, logical_idx),
++                    own_code=self._own_code_at(writing, logical_idx),
+                     **self._loop_block_options(logical_idx),
+                 )
+                 hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
+@@ -2521,9 +2589,11 @@
+                 hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
+                 if final_pass and self._loop_exit_due(logical_idx):
+                     exit_states.append(hidden_states)
++                if self._write_after(writing, hidden_states, logical_idx):
++                    break
+             if not final_pass:
+-                codes, written = self._write_codes(
+-                    hidden_states.reshape(-1, hidden_states.size(-1)).index_select(0, code_rows))
++                codes, written = self._written(
++                    writing, lambda: hidden_states.reshape(-1, hidden_states.size(-1)).index_select(0, code_rows))
+                 code_pin = (code_rows, codes)
+ 
+         closing_pin = self._pin_at(code_pin, len(self.layer_schedule) - 1)
+@@ -2796,14 +2866,16 @@
+ 
+         # The reference form of MDLARC_NEO_CODE=once (MDLARC_NEO_CODE_PASSES=full): two passes over every token, as in the dense
+         # forward. The end tokens are the keys of the target pair's lookup.
+-        code_rows, written = None, {}
++        code_rows, pair_tokens, written = None, None, {}
+         if code_once and CODE_PASSES == "full" and "cross" in prefix_lm_layout.split_target_demo_layout:
+             code_rows = prefix_lm_layout.split_target_demo_layout["cross"]["k"]
++            pair_tokens = prefix_lm_layout.split_target_demo_layout["spokes"]["q"]
+         embedded_states = hidden_states
+         exit_states = []
+         for final_pass in ((False, True) if code_rows is not None else (True,)):
+             hidden_states = embedded_states
+             prelude_states = None
++            writing = None if final_pass else self._start_writing(code_rows, pair_tokens)
+             for logical_idx, layer_idx in enumerate(self.layer_schedule):
+                 block = self.blocks[layer_idx]
+                 hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
+@@ -2829,14 +2901,17 @@
+                         total_tokens=total_tokens,
+                     ),
+                     code_pin=self._pin_at(code_pin, logical_idx),
++                    own_code=self._own_code_at(writing, logical_idx),
+                     **self._loop_block_options(logical_idx),
+                 )
+                 hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
+                 hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
+                 if final_pass and self._loop_exit_due(logical_idx):
+                     exit_states.append(hidden_states)
++                if self._write_after(writing, hidden_states, logical_idx):
++                    break
+             if not final_pass:
+-                codes, written = self._write_codes(hidden_states.index_select(0, code_rows))
++                codes, written = self._written(writing, lambda: hidden_states.index_select(0, code_rows))
+                 code_pin = (code_rows, codes)
+ 
+         closing_pin = self._pin_at(code_pin, len(self.layer_schedule) - 1)
+@@ -3106,12 +3181,14 @@
+             # second pass, where the demonstration end tokens enter every layer as those codes.
+             code_rows = self._padded_code_rows(
+                 input_ids, attention_mask, torch.full((batch_size,), seq_len, device=device))
++            code_rows, pair_tokens = (None, None) if code_rows is None else code_rows
+             code_pin = None
+             embedded_states = hidden_states
+             past_key_values_out: List[Tuple[torch.Tensor, torch.Tensor]] = []
+             for final_pass in ((False, True) if code_rows is not None else (True,)):
+                 hidden_states = embedded_states
+                 prelude_states = None
++                writing = None if final_pass else self._start_writing(code_rows, pair_tokens)
+                 for logical_idx, layer_idx in enumerate(self.layer_schedule):
+                     block = self.blocks[layer_idx]
+                     hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
+@@ -3134,6 +3211,7 @@
+                                 value_embeds,
+                             ),
+                             code_pin=self._pin_at(code_pin, logical_idx),
++                            own_code=self._own_code_at(writing, logical_idx),
+                             **self._loop_block_options(logical_idx),
+                         )
+                     )
+@@ -3143,9 +3221,11 @@
+                         raise RuntimeError("Prompt KV build requires present_key_value.")
+                     if final_pass:
+                         past_key_values_out.append(present_kv)
++                    if self._write_after(writing, hidden_states, logical_idx):
++                        break
+                 if not final_pass:
+-                    codes, _ = self._write_codes(
+-                        hidden_states.reshape(-1, hidden_states.size(-1)).index_select(0, code_rows))
++                    codes, _ = self._written(
++                        writing, lambda: hidden_states.reshape(-1, hidden_states.size(-1)).index_select(0, code_rows))
+                     code_pin = (code_rows, codes)
+ 
+             hidden_states = self.norm(hidden_states)
+diff -ruN --exclude __pycache__ --exclude runs --exclude assets --exclude assets_tmp mdlARC_neo_program/src/train.py mdlARC_neo_next/src/train.py
+--- mdlARC_neo_program/src/train.py	2026-12-23 10:57:21.718481293 +0000
++++ mdlARC_neo_next/src/train.py	2026-12-23 14:36:20.237911672 +0000
+@@ -1050,6 +1050,7 @@
+     program = getattr(distributed.unwrap(model), "program", None)
+     if program is not None:
+         book_loss, book_counts, book_moved = torch.zeros((), device=device), torch.zeros(program.steps, max(program.entries, 1), device=device), 0
++        book_programs = []                                  # (sequence, codes) of the epoch's pairs, for the log line
+ 
+     def loss_summary(output_sum, mtp_sum, total_sum, count, latent_sums=None) -> str:
+         if not track_aux:
+@@ -1225,6 +1226,8 @@
+                 if chosen_counts is not None:
+                     book_loss += outputs["code_loss"].detach()
+                     book_counts += chosen_counts
++                    if outputs.get("code_sequence") is not None:
++                        book_programs.append(torch.cat((outputs["code_sequence"][:, None] + 100000 * batch_idx, outputs["code_chosen"]), dim=1))
+         accum_index += 1
+ 
+         if accum_index >= accum_target:
+@@ -1310,7 +1313,8 @@
+         _emit_log(log_msg, log_location, log_handle)
+     if program is not None and program.entries and epoch_count > 0:
+         _emit_log(_format_log_prefix(log_prefix, f"codebook epoch={0 if epoch is None else epoch + 1} loss={float(book_loss) / epoch_count:.5f} "
+-                  f"{program.report(book_counts)} moved={book_moved}"), log_location, log_handle)
++                  f"{program.report(book_counts)} moved={book_moved}"
++                  + (" " + program.report_steps(torch.cat(book_programs)[:, 1:], torch.cat(book_programs)[:, 0]) if book_programs else "")), log_location, log_handle)
+     return step
+ 
+ 

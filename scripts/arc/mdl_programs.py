@@ -21,6 +21,11 @@
             first one tells on tasks left out of the fit, how many bits a program holds step by step, and whether later codes shared under
             another first code still mean likeness.
 
+  ranked    needs no GPU. The same question as `compare` for programs of any number of codes, one code included: task pairs are ranked by
+            the bits of the codes they share (the rarer a code, the more bits), and the first 500 and 1,000 are measured, with an interval
+            from drawing the tasks again and the paired difference between two runs. Also for code 1 alone and for codes 2.. shared
+            under another code 1. Runs without a codebook get k-means codes, as many as --entries.
+
     MDLARC_NEO_... of the run <venv>/bin/python scripts/arc/mdl_programs.py read --code <copy>/src --checkpoint <run>.pt --out <big disk>/x.npz
     python scripts/arc/mdl_programs.py compare --run x.npz --without y.npz z.npz --out docs/reports/x.json
 """
@@ -266,6 +271,70 @@ def steps(args) -> None:
     print(json.dumps(out, indent=1))
 
 
+def bits_shared(programs: np.ndarray, entries: int, later: bool = False) -> np.ndarray:
+    """programs (tasks, views, steps) -> (tasks, tasks) the bits of the codes two tasks share at the same step, one task as it is and the other in
+    the view that fits best. A code has -log2 of its share among all codes of all programs. later: only steps 2.., and only where the
+    first codes differ."""
+    worth = -np.log2(np.maximum(np.bincount(programs.ravel(), minlength=entries) / programs.size, 1e-9))
+    asked, best = programs[:, :, 1:] if later else programs, np.zeros((len(programs),) * 2)
+    for view in range(programs.shape[1]):
+        here = ((asked[:, None, 0] == asked[None, :, view]) * worth[asked[:, None, 0]]).sum(2)
+        best = np.maximum(best, here * (programs[:, None, 0, 0] != programs[None, :, view, 0]) if later else here)
+    return np.maximum(best, best.T)
+
+
+def ranked(args) -> None:
+    functions, sets, tasks = functions_of(VERIFIERS.read_text()), {}, None
+    for path, free in [(p, False) for p in args.runs] + [(p, True) for p in args.without or []]:
+        run = np.load(path, allow_pickle=False)
+        names = [str(n) for n in run["names"]]
+        rows = [i for i, n in enumerate(names) if n in functions]
+        if tasks is not None and tasks != [names[i] for i in rows]:
+            raise SystemExit(f"{path} was read from other tasks")
+        tasks = [names[i] for i in rows]
+        if not free:
+            sets[path.stem] = programs_of(run["chosen"], run["starts"])[rows], int(run["codes"].shape[0])
+            continue
+        for seed in range(args.seeds):
+            v = run["vectors"] - run["vectors"][0].mean(0)
+            v = v / np.linalg.norm(v, axis=-1, keepdims=True).clip(1e-9)
+            codes = k_means(v[0].reshape(-1, v.shape[-1]), args.entries, seed)
+            sets[f"k-means on {path.stem}, seed {seed}"] = programs_of(np.stack([(view @ codes.T).argmax(-1) for view in v]), run["starts"])[rows], args.entries
+    alike, upper = likeness(tasks, functions), np.triu_indices(len(tasks), 1)
+    alike, rng = alike[upper], np.random.default_rng(1)
+    draws = [np.ones(len(tasks), dtype=int)] + [np.bincount(rng.integers(0, len(tasks), len(tasks)), minlength=len(tasks)) for _ in range(args.draws)]
+    ties, result = np.random.default_rng(0).random(len(alike)), {"tasks with a written program": len(tasks), "draws": args.draws}
+
+    def times(order, first):
+        """The likeness of the first pairs over that of all, for every drawing of the tasks; a task drawn twice counts twice."""
+        out = []
+        for drawn in draws:
+            weight = (drawn[upper[0]] * drawn[upper[1]]).astype(float)
+            head = order[: max(1, int(np.searchsorted(np.cumsum(weight[order]), first)))]
+            out.append((alike[head] * weight[head]).sum() / weight[head].sum() / ((alike * weight).sum() / weight.sum()))
+        return np.array(out)
+
+    span = lambda v: [round(float(q), 2) for q in np.percentile(v[1:], [2.5, 97.5])]  # noqa: E731
+    got = {}
+    for label, pick in (("all codes", lambda p: (p, False)), ("code 1 alone", lambda p: (p[:, :, :1], False)), ("codes 2.. under another code 1", lambda p: (p, True))):
+        for name, (programs, entries) in sets.items():
+            if programs.shape[2] == 1 and label != "all codes":
+                continue
+            score = bits_shared(pick(programs)[0], entries, pick(programs)[1])[upper]
+            order = np.lexsort((ties, -score))
+            got[label, name] = {n: times(order, n) for n in args.first}
+            result.setdefault(label, {})[name] = {f"first {n}": {"times": round(float(t[0]), 2), "95%": span(t), "share at least one code": bool(score[order[n - 1]] > 0)} for n, t in got[label, name].items()}
+    for run in [p.stem for p in args.runs]:
+        for label in ("all codes", "codes 2.. under another code 1"):
+            for name in sets:
+                if name != run and (label, run) in got and (label, name) in got:
+                    result.setdefault("difference, the run less the other", {}).setdefault(run, {}).setdefault(label, {})[name] = {f"first {n}": [round(float(got[label, run][n][0] - got[label, name][n][0]), 2), *span(got[label, run][n] - got[label, name][n])] for n in args.first}
+        if ("code 1 alone", run) in got:
+            result.setdefault("difference, all codes less code 1 alone", {})[run] = {f"first {n}": [round(float(got["all codes", run][n][0] - got["code 1 alone", run][n][0]), 2), *span(got["all codes", run][n] - got["code 1 alone", run][n])] for n in args.first}
+    args.out.write_text(json.dumps(result, indent=1))
+    print(json.dumps(result, indent=1))
+
+
 def read(args) -> None:
     import torch
     import mdl_model
@@ -336,8 +405,16 @@ def main() -> None:
     t = sub.add_parser("steps", help="do the steps of a program say different things")
     t.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of `read`")
     t.add_argument("--out", type=Path, required=True)
+    k = sub.add_parser("ranked", help="likeness of the task pairs that share the most bits, with intervals and paired differences")
+    k.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of runs with a codebook")
+    k.add_argument("--without", type=Path, nargs="*", help="readings of runs without a codebook, of the same tasks")
+    k.add_argument("--entries", type=int, default=512, help="k-means codes for the runs without a codebook")
+    k.add_argument("--seeds", type=int, default=4)
+    k.add_argument("--first", type=int, nargs="*", default=[500, 1000])
+    k.add_argument("--draws", type=int, default=400)
+    k.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    dict(read=read, compare=compare, steps=steps)[args.do](args)
+    dict(read=read, compare=compare, steps=steps, ranked=ranked)[args.do](args)
 
 
 if __name__ == "__main__":

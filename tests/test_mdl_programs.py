@@ -84,3 +84,35 @@ def test_read_at_joins_the_points_over_log_pairs():
     got = m.read_at(points, 100)
     assert np.isclose(got["times at as many task pairs"], (1.1 + 3.1) / 2) and got["inside the range measured"] and set(got["by number of codes"]) == {32, 128}
     assert not m.read_at(points, 5)["inside the range measured"] and m.against_dealt(np.eye(3), np.eye(3, dtype=bool), 5) == {"task pairs": 0}
+
+
+def test_shared_bits_equal_counting_by_hand():
+    rng = np.random.default_rng(3)
+    programs = rng.integers(0, 4, (6, 2, 3))
+    worth = -np.log2(np.bincount(programs.ravel(), minlength=5).clip(1e-9) / programs.size)
+    for later in (False, True):
+        def one(a, b):
+            return max(sum(worth[a[0][s]] for s in range(1 if later else 0, 3) if a[0][s] == view[s]) * (not later or a[0][0] != view[0]) for view in b)
+        slow = [[max(one(a, b), one(b, a)) for b in programs] for a in programs]
+        assert np.allclose(m.bits_shared(programs, 5, later), slow)
+
+
+def test_ranked_tells_codes_that_mean_something_from_names(tmp_path, monkeypatch, capsys):
+    rng = np.random.default_rng(1)
+    functions, vectors, starts = world(True, rng)
+    monkeypatch.setattr(m, "functions_of", lambda source: functions)
+    unit = vectors - vectors[0].mean(0); unit = unit / np.linalg.norm(unit, axis=-1, keepdims=True)
+    codes = m.k_means(unit[0].reshape(-1, 16), 40, 0)
+    chosen = (unit @ codes.T).argmax(-1)
+    about = dict(names=np.array(sorted(functions)), starts=starts, codes=codes)
+    np.savez(tmp_path / "good.npz", vectors=vectors, chosen=chosen, **about)
+    np.savez(tmp_path / "names.npz", vectors=vectors, chosen=np.repeat(rng.integers(0, 40, (1, 120, 6)), 3, axis=1), **about)
+    np.savez(tmp_path / "one.npz", vectors=vectors[:, :, :1], chosen=chosen[:, :, :1], **about)
+    np.savez(tmp_path / "free.npz", vectors=vectors, names=about["names"], starts=starts)
+    m.ranked(SimpleNamespace(runs=[tmp_path / f"{n}.npz" for n in ("good", "names", "one")], without=[tmp_path / "free.npz"], entries=40, seeds=1, first=[200], draws=50, out=tmp_path / "out.json"))
+    capsys.readouterr()
+    got = json.loads((tmp_path / "out.json").read_text())
+    assert got["all codes"]["good"]["first 200"]["times"] > 3 > 1.5 > got["all codes"]["names"]["first 200"]["times"]
+    assert got["difference, the run less the other"]["good"]["all codes"]["names"]["first 200"][1] > 1
+    same = got["difference, the run less the other"]["good"]["all codes"]["k-means on free, seed 0"]["first 200"]
+    assert same == [0, 0, 0] and "one" not in got["code 1 alone"] and got["all codes"]["one"]["first 200"]["times"] > 2

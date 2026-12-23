@@ -31,3 +31,9 @@ def test_only_the_named_steps_change():
         for s in range(6):
             assert torch.equal(got[:, 1 + s], own[:, 1 + s] if keep[s] else other[[0, 1, 0], 1 + s]), name
     assert m.conditions(6)["step 1 replaced"] == [False] + [True] * 5 and m.conditions(6)["first 0 kept"] == [False] * 6 and m.conditions(6)["first 5 kept"] == m.conditions(6)["step 6 replaced"]
+
+
+def test_later_codes_are_guessed_from_code_one():
+    chosen = np.array([[0, 1, 2], [0, 1, 3], [0, 2, 3], [4, 4, 4], [4, 4, 4], [4, 4, 4]])
+    got = m.followers(chosen, 5)
+    assert got[0].tolist() == [0, 1, 2, 3, 4] and got[1].tolist() == [1, 4, 4, 4, 4] and got[2].tolist() == [3, 4, 4, 4, 4]
