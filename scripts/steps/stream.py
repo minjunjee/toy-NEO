@@ -37,7 +37,8 @@ import train  # noqa: E402  (also puts scripts/rules on the path)
 import world  # noqa: E402
 from pretrain import optimizer  # noqa: E402
 
-CHUNK = 16384
+SIZES = (256, 2048, 16384)                                               # the executor is compiled for these numbers of grids and filled up to one
+CHUNK = SIZES[-1]
 STAGES = ("2", "3", "4")
 TESTS = ("test holding", "test not holding")
 
@@ -56,6 +57,17 @@ class Items:
         most = max(map(len, self.rows))
         return torch.tensor([r + (-1,) * (most - len(r)) for r in self.rows], device=device), torch.tensor([len(r) for r in self.rows], device=device)
 
+    def tree(self, device):
+        """The sequences as a tree of their beginnings, so that a shared beginning is drawn once: for every length the parents (numbers of
+        nodes, -1 for the start) and rows of its nodes, and for every item the number of the node where it ends."""
+        number, levels = {(): -1}, []
+        for length in range(1, max(map(len, self.rows)) + 1):
+            nodes = list(dict.fromkeys(r[:length] for r in self.rows if len(r) >= length))
+            for node in nodes:
+                number[node] = len(number) - 1
+            levels.append((torch.tensor([number[node[:-1]] for node in nodes], device=device), torch.tensor([node[-1] for node in nodes], device=device)))
+        return levels, torch.tensor([number[r] for r in self.rows], device=device)
+
 
 class Machine:
     """Runs items on grids and counts how many grids the executor drew."""
@@ -64,20 +76,50 @@ class Machine:
         self.model, self.device, self.drawn = model, device, 0
 
     @torch.no_grad()
+    def draw(self, rows, grid):
+        """Grids (N,100), N at most CHUNK, each drawn with one row of the code table (N,): scores (N,100,10)."""
+        n = len(grid)
+        size = next(v for v in SIZES if v >= n)
+        code = self.model.codes(rows)
+        if n < size:
+            grid, code = torch.cat([grid, grid[:1].expand(size - n, -1)]), torch.cat([code, code[:1].expand(size - n, -1)])
+        self.drawn += n
+        with torch.autocast(self.device.type, dtype=torch.bfloat16):
+            return self.model.net(grid, code)[:n].float()
+
+    @torch.no_grad()
     def through(self, rows, lengths, grid, goal=None):
         """Each grid (N,100) through its own sequence of rows (N,L). -> the grids, and with a goal the loss of the last drawing (N,)."""
         out, loss = grid.clone(), torch.zeros(len(grid), device=self.device)
         for step in range(rows.shape[1]):
             for part in torch.nonzero(lengths > step).flatten().split(CHUNK):
-                with torch.autocast(self.device.type, dtype=torch.bfloat16):
-                    z = self.model.net(out[part], self.model.codes(rows[part, step])).float()
-                self.drawn += len(part)
+                if not len(part):                                         # no sequence here is that long
+                    continue
+                z = self.draw(rows[part, step], out[part])
                 out[part] = z.argmax(-1)
                 if goal is not None:
                     last = lengths[part] == step + 1
                     if last.any():
                         loss[part[last]] = F.cross_entropy(z[last].flatten(0, 1), goal[part[last]].flatten(), reduction="none").view(-1, world.CELLS).sum(1)
         return out, loss
+
+    @torch.no_grad()
+    def every(self, tree, grid, goal):
+        """Every item on every grid: (N,100) and goals (N,100) -> the grids (N,items,100) and the loss of the last drawing (N,items)."""
+        (levels, ends), n = tree, len(grid)
+        outs, losses, all_out = grid[:, None], [], []
+        done = 0                                                               # numbers of the nodes of the level before start here
+        for depth, (parents, rows) in enumerate(levels):
+            before = outs.expand(-1, len(parents), -1) if depth == 0 else outs[:, parents - done]
+            done = 0 if depth == 0 else done + outs.shape[1]
+            flat, code, want = before.flatten(0, 1), rows.repeat(n), goal.repeat_interleave(len(rows), 0)
+            made, loss = [], []
+            for part in torch.arange(len(flat), device=self.device).split(CHUNK):
+                z = self.draw(code[part], flat[part])
+                made.append(z.argmax(-1)); loss.append(F.cross_entropy(z.flatten(0, 1), want[part].flatten(), reduction="none").view(-1, world.CELLS).sum(1))
+            outs = torch.cat(made).view(n, len(rows), -1)
+            all_out.append(outs); losses.append(torch.cat(loss).view(n, -1))
+        return torch.cat(all_out, 1)[:, ends], torch.cat(losses, 1)[:, ends]
 
     def program(self, items: Items, chosen, grid):
         """The answers of one program, a tuple of item numbers, to grids (m,100)."""
@@ -87,37 +129,48 @@ class Machine:
 
 @torch.no_grad()
 def search(machine: Machine, items: Items, x, y, most: int):
-    """Programs of at most `most` items on the pairs x, y (n,100): [(right pairs, items used, loss, program)] best first, all that
-    reproduce every pair or, when there is none, the best one."""
-    rows, lengths = items.table(machine.device)
+    """Programs of at most `most` items on the pairs x, y (n,100): [(right pairs, items used, loss, program, how many)] best first, all that
+    reproduce every pair or, when there is none, the best one. The last item of the longest programs is tried on the first pair, and on the
+    others only where it gets that one right. Before a third item the programs that have come to the same grids go on as one, the first of
+    them; `how many` counts them all."""
+    tree, (rows, lengths) = items.tree(machine.device), items.table(machine.device)
     n, k, found, best = len(x), len(rows), [], None
 
-    def look(before, tails):
-        """Every item after each of the states `before` (p,n,100), reached by the programs `tails`."""
+    def note(right, loss, program, many):
         nonlocal best
-        keep = []
-        for at in range(0, len(before), max(1, CHUNK * 4 // (n * k))):
-            states = before[at: at + max(1, CHUNK * 4 // (n * k))]
-            p = len(states)
-            which = torch.arange(k, device=machine.device).repeat_interleave(n).repeat(p)
-            out, loss = machine.through(rows[which], lengths[which], states.repeat_interleave(k, 0).flatten(0, 1), y.repeat(p * k, 1))
-            out, loss = out.view(p * k, n, -1), loss.view(p * k, n).sum(1)
-            right = (out == y).all(2).sum(1)
-            full = torch.nonzero(right == n).flatten()
-            found.extend((n, len(tails[0]) + 1, round(float(loss[i]), 5), tails[at + int(i) // k] + (int(i) % k,)) for i in full.tolist())
-            top = int((right.float() * 1e6 - loss).argmax())
-            mine = (int(right[top]), -(len(tails[0]) + 1), -float(loss[top]), tails[at + top // k] + (top % k,))
-            best = mine if best is None or mine[:3] > best[:3] else best
-            keep.append(out)
-        return torch.cat(keep)
-    states, tails = x[None], [()]
+        if right == n:
+            found.append((n, len(program), round(loss, 5), program, many))
+        if best is None or (right, -len(program), -loss) > (best[0], -best[1], -best[2]):
+            best = (right, len(program), loss, program, 1)
+    states, tails, many = x[None], [()], [1]                                # (programs, n, 100)
     for length in range(1, most + 1):
-        after = look(states, tails)
         if length < most:
-            states, tails = after, [t + (i,) for t in tails for i in range(k)]
-    if found:
-        return sorted(found, key=lambda f: (f[1], f[2]))
-    return [(best[0], -best[1], -best[2], best[3])]
+            p = len(states)
+            out, loss = machine.every(tree, states.flatten(0, 1), y.repeat(p, 1))
+            out, loss = out.view(p, n, k, -1).transpose(1, 2).flatten(0, 1), loss.view(p, n, k).sum(1).flatten()
+            right = (out == y).all(2).sum(1)
+            top = int((right.float() * 1e6 - loss).argmax())
+            for i in {top, *torch.nonzero(right == n).flatten().tolist()}:
+                note(int(right[i]), float(loss[i]), tails[i // k] + (i % k,), many[i // k])
+            states, tails, many = out, [t + (i,) for t in tails for i in range(k)], [v for v in many for _ in range(k)]
+            if length > 1:
+                _, same, counts = torch.unique(states.flatten(1).to(torch.uint8), dim=0, return_inverse=True, return_counts=True)
+                first = torch.full((len(counts),), len(states), device=machine.device).scatter_reduce_(0, same, torch.arange(len(states), device=machine.device), "amin")
+                weight = torch.zeros(len(counts), dtype=torch.long, device=machine.device).index_add_(0, same, torch.tensor(many, device=machine.device))
+                states, tails, many = states[first], [tails[i] for i in first.tolist()], weight.tolist()
+            continue
+        for at in torch.arange(len(states), device=machine.device).split(256):
+            out, loss = machine.every(tree, states[at, 0], y[:1].expand(len(at), -1))
+            right = (out == y[0]).all(2)
+            top = int((right.float() * 1e6 - loss).argmax())
+            i, j = torch.nonzero(right, as_tuple=True) if right.any() else (torch.tensor([top // k], device=machine.device), torch.tensor([top % k], device=machine.device))
+            rest = n - 1
+            more, cost = machine.through(rows[j].repeat_interleave(rest, 0), lengths[j].repeat_interleave(rest), states[at[i], 1:].flatten(0, 1), y[1:].repeat(len(i), 1))
+            total = right[i, j].long() + (more.view(len(i), rest, -1) == y[1:]).all(2).sum(1)
+            cost = loss[i, j] + cost.view(len(i), rest).sum(1)
+            for a, b, r, c in zip(at[i].tolist(), j.tolist(), total.tolist(), cost.tolist()):
+                note(r, c, tails[a] + (b,), many[a])
+    return sorted(found, key=lambda f: (f[1], f[2])) if found else [best]
 
 
 def sleep(machine: Machine, new_x, new_y, old_x, old_y, first: int, steps: int, lr: float, batch: int):
@@ -165,7 +218,7 @@ def main() -> None:
     model = train.Executor(count).to(device)
     model.load_state_dict(saved["model"]); model.eval().requires_grad_(False)
     if device.type == "cuda":
-        model.net.compile(dynamic=True)
+        model.net.compile(dynamic=False)
     machine, items, most = Machine(model, device), Items(count), 3 if args.learner == "more" else 2
     with np.load(args.data / f"s{args.seed}_share{args.share}.npz") as f:
         X, Y, groups, programs = torch.from_numpy(f["x"]).to(device).long(), torch.from_numpy(f["y"]).to(device).long(), f["groups"], f["programs"]
@@ -194,7 +247,7 @@ def main() -> None:
                 each = (answers == qy).all(2).float().mean(1)
                 same = (answers[:, None] == answers[None]).all(3).sum(1).argmax(0)                             # the answer most programs give
                 vote = answers[same, torch.arange(len(qx), device=device)]
-                row |= {"programs that hold": len(ranked) if holds else 0, "a right one among them": bool(holds and each.max() >= 0.95), "right": round(float(each[0]), 4),
+                row |= {"programs that hold": sum(f[4] for f in ranked) if holds else 0, "a right one among them": bool(holds and each.max() >= 0.95), "right": round(float(each[0]), 4),
                         "right by vote": round(float((vote == qy).all(1).float().mean()), 4), "found": [world.OPS[o] for i in ranked[0][3] for o in items.means[i]], "items used": len(ranked[0][3])}
                 solved.append((int(r), ranked[0][3], holds))
             rows.append(row)

@@ -59,11 +59,11 @@ def test_the_search_finds_what_made_the_pairs():
     x, y = w.pairs(program, 3, generator=generator)
     machine, items = s.Machine(World(), CPU), s.Items(len(w.OPS))
     ranked = s.search(machine, items, x, y, 2)
-    assert machine.drawn == 58 * 3 + 58 * 58 * 3 and program in [f[3] for f in ranked] and all(f[0] == 3 for f in ranked)
+    assert 58 * 3 + 58 * 58 < machine.drawn < 58 * 3 + 58 * 58 + 400 and program in [f[3] for f in ranked] and all(f[0] == 3 for f in ranked)
     held, answer = w.pairs(program, 40, generator=generator)
     assert torch.equal(machine.program(items, ranked[0][3], held), answer)
     one, two = w.pairs((5,), 3, generator=generator)
-    assert s.search(machine, items, one, two, 2)[0][1:] == (1, 0.0, (5,))                    # fewest items first
+    assert s.search(machine, items, one, two, 2)[0][1:] == (1, 0.0, (5,), 1)                 # fewest items first
     # four operations are out of reach of two items, and within it once the first two are one
     long = program + (w.OPS.index("fill_7"), w.OPS.index("drop_up"))
     x, y = w.pairs(long, 3, generator=generator)
@@ -98,7 +98,7 @@ def test_noting_brings_deep_rules_within_reach_and_forgetting_does_not(data, tmp
     there = lambda d, depth: np.mean([r["a right one among them"] for r in d["rows"] if r["depth"] == depth and r["group"] != "test not holding"])  # noqa: E731
     assert there(note, 2) == there(forget, 2) == 1 and there(note, 3) == 1 and there(note, 4) == 1
     assert there(forget, 3) < 1 and there(forget, 4) < 1
-    assert all(r["found"] for r in note["rows"]) and note["rows"][0]["drawn to search"] == 58 * 3 + 58 * 58 * 3
+    assert all(r["found"] for r in note["rows"]) and note["rows"][0]["drawn to search"] > 58 * 3 + 58 * 58
 
 
 @pytest.mark.parametrize("learner", ("fold", "direct", "note"))
@@ -107,12 +107,39 @@ def test_every_learner_runs_with_a_real_executor(learner, data, tmp_path, monkey
     model = t.Executor(58)
     torch.save({"model": model.state_dict()}, tmp_path / "base/model.pt")
     if learner == "fold":                                                   # an untrained executor finds nothing: hand it something to fold
-        monkeypatch.setattr(s, "search", lambda machine, items, x, y, most: [(len(x), 2, 0.0, (1, 2))])
+        monkeypatch.setattr(s, "search", lambda machine, items, x, y, most: [(len(x), 2, 0.0, (1, 2), 1)])
     else:
-        monkeypatch.setattr(s, "search", lambda machine, items, x, y, most: [(0, 1, 0.0, (1,))])
+        monkeypatch.setattr(s, "search", lambda machine, items, x, y, most: [(0, 1, 0.0, (1,), 1)])
     got = run(learner, data, tmp_path, monkeypatch, "--steps", "2", "--batch", "8", "--made", "4", "--rules", "2")
     assert [r["group"] for r in got["rows"]] == ["2"] * 2 + ["3"] * 2 + ["4"] * 2 + ["test holding"] * 2 + ["test not holding"] * 2
     if learner == "direct":
         assert all("right after the sleep" in r for r in got["rows"][:6]) and got["nights"][1]["sleep kept"] in (True, False)
     if learner == "fold":
         assert got["nights"][1]["new items"] == 2 and "folded codes that do what their program did %" in got["nights"][1]
+
+
+def test_three_items_find_three_operations_and_count_the_ways():
+    generator = torch.Generator().manual_seed(1)
+    few = s.Items(0)
+    for name in ("move_0_1", "move_0_-1", "paint_3", "outline_5", "copy_down"):
+        few.add((w.OPS.index(name),), (w.OPS.index(name),))
+    x, y = w.pairs([w.OPS.index(n) for n in ("move_0_1", "paint_3", "outline_5")], 3, generator=generator)
+    ranked = s.search(s.Machine(World(), CPU), few, x, y, 3)
+    # paint and move commute, and the move may come last: 0 2 3, 2 0 3, 2 3 0 all do it; the first two come to the same grids after two steps
+    assert {f[3] for f in ranked} == {(0, 2, 3), (2, 3, 0)} and sum(f[4] for f in ranked) == 3
+
+
+def test_a_shared_beginning_is_drawn_once_and_changes_nothing():
+    generator = torch.Generator().manual_seed(2)
+    items = s.Items(6)
+    for rows in ((0, 1), (0, 1, 2), (4, 5), (0, 3), (4, 5, 1, 0)):
+        items.add(rows, rows)
+    levels, ends = items.tree(CPU)
+    assert [len(r) for _, r in levels] == [6, 3, 2, 1] and len(ends) == 11
+    x = w.patterns(5, generator=generator).flatten(1)
+    machine = s.Machine(World(), CPU)
+    out, loss = machine.every((levels, ends), x, x)
+    assert machine.drawn == 5 * 12
+    table, lengths = items.table(CPU)
+    want, cost = machine.through(table.repeat(5, 1), lengths.repeat(5), x.repeat_interleave(11, 0), x.repeat_interleave(11, 0))
+    assert torch.equal(out.flatten(0, 1), want) and torch.allclose(loss.flatten(), cost)
