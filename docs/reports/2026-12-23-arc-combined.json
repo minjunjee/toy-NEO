@@ -1,0 +1,20 @@
+{
+ "joint_base_s42": {
+  "score alone %": 68.0,
+  "score with the cells model %": 67.0,
+  "answer among all candidates %": 79.38,
+  "270 tasks that keep their size, alone %": 65.93,
+  "with the cells model %": 64.44,
+  "tasks gained": 3,
+  "tasks lost": 8
+ },
+ "joint_base_s43": {
+  "score alone %": 64.38,
+  "score with the cells model %": 64.75,
+  "answer among all candidates %": 77.25,
+  "270 tasks that keep their size, alone %": 62.22,
+  "with the cells model %": 62.78,
+  "tasks gained": 4,
+  "tasks lost": 3
+ }
+}
