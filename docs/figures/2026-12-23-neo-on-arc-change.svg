@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 203" role="img" aria-label="Looped mdlARC lets the test side read every example token at every layer; the new design cuts those reads and passes six codes a pair, one at each step" font-family="'IBM Plex Sans KR','IBM Plex Sans',Inter,system-ui,sans-serif" color="#18212b"><defs><marker id="cgrey" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.6 L8 4 L0 7.4 Z" fill="currentColor" fill-opacity="0.8"/></marker><marker id="csmall" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.6 L8 4 L0 7.4 Z" fill="currentColor" fill-opacity="0.8"/></marker><marker id="cblue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.6 L8 4 L0 7.4 Z" fill="#2f7fd8" fill-opacity="1"/></marker></defs>
+<rect x="0" y="0" width="184" height="203" rx="11" fill="currentColor" fill-opacity="0.045"/>
+<text x="12" y="19" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor" fill-opacity="1.0">Looped mdlARC</text>
+<circle cx="25.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="25.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="25.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="32.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="32.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="32.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="39.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="39.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="39.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="46.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="46.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="46.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/>
+<circle cx="81.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="81.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="81.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="88.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="88.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="88.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="95.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="95.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="95.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="102.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="102.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="102.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/>
+<circle cx="137.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="137.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="137.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="144.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="144.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="144.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="151.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="151.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="151.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="158.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="158.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="158.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/>
+<rect x="17.0" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="37.5" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="58.0" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="78.5" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="99.0" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="119.5" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="140.0" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="160.5" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="196" y="0" width="184" height="203" rx="11" fill="currentColor" fill-opacity="0.045"/>
+<text x="208" y="19" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor" fill-opacity="1.0">NEO on its layers</text>
+<circle cx="221.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="221.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="221.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="228.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="228.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="228.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="235.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="235.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="235.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="242.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="242.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="242.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/>
+<circle cx="277.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="277.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="277.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="284.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="284.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="284.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="291.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="291.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="291.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="298.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="298.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="298.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/>
+<circle cx="333.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="333.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="333.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="340.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="340.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="340.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="347.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="347.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="347.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="354.5" cy="36" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="354.5" cy="43" r="2.1" fill="currentColor" fill-opacity="0.65"/><circle cx="354.5" cy="50" r="2.1" fill="currentColor" fill-opacity="0.65"/>
+<rect x="213.0" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="233.5" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="254.0" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="274.5" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="295.0" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="315.5" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="336.0" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<rect x="356.5" y="146" width="6.5" height="26" rx="1.5" fill="currentColor" fill-opacity="0.6"/>
+<line x1="36" y1="56" x2="20.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="36" y1="56" x2="40.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="36" y1="56" x2="61.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="36" y1="56" x2="81.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="36" y1="56" x2="102.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="36" y1="56" x2="122.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="36" y1="56" x2="143.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="36" y1="56" x2="163.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="232" y1="56" x2="232" y2="68" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<line x1="92" y1="56" x2="20.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="92" y1="56" x2="40.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="92" y1="56" x2="61.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="92" y1="56" x2="81.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="92" y1="56" x2="102.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="92" y1="56" x2="122.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="92" y1="56" x2="143.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="92" y1="56" x2="163.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="288" y1="56" x2="288" y2="68" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<line x1="148" y1="56" x2="20.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="148" y1="56" x2="40.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="148" y1="56" x2="61.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="148" y1="56" x2="81.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="148" y1="56" x2="102.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="148" y1="56" x2="122.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="148" y1="56" x2="143.2" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="148" y1="56" x2="163.7" y2="143" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.42"/>
+<line x1="344" y1="56" x2="344" y2="68" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<text x="92" y="191" font-size="10.5" font-weight="400" text-anchor="middle" fill="currentColor" fill-opacity="0.9">every example token, at every layer</text>
+<rect x="212" y="70" width="152" height="20" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/>
+<text x="288" y="84" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" fill-opacity="1.0">programmer</text>
+<line x1="236.7" y1="90" x2="236.7" y2="101" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<rect x="228.7" y="103" width="16" height="13" rx="3" fill="#2f7fd8"/>
+<line x1="236.7" y1="117" x2="236.7" y2="144" stroke="#2f7fd8" stroke-width="1.5" stroke-opacity="1" marker-end="url(#cblue)"/>
+<line x1="257.2" y1="90" x2="257.2" y2="101" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<rect x="249.2" y="103" width="16" height="13" rx="3" fill="#2f7fd8"/>
+<line x1="257.2" y1="117" x2="257.2" y2="144" stroke="#2f7fd8" stroke-width="1.5" stroke-opacity="1" marker-end="url(#cblue)"/>
+<line x1="277.7" y1="90" x2="277.7" y2="101" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<rect x="269.7" y="103" width="16" height="13" rx="3" fill="#2f7fd8"/>
+<line x1="277.7" y1="117" x2="277.7" y2="144" stroke="#2f7fd8" stroke-width="1.5" stroke-opacity="1" marker-end="url(#cblue)"/>
+<line x1="298.2" y1="90" x2="298.2" y2="101" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<rect x="290.2" y="103" width="16" height="13" rx="3" fill="#2f7fd8"/>
+<line x1="298.2" y1="117" x2="298.2" y2="144" stroke="#2f7fd8" stroke-width="1.5" stroke-opacity="1" marker-end="url(#cblue)"/>
+<line x1="318.7" y1="90" x2="318.7" y2="101" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<rect x="310.7" y="103" width="16" height="13" rx="3" fill="#2f7fd8"/>
+<line x1="318.7" y1="117" x2="318.7" y2="144" stroke="#2f7fd8" stroke-width="1.5" stroke-opacity="1" marker-end="url(#cblue)"/>
+<line x1="339.2" y1="90" x2="339.2" y2="101" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.75" marker-end="url(#csmall)"/>
+<rect x="331.2" y="103" width="16" height="13" rx="3" fill="#2f7fd8"/>
+<line x1="339.2" y1="117" x2="339.2" y2="144" stroke="#2f7fd8" stroke-width="1.5" stroke-opacity="1" marker-end="url(#cblue)"/>
+<text x="288" y="191" font-size="10.5" font-weight="400" text-anchor="middle" fill="currentColor" fill-opacity="0.9">six codes a pair, one at each step</text></svg>
