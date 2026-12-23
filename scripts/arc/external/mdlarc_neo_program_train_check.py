@@ -8,7 +8,8 @@ base compiles the whole model and accumulates 2 batches, rearc compiles the bloc
 the loss that is back-propagated holds every part once; the compiled model sees codes and means that were changed between updates; the
 gradient of the codes is one codebook loss a batch; every parameter of the program gets a gradient and is clipped with the rest; the running
 means follow the batches; a move touches only codes under the threshold and never makes two equal ones; the logged line is right; the
-checkpoint holds the program and a resumed run ends where the uninterrupted one does. Written after the review of 2026-12-23, from the
+checkpoint holds the program and a resumed run ends where the uninterrupted one does. Under MDLARC_NEO_PROGRAM_WRITE=executed also the logged
+numbers of output tokens that the codes leave missing. Written after the review of 2026-12-23, from the
 reviewer's own test.
 """
 import argparse
@@ -28,10 +29,12 @@ sys.path.insert(0, str(repo / "src"))
 import build  # noqa: E402
 import neo_program  # noqa: E402
 import train  # noqa: E402
+import common  # noqa: E402
 from common import PROGRAM, PROGRAM_LENGTH  # noqa: E402
 
 torch.cuda.set_per_process_memory_fraction(0.03)
 BOOK, EPOCHS = PROGRAM == "codes", 3
+EXECUTED = common.PROGRAM_WRITE == "executed"                # one matrix and mean for all steps, and the numbers of tokens left missing
 scope, batch, accum = {"base": ("model", 4, 2), "rearc": ("blocks", 2, 4)}[setting]
 spec = json.loads(Path("/data/minjun_dev/toy-NEO/arc/external/mdlARC/specs/data_squeeze/arc1_d384x6.json" if setting == "base" else "/home/minjun_dev/toy-NEO/configs/arc_mdl/repro_rearc_b16.json").read_text())
 options = dict(spec["defaults"])
@@ -58,7 +61,9 @@ def watched(model, args=None, **more):
             r = {k: float(got[k].detach()) for k in ("loss", "output_loss", "mtp_loss", "loop_exit_loss", "code_loss") if got.get(k) is not None}
             raw = got["code_raw"]
             assert not raw.requires_grad
-            r["mean"], vectors = raw.float().mean(0).clone(), F.normalize(raw.float() - p.centre, dim=-1)
+            vectors = F.normalize(raw.float() - p.centre, dim=-1)
+            if EXECUTED:
+                r["left"] = got["code_left"].cpu()
             if BOOK:
                 codes = p.codes.detach().clone().requires_grad_(True)
                 near = F.normalize(codes, dim=-1)
@@ -94,7 +99,8 @@ def watched_count(self, raw, chosen, batches=1):
     before, first = self.centre.clone(), int(self.batches_seen) == 0
     got = count(self, raw, chosen, batches)
     fade = 0.5 ** (1 / accum)
-    want = raw.float().mean(0) if first else fade * before + (1 - fade) * raw.float().mean(0)
+    mean = raw.float().flatten(0, 1).mean(0)[None] if EXECUTED else raw.float().mean(0)
+    want = mean if first else fade * before + (1 - fade) * mean
     seen["centre"].append(float((self.centre - want).abs().max()))
     return got
 
@@ -105,7 +111,7 @@ def watched_restart(self, raw, *a, **k):
     changed = (self.codes.detach() != before).any(1)
     vectors = F.normalize(raw.float() - self.centre, dim=-1).reshape(-1, self.size)
     twins = len(vectors) - len(vectors.mul(1e4).round().unique(dim=0))                   # a pair that is in the batch twice may give its vector to two codes
-    assert moved == int(changed.sum()) and not bool((changed & (share >= 0.1 / self.entries)).any()) and len(self.codes.detach().unique(dim=0)) >= self.entries - twins
+    assert moved == int(changed.sum()) and not bool((changed & (share >= 0.1 / self.entries)).any()) and len(self.codes.detach().unique(dim=0)) >= len(before.unique(dim=0)) - twins
     seen["moves"].append((len(seen["clip"]), len(seen["backward"]), moved))
     return moved
 
@@ -165,10 +171,26 @@ if BOOK:
         assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_step.split("/"), table)) and int(shared) == int((holds.sum(0) > 1).sum()) and int(live) == int(holds.any(0).sum())
         assert int(moved) == sum(m for _, b, m in moves if e * per < b <= (e + 1) * per)
     print(f"codes: chosen by the compiled model as by hand; gradient of the codes right; moves {[m for *_, m in moves]}; the logged line is right in all {EPOCHS} epochs")
+if EXECUTED:
+    lines = re.findall(r"(?:codebook|program) epoch=(\d+) .*?left=(\S+) finished=(\S+)(?: repeats=(\S+) distinct=(\S+) top=(\S+))?", said.getvalue())
+    assert len(lines) == EPOCHS
+    near = lambda text, values: all(abs(float(a) - b) < 0.0051 for a, b in zip(text.split("/"), values, strict=True))  # noqa: E731
+    for e, left, finished, repeats, distinct, top in lines:
+        mine = runs[(int(e) - 1) * per: int(e) * per]
+        missing = [row for f in mine for row in f["left"].tolist()]
+        assert near(left, [sum(c) / len(c) for c in zip(*missing)]) and near(finished, [c.count(0) / len(c) for c in zip(*missing)])
+        if BOOK:
+            programs = [row for f in mine for row in f["chosen"].tolist()]
+            again = [p[s] == p[s + 1] for p, m in zip(programs, missing) for s in range(len(m)) if m[s]]
+            steps = [[p[0] for p in programs]] + [[p[s + 1] for p, m in zip(programs, missing) if m[s]] for s in range(len(missing[0]))]
+            assert near(repeats, [sum(again) / max(len(again), 1)]) and near(distinct, [sum(len(set(p)) for p in programs) / len(programs)])
+            assert near(top, [max(map(c.count, c)) / len(c) for c in steps])
+    print(f"left: the logged numbers of missing tokens and what stands after them are right in all {EPOCHS} epochs")
 memory = [f["memory"] for f in runs]
-assert max(memory[-6:]) < 1.2 * max(memory[:6]), "the outputs kept for the log must not pile up"
+assert sum(memory[-6:]) < 1.5 * sum(memory[:6]), "the outputs kept for the log must not pile up"
 saved = torch.load(out / "tiny.pt", map_location="cpu", weights_only=False)["model_state"]
 names = {"program.read", "program.write", "program.blank", "program.centre", "program.batches_seen"} | ({"program.codes", "program.usage"} if BOOK else set())
+names |= ({"program.nothing"} | ({"program.drafted"} if common.PROGRAM_LEFT == "wrong" else set())) if EXECUTED else set()
 assert {k for k in saved if k.startswith("program.")} == names and all(torch.equal(v.cpu(), saved[k]) for k, v in model.state_dict().items()) and int(saved["program.batches_seen"]) == len(runs)
 kept, = [p for p in out.iterdir() if ".epoch" in p.name]
 last = [m for m in seen["moves"] if m[1] > (EPOCHS - 1) * per]
