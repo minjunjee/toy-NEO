@@ -4,6 +4,7 @@
 # docs/reports/neo-on-arc/<name>-use.json and the reading runs_mdlarc/programs/<name>.npz, 32 views a task, for mdl_programs.py compare.
 # `off` is the comparison model that passes one free vector a pair; it has no program to replace, so it is only read.
 set -e
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}   # without it torch takes all 256 cores and crawls when others use them
 [ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
 U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31)
 E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; NAME=${6:-$1}

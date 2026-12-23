@@ -1,0 +1,529 @@
+{
+ "readings": {
+  "neo_on_arc_base_rules25_s42-operations, its own codes": {
+   "met, right %": [
+    36.716,
+    [
+     34.851,
+     38.596
+    ]
+   ],
+   "kept back, right %": [
+    27.122,
+    [
+     24.036,
+     30.132
+    ]
+   ],
+   "the right one of the kind, right %": [
+    71.721,
+    [
+     69.739,
+     73.629
+    ]
+   ],
+   "wherever it stands, right %": [
+    36.119,
+    [
+     34.157,
+     38.11
+    ]
+   ],
+   "wherever it stands, kept back, right %": [
+    28.038,
+    [
+     24.868,
+     31.136
+    ]
+   ],
+   "always nothing": 16.011,
+   "lowest and highest half": [
+    33.48,
+    38.09
+   ],
+   "halves read": 16,
+   "step chosen, how often": [
+    0,
+    0,
+    2,
+    10,
+    4,
+    0
+   ],
+   "size chosen, how often": [
+    16
+   ],
+   "by step": [
+    33.56,
+    35.95,
+    36.47,
+    37.03,
+    36.51,
+    29.68
+   ],
+   "at the chosen step by turn": {
+    "nothing": 79.88,
+    "quarter": 17.44,
+    "half": 37.1,
+    "three quarters": 12.25,
+    "left-right": 52.53,
+    "up-down": 47.39,
+    "main diagonal": 20.15,
+    "other diagonal": 12.51
+   },
+   "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [
+    15.6,
+    50.1
+   ],
+   "same code with the turn as without %": {
+    "at the chosen step": 15.86,
+    "at the others": 17.56
+   }
+  },
+  "neo_on_arc_base_rules25_s42-operations, k-means on its vectors": {
+   "met, right %": [
+    37.178,
+    [
+     35.29,
+     39.121
+    ]
+   ],
+   "kept back, right %": [
+    27.492,
+    [
+     24.422,
+     30.548
+    ]
+   ],
+   "the right one of the kind, right %": [
+    72.211,
+    [
+     70.333,
+     73.974
+    ]
+   ],
+   "wherever it stands, right %": [
+    37.787,
+    [
+     35.92,
+     39.7
+    ]
+   ],
+   "wherever it stands, kept back, right %": [
+    27.615,
+    [
+     24.216,
+     30.972
+    ]
+   ],
+   "always nothing": 16.011,
+   "lowest and highest half": [
+    35.14,
+    39.31
+   ],
+   "halves read": 16,
+   "step chosen, how often": [
+    1,
+    1,
+    1,
+    9,
+    4,
+    0
+   ],
+   "size chosen, how often": [
+    10,
+    6
+   ],
+   "by step": [
+    35.28,
+    36.62,
+    37.26,
+    37.65,
+    36.78,
+    29.06
+   ],
+   "at the chosen step by turn": {
+    "nothing": 81.93,
+    "quarter": 15.67,
+    "half": 34.37,
+    "three quarters": 10.55,
+    "left-right": 54.95,
+    "up-down": 53.46,
+    "main diagonal": 19.0,
+    "other diagonal": 12.51
+   },
+   "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [
+    14.0,
+    31.0
+   ],
+   "same code with the turn as without %": {
+    "at the chosen step": 19.59,
+    "at the others": 23.55
+   }
+  },
+  "neo_on_arc_base_vectors_rules25_s42-operations, k-means on its vectors": {
+   "met, right %": [
+    35.399,
+    [
+     33.596,
+     37.282
+    ]
+   ],
+   "kept back, right %": [
+    25.165,
+    [
+     22.332,
+     28.098
+    ]
+   ],
+   "the right one of the kind, right %": [
+    72.427,
+    [
+     70.586,
+     74.251
+    ]
+   ],
+   "wherever it stands, right %": [
+    36.105,
+    [
+     34.293,
+     37.956
+    ]
+   ],
+   "wherever it stands, kept back, right %": [
+    25.416,
+    [
+     22.226,
+     28.62
+    ]
+   ],
+   "always nothing": 16.011,
+   "lowest and highest half": [
+    33.82,
+    37.75
+   ],
+   "halves read": 16,
+   "step chosen, how often": [
+    10,
+    1,
+    5,
+    0,
+    0,
+    0
+   ],
+   "size chosen, how often": [
+    9,
+    7
+   ],
+   "by step": [
+    35.44,
+    34.97,
+    34.9,
+    32.16,
+    29.92,
+    28.26
+   ],
+   "at the chosen step by turn": {
+    "nothing": 82.37,
+    "quarter": 16.57,
+    "half": 30.6,
+    "three quarters": 7.03,
+    "left-right": 51.43,
+    "up-down": 48.95,
+    "main diagonal": 17.7,
+    "other diagonal": 12.75
+   },
+   "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [
+    19.5,
+    23.9
+   ],
+   "same code with the turn as without %": {
+    "at the chosen step": 23.88,
+    "at the others": 22.52
+   }
+  },
+  "neo_on_arc_base_s42-operations, its own codes": {
+   "met, right %": [
+    24.413,
+    [
+     23.265,
+     25.537
+    ]
+   ],
+   "kept back, right %": [
+    17.339,
+    [
+     15.553,
+     19.129
+    ]
+   ],
+   "the right one of the kind, right %": [
+    54.956,
+    [
+     53.532,
+     56.456
+    ]
+   ],
+   "wherever it stands, right %": [
+    25.301,
+    [
+     24.132,
+     26.533
+    ]
+   ],
+   "wherever it stands, kept back, right %": [
+    16.89,
+    [
+     15.032,
+     18.64
+    ]
+   ],
+   "always nothing": 16.011,
+   "lowest and highest half": [
+    22.73,
+    25.41
+   ],
+   "halves read": 16,
+   "step chosen, how often": [
+    11,
+    2,
+    2,
+    1,
+    0,
+    0
+   ],
+   "size chosen, how often": [
+    16
+   ],
+   "by step": [
+    24.63,
+    24.46,
+    24.57,
+    24.46,
+    23.53,
+    22.17
+   ],
+   "at the chosen step by turn": {
+    "nothing": 65.96,
+    "quarter": 18.94,
+    "half": 25.65,
+    "three quarters": 10.54,
+    "left-right": 23.46,
+    "up-down": 19.75,
+    "main diagonal": 7.68,
+    "other diagonal": 9.72
+   },
+   "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [
+    6.5,
+    83.4
+   ],
+   "same code with the turn as without %": {
+    "at the chosen step": 25.79,
+    "at the others": 27.42
+   }
+  },
+  "neo_on_arc_base_s42-operations, k-means on its vectors": {
+   "met, right %": [
+    24.924,
+    [
+     23.837,
+     25.984
+    ]
+   ],
+   "kept back, right %": [
+    14.36,
+    [
+     12.948,
+     15.917
+    ]
+   ],
+   "the right one of the kind, right %": [
+    53.679,
+    [
+     52.734,
+     54.635
+    ]
+   ],
+   "wherever it stands, right %": [
+    25.65,
+    [
+     24.485,
+     26.785
+    ]
+   ],
+   "wherever it stands, kept back, right %": [
+    14.972,
+    [
+     13.39,
+     16.557
+    ]
+   ],
+   "always nothing": 16.011,
+   "lowest and highest half": [
+    23.75,
+    26.09
+   ],
+   "halves read": 16,
+   "step chosen, how often": [
+    5,
+    3,
+    3,
+    2,
+    3,
+    0
+   ],
+   "size chosen, how often": [
+    5,
+    7,
+    3,
+    1
+   ],
+   "by step": [
+    25.15,
+    25.33,
+    24.95,
+    24.63,
+    23.46,
+    20.97
+   ],
+   "at the chosen step by turn": {
+    "nothing": 72.02,
+    "quarter": 15.46,
+    "half": 24.45,
+    "three quarters": 8.86,
+    "left-right": 21.49,
+    "up-down": 21.01,
+    "main diagonal": 9.18,
+    "other diagonal": 11.25
+   },
+   "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [
+    8.2,
+    52.3
+   ],
+   "same code with the turn as without %": {
+    "at the chosen step": 29.54,
+    "at the others": 33.68
+   }
+  },
+  "neo_on_arc_base_vectors_s42-operations, k-means on its vectors": {
+   "met, right %": [
+    26.312,
+    [
+     25.152,
+     27.501
+    ]
+   ],
+   "kept back, right %": [
+    17.252,
+    [
+     15.464,
+     19.166
+    ]
+   ],
+   "the right one of the kind, right %": [
+    54.366,
+    [
+     53.345,
+     55.409
+    ]
+   ],
+   "wherever it stands, right %": [
+    26.754,
+    [
+     25.57,
+     27.986
+    ]
+   ],
+   "wherever it stands, kept back, right %": [
+    16.069,
+    [
+     14.346,
+     17.807
+    ]
+   ],
+   "always nothing": 16.011,
+   "lowest and highest half": [
+    24.82,
+    28.0
+   ],
+   "halves read": 16,
+   "step chosen, how often": [
+    0,
+    0,
+    0,
+    9,
+    6,
+    1
+   ],
+   "size chosen, how often": [
+    4,
+    7,
+    3,
+    2
+   ],
+   "by step": [
+    24.88,
+    25.08,
+    24.82,
+    26.45,
+    25.73,
+    25.88
+   ],
+   "at the chosen step by turn": {
+    "nothing": 72.19,
+    "quarter": 21.1,
+    "half": 31.2,
+    "three quarters": 8.18,
+    "left-right": 33.87,
+    "up-down": 14.76,
+    "main diagonal": 7.31,
+    "other diagonal": 6.85
+   },
+   "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [
+    11.6,
+    43.3
+   ],
+   "same code with the turn as without %": {
+    "at the chosen step": 24.02,
+    "at the others": 25.47
+   }
+  }
+ },
+ "neo_on_arc_base_rules25_s42-operations, its own codes minus": {
+  "neo_on_arc_base_rules25_s42-operations, k-means on its vectors": [
+   -0.461,
+   [
+    -1.161,
+    0.197
+   ]
+  ],
+  "neo_on_arc_base_vectors_rules25_s42-operations, k-means on its vectors": [
+   1.317,
+   [
+    0.528,
+    2.128
+   ]
+  ],
+  "neo_on_arc_base_s42-operations, its own codes": [
+   12.303,
+   [
+    11.1,
+    13.486
+   ]
+  ],
+  "neo_on_arc_base_s42-operations, k-means on its vectors": [
+   11.792,
+   [
+    10.61,
+    12.981
+   ]
+  ],
+  "neo_on_arc_base_vectors_s42-operations, k-means on its vectors": [
+   10.405,
+   [
+    9.249,
+    11.581
+   ]
+  ]
+ }
+}

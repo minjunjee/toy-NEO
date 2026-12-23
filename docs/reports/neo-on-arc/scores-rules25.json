@@ -1,0 +1,57 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_rules25_s42": 48.5,
+  "neo_on_arc_base_vectors_rules25_s42": 57.75,
+  "NEO": 50.5,
+  "six vectors": 56.56
+ },
+ "runs": {
+  "neo_on_arc_base_rules25_s42": [
+   "neo_on_arc_base_rules25_s42"
+  ],
+  "neo_on_arc_base_vectors_rules25_s42": [
+   "neo_on_arc_base_vectors_rules25_s42"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "six vectors": [
+   "neo_on_arc_base_vectors_s42",
+   "neo_on_arc_base_vectors_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_rules25_s42 - neo_on_arc_base_vectors_rules25_s42": [
+   -9.25,
+   -13.12,
+   -5.5
+  ],
+  "neo_on_arc_base_rules25_s42 - NEO": [
+   -2.0,
+   -5.56,
+   1.56
+  ],
+  "neo_on_arc_base_rules25_s42 - six vectors": [
+   -8.06,
+   -11.94,
+   -4.19
+  ],
+  "neo_on_arc_base_vectors_rules25_s42 - NEO": [
+   7.25,
+   3.75,
+   10.88
+  ],
+  "neo_on_arc_base_vectors_rules25_s42 - six vectors": [
+   1.19,
+   -2.06,
+   4.44
+  ],
+  "NEO - six vectors": [
+   -6.06,
+   -8.81,
+   -3.44
+  ]
+ }
+}

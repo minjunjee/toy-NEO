@@ -1,0 +1,144 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_each_s42": 53.37,
+  "neo_on_arc_base_s42": 51.62,
+  "neo_on_arc_base_s43": 49.38,
+  "neo_on_arc_base_vectors_s42": 58.0,
+  "NEO": 50.5,
+  "each": 53.37,
+  "six vectors": 56.56
+ },
+ "runs": {
+  "neo_on_arc_base_each_s42": [
+   "neo_on_arc_base_each_s42"
+  ],
+  "neo_on_arc_base_s42": [
+   "neo_on_arc_base_s42"
+  ],
+  "neo_on_arc_base_s43": [
+   "neo_on_arc_base_s43"
+  ],
+  "neo_on_arc_base_vectors_s42": [
+   "neo_on_arc_base_vectors_s42"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "each": [
+   "neo_on_arc_base_each_s42"
+  ],
+  "six vectors": [
+   "neo_on_arc_base_vectors_s42",
+   "neo_on_arc_base_vectors_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_s42": [
+   1.75,
+   -1.5,
+   5.12
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_s43": [
+   4.0,
+   0.38,
+   7.62
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_vectors_s42": [
+   -4.62,
+   -8.0,
+   -1.25
+  ],
+  "neo_on_arc_base_each_s42 - NEO": [
+   2.88,
+   -0.19,
+   6.0
+  ],
+  "neo_on_arc_base_each_s42 - each": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "neo_on_arc_base_each_s42 - six vectors": [
+   -3.19,
+   -6.38,
+   -0.12
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_s43": [
+   2.25,
+   -1.12,
+   5.62
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_vectors_s42": [
+   -6.38,
+   -9.75,
+   -3.12
+  ],
+  "neo_on_arc_base_s42 - NEO": [
+   1.12,
+   -0.56,
+   2.81
+  ],
+  "neo_on_arc_base_s42 - each": [
+   -1.75,
+   -5.12,
+   1.5
+  ],
+  "neo_on_arc_base_s42 - six vectors": [
+   -4.94,
+   -8.19,
+   -1.81
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_vectors_s42": [
+   -8.62,
+   -12.25,
+   -5.0
+  ],
+  "neo_on_arc_base_s43 - NEO": [
+   -1.12,
+   -2.81,
+   0.56
+  ],
+  "neo_on_arc_base_s43 - each": [
+   -4.0,
+   -7.62,
+   -0.38
+  ],
+  "neo_on_arc_base_s43 - six vectors": [
+   -7.19,
+   -10.31,
+   -4.12
+  ],
+  "neo_on_arc_base_vectors_s42 - NEO": [
+   7.5,
+   4.5,
+   10.56
+  ],
+  "neo_on_arc_base_vectors_s42 - each": [
+   4.62,
+   1.25,
+   8.0
+  ],
+  "neo_on_arc_base_vectors_s42 - six vectors": [
+   1.44,
+   -0.12,
+   3.0
+  ],
+  "NEO - each": [
+   -2.88,
+   -6.0,
+   0.19
+  ],
+  "NEO - six vectors": [
+   -6.06,
+   -8.81,
+   -3.44
+  ],
+  "each - six vectors": [
+   -3.19,
+   -6.38,
+   -0.12
+  ]
+ }
+}
