@@ -68,6 +68,8 @@ NEO의 구성 요소는 네 가지이다. programmer는 예시를 읽고 program
 | `neo_on_arc_base_vectors_s42` | 기본 설정, codebook 없이 program만 추가, seed 42, GPU 2 | 17시 1분 | 첫 번째 실험과 61.4% |
 | `neo_on_arc_base_s43` | 기본 설정, 첫 번째 실험과 같은 코드, seed 43, GPU 0 | 17시 17분 | 첫 번째 실험과 평균하여 61.4% |
 
+위의 기본 설정 실험 세 개가 끝나면 GPU마다 다음 실험이 자동으로 시작된다. 5절의 세 번째 순서에 따른 code 128개와 2,048개, 그리고 codebook이 없는 비교 모델의 seed 43이다. 끝난 모델은 `scripts/arc/external/mdlarc_neo_program_measure.sh`로 4절의 두 번째부터 네 번째 항목을 측정한다.
+
 평균을 빼지 않은 첫 번째 버전 `neo_program_base_s42`는 16시 25분에 시작하여 28 epoch에서 중단했다. 정답률은 측정하지 않았다.
 
 17시 26분까지의 학습 상황은 다음과 같다. 기본 설정에서 여섯 단계가 공유하는 code는 7 epoch에 497개 중 24개까지 줄었다가 46 epoch에 512개 중 440개로 늘었다. 따라서 vector의 분포를 더 고르게 만드는 변형은 추가하지 않는다. 학습 시퀀스를 끝까지 맞힌 비율은 28 epoch에 4.7%로, vector 하나를 전달한 모델의 6.5%와 6.8%보다 낮다.
