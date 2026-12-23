@@ -10,7 +10,8 @@ the learner has made of the rules it met. The learners differ only in what they 
   more     nothing, but it may put three operations in a row, which is more search than `note` and `fold` ever do
   note     the program is kept as one item, run operation by operation when it is used
   fold     as note, and in the sleep after the stage a new code is trained, with all weights, on what the program makes of stored inputs;
-           it replaces the noted program when it does the same on at least 95% of other stored inputs
+           it replaces the noted program when it does the same on at least 95% of other stored inputs. Every code there was before, those
+           of earlier nights too, is replayed beside it
   direct   no program is looked for: a new code and all weights are trained in the sleep on the three given pairs beside the replay
 
 Every rule reports how many programs reproduce its pairs, whether one of them is right (at least 95% of 64 new inputs), and whether the one
@@ -174,8 +175,11 @@ def search(machine: Machine, items: Items, x, y, most: int):
 
 
 def sleep(machine: Machine, new_x, new_y, old_x, old_y, first: int, steps: int, lr: float, batch: int):
-    """All weights and codes on the new codes' pairs (R,m,100), numbered from `first`, half of a batch, and on the operations' pairs."""
+    """All weights and codes on the new codes' pairs (R,m,100), numbered from `first`, half of a batch, and on the pairs of every code there
+    was before (first,k,100)."""
     model, device = machine.model, machine.device
+    if len(old_x) != first:
+        raise RuntimeError(f"{first} codes to keep and pairs of {len(old_x)}")
     model.train().requires_grad_(True)
     opt, schedule = optimizer(model, lr, steps, steps // 20 + 1)
     half = batch // 2
@@ -272,6 +276,8 @@ def main() -> None:
                 model.codes.table = torch.nn.Parameter(torch.cat([model.codes.table.detach(), fresh]), requires_grad=False)
                 was = known()
                 sleep(machine, new_x, new_y, old_x, old_y, first, args.steps, args.lr, args.batch)
+                again = -(-old_x.shape[1] // new_x.shape[1])                                                     # their pairs join the replay
+                old_x, old_y = (torch.cat([o, m.repeat(1, again, 1)[:, : o.shape[1]].to(o.dtype)]) for o, m in ((old_x, new_x), (old_y, new_y)))
                 night["operations exact %, before and after"] = [was, known()]
                 kept = night["operations exact %, before and after"][0] - night["operations exact %, before and after"][1] <= 2.0
                 night["sleep kept"] = kept

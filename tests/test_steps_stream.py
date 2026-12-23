@@ -110,7 +110,12 @@ def test_every_learner_runs_with_a_real_executor(learner, data, tmp_path, monkey
         monkeypatch.setattr(s, "search", lambda machine, items, x, y, most: [(len(x), 2, 0.0, (1, 2), 1)])
     else:
         monkeypatch.setattr(s, "search", lambda machine, items, x, y, most: [(0, 1, 0.0, (1,), 1)])
+    nights, asleep = [], s.sleep
+    monkeypatch.setattr(s, "sleep", lambda machine, nx, ny, ox, oy, first, *a: nights.append((nx.clone(), ox.clone(), first)) or asleep(machine, nx, ny, ox, oy, first, *a))
     got = run(learner, data, tmp_path, monkeypatch, "--steps", "2", "--batch", "8", "--made", "4", "--rules", "2")
+    if learner != "note":                                                   # what a night learned is replayed in the later ones
+        assert [f for _, _, f in nights] == [58, 60, 62] == [len(o) for _, o, _ in nights]
+        assert all(torch.equal(nights[1][1][58:, : n.shape[1]].long(), n.long()) for n in (nights[0][0],))
     assert [r["group"] for r in got["rows"]] == ["2"] * 2 + ["3"] * 2 + ["4"] * 2 + ["test holding"] * 2 + ["test not holding"] * 2
     if learner == "direct":
         assert all("right after the sleep" in r for r in got["rows"][:6]) and got["nights"][1]["sleep kept"] in (True, False)
