@@ -1,0 +1,108 @@
+{
+ "neo_on_arc_base_all6_s42.npz": {
+  "views": 32,
+  "variance of the vectors that goes with, %": {
+   "task": {
+    "by step": [
+     85.3,
+     83.2,
+     81.0,
+     80.6,
+     78.5,
+     85.4
+    ],
+    "mean": 82.3
+   },
+   "pair in the task": {
+    "by step": [
+     4.7,
+     4.5,
+     5.1,
+     3.9,
+     5.4,
+     3.9
+    ],
+    "mean": 4.6
+   },
+   "colouring": {
+    "by step": [
+     4.4,
+     7.0,
+     5.7,
+     9.5,
+     9.8,
+     6.3
+    ],
+    "mean": 7.1
+   },
+   "orientation": {
+    "by step": [
+     5.4,
+     5.0,
+     7.8,
+     5.7,
+     5.9,
+     4.1
+    ],
+    "mean": 5.7
+   },
+   "colouring and orientation together": {
+    "by step": [
+     0.2,
+     0.3,
+     0.3,
+     0.4,
+     0.4,
+     0.2
+    ],
+    "mean": 0.3
+   }
+  },
+  "same code when, %": {
+   "only the colours differ": {
+    "by step": [
+     77.8,
+     71.0,
+     74.1,
+     65.4,
+     64.4,
+     72.2
+    ],
+    "mean": 70.8
+   },
+   "only the orientation differs": {
+    "by step": [
+     68.8,
+     70.3,
+     63.9,
+     67.9,
+     65.1,
+     70.6
+    ],
+    "mean": 67.8
+   },
+   "another pair of the task": {
+    "by step": [
+     57.1,
+     59.2,
+     53.1,
+     58.4,
+     52.4,
+     58.0
+    ],
+    "mean": 56.4
+   },
+   "a pair of another task": {
+    "by step": [
+     1.4,
+     1.1,
+     1.2,
+     1.4,
+     1.3,
+     1.4
+    ],
+    "mean": 1.3
+   }
+  }
+ }
+}
