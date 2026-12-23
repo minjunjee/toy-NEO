@@ -1,0 +1,887 @@
+{
+ "run": "neo_on_arc_base_s43.npz",
+ "tasks with a written program": 400,
+ "views": 32,
+ "use": {
+  "tasks": 1307,
+  "codes in the book": 512,
+  "codes used": 492,
+  "as if used evenly": 386.9,
+  "codes used at two steps or more": 385,
+  "different programs": 1117,
+  "agreement of two pairs of a task %": 64.2,
+  "agreement of two pairs of different tasks %": 0.6,
+  "agreement of two pairs of a task by step %": [
+   67.2,
+   67.5,
+   67.2,
+   67.2,
+   60.5,
+   55.5
+  ],
+  "tasks that hold a code at one step, median of the used": 3.0
+ },
+ "codes left when copies are one": 512,
+ "every code, best view": {
+  "1 steps": {
+   "task pairs": 8107,
+   "tasks in them": 400,
+   "likeness": 0.1361,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.152,
+   "times when dealt anew, mean and highest": [
+    1.0,
+    1.069
+   ],
+   "share of deals as high": 0.0
+  },
+  "2 steps": {
+   "task pairs": 1397,
+   "tasks in them": 379,
+   "likeness": 0.1654,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.399,
+   "times when dealt anew, mean and highest": [
+    1.001,
+    1.136
+   ],
+   "share of deals as high": 0.0
+  },
+  "3 steps": {
+   "task pairs": 939,
+   "tasks in them": 365,
+   "likeness": 0.1682,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.423,
+   "times when dealt anew, mean and highest": [
+    1.0,
+    1.183
+   ],
+   "share of deals as high": 0.0
+  },
+  "4 steps": {
+   "task pairs": 718,
+   "tasks in them": 342,
+   "likeness": 0.1743,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.475,
+   "times when dealt anew, mean and highest": [
+    0.999,
+    1.175
+   ],
+   "share of deals as high": 0.0
+  },
+  "5 steps": {
+   "task pairs": 512,
+   "tasks in them": 299,
+   "likeness": 0.1871,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.583,
+   "times when dealt anew, mean and highest": [
+    0.998,
+    1.181
+   ],
+   "share of deals as high": 0.0
+  },
+  "6 steps": {
+   "task pairs": 160,
+   "tasks in them": 159,
+   "likeness": 0.2531,
+   "likeness of any two tasks": 0.1182,
+   "times": 2.141,
+   "times when dealt anew, mean and highest": [
+    0.996,
+    1.315
+   ],
+   "share of deals as high": 0.0
+  }
+ },
+ "every code, as they are": {
+  "1 steps": {
+   "task pairs": 2386,
+   "tasks in them": 395,
+   "likeness": 0.1568,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.327,
+   "times when dealt anew, mean and highest": [
+    1.0,
+    1.132
+   ],
+   "share of deals as high": 0.0
+  },
+  "2 steps": {
+   "task pairs": 442,
+   "tasks in them": 326,
+   "likeness": 0.2003,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.695,
+   "times when dealt anew, mean and highest": [
+    1.0,
+    1.165
+   ],
+   "share of deals as high": 0.0
+  },
+  "3 steps": {
+   "task pairs": 335,
+   "tasks in them": 296,
+   "likeness": 0.204,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.726,
+   "times when dealt anew, mean and highest": [
+    0.999,
+    1.185
+   ],
+   "share of deals as high": 0.0
+  },
+  "4 steps": {
+   "task pairs": 265,
+   "tasks in them": 244,
+   "likeness": 0.2108,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.784,
+   "times when dealt anew, mean and highest": [
+    0.998,
+    1.2
+   ],
+   "share of deals as high": 0.0
+  },
+  "5 steps": {
+   "task pairs": 181,
+   "tasks in them": 183,
+   "likeness": 0.2203,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.864,
+   "times when dealt anew, mean and highest": [
+    0.998,
+    1.223
+   ],
+   "share of deals as high": 0.0
+  },
+  "6 steps": {
+   "task pairs": 44,
+   "tasks in them": 66,
+   "likeness": 0.3469,
+   "likeness of any two tasks": 0.1182,
+   "times": 2.935,
+   "times when dealt anew, mean and highest": [
+    0.996,
+    1.726
+   ],
+   "share of deals as high": 0.0
+  }
+ },
+ "copies as one, best view": {
+  "1 steps": {
+   "task pairs": 8107,
+   "tasks in them": 400,
+   "likeness": 0.1361,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.152,
+   "times when dealt anew, mean and highest": [
+    1.0,
+    1.069
+   ],
+   "share of deals as high": 0.0
+  },
+  "2 steps": {
+   "task pairs": 1397,
+   "tasks in them": 379,
+   "likeness": 0.1654,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.399,
+   "times when dealt anew, mean and highest": [
+    1.001,
+    1.136
+   ],
+   "share of deals as high": 0.0
+  },
+  "3 steps": {
+   "task pairs": 939,
+   "tasks in them": 365,
+   "likeness": 0.1682,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.423,
+   "times when dealt anew, mean and highest": [
+    1.0,
+    1.183
+   ],
+   "share of deals as high": 0.0
+  },
+  "4 steps": {
+   "task pairs": 718,
+   "tasks in them": 342,
+   "likeness": 0.1743,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.475,
+   "times when dealt anew, mean and highest": [
+    0.999,
+    1.175
+   ],
+   "share of deals as high": 0.0
+  },
+  "5 steps": {
+   "task pairs": 512,
+   "tasks in them": 299,
+   "likeness": 0.1871,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.583,
+   "times when dealt anew, mean and highest": [
+    0.998,
+    1.181
+   ],
+   "share of deals as high": 0.0
+  },
+  "6 steps": {
+   "task pairs": 160,
+   "tasks in them": 159,
+   "likeness": 0.2531,
+   "likeness of any two tasks": 0.1182,
+   "times": 2.141,
+   "times when dealt anew, mean and highest": [
+    0.996,
+    1.315
+   ],
+   "share of deals as high": 0.0
+  }
+ },
+ "copies as one, as they are": {
+  "1 steps": {
+   "task pairs": 2386,
+   "tasks in them": 395,
+   "likeness": 0.1568,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.327,
+   "times when dealt anew, mean and highest": [
+    1.0,
+    1.132
+   ],
+   "share of deals as high": 0.0
+  },
+  "2 steps": {
+   "task pairs": 442,
+   "tasks in them": 326,
+   "likeness": 0.2003,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.695,
+   "times when dealt anew, mean and highest": [
+    1.0,
+    1.165
+   ],
+   "share of deals as high": 0.0
+  },
+  "3 steps": {
+   "task pairs": 335,
+   "tasks in them": 296,
+   "likeness": 0.204,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.726,
+   "times when dealt anew, mean and highest": [
+    0.999,
+    1.185
+   ],
+   "share of deals as high": 0.0
+  },
+  "4 steps": {
+   "task pairs": 265,
+   "tasks in them": 244,
+   "likeness": 0.2108,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.784,
+   "times when dealt anew, mean and highest": [
+    0.998,
+    1.2
+   ],
+   "share of deals as high": 0.0
+  },
+  "5 steps": {
+   "task pairs": 181,
+   "tasks in them": 183,
+   "likeness": 0.2203,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.864,
+   "times when dealt anew, mean and highest": [
+    0.998,
+    1.223
+   ],
+   "share of deals as high": 0.0
+  },
+  "6 steps": {
+   "task pairs": 44,
+   "tasks in them": 66,
+   "likeness": 0.3469,
+   "likeness of any two tasks": 0.1182,
+   "times": 2.935,
+   "times when dealt anew, mean and highest": [
+    0.996,
+    1.726
+   ],
+   "share of deals as high": 0.0
+  }
+ },
+ "without book": {
+  "once_base_s42.npz": {
+   "every code, best view": {
+    "the run": {
+     "task pairs": 939,
+     "times": 1.423
+    },
+    "times at as many task pairs": 1.788,
+    "inside the range measured": true,
+    "by number of codes": {
+     "32": {
+      "task pairs": 3824,
+      "times": 1.298,
+      "seeds": [
+       1.293,
+       1.271,
+       1.299,
+       1.331
+      ]
+     },
+     "64": {
+      "task pairs": 2240,
+      "times": 1.464,
+      "seeds": [
+       1.386,
+       1.494,
+       1.495,
+       1.481
+      ]
+     },
+     "128": {
+      "task pairs": 1416,
+      "times": 1.598,
+      "seeds": [
+       1.563,
+       1.606,
+       1.623,
+       1.599
+      ]
+     },
+     "256": {
+      "task pairs": 1034,
+      "times": 1.746,
+      "seeds": [
+       1.724,
+       1.777,
+       1.743,
+       1.74
+      ]
+     },
+     "512": {
+      "task pairs": 693,
+      "times": 1.918,
+      "seeds": [
+       1.945,
+       1.896,
+       1.95,
+       1.881
+      ]
+     },
+     "1024": {
+      "task pairs": 446,
+      "times": 2.109,
+      "seeds": [
+       2.193,
+       2.038,
+       2.174,
+       2.031
+      ]
+     }
+    }
+   },
+   "copies as one, best view": {
+    "the run": {
+     "task pairs": 939,
+     "times": 1.423
+    },
+    "times at as many task pairs": 1.788,
+    "inside the range measured": true,
+    "by number of codes": {
+     "32": {
+      "task pairs": 3824,
+      "times": 1.298,
+      "seeds": [
+       1.293,
+       1.271,
+       1.299,
+       1.331
+      ]
+     },
+     "64": {
+      "task pairs": 2240,
+      "times": 1.464,
+      "seeds": [
+       1.386,
+       1.494,
+       1.495,
+       1.481
+      ]
+     },
+     "128": {
+      "task pairs": 1416,
+      "times": 1.598,
+      "seeds": [
+       1.563,
+       1.606,
+       1.623,
+       1.599
+      ]
+     },
+     "256": {
+      "task pairs": 1034,
+      "times": 1.746,
+      "seeds": [
+       1.724,
+       1.777,
+       1.743,
+       1.74
+      ]
+     },
+     "512": {
+      "task pairs": 693,
+      "times": 1.918,
+      "seeds": [
+       1.945,
+       1.896,
+       1.95,
+       1.881
+      ]
+     },
+     "1024": {
+      "task pairs": 446,
+      "times": 2.109,
+      "seeds": [
+       2.193,
+       2.038,
+       2.174,
+       2.031
+      ]
+     }
+    }
+   },
+   "every code, as they are": {
+    "the run": {
+     "task pairs": 335,
+     "times": 1.726
+    },
+    "times at as many task pairs": 2.262,
+    "inside the range measured": true,
+    "by number of codes": {
+     "32": {
+      "task pairs": 855,
+      "times": 1.582,
+      "seeds": [
+       1.548,
+       1.584,
+       1.556,
+       1.638
+      ]
+     },
+     "64": {
+      "task pairs": 669,
+      "times": 1.76,
+      "seeds": [
+       1.592,
+       1.886,
+       1.744,
+       1.82
+      ]
+     },
+     "128": {
+      "task pairs": 521,
+      "times": 1.929,
+      "seeds": [
+       1.955,
+       1.892,
+       1.951,
+       1.916
+      ]
+     },
+     "256": {
+      "task pairs": 452,
+      "times": 2.091,
+      "seeds": [
+       2.076,
+       2.18,
+       2.079,
+       2.03
+      ]
+     },
+     "512": {
+      "task pairs": 309,
+      "times": 2.308,
+      "seeds": [
+       2.368,
+       2.171,
+       2.322,
+       2.373
+      ]
+     },
+     "1024": {
+      "task pairs": 214,
+      "times": 2.533,
+      "seeds": [
+       2.579,
+       2.52,
+       2.474,
+       2.559
+      ]
+     }
+    }
+   },
+   "copies as one, as they are": {
+    "the run": {
+     "task pairs": 335,
+     "times": 1.726
+    },
+    "times at as many task pairs": 2.262,
+    "inside the range measured": true,
+    "by number of codes": {
+     "32": {
+      "task pairs": 855,
+      "times": 1.582,
+      "seeds": [
+       1.548,
+       1.584,
+       1.556,
+       1.638
+      ]
+     },
+     "64": {
+      "task pairs": 669,
+      "times": 1.76,
+      "seeds": [
+       1.592,
+       1.886,
+       1.744,
+       1.82
+      ]
+     },
+     "128": {
+      "task pairs": 521,
+      "times": 1.929,
+      "seeds": [
+       1.955,
+       1.892,
+       1.951,
+       1.916
+      ]
+     },
+     "256": {
+      "task pairs": 452,
+      "times": 2.091,
+      "seeds": [
+       2.076,
+       2.18,
+       2.079,
+       2.03
+      ]
+     },
+     "512": {
+      "task pairs": 309,
+      "times": 2.308,
+      "seeds": [
+       2.368,
+       2.171,
+       2.322,
+       2.373
+      ]
+     },
+     "1024": {
+      "task pairs": 214,
+      "times": 2.533,
+      "seeds": [
+       2.579,
+       2.52,
+       2.474,
+       2.559
+      ]
+     }
+    }
+   }
+  },
+  "neo_on_arc_base_vectors_s42.npz": {
+   "every code, best view": {
+    "the run": {
+     "task pairs": 939,
+     "times": 1.423
+    },
+    "times at as many task pairs": 1.689,
+    "inside the range measured": true,
+    "by number of codes": {
+     "32": {
+      "task pairs": 8658,
+      "times": 1.213,
+      "seeds": [
+       1.211,
+       1.187,
+       1.197,
+       1.258
+      ]
+     },
+     "64": {
+      "task pairs": 5575,
+      "times": 1.282,
+      "seeds": [
+       1.317,
+       1.255,
+       1.253,
+       1.301
+      ]
+     },
+     "128": {
+      "task pairs": 3194,
+      "times": 1.397,
+      "seeds": [
+       1.398,
+       1.44,
+       1.369,
+       1.382
+      ]
+     },
+     "256": {
+      "task pairs": 1608,
+      "times": 1.567,
+      "seeds": [
+       1.548,
+       1.549,
+       1.529,
+       1.644
+      ]
+     },
+     "512": {
+      "task pairs": 862,
+      "times": 1.709,
+      "seeds": [
+       1.701,
+       1.653,
+       1.752,
+       1.729
+      ]
+     },
+     "1024": {
+      "task pairs": 463,
+      "times": 1.871,
+      "seeds": [
+       1.832,
+       1.888,
+       1.892,
+       1.871
+      ]
+     }
+    }
+   },
+   "copies as one, best view": {
+    "the run": {
+     "task pairs": 939,
+     "times": 1.423
+    },
+    "times at as many task pairs": 1.689,
+    "inside the range measured": true,
+    "by number of codes": {
+     "32": {
+      "task pairs": 8658,
+      "times": 1.213,
+      "seeds": [
+       1.211,
+       1.187,
+       1.197,
+       1.258
+      ]
+     },
+     "64": {
+      "task pairs": 5575,
+      "times": 1.282,
+      "seeds": [
+       1.317,
+       1.255,
+       1.253,
+       1.301
+      ]
+     },
+     "128": {
+      "task pairs": 3194,
+      "times": 1.397,
+      "seeds": [
+       1.398,
+       1.44,
+       1.369,
+       1.382
+      ]
+     },
+     "256": {
+      "task pairs": 1608,
+      "times": 1.567,
+      "seeds": [
+       1.548,
+       1.549,
+       1.529,
+       1.644
+      ]
+     },
+     "512": {
+      "task pairs": 862,
+      "times": 1.709,
+      "seeds": [
+       1.701,
+       1.653,
+       1.752,
+       1.729
+      ]
+     },
+     "1024": {
+      "task pairs": 463,
+      "times": 1.871,
+      "seeds": [
+       1.832,
+       1.888,
+       1.892,
+       1.871
+      ]
+     }
+    }
+   },
+   "every code, as they are": {
+    "the run": {
+     "task pairs": 335,
+     "times": 1.726
+    },
+    "times at as many task pairs": 2.025,
+    "inside the range measured": true,
+    "by number of codes": {
+     "32": {
+      "task pairs": 4778,
+      "times": 1.316,
+      "seeds": [
+       1.311,
+       1.281,
+       1.312,
+       1.361
+      ]
+     },
+     "64": {
+      "task pairs": 2900,
+      "times": 1.399,
+      "seeds": [
+       1.452,
+       1.336,
+       1.394,
+       1.412
+      ]
+     },
+     "128": {
+      "task pairs": 1379,
+      "times": 1.575,
+      "seeds": [
+       1.594,
+       1.596,
+       1.537,
+       1.573
+      ]
+     },
+     "256": {
+      "task pairs": 688,
+      "times": 1.766,
+      "seeds": [
+       1.754,
+       1.736,
+       1.707,
+       1.865
+      ]
+     },
+     "512": {
+      "task pairs": 384,
+      "times": 1.972,
+      "seeds": [
+       1.959,
+       1.865,
+       2.041,
+       2.023
+      ]
+     },
+     "1024": {
+      "task pairs": 207,
+      "times": 2.211,
+      "seeds": [
+       2.229,
+       2.228,
+       2.173,
+       2.212
+      ]
+     }
+    }
+   },
+   "copies as one, as they are": {
+    "the run": {
+     "task pairs": 335,
+     "times": 1.726
+    },
+    "times at as many task pairs": 2.025,
+    "inside the range measured": true,
+    "by number of codes": {
+     "32": {
+      "task pairs": 4778,
+      "times": 1.316,
+      "seeds": [
+       1.311,
+       1.281,
+       1.312,
+       1.361
+      ]
+     },
+     "64": {
+      "task pairs": 2900,
+      "times": 1.399,
+      "seeds": [
+       1.452,
+       1.336,
+       1.394,
+       1.412
+      ]
+     },
+     "128": {
+      "task pairs": 1379,
+      "times": 1.575,
+      "seeds": [
+       1.594,
+       1.596,
+       1.537,
+       1.573
+      ]
+     },
+     "256": {
+      "task pairs": 688,
+      "times": 1.766,
+      "seeds": [
+       1.754,
+       1.736,
+       1.707,
+       1.865
+      ]
+     },
+     "512": {
+      "task pairs": 384,
+      "times": 1.972,
+      "seeds": [
+       1.959,
+       1.865,
+       2.041,
+       2.023
+      ]
+     },
+     "1024": {
+      "task pairs": 207,
+      "times": 2.211,
+      "seeds": [
+       2.229,
+       2.228,
+       2.173,
+       2.212
+      ]
+     }
+    }
+   }
+  }
+ }
+}
