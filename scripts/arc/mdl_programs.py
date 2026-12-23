@@ -26,6 +26,9 @@
             from drawing the tasks again and the paired difference between two runs. Also for code 1 alone and for codes 2.. shared
             under another code 1. Runs without a codebook get k-means codes, as many as --entries.
 
+  parts     needs no GPU. What the programs depend on: which task it is, which pair of the task, its colouring, its orientation. A program that is a
+            name of the task depends on the task alone; one that says what to do with these grids has to change with their colours.
+
     MDLARC_NEO_... of the run <venv>/bin/python scripts/arc/mdl_programs.py read --code <copy>/src --checkpoint <run>.pt --out <big disk>/x.npz
     python scripts/arc/mdl_programs.py compare --run x.npz --without y.npz z.npz --out docs/reports/x.json
 """
@@ -271,6 +274,47 @@ def steps(args) -> None:
     print(json.dumps(out, indent=1))
 
 
+def parts_of(values: np.ndarray, starts: np.ndarray, turns: int = 8) -> dict:
+    """values (colourings * turns, pairs, steps, any) -> per step, the shares of their variance that go with the task, with the pair inside the task, with
+    the pair's colouring, with its orientation, and with the last two together. The five add up to 1."""
+    views, pairs, length, _ = values.shape
+    task, middle = np.repeat(np.arange(len(starts) - 1), np.diff(starts)), values.mean((0, 1))
+    pair = values.mean(0)
+    whole = np.stack([pair[a:b].mean(0) for a, b in zip(starts[:-1], starts[1:])])
+    looks = values.reshape(views // turns, turns, pairs, length, -1)
+    parts = {"task": views * ((whole[task] - middle) ** 2).sum((0, 2)), "pair in the task": views * ((pair - whole[task]) ** 2).sum((0, 2)),
+             "colouring": turns * ((looks.mean(1) - pair) ** 2).sum((0, 1, 3)), "orientation": views // turns * ((looks.mean(0) - pair) ** 2).sum((0, 1, 3))}
+    total = ((values - middle) ** 2).sum((0, 1, 3))
+    return {k: v / total for k, v in (parts | {"colouring and orientation together": total - sum(parts.values())}).items()}
+
+
+def same_code(chosen: np.ndarray, starts: np.ndarray, turns: int = 8) -> dict:
+    """chosen (colourings * turns, pairs, steps) -> per step, how often two looks at one pair that differ only in colours, or only in orientation, get the
+    same code, and how often two pairs do in the same look: of one task, and of two tasks."""
+    looks, pairs = chosen.reshape(len(chosen) // turns, turns, *chosen.shape[1:]), np.arange(chosen.shape[1])
+    two = lambda n: [(a, b) for a in range(n) for b in range(a)]  # noqa: E731
+    out = {"only the colours differ": np.mean([(looks[a] == looks[b]).mean((0, 1)) for a, b in two(len(looks))], 0) if len(looks) > 1 else None,
+           "only the orientation differs": np.mean([(looks[:, a] == looks[:, b]).mean((0, 1)) for a, b in two(turns)], 0)}
+    task, following = np.repeat(np.arange(len(starts) - 1), np.diff(starts)), pairs + 1
+    following[starts[1:] - 1] = starts[:-1]                              # the last pair of a task is followed by its first
+    other = np.random.default_rng(0).permutation(len(pairs))
+    for name, mate, use in (("another pair of the task", following, following != pairs), ("a pair of another task", other, task != task[other])):
+        out[name] = (chosen[:, use] == chosen[:, mate[use]]).mean((0, 1))
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def parts(args) -> None:
+    out = {}
+    for path in args.runs:
+        run = np.load(path, allow_pickle=False)
+        percent = lambda got: {k: {"by step": [round(100 * float(x), 1) for x in v], "mean": round(100 * float(v.mean()), 1)} for k, v in got.items()}  # noqa: E731
+        out[path.name] = {"views": int(run["vectors"].shape[0]), "variance of the vectors that goes with, %": percent(parts_of(run["vectors"].astype(np.float64), run["starts"]))}
+        if "chosen" in run.files:
+            out[path.name]["same code when, %"] = percent(same_code(run["chosen"], run["starts"]))
+    args.out.write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
 def bits_shared(programs: np.ndarray, entries: int, later: bool = False) -> np.ndarray:
     """programs (tasks, views, steps) -> (tasks, tasks) the bits of the codes two tasks share at the same step, one task as it is and the other in
     the view that fits best. A code has -log2 of its share among all codes of all programs. later: only steps 2.., and only where the
@@ -405,6 +449,9 @@ def main() -> None:
     t = sub.add_parser("steps", help="do the steps of a program say different things")
     t.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of `read`")
     t.add_argument("--out", type=Path, required=True)
+    v = sub.add_parser("parts", help="do programs depend on the task alone, or on its colours and orientation too")
+    v.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of `read`, 8 orientations of every colouring")
+    v.add_argument("--out", type=Path, required=True)
     k = sub.add_parser("ranked", help="likeness of the task pairs that share the most bits, with intervals and paired differences")
     k.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of runs with a codebook")
     k.add_argument("--without", type=Path, nargs="*", help="readings of runs without a codebook, of the same tasks")
@@ -414,7 +461,7 @@ def main() -> None:
     k.add_argument("--draws", type=int, default=400)
     k.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    dict(read=read, compare=compare, steps=steps, ranked=ranked)[args.do](args)
+    dict(read=read, compare=compare, steps=steps, ranked=ranked, parts=parts)[args.do](args)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/arc"))
 import mdl_programs as m  # noqa: E402
@@ -116,3 +117,30 @@ def test_ranked_tells_codes_that_mean_something_from_names(tmp_path, monkeypatch
     assert got["difference, the run less the other"]["good"]["all codes"]["names"]["first 200"][1] > 1
     same = got["difference, the run less the other"]["good"]["all codes"]["k-means on free, seed 0"]["first 200"]
     assert same == [0, 0, 0] and "one" not in got["code 1 alone"] and got["all codes"]["one"]["first 200"]["times"] > 2
+
+
+def test_parts_find_what_the_programs_were_made_of():
+    draw, starts = np.random.default_rng(0), np.array([0, 3, 5, 9, 60])
+    task = np.repeat(np.arange(4), np.diff(starts))
+    of_task, of_pair, of_colours, of_turn = draw.normal(size=(4, 5)), draw.normal(size=(60, 5)), draw.normal(size=(4, 60, 5)), draw.normal(size=(8, 60, 5))
+    of_pair -= np.stack([of_pair[task == t].mean(0) for t in range(4)])[task]
+    of_colours, of_turn = of_colours - of_colours.mean(0), of_turn - of_turn.mean(0)
+    look = np.arange(32)
+    steps = [of_task[task][None] + 0 * of_turn[look % 8], of_colours[look // 8], of_turn[look % 8], of_pair[None] + 0 * of_turn[look % 8]]
+    got = m.parts_of(np.stack(steps, 2), starts)
+    for step, name in enumerate(("task", "colouring", "orientation", "pair in the task")):
+        assert got[name][step] == pytest.approx(1) and sum(v[step] for v in got.values()) == pytest.approx(1)
+    mixed = m.parts_of(sum(steps)[:, :, None], starts)
+    total = ((sum(steps) - sum(steps).mean((0, 1))) ** 2).sum()
+    assert mixed["colouring"][0] == pytest.approx(8 * (of_colours ** 2).sum() / total)
+
+
+def test_same_code_counts_looks_and_pairs_apart():
+    starts, look, pair = np.array([0, 2, 5]), np.arange(32)[:, None], np.arange(5)[None]
+    task = np.array([0, 0, 1, 1, 1])[None]
+    chosen = np.stack([task + 0 * look, look // 8 + 0 * pair, look % 8 + 0 * pair, pair + 0 * look], 2)
+    got = m.same_code(chosen, starts)
+    assert got["only the colours differ"].tolist() == [1, 0, 1, 1]
+    assert got["only the orientation differs"].tolist() == [1, 1, 0, 1]
+    assert got["another pair of the task"].tolist() == [1, 1, 1, 0]
+    assert got["a pair of another task"].tolist() == [0, 1, 1, 0]
