@@ -1,0 +1,184 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_k128_s42": 51.88,
+  "neo_on_arc_base_s42": 51.62,
+  "neo_on_arc_base_vectors_s43": 55.12,
+  "neo_on_arc_base_s43": 49.38,
+  "neo_once_base_s43": 60.5,
+  "codes512": 50.5,
+  "vectors": 56.56,
+  "one_vector": 61.44
+ },
+ "runs": {
+  "neo_on_arc_base_k128_s42": [
+   "neo_on_arc_base_k128_s42"
+  ],
+  "neo_on_arc_base_s42": [
+   "neo_on_arc_base_s42"
+  ],
+  "neo_on_arc_base_vectors_s43": [
+   "neo_on_arc_base_vectors_s43"
+  ],
+  "neo_on_arc_base_s43": [
+   "neo_on_arc_base_s43"
+  ],
+  "neo_once_base_s43": [
+   "neo_once_base_s43"
+  ],
+  "codes512": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "vectors": [
+   "neo_on_arc_base_vectors_s42",
+   "neo_on_arc_base_vectors_s43"
+  ],
+  "one_vector": [
+   "neo_once_base",
+   "neo_once_base_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_k128_s42 - neo_on_arc_base_s42": [
+   0.25,
+   -3.0,
+   3.5
+  ],
+  "neo_on_arc_base_k128_s42 - neo_on_arc_base_vectors_s43": [
+   -3.25,
+   -7.25,
+   0.62
+  ],
+  "neo_on_arc_base_k128_s42 - neo_on_arc_base_s43": [
+   2.5,
+   -1.0,
+   5.88
+  ],
+  "neo_on_arc_base_k128_s42 - neo_once_base_s43": [
+   -8.62,
+   -12.62,
+   -4.88
+  ],
+  "neo_on_arc_base_k128_s42 - codes512": [
+   1.38,
+   -1.5,
+   4.25
+  ],
+  "neo_on_arc_base_k128_s42 - vectors": [
+   -4.69,
+   -8.12,
+   -1.37
+  ],
+  "neo_on_arc_base_k128_s42 - one_vector": [
+   -9.56,
+   -13.38,
+   -5.88
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_vectors_s43": [
+   -3.5,
+   -7.25,
+   0.12
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_s43": [
+   2.25,
+   -1.12,
+   5.62
+  ],
+  "neo_on_arc_base_s42 - neo_once_base_s43": [
+   -8.88,
+   -12.75,
+   -5.12
+  ],
+  "neo_on_arc_base_s42 - codes512": [
+   1.12,
+   -0.56,
+   2.81
+  ],
+  "neo_on_arc_base_s42 - vectors": [
+   -4.94,
+   -8.19,
+   -1.81
+  ],
+  "neo_on_arc_base_s42 - one_vector": [
+   -9.81,
+   -13.5,
+   -6.25
+  ],
+  "neo_on_arc_base_vectors_s43 - neo_on_arc_base_s43": [
+   5.75,
+   2.38,
+   9.25
+  ],
+  "neo_on_arc_base_vectors_s43 - neo_once_base_s43": [
+   -5.38,
+   -8.88,
+   -1.88
+  ],
+  "neo_on_arc_base_vectors_s43 - codes512": [
+   4.62,
+   1.56,
+   7.81
+  ],
+  "neo_on_arc_base_vectors_s43 - vectors": [
+   -1.44,
+   -3.0,
+   0.12
+  ],
+  "neo_on_arc_base_vectors_s43 - one_vector": [
+   -6.31,
+   -9.5,
+   -3.19
+  ],
+  "neo_on_arc_base_s43 - neo_once_base_s43": [
+   -11.12,
+   -14.88,
+   -7.38
+  ],
+  "neo_on_arc_base_s43 - codes512": [
+   -1.12,
+   -2.81,
+   0.56
+  ],
+  "neo_on_arc_base_s43 - vectors": [
+   -7.19,
+   -10.31,
+   -4.12
+  ],
+  "neo_on_arc_base_s43 - one_vector": [
+   -12.06,
+   -15.5,
+   -8.62
+  ],
+  "neo_once_base_s43 - codes512": [
+   10.0,
+   6.69,
+   13.38
+  ],
+  "neo_once_base_s43 - vectors": [
+   3.94,
+   1.06,
+   6.94
+  ],
+  "neo_once_base_s43 - one_vector": [
+   -0.94,
+   -2.44,
+   0.5
+  ],
+  "codes512 - vectors": [
+   -6.06,
+   -8.81,
+   -3.44
+  ],
+  "codes512 - one_vector": [
+   -10.94,
+   -14.06,
+   -7.88
+  ],
+  "vectors - one_vector": [
+   -4.88,
+   -7.5,
+   -2.31
+  ]
+ }
+}
