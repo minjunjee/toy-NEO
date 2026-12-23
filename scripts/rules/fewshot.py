@@ -213,7 +213,7 @@ def in_context(model, tests: Tests, batch: int = 32) -> dict:
 
 def load(run: Path, device):
     saved = torch.load(run / "model.pt", map_location=device, weights_only=False)
-    model = nets.build(saved["kind"], len(saved["rules"])).to(device)
+    model = nets.build(saved["kind"], len(saved["rules"]) * saved.get("codes a rule", 1)).to(device)
     model.load_state_dict(saved["model"])
     return model.eval().requires_grad_(False), saved
 

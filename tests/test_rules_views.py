@@ -200,3 +200,41 @@ def test_the_vote_and_the_own_view_of_a_learner_that_copies():
     tests = fewshot.Tests(x, y, ["new"], {1: np.zeros((1, 1, 1), int)}, 1, torch.device("cpu"))
     got = views.in_context(lambda ex, ey, qx: torch.nn.functional.one_hot(qx, 10).float(), tests, nets.Views(), batch=3)
     assert float(got["in context, vote"][1]) == float(got["in context, own view"][1]) == 0.5
+
+
+@pytest.mark.parametrize("kind", ("split", "one_code"))
+def test_a_code_learner_can_learn_every_rule_in_every_view(kind, folder, tmp_path, monkeypatch):
+    run = trained(kind, folder, tmp_path / kind, monkeypatch, "--views")
+    model, saved = fewshot.load(run, "cpu")
+    table = model.where.table if kind == "split" else model.code.table
+    assert saved["codes a rule"] == 44 and len(table) == 4 * 44
+    monkeypatch.setattr(sys, "argv", ["fewshot", "--run", str(run), "--world", str(folder), "--device", "cpu", "--fit-steps", "1"])
+    fewshot.main()
+    monkeypatch.setattr(sys, "argv", ["views", "--run", str(run), "--world", str(folder), "--device", "cpu"])
+    with pytest.raises(SystemExit, match="every view"):
+        views.main()
+
+
+def test_the_code_of_a_view_is_trained_on_the_rule_in_that_view(monkeypatch):
+    data = type("Data", (), {"device": "cpu", "batch": lambda self, n: (torch.arange(n) % 3, x[:n], y[:n], x[:n] > 4)})()
+    torch.manual_seed(0)
+    x, y = torch.randint(0, 10, (64, 100)), torch.randint(0, 10, (64, 100))
+    seen = {}
+
+    class Watch(nets.Split):
+        def __init__(self):
+            torch.nn.Module.__init__(self)
+            self.where, self.what = (lambda r, noise: seen.update(rule=r) or torch.zeros(len(r), 1)), (lambda r, noise: torch.zeros(len(r), 1))
+
+        def select_loss(self, a, mark, code):
+            seen.update(x=a, mark=mark)
+            return torch.zeros(len(a)), torch.ones(len(a), dtype=torch.bool)
+
+        def act_loss(self, a, b, mark, code):
+            seen.update(y=b)
+            return torch.zeros(len(a)), torch.ones(len(a), dtype=torch.bool)
+    sight = nets.Views()
+    pretrain.step_loss(Watch(), "split", data, 64, 6, 0.0, 0.0, sight)
+    view = seen["rule"] % 44
+    assert torch.equal(seen["rule"] // 44, torch.arange(64) % 3) and len(view.unique()) > 20
+    assert torch.equal(sight.off(seen["x"], view), x) and torch.equal(sight.off(seen["y"], view), y) and torch.equal(sight.mark_off(seen["mark"], view), x > 4)

@@ -195,6 +195,8 @@ def main() -> None:
     torch.manual_seed(0); torch.set_float32_matmul_precision("high")
     model, saved = fewshot.load(args.run, device)
     kind, rules, seed = saved["kind"], [tuple(r) for r in saved["rules"]], saved["args"]["seed"]
+    if saved.get("codes a rule", 1) > 1:
+        raise SystemExit("this learner has a code for every view already: scripts/rules/fewshot.py tries them all")
     if device.type == "cuda":
         for net in ("selector", "executor", "net"):
             if hasattr(model, net):

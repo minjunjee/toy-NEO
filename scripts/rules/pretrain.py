@@ -4,7 +4,8 @@
 Every run sees the same number of distinct pairs (--pairs, divided over its rules) and takes the same number of updates on the same
 number of output grids, so runs differ only in how many rules those pairs show. A code learner takes a batch of pairs with their
 rules' codes. The in-context learner takes a quarter as many groups: 1 to --examples example pairs of one rule and four new inputs. With
---views it sees every group turned or flipped at random and with its nine colours permuted, as models for ARC are trained.
+--views it sees every group turned or flipped at random and with its nine colours permuted, as models for ARC are trained. A code learner
+with --views learns every rule also in each of the 43 other views of nets.Views, as so many more rules with codes of their own.
 
     python scripts/rules/pretrain.py --kind split --rules 128 --seed 0 --out runs/rules/split_r128_s0
 """
@@ -63,6 +64,9 @@ def step_loss(model, kind: str, data: Known, batch: int, examples: int, noise: f
         want = y[:, n:]
         return F.cross_entropy(z.flatten(0, 2), want.flatten()), (z.argmax(-1) == want).all(-1).float().mean()
     rule, x, y, mark = data.batch(batch)
+    if views is not None:
+        view = torch.randint(len(views), (batch,), device=data.device)
+        rule, x, y, mark = rule * len(views) + view, views.on(x, view), views.on(y, view), views.mark_on(mark, view)
     if kind == "one_code":
         code = model.code(rule, noise)
         loss, right = model.loss(x, y, code)
@@ -74,8 +78,9 @@ def step_loss(model, kind: str, data: Known, batch: int, examples: int, noise: f
 
 
 @torch.no_grad()
-def known_exact(model, kind: str, fresh: Known, examples: int = 3) -> float:
-    """Share of fresh pairs of the known rules answered exactly: with the rule's own codes, or from `examples` pairs in context."""
+def known_exact(model, kind: str, fresh: Known, examples: int = 3, codes: int = 1) -> float:
+    """Share of fresh pairs of the known rules answered exactly: with the rule's own codes, or from `examples` pairs in context. `codes` is
+    how many codes a rule has, one a view; the first is that of the grid as it is."""
     model.eval()
     right = []
     with torch.autocast(fresh.x.device.type, dtype=torch.bfloat16):
@@ -84,7 +89,7 @@ def known_exact(model, kind: str, fresh: Known, examples: int = 3) -> float:
                 x, y = fresh.x[r].long(), fresh.y[r].long()
                 right.append((model(x[:, :examples], y[:, :examples], x[:, examples:]).argmax(-1) == y[:, examples:]).all(-1).float().mean(1))
         else:
-            rule = torch.arange(fresh.rules, device=fresh.device).repeat_interleave(fresh.m)
+            rule = torch.arange(fresh.rules, device=fresh.device).repeat_interleave(fresh.m) * codes
             for r, x, y in zip(rule.split(4096), fresh.x.flatten(0, 1).split(4096), fresh.y.flatten(0, 1).split(4096)):
                 x, y = x.long(), y.long()
                 out = model.answer(x, model.code(r)) if kind == "one_code" else model.answer(x, model.where(r), model.what(r))[0]
@@ -110,14 +115,13 @@ def main() -> None:
     parser.add_argument("--prior", type=float, default=1e-3, help="weight of the mean square of the codes")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--workers", type=int, default=64)
-    parser.add_argument("--views", action="store_true", help="in context: random turns, flips and colours of every group")
+    parser.add_argument("--views", action="store_true", help="in context: random turns, flips and colours of every group; with codes: every rule in all 44 views, a code each")
     parser.add_argument("--no-compile", action="store_true")
     parser.add_argument("--log-every", type=int, default=500)
     args = parser.parse_args()
     device = torch.device(args.device)
-    if args.views and args.kind != "in_context":
-        raise SystemExit("--views is for the learner that reads its examples: a code belongs to a rule in one view")
     views = nets.Views(device) if args.views else None
+    codes = len(views) if args.views and args.kind != "in_context" else 1
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     torch.set_float32_matmul_precision("high")
     info = json.loads((args.world / "rules.json").read_text())
@@ -127,7 +131,7 @@ def main() -> None:
     fresh = Known(rules, max(11, 4096 // len(rules)), f"fresh/{args.seed}", device, args.workers)
     made = time.time() - started
     torch.manual_seed(args.seed)
-    model = nets.build(args.kind, len(rules)).to(device)
+    model = nets.build(args.kind, len(rules) * codes).to(device)
     opt, schedule = optimizer(model, args.lr, args.steps, args.warmup)
     run = step_loss if args.no_compile else torch.compile(step_loss)
     if not args.no_compile and args.kind == "in_context":               # a graph a number of examples: only the network is compiled
@@ -148,10 +152,10 @@ def main() -> None:
             n = args.log_every if step % args.log_every == 0 else step % args.log_every
             row = {"step": step, "loss": round(float(total) / n, 5), "batch exact %": round(100 * float(exact) / n, 2), "seconds": round(time.time() - started)}
             if step % (10 * args.log_every) == 0 or step == args.steps:
-                row["fresh pairs of known rules exact %"] = known_exact(model, args.kind, fresh)
+                row["fresh pairs of known rules exact %"] = known_exact(model, args.kind, fresh, codes=codes)
             log.write(json.dumps(row) + "\n"); log.flush(); print(json.dumps(row), flush=True)
             total, exact = 0.0, 0.0
-    torch.save({"model": model.state_dict(), "kind": args.kind, "rules": rules, "args": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}}, args.out / "model.pt")
+    torch.save({"model": model.state_dict(), "kind": args.kind, "rules": rules, "codes a rule": codes, "args": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}}, args.out / "model.pt")
 
 
 if __name__ == "__main__":
