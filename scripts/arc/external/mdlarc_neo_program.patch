@@ -216,30 +216,37 @@ diff -ruN --exclude __pycache__ mdlARC/src/group_attention.py mdlARC_neo_program
          demo_keys = demo_indices
 diff -ruN --exclude __pycache__ mdlARC/src/neo_program.py mdlARC_neo_program/src/neo_program.py
 --- mdlARC/src/neo_program.py	1970-01-01 00:00:00.000000000 +0000
-+++ mdlARC_neo_program/src/neo_program.py	2026-12-23 07:02:28.971429764 +0000
-@@ -0,0 +1,82 @@
++++ mdlARC_neo_program/src/neo_program.py	2026-12-23 07:39:23.468187322 +0000
+@@ -0,0 +1,126 @@
 +"""A program over one shared codebook between the programmer and the executor (toy-NEO, 2026-12-23).
 +
 +Under MDLARC_NEO_CODE=once a demonstration pair is run alone through the whole stack, and the target pair reads the final state of
 +the pair's end token, one vector, at every layer. MDLARC_NEO_PROGRAM puts a program in that place:
 +
 +  read     the end state gives one vector a step, a step being one iteration of the looped layers; every step has its own matrix
++  centre   the running mean of a step's vectors, the same for every task, is taken off them. Without it the vectors of each step stay
++           in a corner of their own and take codes of their own, so that six steps with one codebook share next to none of it
 +  codes    each vector is replaced by the nearest code of one codebook that every step of every task shares ("codes"), or is passed
 +           on as it is ("vectors", the control without a codebook)
 +  write    one matrix, the same for every step, turns a code into what the executor's lookup reads, so a code is the same vector
 +           wherever it stands in a program
 +  blank    what the lookup reads in the layers before and after the loop: one learned vector, the same for every task
 +
-+The choice and the loss are those of the lab NEO's VQ without sampling (toy-NEO src/components/codes.py, stochastic: false,
-+commitment_grad: true): both sides at length 1, the nearest code, mean over steps and dimensions of (code - vector)^2 pulling the
-+code and 0.25 times the same pulling the vector, straight-through gradient. A code that is hardly used is moved onto a vector of
-+the current batch, as in toy-NEO src/components/codes_restart.py; train.py calls `restart` between updates.
++The choice and the loss are those of toy-NEO's VQ (src/components/codes.py with stochastic: false and commitment_grad: true, the form
++its transformer runs use): both sides at length 1, the nearest code, mean over steps and dimensions of (code - vector)^2 pulling the
++code and 0.25 times the same pulling the vector, straight-through gradient. A code that is hardly used is moved onto a vector of the
++current batch, as in src/components/codes_restart.py, with one difference: vectors are drawn without putting one back and in proportion
++to their squared distance from the nearest code (the seeding of k-means++), so that moved codes do not pile up where codes already are.
++
++train.py calls `count` after every batch and `restart` between updates; both stand outside the compiled forward.
 +"""
 +from __future__ import annotations
 +
 +import torch
 +import torch.nn as nn
 +import torch.nn.functional as F
++
++FADE = 0.97                                                 # of the running shares and means, an update
 +
 +
 +class Program(nn.Module):
@@ -250,6 +257,8 @@ diff -ruN --exclude __pycache__ mdlARC/src/neo_program.py mdlARC_neo_program/src
 +        self.read = nn.Parameter(torch.randn(steps, width, size) * width ** -0.5)
 +        self.write = nn.Parameter(torch.randn(size, width))
 +        self.blank = nn.Parameter(torch.randn(width))
++        self.register_buffer("centre", torch.zeros(steps, size))
++        self.register_buffer("batches_seen", torch.zeros((), dtype=torch.long))
 +        if entries:
 +            self.codes = nn.Parameter(F.normalize(torch.randn(entries, size), dim=-1))
 +            self.register_buffer("usage", torch.full((entries,), 1.0 / entries))
@@ -265,12 +274,13 @@ diff -ruN --exclude __pycache__ mdlARC/src/neo_program.py mdlARC_neo_program/src
 +    def forward(self, states: torch.Tensor):
 +        """states (pairs, width): the final states of the pairs' end tokens.
 +
-+        Returns what the lookup reads (pairs, 1 + steps, width), the blank first and then the code of every step; the codebook loss,
-+        the chosen codes (pairs, steps) and the vectors they replace (pairs, steps, size), the last three None without a codebook.
++        Returns what the lookup reads (pairs, 1 + steps, width), the blank first and then the code of every step; the codebook loss and
++        the chosen codes (pairs, steps), None without a codebook; and the vectors before their step's mean is taken off (pairs, steps, size).
 +        """
 +        with torch.autocast(device_type=states.device.type, enabled=False):
 +            states = F.rms_norm(states.float(), (self.width,))
-+            vectors = F.normalize(torch.einsum("pw,swc->psc", states, self.read.float()), dim=-1)
++            raw = torch.einsum("pw,swc->psc", states, self.read.float())
++            vectors = F.normalize(raw - self.centre, dim=-1)
 +            values, loss, chosen = vectors, None, None
 +            if self.entries:
 +                codes = F.normalize(self.codes.float(), dim=-1)
@@ -281,25 +291,59 @@ diff -ruN --exclude __pycache__ mdlARC/src/neo_program.py mdlARC_neo_program/src
 +                values = vectors + (nearest - vectors).detach()
 +            blank = self.blank.float().expand(states.size(0), 1, self.width)
 +            read = torch.cat((blank, values @ self.write.float()), dim=1)
-+            return F.rms_norm(read, (self.width,)), loss, chosen, None if chosen is None else vectors.detach()
++            return F.rms_norm(read, (self.width,)), loss, chosen, raw.detach()
 +
 +    @torch.no_grad()
-+    def count(self, chosen: torch.Tensor, decay: float = 0.99) -> torch.Tensor:
-+        """Update the running share of every code with one batch's choices and return the batch's counts."""
-+        counts = torch.bincount(chosen.flatten(), minlength=self.entries).to(self.usage.dtype)
-+        self.usage.mul_(decay).add_(counts / counts.sum().clamp(min=1.0), alpha=1.0 - decay)
++    def count(self, raw: torch.Tensor, chosen: torch.Tensor | None, batches: int = 1):
++        """After a batch: move every step's running mean and every code's running share towards this batch, and return how often each step
++        chose each code (steps, codes). Both fade by FADE an update, however many batches an update is made of, so a code never chosen for
++        100 updates is at 5% of its share."""
++        fade = FADE ** (1.0 / batches)
++        mean = raw.float().mean(dim=0)
++        self.centre.copy_(mean if int(self.batches_seen) == 0 else fade * self.centre + (1.0 - fade) * mean)
++        self.batches_seen += 1
++        if chosen is None:
++            return None
++        place = chosen + self.entries * torch.arange(self.steps, device=chosen.device)
++        counts = torch.bincount(place.flatten(), minlength=self.steps * self.entries).view(self.steps, self.entries).to(self.usage.dtype)
++        self.usage.mul_(fade).add_(counts.sum(dim=0) / counts.sum().clamp(min=1.0), alpha=1.0 - fade)
 +        return counts
 +
 +    @torch.no_grad()
-+    def restart(self, vectors: torch.Tensor, below: float = 0.1) -> int:
-+        """Move every code whose running share is under `below` times the even share onto a random vector of this batch."""
++    def restart(self, raw: torch.Tensor, below: float = 0.1) -> int:
++        """Move the codes whose running share is under `below` times the even share onto vectors of this batch, no vector twice. A vector
++        is drawn in proportion to its squared distance from the nearest code; codes for which no vector is left wait for the next call."""
 +        unused = (self.usage < below / self.entries).nonzero().flatten()
++        vectors = F.normalize(raw.float() - self.centre, dim=-1).reshape(-1, self.size)
++        apart = (2 - 2 * (vectors @ F.normalize(self.codes.float(), dim=-1).t()).amax(dim=1)).clamp(min=0)
++        apart = torch.where(apart > 1e-6, apart, torch.zeros_like(apart))              # a vector that already has its code
++        unused = unused[: int((apart > 0).sum())]
 +        if unused.numel():
-+            vectors = vectors.reshape(-1, self.size)
-+            pick = torch.randint(vectors.size(0), (unused.numel(),), device=vectors.device)
++            pick = torch.multinomial(apart, unused.numel(), replacement=False)
 +            self.codes.data[unused] = vectors[pick].to(self.codes.dtype)
 +            self.usage[unused] = 1.0 / self.entries
 +        return int(unused.numel())
++
++    @torch.no_grad()
++    def report(self, counts: torch.Tensor) -> str:
++        """How the codebook was used, from counts (steps, codes) over an epoch.
++
++        used         codes chosen at all
++        evenly       how many codes used evenly would make the same spread, for each step and for all steps together
++        shared       of the codes in use, that is chosen by some step at least a tenth as often as an even share, how many are in use at
++                     two steps or more
++        nearest      the median, over the codes in use, of the cosine to the nearest other one: near 1 when codes are copies
++        """
++        def evenly(row):
++            share = row / row.sum().clamp(min=1)
++            return float(torch.exp(-(share * share.clamp(min=1e-12).log()).sum()))
++        holds = counts >= 0.1 * counts.sum(dim=1, keepdim=True) / self.entries
++        live = holds.any(dim=0)
++        codes = F.normalize(self.codes.float()[live], dim=-1)
++        near = float((codes @ codes.t()).fill_diagonal_(-1.0).amax(dim=1).median()) if len(codes) > 1 else float("nan")
++        steps = "/".join(f"{evenly(row):.0f}" for row in counts)
++        return (f"used={int((counts.sum(dim=0) > 0).sum())}/{self.entries} evenly={evenly(counts.sum(dim=0)):.0f} evenly_by_step={steps} "
++                f"shared={int((holds.sum(dim=0) > 1).sum())}/{int(live.sum())} nearest={near:.3f}")
 diff -ruN --exclude __pycache__ mdlARC/src/target_demo_attention.py mdlARC_neo_program/src/target_demo_attention.py
 --- mdlARC/src/target_demo_attention.py	2026-12-20 14:58:53.363451876 +0000
 +++ mdlARC_neo_program/src/target_demo_attention.py	2026-12-21 17:56:01.838563773 +0000
@@ -410,7 +454,7 @@ diff -ruN --exclude __pycache__ mdlARC/src/target_demo_attention.py mdlARC_neo_p
      longest_prompt_target = int(target_lengths.max())
 diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program/src/tinytransformer.py
 --- mdlARC/src/tinytransformer.py	2026-12-20 14:58:53.363451876 +0000
-+++ mdlARC_neo_program/src/tinytransformer.py	2026-12-23 06:45:25.825662962 +0000
++++ mdlARC_neo_program/src/tinytransformer.py	2026-12-23 07:39:23.482187419 +0000
 @@ -43,18 +43,27 @@
  from attention_runtime import load_fa4_varlen_func
  from stable_losses import hard_target_cross_entropy
@@ -520,8 +564,8 @@ diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program
 +        With one: [pairs, 1 + iterations, width], the blank and then the code of every iteration, and the codebook's loss and choices."""
 +        if self.program is None:
 +            return self._codes_from(end_states), {}
-+        read, loss, chosen, vectors = self.program(end_states)
-+        return read, {} if loss is None else dict(code_loss=loss, code_chosen=chosen, code_vectors=vectors)
++        read, loss, chosen, raw = self.program(end_states)
++        return read, dict(code_raw=raw, **({} if loss is None else dict(code_loss=loss, code_chosen=chosen)))
 +
 +    def _pin_at(self, code_pin, logical_idx: int):
 +        """code_pin as one application of a layer sees it: with a program the code of its loop iteration, the blank outside the loop."""
@@ -686,7 +730,7 @@ diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program
          )
          if latent["next_latent_loss"] is not None:
              loss = loss + latent["next_latent_loss"]
-+        if written:
++        if "code_loss" in written:
 +            loss = loss + written["code_loss"]
  
          return {
@@ -703,7 +747,7 @@ diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program
      ) -> dict:
          if cu_seqlens is None:
              raise ValueError("cu_seqlens is required for packed varlen inputs.")
-@@ -2616,6 +2752,39 @@
+@@ -2616,6 +2752,40 @@
          hidden_states = self.embedding_dropout(hidden_states)
  
          prefix_lengths = sep_indices.clamp(min=0) + 1
@@ -737,13 +781,14 @@ diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program
 +                # which carry no loss and no prediction, get zeros.
 +                reduced = result["logits"]
 +                result["logits"] = reduced.new_zeros((total_tokens, reduced.size(-1))).index_copy(0, exec_rows, reduced)
-+                if written:
-+                    result.update(written, loss=result["loss"] + written["code_loss"])
++                result.update(written)
++                if "code_loss" in written:
++                    result["loss"] = result["loss"] + written["code_loss"]
 +                return result
          prefix_lm_layout = self._build_packed_prefix_lm_layout(
              cu_seqlens=cu_seqlens,
              total_tokens=total_tokens,
-@@ -2624,46 +2793,59 @@
+@@ -2624,46 +2794,59 @@
              precomputed=prefix_layout,
          )
  
@@ -835,16 +880,16 @@ diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program
          ))
          hidden_states = self.norm(hidden_states)
          logits = self.lm_head(hidden_states)
-@@ -2708,6 +2890,8 @@
+@@ -2708,6 +2891,8 @@
          )
          if latent["next_latent_loss"] is not None:
              loss = loss + latent["next_latent_loss"]
-+        if written:
++        if "code_loss" in written:
 +            loss = loss + written["code_loss"]
          training_metric_counts = None
          if compute_training_metrics:
              sequence_ids = torch.repeat_interleave(
-@@ -2721,6 +2905,7 @@
+@@ -2721,6 +2906,7 @@
  
          return {
              **latent,
@@ -852,7 +897,7 @@ diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program
              "logits": logits,
              "loss": loss,
              "output_loss": output_loss,
-@@ -2916,37 +3101,51 @@
+@@ -2916,37 +3102,51 @@
                          attention_mask, torch.full((batch_size,), seq_len, device=device),
                          hidden_states.dtype, input_ids=input_ids,
                      )
@@ -935,7 +980,7 @@ diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program
              # Prefill only needs next-token logits; avoid projecting the full prompt.
 diff -ruN --exclude __pycache__ mdlARC/src/train.py mdlARC_neo_program/src/train.py
 --- mdlARC/src/train.py	2026-12-20 14:58:53.363451876 +0000
-+++ mdlARC_neo_program/src/train.py	2026-12-23 06:45:25.825662962 +0000
++++ mdlARC_neo_program/src/train.py	2026-12-23 07:46:46.677091076 +0000
 @@ -972,6 +972,10 @@
                location, handle)
  
@@ -951,11 +996,11 @@ diff -ruN --exclude __pycache__ mdlARC/src/train.py mdlARC_neo_program/src/train
          train_log_mode != "never" and log_location != "none"
      )
      epoch_metric_counts = torch.zeros(6, device=device, dtype=torch.long)
-+    # MDLARC_NEO_PROGRAM=codes: how the shared codebook is used, and the moves of codes that are hardly used (neo_program.py).
++    # MDLARC_NEO_PROGRAM: the running means of the program's vectors, how the shared codebook is used, and the moves of codes that are
++    # hardly used (neo_program.py).
 +    program = getattr(distributed.unwrap(model), "program", None)
-+    program = program if program is not None and program.entries else None
 +    if program is not None:
-+        book_loss, book_counts, book_moved = torch.zeros((), device=device), torch.zeros(program.entries, device=device), 0
++        book_loss, book_counts, book_moved = torch.zeros((), device=device), torch.zeros(program.steps, max(program.entries, 1), device=device), 0
  
      def loss_summary(output_sum, mtp_sum, total_sum, count, latent_sums=None) -> str:
          if not track_aux:
@@ -968,39 +1013,46 @@ diff -ruN --exclude __pycache__ mdlARC/src/train.py mdlARC_neo_program/src/train
  
              if use_mtp and total_epochs is not None:
                  # Use fractional epoch progress at the minibatch's start, including
-@@ -1178,7 +1189,12 @@
+@@ -1178,6 +1189,8 @@
                      loss = loss + outputs["next_latent_loss"]
                  if outputs.get("loop_exit_loss") is not None:
                      loss = loss + config.loop_exit_weight * outputs["loop_exit_loss"]
 +                if outputs.get("code_loss") is not None:
 +                    loss = loss + outputs["code_loss"]
  
-+            if outputs.get("code_loss") is not None:
-+                book_loss += outputs["code_loss"].detach()
-+                book_counts += program.count(outputs["code_chosen"])
              batch_loss = outputs["output_loss"].detach().float()
              window_output_sum += batch_loss
-             epoch_output_sum += batch_loss
-@@ -1231,6 +1247,10 @@
+@@ -1206,6 +1219,12 @@
+             loss = loss / accum_target
+             with torch.profiler.record_function("backward"):
+                 loss.backward()
++            # Only now: the backward pass of the compiled model still reads the means as the forward pass saw them.
++            if outputs.get("code_raw") is not None:
++                chosen_counts = program.count(outputs["code_raw"], outputs.get("code_chosen"), accum_steps)
++                if chosen_counts is not None:
++                    book_loss += outputs["code_loss"].detach()
++                    book_counts += chosen_counts
+         accum_index += 1
+ 
+         if accum_index >= accum_target:
+@@ -1231,6 +1250,10 @@
                      scheduler.step(epoch_progress)
              with torch.profiler.record_function("optimizer_step"):
                  optimizer.step()
-+            if (program is not None and outputs.get("code_vectors") is not None and total_epochs is not None
++            if (program is not None and program.entries and outputs.get("code_raw") is not None and total_epochs is not None
 +                    and (step // accum_steps) % BOOK_RESTART_EVERY == 0
 +                    and float(epoch or 0) + batch_idx / float(steps_per_epoch) < BOOK_RESTART_UNTIL * total_epochs):
-+                book_moved += program.restart(outputs["code_vectors"])
++                book_moved += program.restart(outputs["code_raw"])
              if before is not None:
                  _log_depth_diagnostics(model, before, grad_norm, step,
                                         log_location, log_handle, log_prefix)
-@@ -1285,6 +1305,11 @@
+@@ -1285,6 +1308,9 @@
              ),
          )
          _emit_log(log_msg, log_location, log_handle)
-+    if program is not None and epoch_count > 0:
-+        share = book_counts / book_counts.sum().clamp(min=1)
-+        spread = torch.exp(-(share * share.clamp(min=1e-12).log()).sum())
++    if program is not None and program.entries and epoch_count > 0:
 +        _emit_log(_format_log_prefix(log_prefix, f"codebook epoch={0 if epoch is None else epoch + 1} loss={float(book_loss) / epoch_count:.5f} "
-+                  f"used={int((book_counts > 0).sum())}/{program.entries} evenly_used={float(spread):.1f} moved={book_moved}"), log_location, log_handle)
++                  f"{program.report(book_counts)} moved={book_moved}"), log_location, log_handle)
      return step
  
  

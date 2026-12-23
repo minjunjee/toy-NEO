@@ -5,7 +5,8 @@
     MDLARC_NEO_BOOK_SIZE=8 <venv>/bin/python -I mdlarc_neo_program_check.py <repo>/src
 
 With random weights and three tiny tasks, under "codes" and under "vectors":
-  1. choice and loss are those of the lab NEO's VQ (toy-NEO src/components/codes.py, no sampling, gradient of the commitment on)
+  1. choice and loss are those of toy-NEO's VQ (src/components/codes.py, no sampling, gradient of the commitment on) on the vectors
+     with their step's mean taken off; the means follow the batches, the same whether an update is one batch or four
   2. the program stays in full precision when the model is cast to half precision, as evaluation does
   3. in every path a layer of loop iteration t is given code t of every pair, every layer outside the loop the blank, also in the
      early exits, and the pass that writes the program is given nothing
@@ -16,7 +17,8 @@ With random weights and three tiny tasks, under "codes" and under "vectors":
   7. the loss is the sum of its parts, and its gradient reaches the pair's tokens, read, write, blank and, with a codebook, the codes
   8. greedy decoding through the split cache gives the tokens the packed forward puts first, alone and in a batch of unequal prompts
   9. the model compiled as one graph agrees and gives every parameter a finite gradient
- 10. an unused code moves onto a vector of the batch, a used one stays
+ 10. unused codes move onto vectors of the batch, no two onto one and none onto a vector that has its code; used ones stay
+ 11. with the means taken off, steps whose vectors sit in different corners choose from the same codes
 """
 import random
 import sys
@@ -49,11 +51,14 @@ TASKS = [
 # 1. against the lab's VQ
 torch.manual_seed(3)
 part = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE)
+part.centre.copy_(0.3 * torch.randn(3, BOOK_SIZE))
 lab = VQ(BOOK_ENTRIES, BOOK_SIZE, num_tokens=3, stochastic=False, commitment_grad=True)
 lab.embedding.weight.data = part.codes.data.clone()
 states = torch.randn(40, 96, requires_grad=True)
-read, loss, chosen, vectors = part(states)
-theirs = lab(torch.einsum("pw,swc->psc", F.rms_norm(states, (96,)), part.read))
+read, loss, chosen, raw = part(states)
+vectors = F.normalize(raw - part.centre, dim=-1)
+assert torch.allclose(raw, torch.einsum("pw,swc->psc", F.rms_norm(states, (96,)), part.read)) and not raw.requires_grad
+theirs = lab(torch.einsum("pw,swc->psc", F.rms_norm(states, (96,)), part.read) - part.centre)
 assert torch.equal(chosen.flatten(), theirs.indices) and len(chosen.unique()) > 3
 assert torch.allclose(loss, theirs.loss_per_sample.mean(), atol=1e-7), (float(loss), float(theirs.loss_per_sample.mean()))
 ours = torch.autograd.grad(loss, (states, part.codes), retain_graph=True)
@@ -64,19 +69,61 @@ assert torch.allclose(read[:, 1:], F.rms_norm(codes[chosen] @ part.write, (96,))
 assert torch.allclose(read[:, 0], F.rms_norm(part.blank, (96,)).expand(40, 96), atol=1e-6)
 weight = torch.randn(40, 3, BOOK_SIZE)                      # straight through: d(values)/d(vectors) is the identity
 assert torch.allclose(torch.autograd.grad((theirs.values * weight).sum(), states, retain_graph=True)[0],
-                      torch.autograd.grad((F.normalize(torch.einsum("pw,swc->psc", F.rms_norm(states, (96,)), part.read), dim=-1) * weight).sum(), states)[0], atol=1e-6)
+                      torch.autograd.grad((F.normalize(torch.einsum("pw,swc->psc", F.rms_norm(states, (96,)), part.read) - part.centre, dim=-1) * weight).sum(), states)[0], atol=1e-6)
 print(f"1. choice, loss and gradients equal the lab VQ's; {len(chosen.unique())} of {BOOK_ENTRIES} codes chosen for 40 pairs")
 
+# 1. the running means and shares
+for batches in (1, 4):
+    other = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE)
+    places, picks = torch.randn(3, BOOK_SIZE), torch.zeros(6, 3, dtype=torch.long)
+    first = other.count(places.expand(6, -1, -1) + 1.0, picks, batches)
+    assert torch.allclose(other.centre, places + 1.0, atol=1e-6) and first.shape == (3, BOOK_ENTRIES) and first[:, 0].tolist() == [6, 6, 6]
+    for _ in range(100 * batches - 1):
+        other.count(places.expand(6, -1, -1), picks, batches)
+    assert torch.allclose(other.centre - places, torch.full_like(places, 0.97 ** ((100 * batches - 1) / batches)), atol=1e-4)
+    assert abs(float(other.usage[1]) * BOOK_ENTRIES - 0.97 ** 100) < 1e-3
+print("   the running means and shares fade by the update, not by the batch")
+
 # 10. moves of unused codes
-before = part.codes.data.clone()
 part.usage.copy_(torch.where(torch.arange(BOOK_ENTRIES) % 2 == 0, 1.0, 0.01) / BOOK_ENTRIES)
-moved = part.restart(vectors)
-assert moved == BOOK_ENTRIES // 2 and torch.equal(part.codes.data[::2], before[::2])
-assert all(bool((vectors.reshape(-1, BOOK_SIZE) == c).all(-1).any()) for c in part.codes.data[1::2]) and part.restart(vectors) == 0
-share = part.usage.clone()
-counts = part.count(chosen)
-assert int(counts.sum()) == chosen.numel() and torch.allclose(part.usage, 0.99 * share + 0.01 * counts / counts.sum())
-print("10. unused codes move onto vectors of the batch, used ones stay, and the running share follows the choices")
+before = part.codes.data.clone()
+moved = part.restart(raw)
+flat = vectors.reshape(-1, BOOK_SIZE)
+assert moved == BOOK_ENTRIES // 2 and torch.equal(part.codes.data[::2], before[::2]) and len(part.codes.data.unique(dim=0)) == BOOK_ENTRIES
+assert all(bool((flat - c).abs().amax(-1).lt(1e-6).any()) for c in part.codes.data[1::2]) and part.restart(raw) == 0
+part.usage.zero_()
+few = raw[:1, :2].repeat(1, 1, 1)
+small = Program(96, 2, BOOK_ENTRIES, BOOK_SIZE); small.usage.zero_()
+assert small.restart(few) == 2 and int((small.usage == 0).sum()) == BOOK_ENTRIES - 2, "codes without a vector to move onto must wait"
+small.usage.zero_()
+assert small.restart(few) == 0, "a vector that has its code must not draw another"
+print("10. unused codes move onto vectors of the batch, no two onto one; used ones stay")
+
+# 11. six corners, one codebook
+corners = Program(96, 6, 64, 8)
+noise = lambda n: 0.1 * torch.randn(n, 6, 8)  # noqa: E731
+offsets = 2.0 * torch.randn(6, 8)
+for with_means in (False, True):
+    corners.codes.data = F.normalize(torch.randn(64, 8), dim=-1); corners.usage.fill_(1 / 64)
+    for step in range(400):
+        raw_now = offsets + noise(40)
+        if with_means:
+            corners.count(raw_now, torch.zeros(40, 6, dtype=torch.long)) if step == 0 else None
+        else:
+            corners.centre.zero_()
+        v = F.normalize(raw_now - corners.centre, dim=-1)
+        pick = (v @ corners.codes.data.t()).argmax(-1)
+        counts = torch.bincount((pick + 64 * torch.arange(6)).flatten(), minlength=384).view(6, 64).float()
+        corners.usage.mul_(0.97).add_(0.03 * counts.sum(0) / counts.sum())
+        if step % 50 == 49:
+            corners.restart(raw_now)
+    v = F.normalize(offsets + noise(2000) - corners.centre, dim=-1)
+    pick = (v @ corners.codes.data.t()).argmax(-1)
+    counts = torch.bincount((pick + 64 * torch.arange(6)).flatten(), minlength=384).view(6, 64).float()
+    text = corners.report(counts)
+    shared, live = (int(k) for k in text.split("shared=")[1].split(" ")[0].split("/"))
+    print(f"11. {'with' if with_means else 'without'} the means taken off: {text}")
+    assert (shared >= 0.9 * live) if with_means else (shared <= 0.2 * live)
 
 torch.manual_seed(0)
 SETTING = dict(d_model=96, n_heads=4, d_ff=192, n_layers=4, num_examples=2, num_task_embedding_latents=3, task_embeddings=False, FA=2, dropout=0,
@@ -87,9 +134,10 @@ with torch.no_grad():                                       # the gate of the de
     for name, p in model.named_parameters():
         if p.dim() >= 1 and not name.startswith("program."):
             p.add_(torch.randn_like(p) * 0.05)
+model.program.centre.copy_(0.05 * torch.randn(3, BOOK_SIZE))
 full = {k: v.clone() for k, v in model.program.state_dict().items()}
 model = model.bfloat16().eval()
-assert all(v.dtype == torch.float32 and torch.equal(v, full[k]) for k, v in model.program.state_dict().items())
+assert all(v.dtype == full[k].dtype and (v.dtype == torch.float32 or k == "batches_seen") and torch.equal(v, full[k]) for k, v in model.program.state_dict().items())
 assert model.token_embedding.weight.dtype == torch.bfloat16
 print("2. the program keeps full precision in a model cast to half precision")
 
@@ -174,12 +222,13 @@ for n, (demos, target) in enumerate(TASKS):
             assert torch.equal(got[kind][1][2], got["dense"][1][2]) and torch.equal(got[kind][2]["code_chosen"], got[kind][1][2])
         else:
             assert got[kind][1][1] is None and "code_loss" not in got[kind][2]
+        assert torch.equal(got[kind][2]["code_raw"], got[kind][1][3])
     alone[n] = (got["split"][0], got["split"][1][2])
     print(f"3, 4. task {n}: every layer was given its own code; logits differ from the dense form by at most "
           f"{max(float((got[k][0] - got['dense'][0]).abs().max()) for k in ('full', 'split')):.4f}" + (f"; programs {got['split'][1][2].tolist()}" if WITH_BOOK else ""))
 
     # 5. a program depends on its own pair
-    vectors_of = lambda: F.normalize(written[0][0][:, 1:].float() @ torch.linalg.pinv(model.program.write.float()), dim=-1) if not WITH_BOOK else written[0][3]  # noqa: E731
+    vectors_of = lambda: F.normalize(written[0][3] - model.program.centre, dim=-1)  # noqa: E731
     run("split", demos, target)
     base = vectors_of()
     edited = [dict(d, input=[list(r) for r in d["input"]]) for d in demos]

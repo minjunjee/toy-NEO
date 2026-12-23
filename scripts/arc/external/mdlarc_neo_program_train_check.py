@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""The real training function of the modified Looped mdlARC copy on a tiny model and the 30 smallest tasks, every number recomputed outside.
+
+    MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=codes MDLARC_NEO_BOOK_ENTRIES=64 \\
+    MDLARC_NEO_BOOK_SIZE=8 <venv>/bin/python -I mdlarc_neo_program_train_check.py <repo> <base|rearc> <empty folder>
+
+base compiles the whole model and accumulates 2 batches, rearc compiles the blocks and accumulates 4, as the two real settings do. Checked:
+the loss that is back-propagated holds every part once; the compiled model sees codes and means that were changed between updates; the
+gradient of the codes is one codebook loss a batch; every parameter of the program gets a gradient and is clipped with the rest; the running
+means follow the batches; a move touches only codes under the threshold and never makes two equal ones; the logged line is right; the
+checkpoint holds the program and a resumed run ends where the uninterrupted one does. Written after the review of 2026-12-23, from the
+reviewer's own test.
+"""
+import argparse
+import contextlib
+import io
+import json
+import re
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+from torch import nn
+
+repo, setting, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+sys.path.insert(0, str(repo / "src"))
+import build  # noqa: E402
+import neo_program  # noqa: E402
+import train  # noqa: E402
+from common import PROGRAM  # noqa: E402
+
+torch.cuda.set_per_process_memory_fraction(0.03)
+BOOK, EPOCHS = PROGRAM == "codes", 3
+scope, batch, accum = {"base": ("model", 4, 2), "rearc": ("blocks", 2, 4)}[setting]
+spec = json.loads(Path("/data/minjun_dev/toy-NEO/arc/external/mdlARC/specs/data_squeeze/arc1_d384x6.json" if setting == "base" else "/home/minjun_dev/toy-NEO/configs/arc_mdl/repro_rearc_b16.json").read_text())
+options = dict(spec["defaults"])
+assert options["compile_scope"] == scope and options["gradient_accumulation_steps"] == accum
+out.mkdir(parents=True, exist_ok=True)
+tasks = json.loads(Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work/neo_once_base/assets/challenges.json").read_text())
+cells = lambda t: sum(len(g) * len(g[0]) for p in t["train"] for g in (p["input"], p["output"]))  # noqa: E731
+(out / "small.json").write_text(json.dumps({k: tasks[k] for k in sorted(tasks, key=lambda k: cells(tasks[k]))[:30]}))
+options.update(epochs=EPOCHS, batch_size=batch, d_model=96, n_heads=4, d_ff=192, n_layers=4, loop_iterations=3, loop_start_layer=1, loop_end_layer=3, num_task_embedding_latents=8, num_workers=2,
+               data_path=out / "small.json", save_path=out / "tiny.pt", checkpoint_path=None, train_log_file=None, rolling_checkpoint_every=0, kept_checkpoint_every=EPOCHS - 1, dropout=0.0,
+               embedding_dropout=0.0, attention_dropout=0.0, scale_augmentation=False)
+train.BOOK_RESTART_EVERY, neo_program.FADE = 2, 0.5           # so that means and moves matter within these few updates
+seen = dict(forward=[], backward=[], clip=[], moves=[], centre=[])
+now = {}
+compile_model = train.compile_training_model
+
+
+def watched(model, args=None, **more):
+    compiled, kinds = compile_model(model, args, **more)
+
+    def after(module, given, got):
+        with torch.autocast("cuda", enabled=False):
+            p = model.program
+            r = {k: float(got[k].detach()) for k in ("loss", "output_loss", "mtp_loss", "loop_exit_loss", "code_loss") if got.get(k) is not None}
+            raw = got["code_raw"]
+            assert not raw.requires_grad
+            r["mean"], vectors = raw.float().mean(0).clone(), F.normalize(raw.float() - p.centre, dim=-1)
+            if BOOK:
+                codes = p.codes.detach().clone().requires_grad_(True)
+                near = F.normalize(codes, dim=-1)
+                chosen = (vectors @ near.detach().t()).argmax(-1)
+                pull = (near[chosen] - vectors).square().mean()
+                r.update(same=bool(torch.equal(chosen, got["code_chosen"])), eager=float(1.25 * pull.detach()), gradient=torch.autograd.grad(pull, codes)[0], chosen=got["code_chosen"].clone())
+            r["memory"] = torch.cuda.memory_allocated()
+            seen["forward"].append(r)
+    compiled.register_forward_hook(after)
+    now["model"] = model
+    return compiled, kinds
+
+
+train.compile_training_model = watched
+backward, clip_all, count, restart = torch.Tensor.backward, nn.utils.clip_grad_norm_, neo_program.Program.count, neo_program.Program.restart
+
+
+def watched_backward(self, *a, **k):
+    seen["backward"].append(float(self.detach()))
+    return backward(self, *a, **k)
+
+
+def watched_clip(parameters, *a, **k):
+    parameters = list(parameters)
+    held = {id(p) for p in parameters}
+    p = now["model"].program
+    seen["clip"].append((len(seen["backward"]), {n: None if q.grad is None else q.grad.detach().clone() for n, q in p.named_parameters()}, all(id(q) in held for q in p.parameters())))
+    return clip_all(parameters, *a, **k)
+
+
+def watched_count(self, raw, chosen, batches=1):
+    assert batches == accum
+    before, first = self.centre.clone(), int(self.batches_seen) == 0
+    got = count(self, raw, chosen, batches)
+    fade = 0.5 ** (1 / accum)
+    want = raw.float().mean(0) if first else fade * before + (1 - fade) * raw.float().mean(0)
+    seen["centre"].append(float((self.centre - want).abs().max()))
+    return got
+
+
+def watched_restart(self, raw, *a, **k):
+    before, share = self.codes.detach().clone(), self.usage.clone()
+    moved = restart(self, raw, *a, **k)
+    changed = (self.codes.detach() != before).any(1)
+    assert moved == int(changed.sum()) and not bool((changed & (share >= 0.1 / self.entries)).any()) and len(self.codes.detach().unique(dim=0)) == self.entries
+    seen["moves"].append((len(seen["clip"]), len(seen["backward"]), moved))
+    return moved
+
+
+torch.Tensor.backward, nn.utils.clip_grad_norm_, neo_program.Program.count, neo_program.Program.restart = watched_backward, watched_clip, watched_count, watched_restart
+said = io.StringIO()
+
+
+class Both:
+    def write(self, s):
+        said.write(s)
+        sys.__stdout__.write(s)
+
+    def flush(self):
+        sys.__stdout__.flush()
+
+
+def go(config):
+    for kept in seen.values():
+        kept.clear()
+    said.truncate(0); said.seek(0)
+    with contextlib.redirect_stdout(Both()):
+        model, dataset, loader, device, path = build.build_model_and_data(config)
+        train.train_model(config, model=model, dataloader=loader, dataset=dataset, device=device, data_path=path)
+    return model
+
+
+model = go(argparse.Namespace(**options))
+runs, updates = seen["forward"], seen["clip"]
+per = len(runs) // EPOCHS
+assert len(runs) == len(seen["backward"]) == len(updates) * accum and per % accum == 0
+for i, (f, b) in enumerate(zip(runs, seen["backward"])):
+    epoch, k = divmod(i, per)
+    fade = train._mtp_loss_multiplier((epoch + k / per) / EPOCHS, options["mtp_decay"])
+    want = f["output_loss"] + 0.3 * fade * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0)
+    assert abs(b * accum - want) < 2e-3 * want, (i, b * accum, want)
+    assert abs(f["loss"] - (f["output_loss"] + 0.3 * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0))) < 2e-3 * want
+assert max(seen["centre"]) < 1e-6
+assert all(n == (j + 1) * accum and held and all(g is not None and float(g.abs().sum()) > 0 and bool(torch.isfinite(g).all()) for g in grads.values()) for j, (n, grads, held) in enumerate(updates))
+print(f"loss: every part once in {len(runs)} batches; {len(updates)} updates; every parameter of the program has a gradient and is clipped; means follow the batches")
+if BOOK:
+    assert all(f["same"] for f in runs) and max(abs(f["code_loss"] - f["eager"]) for f in runs) < 1e-6, "the compiled model must see the codes and means as they are now"
+    for j, (_, grads, _) in enumerate(updates):
+        want = sum(runs[k]["gradient"] for k in range(j * accum, (j + 1) * accum)) / accum
+        assert float((grads["codes"] - want).norm() / want.norm()) < 1e-4
+    moves = seen["moves"]
+    assert moves and sum(m for *_, m in moves) > 0 and max(u for u, *_ in moves) < train.BOOK_RESTART_UNTIL * len(updates) + 1
+    lines = re.findall(r"codebook epoch=(\d+) loss=([\d.]+) used=(\d+)/64 evenly=(\d+) evenly_by_step=(\S+) shared=(\d+)/(\d+) nearest=([\d.]+) moved=(\d+)", said.getvalue())
+    assert len(lines) == EPOCHS
+    for e, loss, used, even, by_step, shared, live, _, moved in lines:
+        e = int(e) - 1
+        mine = runs[e * per: (e + 1) * per]
+        table = torch.stack([torch.bincount(torch.cat([f["chosen"][:, s] for f in mine]), minlength=64) for s in range(3)]).double()
+        spread = lambda row: float(torch.exp(-sum(q * q.log() for q in row[row > 0] / row.sum())))  # noqa: E731
+        holds = table >= 0.1 * table.sum(1, keepdim=True) / 64
+        assert abs(float(loss) - sum(f["code_loss"] for f in mine) / per) < 2e-5 and int(used) == int((table.sum(0) > 0).sum()) and abs(int(even) - spread(table.sum(0))) < 1
+        assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_step.split("/"), table)) and int(shared) == int((holds.sum(0) > 1).sum()) and int(live) == int(holds.any(0).sum())
+        assert int(moved) == sum(m for _, b, m in moves if e * per < b <= (e + 1) * per)
+    print(f"codes: chosen by the compiled model as by hand; gradient of the codes right; moves {[m for *_, m in moves]}; the logged line is right in all {EPOCHS} epochs")
+memory = [f["memory"] for f in runs]
+assert max(memory[-6:]) < 1.2 * max(memory[:6]), "the outputs kept for the log must not pile up"
+saved = torch.load(out / "tiny.pt", map_location="cpu", weights_only=False)["model_state"]
+names = {"program.read", "program.write", "program.blank", "program.centre", "program.batches_seen"} | ({"program.codes", "program.usage"} if BOOK else set())
+assert {k for k in saved if k.startswith("program.")} == names and all(torch.equal(v.cpu(), saved[k]) for k, v in model.state_dict().items()) and int(saved["program.batches_seen"]) == len(runs)
+kept, = [p for p in out.iterdir() if ".epoch" in p.name]
+last = [m for m in seen["moves"] if m[1] > (EPOCHS - 1) * per]
+go(argparse.Namespace(**dict(options, checkpoint_path=kept, checkpoint_mode="resume", save_path=out / "resumed.pt", kept_checkpoint_every=0)))
+again = torch.load(out / "resumed.pt", map_location="cpu", weights_only=False)["model_state"]
+apart = max(float((saved[k].float() - again[k].float()).abs().max()) for k in saved)
+print(f"checkpoint holds the program; a run resumed after epoch {EPOCHS - 1} ends within {apart:.1e} of the uninterrupted one (moves {[m for *_, m in last]} and {[m for *_, m in seen['moves']]})")
+assert apart < (0.05 if scope == "blocks" else 0.5) and [m for *_, m in last] == [m for *_, m in seen["moves"]]
+print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}")

@@ -8,7 +8,11 @@
 #   rearc   the best author setting (configs/arc_mdl/repro_rearc_b16.json) on the files of repro_rearc; compared with neo_once_rearc
 # Both comparison runs pass one free vector a pair. The evaluation is votes over 80 views without likelihood re-ranking, as there.
 # With fewer epochs than the setting's 330 the schedule is still that of a whole run of that many epochs. VIEWS=2 in the environment
-# decodes 2 views instead of 80, for a test of the whole chain only.
+# decodes 2 views instead of 80, for a test of the whole chain only; SOURCE names another copy of the code. The run is refused when the GPU has less memory free than it
+# will need: 55 GiB (base) or 44 GiB (rearc) to train, scaled with the batch, and 57 GiB to decode 80 views (the comparison runs peaked at 53.5 and
+# 52.9 GiB there), whichever is more.
+# More than one code a step: each of the pair's last <codes a step> tokens writes a program of its own, and the run it is compared with
+# is neo_once_tail<codes a step>_base.
 set -e
 [ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
 [ "$3" = base ] || [ "$3" = rearc ] || { echo "setting base or rearc"; exit 1; }
@@ -16,7 +20,11 @@ set -e
 U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31)
 E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; W=$E/mdl_work/$1; A=$E/mdl_work/repro_rearc/assets
 [ -d $W ] && { echo "$W exists"; exit 1; }
-rsync -a --exclude runs --exclude assets --exclude __pycache__ $E/mdlARC_neo_program/ $W/
+if [ "$3" = base ]; then NEED=$((55 * ${10:-32} / 32)); else NEED=$((44 * ${10:-16} / 16)); fi; [ $NEED -lt 14 ] && NEED=14
+[ "${9:-0}" = 0 ] && [ "${VIEWS:-80}" = 80 ] && [ $NEED -lt 57 ] && NEED=57
+FREE=$(($(nvidia-smi --id=${U[$2]} --query-gpu=memory.free --format=csv,noheader,nounits) / 1024))
+[ $FREE -ge $NEED ] || { echo "GPU $2 has $FREE GiB free, this run needs $NEED"; exit 1; }
+rsync -a --exclude runs --exclude assets --exclude __pycache__ $E/${SOURCE:-mdlARC_neo_program}/ $W/
 ln -sfn $E/mdlARC/assets_tmp $W/assets_tmp
 mkdir -p $W/specs/neo
 if [ "$3" = rearc ]; then
