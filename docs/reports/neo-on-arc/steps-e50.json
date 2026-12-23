@@ -1,0 +1,116 @@
+{
+ "each_s42_e50.npz": {
+  "steps": 6,
+  "variance of the vectors of steps 2.. that a linear map of vector 1 gives, tasks left out of the fit": [
+   0.668,
+   0.543,
+   0.46,
+   0.49,
+   0.512
+  ],
+  "bits a program holds, step by step (from counts, too low for long programs)": [
+   6.89,
+   4.93,
+   2.76,
+   1.2,
+   0.66,
+   0.29
+  ],
+  "together": 16.72,
+  "at most": 54.0,
+  "different codes in a program, mean": 5.79,
+  "code guessed from the code before it, tasks left out %": [
+   11.6,
+   9.9,
+   13.6,
+   15.6,
+   22.6
+  ],
+  "their mean %": 14.7,
+  "code guessed from code 1, tasks left out %": [
+   11.6,
+   8.8,
+   13.1,
+   13.4,
+   10.8
+  ],
+  "different codes that stand before a code, median by step": [
+   30,
+   40,
+   32,
+   13,
+   14
+  ],
+  "1 or more of codes 2.. shared under another code 1, best view": {
+   "task pairs": 41375,
+   "tasks in them": 400,
+   "likeness": 0.1236,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.046
+  },
+  "2 or more of codes 2.. shared under another code 1, best view": {
+   "task pairs": 9115,
+   "tasks in them": 400,
+   "likeness": 0.1268,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.073
+  }
+ },
+ "base_s42_e50.npz": {
+  "steps": 6,
+  "variance of the vectors of steps 2.. that a linear map of vector 1 gives, tasks left out of the fit": [
+   0.957,
+   0.936,
+   0.911,
+   0.849,
+   0.781
+  ],
+  "bits a program holds, step by step (from counts, too low for long programs)": [
+   7.22,
+   2.19,
+   1.71,
+   1.33,
+   0.97,
+   0.69
+  ],
+  "together": 14.1,
+  "at most": 54.0,
+  "different codes in a program, mean": 4.15,
+  "code guessed from the code before it, tasks left out %": [
+   61.1,
+   54.9,
+   40.6,
+   33.7,
+   25.5
+  ],
+  "their mean %": 43.1,
+  "code guessed from code 1, tasks left out %": [
+   61.1,
+   35.4,
+   22.0,
+   18.2,
+   11.0
+  ],
+  "different codes that stand before a code, median by step": [
+   9,
+   8,
+   7,
+   7,
+   10
+  ],
+  "1 or more of codes 2.. shared under another code 1, best view": {
+   "task pairs": 6704,
+   "tasks in them": 400,
+   "likeness": 0.1353,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.145
+  },
+  "2 or more of codes 2.. shared under another code 1, best view": {
+   "task pairs": 1249,
+   "tasks in them": 384,
+   "likeness": 0.148,
+   "likeness of any two tasks": 0.1182,
+   "times": 1.253
+  }
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_k128_s42": 51.88,
+  "neo_on_arc_base_k2048_s42": 52.88,
+  "neo_on_arc_base_s42": 51.62,
+  "neo_on_arc_base_vectors_s42": 58.0
+ },
+ "runs": {
+  "neo_on_arc_base_k128_s42": [
+   "neo_on_arc_base_k128_s42"
+  ],
+  "neo_on_arc_base_k2048_s42": [
+   "neo_on_arc_base_k2048_s42"
+  ],
+  "neo_on_arc_base_s42": [
+   "neo_on_arc_base_s42"
+  ],
+  "neo_on_arc_base_vectors_s42": [
+   "neo_on_arc_base_vectors_s42"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_k128_s42 - neo_on_arc_base_k2048_s42": [
+   -1.0,
+   -4.38,
+   2.25
+  ],
+  "neo_on_arc_base_k128_s42 - neo_on_arc_base_s42": [
+   0.25,
+   -3.0,
+   3.5
+  ],
+  "neo_on_arc_base_k128_s42 - neo_on_arc_base_vectors_s42": [
+   -6.12,
+   -9.62,
+   -2.62
+  ],
+  "neo_on_arc_base_k2048_s42 - neo_on_arc_base_s42": [
+   1.25,
+   -1.88,
+   4.5
+  ],
+  "neo_on_arc_base_k2048_s42 - neo_on_arc_base_vectors_s42": [
+   -5.12,
+   -8.62,
+   -1.75
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_vectors_s42": [
+   -6.38,
+   -9.75,
+   -3.12
+  ]
+ }
+}

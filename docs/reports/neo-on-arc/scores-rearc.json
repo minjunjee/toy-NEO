@@ -1,0 +1,22 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_rearc_s42": 67.5,
+  "neo_once_rearc": 73.25
+ },
+ "runs": {
+  "neo_on_arc_rearc_s42": [
+   "neo_on_arc_rearc_s42"
+  ],
+  "neo_once_rearc": [
+   "neo_once_rearc"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_rearc_s42 - neo_once_rearc": [
+   -5.75,
+   -9.12,
+   -2.5
+  ]
+ }
+}
