@@ -13,6 +13,8 @@
 # 52.9 GiB there), whichever is more.
 # More than one code a step: each of the pair's last <codes a step> tokens writes a program of its own, and the run it is compared with
 # is neo_once_tail<codes a step>_base.
+# OUTPUT_RULES=0.25 in the environment puts one more operation, a turn or an exchange of two colours, on all outputs of that share of the
+# training sequences (src/output_rules.py); 0 unless set, and with base only for now. The switches of the run are written to specs/neo/<name>.environment.json.
 set -e
 [ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
 [ "$3" = base ] || [ "$3" = rearc ] || { echo "setting base or rearc"; exit 1; }
@@ -20,11 +22,17 @@ set -e
 U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31)
 E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; W=$E/mdl_work/$1; A=$E/mdl_work/repro_rearc/assets
 [ -d $W ] && { echo "$W exists"; exit 1; }
+RULES=${OUTPUT_RULES:-0}; C=$E/${SOURCE:-mdlARC_neo_program}
+[[ $RULES =~ ^(0(\.[0-9]+)?|1(\.0+)?|\.[0-9]+)$ ]] || { echo "OUTPUT_RULES is a share between 0 and 1, not '$RULES'"; exit 1; }
+if [[ $RULES =~ [1-9] ]]; then
+  [ -f $C/src/output_rules.py ] || { echo "$C has no src/output_rules.py; OUTPUT_RULES=$RULES would do nothing"; exit 1; }
+  [ "$3" = base ] || { echo "OUTPUT_RULES with rearc is not ready: grids enlarged more one way than the other distort quarter turns and diagonal flips"; exit 1; }
+fi
 if [ "$3" = base ]; then NEED=$((55 * ${10:-32} / 32)); else NEED=$((44 * ${10:-16} / 16)); fi; [ $NEED -lt 14 ] && NEED=14
 [ "${9:-0}" = 0 ] && [ "${VIEWS:-80}" = 80 ] && [ $NEED -lt 57 ] && NEED=57
 FREE=$(($(nvidia-smi --id=${U[$2]} --query-gpu=memory.free --format=csv,noheader,nounits) / 1024))
 [ $FREE -ge $NEED ] || { echo "GPU $2 has $FREE GiB free, this run needs $NEED"; exit 1; }
-rsync -a --exclude runs --exclude assets --exclude __pycache__ $E/${SOURCE:-mdlARC_neo_program}/ $W/
+rsync -a --exclude runs --exclude assets --exclude __pycache__ $C/ $W/
 ln -sfn $E/mdlARC/assets_tmp $W/assets_tmp
 mkdir -p $W/specs/neo
 if [ "$3" = rearc ]; then
@@ -50,6 +58,7 @@ d["evals"] = {} if skip else {"final": {"checkpoint": "pretrain.final", "mode": 
 (E / "mdl_work" / name / "specs/neo" / f"{name}.json").write_text(json.dumps(d, indent=2))
 PY
 cd $W
-MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=${7:-1} MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$4 MDLARC_NEO_BOOK_ENTRIES=${5:-512} MDLARC_NEO_BOOK_SIZE=${6:-32} \
-  MDLARC_RUNS_DIR=$R CUDA_VISIBLE_DEVICES=${U[$2]} nohup $E/venv_mdl211/bin/python launch_run.py --config specs/neo/$1.json > $R/$1.log 2>&1 &
-echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} a step) on GPU $2 pid $!"
+export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=${7:-1} MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$4 MDLARC_NEO_BOOK_ENTRIES=${5:-512} MDLARC_NEO_BOOK_SIZE=${6:-32} MDLARC_NEO_OUTPUT_RULES=$RULES
+$E/venv_mdl211/bin/python -c 'import json, os, sys; json.dump({k: v for k, v in sorted(os.environ.items()) if k.startswith("MDLARC_NEO_")}, open(sys.argv[1], "w"), indent=1)' specs/neo/$1.environment.json; echo >> specs/neo/$1.environment.json
+MDLARC_RUNS_DIR=$R CUDA_VISIBLE_DEVICES=${U[$2]} nohup $E/venv_mdl211/bin/python launch_run.py --config specs/neo/$1.json > $R/$1.log 2>&1 &
+echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} a step; output rules $RULES) on GPU $2 pid $!"

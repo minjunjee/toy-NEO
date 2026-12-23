@@ -46,10 +46,35 @@ diff -ruN --exclude __pycache__ mdlARC/src/ablation_validation.py mdlARC_neo_pro
          actual['loss'].backward()
          assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in m.parameters() if p.requires_grad)
          prompt=tokens[:sep+1].tolist()
+diff -ruN --exclude __pycache__ mdlARC/src/build.py mdlARC_neo_program/src/build.py
+--- mdlARC/src/build.py	2026-12-20 14:58:53.362451870 +0000
++++ mdlARC_neo_program/src/build.py	2026-12-23 10:57:21.718481293 +0000
+@@ -16,6 +16,7 @@
+ import distributed_training as distributed
+ 
+ from common import (
++    OUTPUT_RULES,
+     build_augmentor,
+     ARCExampleDataset,
+     CombinedAugmentor,
+@@ -569,6 +570,13 @@
+                 scale_anisotropic=bool(getattr(args, "scale_anisotropic", True)),
+                 rearc_max_demos=int(getattr(args, "rearc_max_demos", 4)),
+             )
++            if not is_eval and checkpoint is not None and get_checkpoint_mode(args) == "resume":
++                from output_rules import recorded
++                if checkpoint.get("output_rules") != recorded(OUTPUT_RULES):
++                    raise ValueError(f"The checkpoint was trained with output rules {checkpoint.get('output_rules')}, this run asks for {recorded(OUTPUT_RULES)}; set MDLARC_NEO_OUTPUT_RULES as it was.")
++            if not is_eval and OUTPUT_RULES:
++                dataset.output_rules = OUTPUT_RULES
++                print(f"Output rules: in {OUTPUT_RULES:g} of the training sequences every output goes through one more operation (output_rules.py).")
+             # Decode-time scale views (evaluate._build_inference_attempts); off by default.
+             dataset.inference_scale_views = is_eval and bool(getattr(args, "inference_scale_views", False))
+ 
 diff -ruN --exclude __pycache__ mdlARC/src/common.py mdlARC_neo_program/src/common.py
 --- mdlARC/src/common.py	2026-12-20 14:58:53.362451870 +0000
-+++ mdlARC_neo_program/src/common.py	2026-12-23 06:45:25.823662948 +0000
-@@ -50,7 +50,53 @@
++++ mdlARC_neo_program/src/common.py	2026-12-23 09:18:06.860952113 +0000
+@@ -50,7 +50,58 @@
  # One start token followed by three input/output pairs, each at most 30x30.
  MAX_SEQ_LEN = 1 + (DEMO_PAIRS + 1) * (MAX_PAIR_LEN - 1)
  SEQUENCE_FORMAT = "two_demo_bidirectional_v1"
@@ -101,10 +126,93 @@ diff -ruN --exclude __pycache__ mdlARC/src/common.py mdlARC_neo_program/src/comm
 +                         + ("" if CROSS_TAIL == 1 else f"_tail{CROSS_TAIL}")
 +                         + ("" if DEMO_READS == "pair+target" else "_demo_pair") + ("" if CODE == "layerwise" else "_code_once")
 +                         + {"off": "", "vectors": f"_program_vectors{BOOK_SIZE}", "codes": f"_program_codes{BOOK_ENTRIES}x{BOOK_SIZE}"}[PROGRAM])
++# In this share of the training sequences the outputs go through one more operation, a flip or an exchange of two colours
++# (output_rules.py). It changes which tasks are trained on and nothing about how a sequence is read, so it is not part of the format.
++OUTPUT_RULES = float(os.environ.get("MDLARC_NEO_OUTPUT_RULES", "0"))
++if not 0.0 <= OUTPUT_RULES <= 1.0:
++    raise ValueError("MDLARC_NEO_OUTPUT_RULES must be a share between 0 and 1.")
  IGNORE_INDEX = -100
  
  AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
-@@ -2018,13 +2064,15 @@
+@@ -980,6 +1031,8 @@
+ class ARCExampleDataset(Dataset):
+     """Dataset that turns ARC tasks into autoregressive token sequences."""
+ 
++    output_rules = 0.0  # share of the training sequences whose outputs get one more operation; build.py sets it for training only
++
+     def __init__(
+         self,
+         json_path: Path,
+@@ -1300,9 +1353,15 @@
+         visit = example.demo_visit_override
+         if visit is None:
+             visit = int(example.augment_epoch_override or 0)
++        rule, demos = self.output_rule(example, pair, visit), None
++        if rule is not None:
++            from output_rules import carried_out
++            known = self.demonstration_pairs(example)
++            demos = [dict(known[i], output=carried_out(rule, known[i]["output"])) for i in self.demonstration_indices(example, visit)]
++            pair["output"] = carried_out(rule, pair["output"])
+         token_tensor, target_sep = self.build_context_sequence(
+             example, pair, int(transform_index or 0), mapping, visit=visit,
+-            scale=self.training_scale_factor(example, pair, visit),
++            scale=self.training_scale_factor(example, pair, visit, demos), demos=demos,
+         )
+         if token_tensor.numel() > self.max_seq_len:
+             raise ValueError(
+@@ -1312,6 +1371,16 @@
+         positions = compute_positions_3d(token_tensor.unsqueeze(0), mask).squeeze(0)
+         return token_tensor, target_sep, positions
+ 
++    def output_rule(self, example: SequenceExample, target: Dict[str, object], visit: int):
++        """The operation every output of this training sequence goes through, or None (output_rules.py)."""
++        if not self.output_rules or example.split != "train" or target.get("output") is None:
++            return None
++        from output_rules import drawn, kept_back
++        pairs = self.demonstration_pairs(example)
++        return drawn([pairs[i]["output"] for i in self.demonstration_indices(example, visit)], target["output"], self.output_rules,
++                     schedule_seed(self.seed, example.task_id, example.split, example.pair_index, "output-rules-v1", int(visit)),
++                     kept_back(example.task_id))
++
+     def demonstration_pairs(self, example: SequenceExample) -> Sequence[Dict[str, object]]:
+         return self.pairs_by_task[example.task_id]
+ 
+@@ -1405,6 +1474,7 @@
+ 
+     def training_scale_factor(
+         self, example: SequenceExample, target: Dict[str, object], visit: int,
++        demos: Optional[Sequence[Dict[str, object]]] = None,
+     ) -> Optional[Tuple[int, int]]:
+         """One spec for every grid of a regular training sequence, or None when off.
+ 
+@@ -1414,8 +1484,9 @@
+         if (not getattr(self, "scale_augmentation", False) or example.split != "train"
+                 or example.is_rearc or example.is_nvarc):
+             return None
+-        pairs = self.demonstration_pairs(example)
+-        demos = [pairs[i] for i in self.demonstration_indices(example, visit)]
++        if demos is None:
++            pairs = self.demonstration_pairs(example)
++            demos = [pairs[i] for i in self.demonstration_indices(example, visit)]
+         specs = sequence_scale_specs(target, demos, anisotropic=self.scale_anisotropic,
+                                      max_specs=self.scale_max_specs)
+         return draw_scale(specs, training_scale_seed(
+@@ -1424,10 +1495,11 @@
+     def build_context_sequence(
+         self, example: SequenceExample, target: Dict[str, object],
+         transform_index: int, mapping: Optional[torch.Tensor], *, visit: int,
+-        scale: Optional[Tuple[int, int]] = None,
++        scale: Optional[Tuple[int, int]] = None, demos: Optional[Sequence[Dict[str, object]]] = None,
+     ) -> Tuple[torch.Tensor, int]:
+-        pairs = self.demonstration_pairs(example)
+-        demos = [pairs[i] for i in self.demonstration_indices(example, visit)]
++        if demos is None:
++            pairs = self.demonstration_pairs(example)
++            demos = [pairs[i] for i in self.demonstration_indices(example, visit)]
+         return encode_context(demos, target, transform_index, mapping, scale=scale)
+ 
+     def pair_identity_ids(self, example, positions, *, visit):
+@@ -2018,13 +2090,15 @@
      batches also carry the split target/demo layout, which that model variant
      uses and the plain variant ignores.
      """
@@ -216,7 +324,7 @@ diff -ruN --exclude __pycache__ mdlARC/src/group_attention.py mdlARC_neo_program
          demo_keys = demo_indices
 diff -ruN --exclude __pycache__ mdlARC/src/neo_program.py mdlARC_neo_program/src/neo_program.py
 --- mdlARC/src/neo_program.py	1970-01-01 00:00:00.000000000 +0000
-+++ mdlARC_neo_program/src/neo_program.py	2026-12-23 07:39:23.468187322 +0000
++++ mdlARC_neo_program/src/neo_program.py	2026-12-23 08:25:35.680197229 +0000
 @@ -0,0 +1,126 @@
 +"""A program over one shared codebook between the programmer and the executor (toy-NEO, 2026-12-23).
 +
@@ -344,6 +452,98 @@ diff -ruN --exclude __pycache__ mdlARC/src/neo_program.py mdlARC_neo_program/src
 +        steps = "/".join(f"{evenly(row):.0f}" for row in counts)
 +        return (f"used={int((counts.sum(dim=0) > 0).sum())}/{self.entries} evenly={evenly(counts.sum(dim=0)):.0f} evenly_by_step={steps} "
 +                f"shared={int((holds.sum(dim=0) > 1).sum())}/{int(live.sum())} nearest={near:.3f}")
+diff -ruN --exclude __pycache__ mdlARC/src/output_rules.py mdlARC_neo_program/src/output_rules.py
+--- mdlARC/src/output_rules.py	1970-01-01 00:00:00.000000000 +0000
++++ mdlARC_neo_program/src/output_rules.py	2026-12-23 10:57:21.718481293 +0000
+@@ -0,0 +1,88 @@
++"""New tasks out of known ones (toy-NEO, 2026-12-23).
++
++MDLARC_NEO_OUTPUT_RULES=<share>, 0 unless set: in this share of the training sequences the outputs of all pairs, demonstrations and
++target alike, go through one more operation, the same for the whole sequence. The inputs stay as they are, so the rule of the sequence
++becomes "the task's rule, then the operation". Two kinds, each in half of the cases:
++
++  turn       one of the seven orientations other than the upright one
++  exchange   two colours change places
++
++The same few operations follow every task, and most pairs of a task and an operation are met rarely, so a programmer that writes the
++operation as a code of its own has less to learn than one that keeps a name for every such pair.
++
++An operation is only used when the demonstrations tell it. Whatever other turn or exchange does the same to every demonstration's output,
++doing nothing included, has to do the same to the target's output; else the sequence would ask for what nobody could know. (On outputs of two
++colours an exchange can look like a turn.) Colours are exchanged only when the demonstrations' outputs show both. This looks at the target's output, as every choice of a training target does; only training
++sequences come this way, and the test outputs of the evaluation tasks are not in the training files.
++
++Some turns are kept back from every task, the same ones in every run: both quarter turns, the half turn, both flips along the axes or both
++flips along the diagonals. The task is trained with the other turns and other tasks are trained with these. Whether a model does a turn it
++knows after a task it knows, never having met the two together, can then be asked. They are kept back as a whole kind because training shows
++every task in all eight orientations: for a rule that is the same in every orientation, "the rule, then a quarter turn", seen in a mirror, is
++"the rule, then three quarters". Changing the orientation of a sequence never leads out of a kind.
++
++The draw comes from a private seed of (task, pair, visit). The order of the tasks, their demonstrations, orientations and colours are the
++same with and without it, and a sequence the draw leaves alone is the same token for token.
++"""
++from __future__ import annotations
++
++import itertools
++import random
++
++from common import apply_dihedral_transform
++from pair_identity import schedule_seed
++
++TURNS = range(1, 8)                                    # indices of apply_dihedral_transform; 0 is the grid as it is
++KINDS = ((1, 3), (2,), (4, 5), (6, 7))                 # turns that become each other when the grids are looked at in another orientation
++KEPT_BACK = "kind-v2"                                  # stands in the checkpoint; the first version kept back two turns drawn one by one
++
++
++def kept_back(task_id: str) -> tuple:
++    """The turns this task never meets in training, in no orientation."""
++    return random.Random(schedule_seed(0, str(task_id), "output-rules-kept-back-v2")).choice(KINDS)
++
++
++def recorded(share: float):
++    """What a checkpoint says about the operations its model was trained with; None without them."""
++    return {"share": float(share), "kept_back": KEPT_BACK} if share else None
++
++
++def carried_out(rule, grid):
++    """The grid after ("turn", index) or ("exchange", a, b)."""
++    kind, *how = rule
++    if kind == "turn":
++        return apply_dihedral_transform(grid, how[0])
++    other = {how[0]: how[1], how[1]: how[0]}
++    return [[other.get(cell, cell) for cell in row] for row in grid]
++
++
++def alike(shown: list, after: list) -> list:
++    """Every operation, the turn by 0 that does nothing included, that takes the grids `shown` to the grids `after`."""
++    out = [("turn", t) for t in range(8) if all(apply_dihedral_transform(g, t) == a for g, a in zip(shown, after))]
++    # Two colours that change places give themselves away in the first cell that differs.
++    first = next(((x, y) for g, a in zip(shown, after) for row, other in zip(g, a) for x, y in zip(row, other) if x != y), None)
++    if first and all(carried_out(("exchange", *first), g) == a for g, a in zip(shown, after)):
++        out.append(("exchange", *first))
++    return out
++
++
++def told(rule, shown: list, target: list, without: tuple = ()) -> bool:
++    """Do the demonstrations' outputs `shown` single this operation out, as far as it matters for the target's output? Nor may it come to
++    the same as one of the turns `without`."""
++    others = alike(shown, [carried_out(rule, grid) for grid in shown])
++    goal = carried_out(rule, target)
++    return not any(("turn", t) in others for t in (0, *without)) and all(carried_out(other, target) == goal for other in others)
++
++
++def drawn(shown: list, target: list, share: float, seed: int, without: tuple = ()):
++    """The operation of one training sequence, or None; `shown` are the demonstrations' outputs, `without` the turns kept back."""
++    rng = random.Random(seed)
++    if rng.random() >= share or not shown:
++        return None
++    seen = sorted({cell for grid in shown for row in grid for cell in row})
++    kinds = {"turn": [("turn", t) for t in TURNS], "exchange": [("exchange", a, b) for a, b in itertools.combinations(seen, 2)]}
++    for kind in rng.sample(sorted(kinds), 2):
++        for rule in rng.sample(kinds[kind], len(kinds[kind])):
++            if told(rule, shown, target, without):
++                return rule
++    return None
 diff -ruN --exclude __pycache__ mdlARC/src/target_demo_attention.py mdlARC_neo_program/src/target_demo_attention.py
 --- mdlARC/src/target_demo_attention.py	2026-12-20 14:58:53.363451876 +0000
 +++ mdlARC_neo_program/src/target_demo_attention.py	2026-12-21 17:56:01.838563773 +0000
@@ -454,7 +654,7 @@ diff -ruN --exclude __pycache__ mdlARC/src/target_demo_attention.py mdlARC_neo_p
      longest_prompt_target = int(target_lengths.max())
 diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program/src/tinytransformer.py
 --- mdlARC/src/tinytransformer.py	2026-12-20 14:58:53.363451876 +0000
-+++ mdlARC_neo_program/src/tinytransformer.py	2026-12-23 07:39:23.482187419 +0000
++++ mdlARC_neo_program/src/tinytransformer.py	2026-12-23 08:25:35.681197235 +0000
 @@ -43,18 +43,27 @@
  from attention_runtime import load_fa4_varlen_func
  from stable_losses import hard_target_cross_entropy
@@ -980,7 +1180,7 @@ diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program
              # Prefill only needs next-token logits; avoid projecting the full prompt.
 diff -ruN --exclude __pycache__ mdlARC/src/train.py mdlARC_neo_program/src/train.py
 --- mdlARC/src/train.py	2026-12-20 14:58:53.363451876 +0000
-+++ mdlARC_neo_program/src/train.py	2026-12-23 07:46:46.677091076 +0000
++++ mdlARC_neo_program/src/train.py	2026-12-23 10:57:21.718481293 +0000
 @@ -972,6 +972,10 @@
                location, handle)
  
@@ -1056,3 +1256,13 @@ diff -ruN --exclude __pycache__ mdlARC/src/train.py mdlARC_neo_program/src/train
      return step
  
  
+@@ -2009,6 +2035,9 @@
+     if getattr(dataset, "scale_augmentation", False):
+         checkpoint["scale_augmentation"] = {
+             "max_specs": int(dataset.scale_max_specs), "anisotropic": bool(dataset.scale_anisotropic)}
++    if getattr(dataset, "output_rules", 0.0):
++        from output_rules import recorded
++        checkpoint["output_rules"] = recorded(dataset.output_rules)
+     if hasattr(dataset, "training_data_metadata"):
+         checkpoint["task_data"] = dataset.training_data_metadata
+     else:
