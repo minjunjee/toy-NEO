@@ -454,13 +454,14 @@ diff -ruN --exclude __pycache__ mdlARC/src/neo_program.py mdlARC_neo_program/src
 +                f"shared={int((holds.sum(dim=0) > 1).sum())}/{int(live.sum())} nearest={near:.3f}")
 diff -ruN --exclude __pycache__ mdlARC/src/output_rules.py mdlARC_neo_program/src/output_rules.py
 --- mdlARC/src/output_rules.py	1970-01-01 00:00:00.000000000 +0000
-+++ mdlARC_neo_program/src/output_rules.py	2026-12-23 10:57:21.718481293 +0000
-@@ -0,0 +1,88 @@
++++ mdlARC_neo_program/src/output_rules.py	2026-12-23 11:34:58.111527952 +0000
+@@ -0,0 +1,89 @@
 +"""New tasks out of known ones (toy-NEO, 2026-12-23).
 +
 +MDLARC_NEO_OUTPUT_RULES=<share>, 0 unless set: in this share of the training sequences the outputs of all pairs, demonstrations and
 +target alike, go through one more operation, the same for the whole sequence. The inputs stay as they are, so the rule of the sequence
-+becomes "the task's rule, then the operation". Two kinds, each in half of the cases:
++becomes "the task's rule, then the operation". Two kinds, each tried first in half of the cases; the other is used when none of the first
++fits, which over a whole run of the base setting gives 47% turns and 53% exchanges:
 +
 +  turn       one of the seven orientations other than the upright one
 +  exchange   two colours change places

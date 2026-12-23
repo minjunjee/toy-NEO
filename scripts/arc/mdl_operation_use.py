@@ -17,18 +17,25 @@ Reported:
                    outputs looks like one of another kind, and the tasks of --leave-out. A model trained without operations met none of them:
                    its two sides are the zero line.
   one code tells   on half of the tasks: a table from the code of one step to the turn (or none) it stands with most often; read on the other
-                   half. Eight answers, equally often, so guessing is right in 12.5%. The step is chosen inside the first half. Only
-                   demonstrations whose output has eight different orientations count, each task with the same weight.
+                   half. The step is chosen inside the first half. Only demonstrations whose output has eight different orientations count, each
+                   task and turn with the same weight, and only turns the task met in training: always answering "nothing" is then right in
+                   about 16%. The turns kept back are read with the same table and told apart. Besides: of the answers with the right kind of
+                   turn, how many name the right one of the two (a code for the kind alone gives 50%); and the reading "wherever it stands",
+                   where every program is read by its surest code at any step, with the share of a turn's demonstrations on the commonest of the
+                   codes read and how many codes there are in effect (one code for a turn: 100% and 1; a code for each group of tasks: less, more)
   the rest stays   the share of codes that are the same with and without the turn, at the chosen step and at the others
   put in           the program of the task as it is, with the chosen step's code alone replaced by the code the tasks of the other half give
                    most often for a turn; asked for the turned answer. Beside it: the code of another turn, no code replaced, and the program
-                   the turned demonstrations give. The demonstrations in the sequence stay unturned throughout, since the executor sees where
-                   their ends stand. Once on questions the model answers right both as they are and turned, once on every question.
+                   the turned demonstrations give; and the first two again at the step where the task's own turned demonstrations hold their
+                   surest code. The demonstrations in the sequence stay unturned throughout, since the executor sees where their ends stand.
+                   Asked on every question whose demonstrations tell the turn and whose answer the turn changes, met and kept back apart.
+                   Differences are taken on the same questions and their intervals from the same draws of tasks.
 
-A run whose program has no codebook gets codes by k-means on its vectors (mdl_programs.py), as many as --entries, fitted on the first half. The
-same is reported for the vectors of a run with a codebook. The answers of the evaluation tasks measure here and choose nothing.
+A run whose program has no codebook gets codes by k-means on its vectors (mdl_programs.py), fitted on the first half in the numbers of --sizes;
+the number that reads best inside the first half is taken. The same is reported for the vectors of a run with a codebook. The answers of the evaluation tasks measure here and choose nothing.
 
     MDLARC_NEO_... of the run <venv>/bin/python mdl_operation_use.py --code <copy>/src --rules <src with output_rules.py> --checkpoint <run>.pt --out x.json
+    python mdl_operation_use.py --compare x.npz y.npz ... --rules <src> --out z.json     one code tells: x minus each of the others, on the same tasks
     python mdl_operation_use.py --self-test --code <copy>/src --rules <src with output_rules.py>
 """
 from __future__ import annotations
@@ -167,78 +174,199 @@ def table_of(code, turn, w, entries: int) -> np.ndarray:
     return np.round(table, 9)                                                                                # equal counts stay equal
 
 
-def told_by(code, who, turn, w, fit, read, entries: int):
-    """(right or not, weight, task) of every demonstration of the tasks `read`, its turn guessed by the table of the tasks `fit`."""
-    a, b = np.isin(who, fit), np.isin(who, read)
-    table = table_of(code[a], turn[a], w[a], entries)
-    guess = np.where(table.sum(1) > 0, table.argmax(1), table.sum(0).argmax())
-    return guess[code[b]] == turn[b], w[b], who[b]
+KIND = np.array([0, 1, 2, 1, 4, 4, 6, 6])                                 # turn -> its kind (output_rules.KINDS); checked in kept_rows
 
 
-def mean_of(got) -> float:
-    return float(np.average(got[0], weights=got[1])) if len(got[0]) else float("nan")
+def kept_rows(names: list, who, turn, rules) -> np.ndarray:
+    """Which rows show a turn that was kept back from their task."""
+    assert all(len({KIND[t] for t in kind}) == 1 for kind in rules.KINDS) and len(set(KIND.tolist())) == 1 + len(rules.KINDS)
+    return np.array([t in rules.kept_back(names[a]) for a, t in zip(who.tolist(), turn.tolist())], dtype=bool)
 
 
-def best_step(codes, who, turn, w, fit, entries: int, seed: int) -> int:
-    """The step whose code tells the turn best, by reading one half of the tasks `fit` with the table of the other."""
-    one, two = halves(0, seed, fit)
-    return int(np.argmax([mean_of(told_by(codes[:, s], who, turn, w, one, two, entries)) + mean_of(told_by(codes[:, s], who, turn, w, two, one, entries)) for s in range(codes.shape[1])]))
+def guesses(code, turn, w, fit, entries: int) -> np.ndarray:
+    """code -> the turn it stands with most often in the rows `fit`; a code not seen there gets the most common turn."""
+    table = table_of(code[fit], turn[fit], w[fit], entries)
+    return np.where(table.sum(1) > 0, table.argmax(1), np.round(table.sum(0), 6).argmax())
 
 
-def one_code_tells(codes_for, who, turn, pair, tasks: int, entries: int, splits: int, counts) -> dict:
-    """codes_for(fit) -> (demonstrations, steps); the demonstrations given here all show the turn by themselves."""
-    w, steps = weights(who, turn), 0
+def share(right, w) -> float:
+    return float(np.average(right, weights=w)) if len(right) else float("nan")
+
+
+def best_step(candidates: list, who, turn, w, rows, fit, entries: int, seed: int) -> tuple:
+    """(candidate, step) whose code tells the turn best, by reading one half of the tasks `fit` with the table of the other."""
+    one, two = (rows & np.isin(who, half) for half in halves(0, seed, fit))
+    score = [[sum(share(guesses(c[:, s], turn, w, a, entries)[c[b, s]] == turn[b], w[b]) for a, b in ((one, two), (two, one))) for s in range(c.shape[1])] for c in candidates]
+    return tuple(int(v) for v in np.unravel_index(int(np.argmax(np.round(score, 9))), (len(candidates), candidates[0].shape[1])))
+
+
+def surest(codes, turn, w, fit, entries: int) -> tuple:
+    """Read wherever it stands: one table over all steps from the rows `fit`; every row's surest code -> (step, code, turn it says)."""
+    table = np.zeros((entries, 8))
+    for s in range(codes.shape[1]):
+        np.add.at(table, (codes[fit, s], turn[fit]), w[fit])
+    sure = np.round(table, 9) + 0.05
+    sure = sure / sure.sum(1, keepdims=True)
+    step = np.round(sure[codes].max(-1), 9).argmax(1)
+    code = codes[np.arange(len(codes)), step]
+    return step, code, sure[code].argmax(-1)
+
+
+def spread_of(code, turn, w, entries: int) -> tuple:
+    """Mean over the turns: the share of a turn's rows on its commonest code, and how many codes it has in effect."""
+    table = table_of(code, turn, w, entries)[:, 1:]
+    part = table[:, table.sum(0) > 0]; part = part / part.sum(0)
+    return float(part.max(0).mean()), float(np.exp(-(part * np.log(part.clip(1e-12))).sum(0)).mean())
+
+
+def one_code_tells(codes_for, who, turn, pair, kept, tasks: int, entries: int, splits: int, counts) -> tuple:
+    """codes_for(fit) -> [(demonstrations, steps), ...]; the demonstrations given here all show the turn by themselves. Also hands back, for
+    differences between runs, (tasks) what was right and what was asked, at the chosen step."""
+    w, steps, met = weights(who, turn), 0, ~kept
     order = {k: i for i, k in enumerate(zip(who.tolist(), pair.tolist(), turn.tolist()))}
     plain = np.array([order.get((a, p, 0), -1) for a, p in zip(who.tolist(), pair.tolist())])
-    turned = (turn > 0) & (plain >= 0)
-    chosen, at_best, by_step, by_turn, stays, total = [], [], [], [], [], np.zeros((2, tasks))
+    turned, two = (turn > 0) & (plain >= 0), np.isin(turn, [1, 3, 4, 5, 6, 7])
+    chosen, tried, at_best, by_step, by_turn, stays, spreads = [], [], [], [], [], [], []
+    parts = ("met", "kept back", "the right one of the kind", "wherever it stands", "wherever it stands, kept back")
+    total = {k: np.zeros((2, tasks)) for k in parts}
+
+    def add(part, rows, right):
+        np.add.at(total[part][0], who[rows], right * w[rows]); np.add.at(total[part][1], who[rows], w[rows])
+
     for split in range(splits):
         for way in (0, 1):
             fit, read = halves(tasks, split)[:: 1 - 2 * way]
-            codes = codes_for(fit); steps = codes.shape[1]
-            s = best_step(codes, who, turn, w, fit, entries, split)
-            got = [told_by(codes[:, k], who, turn, w, fit, read, entries) for k in range(steps)]
-            chosen.append(s); at_best.append(mean_of(got[s])); by_step.append([mean_of(g) for g in got])
-            t = turn[np.isin(who, read)]
-            by_turn.append([mean_of([v[t == k] for v in got[s]]) for k in range(8)])
-            np.add.at(total[0], got[s][2], got[s][0] * got[s][1]); np.add.at(total[1], got[s][2], got[s][1])
-            b = turned & np.isin(who, read)
-            same = np.average(codes[b] == codes[plain[b]], axis=0, weights=w[b])
+            candidates, a, b = codes_for(fit), met & np.isin(who, fit), np.isin(who, read)
+            c, s = best_step(candidates, who, turn, w, met, fit, entries, split)
+            codes = candidates[c]; steps = codes.shape[1]
+            says = np.stack([guesses(codes[:, k], turn, w, a, entries)[codes[:, k]] for k in range(steps)], 1)
+            right, asked = says == turn[:, None], b & met
+            chosen.append(s); tried.append(c); at_best.append(share(right[asked, s], w[asked])); by_step.append([share(right[asked, k], w[asked]) for k in range(steps)])
+            by_turn.append([share(right[asked & (turn == k), s], w[asked & (turn == k)]) for k in range(8)])
+            add("met", asked, right[asked, s]); add("kept back", b & kept, right[b & kept, s])
+            same_kind = asked & two & (KIND[says[:, s]] == KIND[turn])
+            add("the right one of the kind", same_kind, right[same_kind, s])
+            _, code, free = surest(codes, turn, w, a, entries)
+            add("wherever it stands", asked, free[asked] == turn[asked]); add("wherever it stands, kept back", b & kept, free[b & kept] == turn[b & kept])
+            spreads.append(spread_of(code[asked & (turn > 0)], turn[asked & (turn > 0)], w[asked & (turn > 0)], entries))
+            t = turned & b
+            same = np.average(codes[t] == codes[plain[t]], axis=0, weights=w[t])
             stays.append([same[s], np.delete(same, s).mean()])
-    with np.errstate(invalid="ignore", divide="ignore"):
-        spread = (counts @ total[0]) / (counts @ total[1])
     pct = lambda v: np.round(100 * np.nanmean(np.array(v, dtype=float), axis=0), 2).tolist()  # noqa: E731
-    return {"right %": pct(at_best), "95% over tasks": interval(spread), "lowest and highest half": [round(100 * float(f(at_best)), 2) for f in (min, max)], "guessing": 12.5, "halves read": len(at_best),
-            "step chosen, how often": np.bincount(np.array(chosen), minlength=steps).tolist(), "by step": pct(by_step), "at the chosen step by turn": dict(zip(TURNS, pct(by_turn))),
+    out = {}
+    for k in parts:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            got = (counts @ total[k][0]) / (counts @ total[k][1])
+        out[f"{k}, right %"] = [said(got[0]), interval(got)]
+    out |= {"always nothing": said(share(turn[met] == 0, w[met])), "lowest and highest half": [round(100 * float(f(at_best)), 2) for f in (min, max)], "halves read": len(at_best),
+            "step chosen, how often": np.bincount(np.array(chosen), minlength=steps).tolist(), "size chosen, how often": np.bincount(np.array(tried)).tolist(), "by step": pct(by_step), "at the chosen step by turn": dict(zip(TURNS, pct(by_turn))),
+            "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [round(100 * float(np.mean([v[0] for v in spreads])), 1), round(float(np.mean([v[1] for v in spreads])), 1)],
             "same code with the turn as without %": dict(zip(("at the chosen step", "at the others"), pct(stays)))}
+    return out, total["met"]
 
 
-def put_in(codes_for, who, turn, tasks: int, entries: int, questions: list, ask, counts, seed: int = 0) -> dict:
-    """questions: dicts with the number of the task `who` and the `turn`. ask(list of (question, step, code)) -> (questions, measures). A code is
-    None, which leaves the program of the task as it is, "turned", the program that the turned demonstrations give, or (which half, number)."""
-    w, asked, about, donors = weights(who, turn), [], [], []
+def difference(who, one, other, counts, scale: float = 100) -> list:
+    """Mean and interval of one - other on the same questions."""
+    there = np.isfinite(one) & np.isfinite(other)
+    n, d = np.bincount(who[there], minlength=counts.shape[1]), np.bincount(who[there], weights=(one - other)[there], minlength=counts.shape[1])
+    with np.errstate(invalid="ignore", divide="ignore"):
+        got = counts @ d / (counts @ n)
+    return [said(got[0], scale), interval(got, scale)]
+
+
+ARMS = ("no code replaced", "the program of the turned demonstrations", "the code of the turn", "the code of another turn", "the code of the turn, at the task's own step", "the code of another turn, at the task's own step")
+
+
+def put_in(codes_for, who, turn, kept, tasks: int, entries: int, questions: list, ask, counts, seed: int = 0) -> tuple:
+    """questions: dicts with the number of the task `who`, the `turn`, the turns that give the `same` answer, and the `side`. ask(list of
+    (question, step, code)) -> (questions, measures). A code is None, which leaves the program of the task as it is, "turned", the program that
+    the turned demonstrations give, or (which half, which candidate, number). Also hands back (question, arm, measures) one by one."""
+    w, met, asked, about, donors = weights(who, turn), ~kept, [], [], []
     for way in (0, 1):
         fit, read = halves(tasks, seed)[:: 1 - 2 * way]
-        codes = codes_for(fit); s = best_step(codes, who, turn, w, fit, entries, seed)
-        a = np.isin(who, fit)
+        candidates, a = codes_for(fit), met & np.isin(who, fit)
+        c, s = best_step(candidates, who, turn, w, met, fit, entries, seed)
+        codes = candidates[c]
         given = table_of(codes[a, s], turn[a], w[a], entries).argmax(0)
-        donors.append({"step": s + 1, "different codes for the seven turns": len(set(given[1:].tolist())), "one of them is also the code of no turn": bool(given[0] in given[1:])})
-        for q in questions:
-            if q["who"] in read:
-                others = [t for t in range(1, 8) if given[t] != given[q["turn"]]]
-                wrong = given[random.Random(f"{q['who']} {q['turn']}").choice(others)] if others else None
-                for name, code in (("the code of the turn", given[q["turn"]]), ("the code of another turn", wrong), ("no code replaced", None), ("the program of the turned demonstrations", "turned")):
-                    if name != "the code of another turn" or wrong is not None:
-                        about.append((name, q["who"], wrong is not None)); asked.append((q, s, code if code is None or isinstance(code, str) else (way, int(code))))
-    out = {"halves": donors, "questions": len(questions)}
+        step, code, _ = surest(codes, turn, w, a, entries)
+        free = table_of(code[a], turn[a], w[a], entries).argmax(0)                                            # a turn's commonest code, wherever it stands
+        own = {}
+        for i in np.flatnonzero(np.isin(who, read)):
+            own.setdefault((int(who[i]), int(turn[i])), []).append(int(step[i]))
+        donors.append({"step": s + 1, "different codes for the seven turns": len(set(given[1:].tolist())), "one of them is also the code of no turn": bool(given[0] in given[1:]), "different codes, wherever they stand": len(set(free[1:].tolist()))})
+        for i, q in enumerate(questions):
+            if q["who"] not in read or 0 in q["same"]:
+                continue
+            todo = [(ARMS[0], s, None), (ARMS[1], s, "turned")]
+            for codes_of, at, names in ((given, s, ARMS[2:4]), (free, own.get((q["who"], q["turn"])), ARMS[4:6])):
+                if at is None:
+                    continue
+                at = at if isinstance(at, int) else int(np.bincount(at).argmax())
+                others = [t for t in range(1, 8) if codes_of[t] != codes_of[q["turn"]] and t not in q["same"]]
+                todo.append((names[0], at, (way, c, int(codes_of[q["turn"]]))))
+                if others:
+                    todo.append((names[1], at, (way, c, int(codes_of[random.Random(f"{q['who']} {q['turn']}").choice(others)]))))
+            for name, at, what in todo:
+                about.append((i, ARMS.index(name))); asked.append((q, at, what))
+    out, rows = {"halves": donors, "questions": len({i for i, _ in about})}, []
     if asked:
         got = np.asarray(ask(asked), dtype=float)
-        names, tasks_of, differ = (np.array(v) for v in zip(*about))
-        for name in dict.fromkeys(names.tolist()):
-            out[name] = mean_over(tasks_of[names == name], got[names == name], counts)
-        both = (names == "the code of the turn") & differ                            # the questions "the code of another turn" could be asked on
-        out["the code of the turn, where another turn has another code"] = mean_over(tasks_of[both], got[both], counts)
-    return out
+        table = np.full((len(questions), len(ARMS), len(MEASURES)), np.nan)
+        for (i, arm), values in zip(about, got):
+            table[i, arm] = values
+            rows.append((i, ARMS[arm], values))
+        q_who, sides = np.array([q["who"] for q in questions]), np.array([q["side"] for q in questions])
+        for side_name in ("met", "kept back"):
+            at = sides == side_name
+            part = {name: mean_over(q_who[at], table[at, arm], counts) for arm, name in enumerate(ARMS)}
+            for m, (measure_name, scale) in enumerate(MEASURES.items()):
+                v = table[at, :, m]
+                part[f"differences, {measure_name}"] = {"turned program minus none": difference(q_who[at], v[:, 1], v[:, 0], counts, scale), "code of the turn minus none": difference(q_who[at], v[:, 2], v[:, 0], counts, scale),
+                    "code of the turn minus another turn's": difference(q_who[at], v[:, 2], v[:, 3], counts, scale), "at the task's own step, code of the turn minus none": difference(q_who[at], v[:, 4], v[:, 0], counts, scale),
+                    "at the task's own step, code of the turn minus another turn's": difference(q_who[at], v[:, 4], v[:, 5], counts, scale)}
+            out[side_name] = part
+    return out, rows
+
+
+def k_means_books(vectors, who, rows, sizes: list, mdl_programs) -> tuple:
+    """fit -> the codes of `vectors` (demonstrations, steps, any) in one book for each size, made of the rows `rows` of the tasks `fit`."""
+    books = {}
+
+    def codes_for(fit):
+        key = tuple(fit.tolist())
+        if key not in books:
+            mine = vectors[rows & np.isin(who, fit)].reshape(-1, vectors.shape[-1])
+            books[key] = [mdl_programs.k_means(mine, min(k, len(mine)), 0) for k in sizes]
+        return [(vectors @ book.T).argmax(-1) for book in books[key]]
+    return codes_for, books
+
+
+def compare(args) -> None:
+    """One code tells, of the first reading (x.npz) minus each of the others, on the same demonstrations, halves and draws of tasks."""
+    sys.path[:0] = [str(args.tools)]; sys.path.append(str(args.rules))
+    import mdl_programs
+    import output_rules as rules
+    arms, first = {}, None
+    for path in args.compare:
+        got = np.load(path, allow_pickle=False)
+        names, rows, alone = [str(n) for n in got["names"]], got["who_turn_pair"], got["alone"]
+        if first is None:
+            first = names, rows, alone
+        elif first[0] != names or not np.array_equal(first[1], rows) or not np.array_equal(first[2], alone):
+            raise SystemExit(f"{path} was read from other demonstrations")
+        who, turn, pair = rows[alone].T
+        kept, counts, vectors = kept_rows(names, who, turn, rules), resampled(len(names), 2000), got["vectors"][alone]
+        ways = [("its own codes", (lambda fit, c=got["codes"][alone]: [c]))] if "codes" in got.files else []
+        for label, codes_for in (*ways, ("k-means on its vectors", k_means_books(vectors, who, ~kept, args.sizes, mdl_programs)[0])):
+            arms[f"{path.stem}, {label}"] = one_code_tells(codes_for, who, turn, pair, kept, len(names), max(args.sizes + ([int(got["codes"].max()) + 1] if "codes" in got.files else [])), args.splits, counts)
+    (one, (_, a)), *others = arms.items()
+    out = {"readings": {k: v[0] for k, v in arms.items()}, f"{one} minus": {}}
+    for label, (_, b) in others:
+        assert np.allclose(a[1], b[1])
+        got = counts @ (a[0] - b[0]) / (counts @ a[1])
+        out[f"{one} minus"][label] = [said(got[0]), interval(got)]
+    args.out.write_text(json.dumps(out, indent=1))
+    print("\n".join(told_in_lines(out)))
 
 
 # --- the network ----------------------------------------------------------------------------------------------------------------------------
@@ -259,7 +387,7 @@ def measure(args) -> None:
         raise SystemExit("this run passes no program")
     assert all(as_seen(t, VIEW, rules) == t for t in range(8))                                              # what is asked is what is seen
     book, steps = model.program.entries, model.program.steps
-    entries, longest = book or args.entries, model.config.max_seq_len
+    entries, longest = max(book, *args.sizes), model.config.max_seq_len
     challenges, solutions = (json.loads((args.assets / f"{n}.json").read_text()) for n in ("priv_challenges", "solutions"))
     names = sorted(challenges)[: args.tasks]
     written = lambda grid: common.grid_to_tokens(grid, common.END_PAIR_TOKEN_ID)  # noqa: E731
@@ -284,6 +412,7 @@ def measure(args) -> None:
                 q, shown = question(name, test, rule, task=name, who=who, number=len(questions))
                 q["told"] = rule == ("turn", 0) or rules.told(rule, shown, answer)
                 q["side"] = side(rule[1], shown, kept, rules) if 0 < number < 8 else ""
+                q["same"] = [t for t in range(8) if rules.carried_out(("turn", t), answer) == rules.carried_out(rule, answer)]
                 questions.append(q)
     programmer, counts_of, seen = model._programmer_codes, model._compute_training_metric_counts, {}
 
@@ -344,16 +473,10 @@ def measure(args) -> None:
     alone = np.array([shows_alone(challenges[names[who]]["train"][p]["output"], rules) for who, _, p in rows])
     all_vectors, all_codes = np.concatenate([kept_of[k][1] for k in keys]), np.concatenate([kept_of[k][2] for k in keys]) if book else None
     d_who, d_turn, d_pair = rows[alone].T
-    vectors, codes, counts, books = all_vectors[alone], all_codes[alone] if book else None, resampled(len(names), 2000), {}
-
-    def by_k_means(fit):
-        key = tuple(fit.tolist())
-        if key not in books:
-            mine = vectors[np.isin(d_who, fit)].reshape(-1, vectors.shape[-1])
-            books[key] = mdl_programs.k_means(mine, min(entries, len(mine)), 0)
-        return (vectors @ books[key].T).argmax(-1)
-
-    own = (lambda fit: codes) if book else by_k_means
+    vectors, codes, counts = all_vectors[alone], all_codes[alone] if book else None, resampled(len(names), 2000)
+    d_kept = kept_rows(names, d_who, d_turn, rules)
+    by_k_means, books = k_means_books(vectors, d_who, ~d_kept, args.sizes, mdl_programs)
+    own = (lambda fit: [codes]) if book else by_k_means
     q_who, q_turn, told, sides, twin = (np.array(v) for v in zip(*[(q["who"], q["turn"], q["told"], q["side"], q["task"] in args.leave_out) for q in questions]))
     plain = {(q["who"], q["test"]): values[q["number"], 0] == 1 for q in questions if q["turn"] == 0}
     was_right = np.array([plain[q["who"], q["test"]] for q in questions])
@@ -365,9 +488,9 @@ def measure(args) -> None:
             part[f"turns met and kept back, {name}"] = two_sides(q_who[at], q_turn[at], sides[at] == "kept back", values[at, m], counts, scale)
         result["right"][label] = part
     tells = {"demonstrations that tell the turns apart by themselves, of all": [int(alone[rows[:, 1] == 0].sum()), int((rows[:, 1] == 0).sum())], "tasks with one": int(len(set(d_who.tolist())))}
-    tells["its own codes" if book else f"k-means, {entries} codes"] = one_code_tells(own, d_who, d_turn, d_pair, len(names), entries, args.splits, counts)
+    tells["its own codes" if book else "k-means"], _ = one_code_tells(own, d_who, d_turn, d_pair, d_kept, len(names), entries, args.splits, counts)
     if book:
-        tells[f"k-means on its vectors, {entries} codes"] = one_code_tells(by_k_means, d_who, d_turn, d_pair, len(names), entries, args.splits, counts)
+        tells["k-means on its vectors"], _ = one_code_tells(by_k_means, d_who, d_turn, d_pair, d_kept, len(names), entries, args.splits, counts)
     result["one code tells the turn"], told_at, left_out = tells, time.time(), 0
 
     def ask(wanted):
@@ -381,27 +504,28 @@ def measure(args) -> None:
                 left_out += 1
                 continue
             if isinstance(code, tuple):
-                half = halves(len(names), 0)[code[0]]
-                vector = unit[code[1]] if book else torch.tensor(books[tuple(half.tolist())][code[1]], device=program.device).float()
+                way, candidate, code = code
+                vector = unit[code] if book else torch.tensor(books[tuple(halves(len(names), 0)[way].tolist())][candidate][code], device=program.device).float()
                 program = program.clone(); program[:, 1 + step] = reads(vector[None])[0]
             todo.append(dict(s, program=program))
         for batch in mdl_model.batches(todo, args.tokens) if todo else []:
             got[[q["number"] for q in batch]] = forward(batch, [q["program"] for q in batch])[0]
         return got
 
-    turned = [q for q in questions if q["turn"] > 0 and q["told"]]
-    result["put in"] = {"questions right as they are and turned": put_in(own, d_who, d_turn, len(names), entries, [q for q in turned if values[q["number"], 0] == 1 and plain[q["who"], q["test"]]], ask, counts),
-                        "every question that tells the turn": put_in(own, d_who, d_turn, len(names), entries, turned, ask, counts)}
+    turned = [q for q in questions if q["turn"] > 0 and q["told"] and q["task"] not in args.leave_out]
+    result["put in"], put_rows = put_in(own, d_who, d_turn, d_kept, len(names), entries, turned, ask, counts)
     result["put in"]["left out, other demonstrations fit into the sequence"] = left_out
+    number = lambda v: None if np.isnan(v) else round(float(v), 4)  # noqa: E731
     marks = np.array([[q["deciding"].sum(), len(q["answer"])] for q in questions])[told]
     now = time.time()
     out = {"checkpoint": str(args.checkpoint), "epoch": checkpoint.get("epoch"), "trained with output rules": checkpoint.get("output_rules"), "program": f"{book} codes" if book else "vectors", "steps": steps, "tasks": len(names),
            "questions": len(plain), "asked with": f"8 turns, nothing included, and up to {args.exchanges} exchanges", "asked in": "one view, upright, the task's own colours", "left out of met against kept back": args.leave_out,
            "deciding tokens a question, all tokens a question": np.round(marks.mean(0), 2).tolist(), "asked twice as a check": repeated, "ways of halving": args.splits,
            "seconds until asked, until read, in all": [round(t - started) for t in (asked_at, told_at, now)], "result": result,
-           "rows": [[q["task"], q["test"], " ".join(map(str, q["rule"])), int(q["told"]), q["side"], *[None if np.isnan(v) else round(float(v), 4) for v in values[q["number"]]]] for q in questions]}
-    rows_said = out.pop("rows")
-    args.out.write_text(json.dumps(out, indent=1)[:-2] + ',\n "rows, task test operation told side exact deciding loss": [\n' + ",\n".join(json.dumps(r) for r in rows_said) + "]\n}\n")
+           "rows": [[q["task"], q["test"], " ".join(map(str, q["rule"])), int(q["told"]), q["side"], *map(number, values[q["number"]])] for q in questions]}
+    rows_said = {"rows, task test operation told side exact deciding loss": out.pop("rows"),
+                 "put in, task test turn side arm exact deciding loss": [[turned[i]["task"], turned[i]["test"], turned[i]["turn"], turned[i]["side"], arm, *map(number, v)] for i, arm, v in put_rows]}
+    args.out.write_text(json.dumps(out, indent=1)[:-2] + "".join(f',\n {json.dumps(k)}: [\n' + ",\n".join(json.dumps(r) for r in v) + "]" for k, v in rows_said.items()) + "\n}\n")
     np.savez(args.out.with_suffix(".npz"), names=np.array(names), who_turn_pair=rows, alone=alone, vectors=all_vectors.astype(np.float32), **({"codes": all_codes} if book else {}))
     print("\n".join(told_in_lines(out)))
 
@@ -412,49 +536,69 @@ def self_test(args) -> None:
     sys.path[:0] = [str(args.tools), str(args.code)]; sys.path.append(str(args.rules))
     import mdl_programs
     import output_rules as rules
-    rng, tasks, steps, k, entries = np.random.default_rng(0), 120, 6, 3, 2000
+    rng, tasks, steps, k, entries = np.random.default_rng(0), 120, 6, 3, 4000
     who, pair, turn = (v.flatten() for v in np.meshgrid(np.arange(tasks), np.arange(3), np.arange(8), indexing="ij"))
-    counts = resampled(tasks, 300)
-    stay = "same code with the turn as without %"
+    counts, task_names = resampled(tasks, 300), [f"{a:08x}" for a in range(tasks)]
+    kept, w = kept_rows(task_names, who, turn, rules), weights(who, turn)
+    stay, right, free, sure = "same code with the turn as without %", "met, right %", "wherever it stands, right %", "wherever it stands: a turn's share on its commonest code %, codes a turn in effect"
+    tell = lambda codes, splits=3: one_code_tells(lambda fit: [codes], who, turn, pair, kept, tasks, entries, splits, counts)[0]  # noqa: E731
+    nothing = 100 * float(w[turn == 0].sum() / w[~kept].sum())
 
-    names = (10 + rng.permutation(entries - 10)[: tasks * steps].reshape(tasks, steps))[who]                  # 1. a code of its own for the turn
+    names = (100 + rng.permutation(entries - 100)[: tasks * steps].reshape(tasks, steps))[who]                 # 1. a code of its own for the turn
     parts = names.copy(); parts[:, k] = turn
-    got = one_code_tells(lambda fit: parts, who, turn, pair, tasks, entries, 4, counts)
-    assert got["right %"] == 100 and got["step chosen, how often"][k] == 8 and got[stay] == {"at the chosen step": 0, "at the others": 100}, got
-    got = one_code_tells(lambda fit: names, who, turn, pair, tasks, entries, 4, counts)                       # 2. names of tasks
-    assert got["right %"] == 12.5 and got[stay] == {"at the chosen step": 100, "at the others": 100}, got
-    each = (who * 8 + turn)[:, None] + np.zeros(steps, dtype=int)                                             # 3. a name for every task and turn
-    got = one_code_tells(lambda fit: each, who, turn, pair, tasks, entries, 4, counts)
-    assert got["right %"] == 12.5 and got[stay]["at the others"] == 0, got
-    noise = rng.integers(0, 50, (len(who), steps))                                                           # 4. codes that say nothing
-    got = one_code_tells(lambda fit: noise, who, turn, pair, tasks, entries, 4, counts)
-    assert abs(got["right %"] - 12.5) < 3, got
-    print("one code tells the turn: 100 for a code of its own; 12.5 for names of tasks and for names of tasks with turns; chance for noise")
+    got = tell(parts)
+    assert got[right] == [100, [100, 100]] and got["kept back, right %"][0] == got["the right one of the kind, right %"][0] == got[free][0] == 100 and got[sure] == [100, 1] and got["step chosen, how often"][k] == 6 and got[stay] == {"at the chosen step": 0, "at the others": 100}, got
+    got = tell(names)                                                                                         # 2. names of tasks
+    assert abs(got[right][0] - nothing) < 1.5 and got[stay] == {"at the chosen step": 100, "at the others": 100}, (nothing, got)
+    each = 100 + (who * 8 + turn)[:, None] + np.zeros(steps, dtype=int)                                        # 3. a name for every task and turn
+    got = tell(each)
+    assert abs(got[right][0] - nothing) < 1.5 and got[stay]["at the others"] == 0, got
+    noise = rng.integers(0, 50, (len(who), steps))                                                            # 4. codes that say nothing
+    got = tell(noise)
+    assert got[right][0] < nothing + 3, got
+    print(f"one code tells the turn: 100 for a code of its own; {nothing:.1f}, always nothing, for names of tasks and for names of tasks with turns; no more for noise")
+    moving = names.copy(); at_step = rng.integers(3, 6, tasks); moving[np.arange(len(who)), at_step[who]] = turn  # 5. one code for a turn, at a step that differs between tasks
+    got = tell(moving)
+    assert got[right][0] < 60 and got[free][0] == 100 and got[sure] == [100, 1], got
+    group = rng.integers(0, 10, tasks); grouped = names.copy(); grouped[:, k] = group[who] * 8 + turn          # 6. a code for every group of tasks and turn
+    got = tell(grouped)
+    assert got[right][0] > 95 and got[sure][0] < 30 and got[sure][1] > 5, got
+    kinds = names.copy(); kinds[:, k] = KIND[turn]                                                            # 7. a code for the kind of turn only
+    got = tell(kinds)
+    assert 50 < got[right][0] < 70 and abs(got["the right one of the kind, right %"][0] - 50) < 5, got
+    only = parts.copy(); only[kept, k] = each[kept, k]                                                        # 8. shared for the turns met, names for those kept back
+    got = tell(only)
+    assert got[right][0] == 100 and got["kept back, right %"][0] < 5, got
+    print("told apart: a shared code at a step that varies, codes for groups of tasks, codes for the kind only, codes that fail on the turns kept back")
 
-    v = rng.standard_normal((tasks, steps, 32))[who]; own = rng.standard_normal((8, 32)); v[:, k] = own[turn]     # 5. vectors through k-means
+    v = rng.standard_normal((tasks, steps, 32))[who]; own = rng.standard_normal((8, 32)); v[:, k] = own[turn]     # 9. vectors through k-means
     v = v + 0.05 * rng.standard_normal(v.shape); v /= np.linalg.norm(v, axis=-1, keepdims=True)
-    fitted = {}
+    got = one_code_tells(k_means_books(v, who, ~kept, [64, 512], mdl_programs)[0], who, turn, pair, kept, tasks, 512, 2, counts)[0]
+    assert got[right][0] > 97 and got["step chosen, how often"][k] == 4, got
+    print(f"k-means on made-up vectors with a direction for every turn: {got[right][0]}; the other steps keep their code in {got[stay]['at the others']}%")
 
-    def by_k_means(fit):
-        if tuple(fit) not in fitted:
-            fitted[tuple(fit)] = mdl_programs.k_means(v[np.isin(who, fit)].reshape(-1, 32), 512, 0)
-        return (v @ fitted[tuple(fit)].T).argmax(-1)
-    got = one_code_tells(by_k_means, who, turn, pair, tasks, 512, 2, counts)
-    assert got["right %"] > 97 and got["step chosen, how often"][k] == 4, got
-    print(f"k-means on made-up vectors with a direction for every turn: {got['right %']}; the other steps keep their code in {got[stay]['at the others']}%")
+    def executor(does):                                                                                      # 10. an executor that carries out a step
+        return lambda wanted: [[r, r, 1.0 - r] for r in (float(code == "turned" or (code is not None and does(q, step, code[2]))) for q, step, code in wanted)]
+    asked = [dict(who=a, turn=t, same=[t], side="kept back" if t in rules.kept_back(task_names[a]) else "met") for a in range(tasks) for t in range(1, 8)]
+    put = lambda codes, does, ask=asked: put_in(lambda fit: [codes], who, turn, kept, tasks, entries, ask, executor(does), counts)  # noqa: E731
+    exact = lambda got, side="met": [got[side][n]["exact"][0] for n in ARMS]  # noqa: E731
+    got, rows = put(parts, lambda q, step, code: step == k and code == q["turn"])
+    assert exact(got) == exact(got, "kept back") == [0, 100, 100, 0, 100, 0] and len(rows) == 6 * len(asked), got
+    assert got["met"]["differences, exact"]["code of the turn minus another turn's"] == [100, [100, 100]] and got["met"]["differences, exact"]["turned program minus none"] == [100, [100, 100]], got
+    assert all(h == {"step": k + 1, "different codes for the seven turns": 7, "one of them is also the code of no turn": False, "different codes, wherever they stand": 7} for h in got["halves"]), got
+    got, _ = put(moving, lambda q, step, code: step == at_step[q["who"]] and code == q["turn"])
+    assert exact(got)[2] < 60 and exact(got)[4:] == [100, 0], got
+    got, _ = put(each, lambda q, step, code: code == 100 + q["who"] * 8 + q["turn"])
+    assert exact(got)[2] == exact(got)[4] == 0 and exact(got)[1] == 100, got
+    got, _ = put(grouped, lambda q, step, code: step == k and code == group[q["who"]] * 8 + q["turn"])
+    assert exact(got)[2] < 40, got
+    got, rows = put(parts, lambda *a: False, [dict(q, same=[0, q["turn"]]) for q in asked])
+    assert got["questions"] == 0 and rows == [], got
+    got, _ = put(parts, lambda q, step, code: False, [dict(q, same=list(range(1, 8))) for q in asked])
+    assert got["met"][ARMS[3]]["exact"][0] is None and got["met"][ARMS[2]]["exact"][0] == 0, got
+    print("put in: 100 with the code of the turn and 0 with another one for codes of its own, also at a step that varies; 0 for names, little for codes of groups")
 
-    def executor(right):                                                                                     # 6. an executor that carries out step k
-        return lambda wanted: [[r, r, 1.0 - r] for r in (float(right(q, step, code)) for q, step, code in wanted)]
-    asked, four = [dict(who=a, turn=t) for a in range(tasks) for t in range(1, 8)], ("the code of the turn", "the code of another turn", "no code replaced", "the program of the turned demonstrations")
-    got = put_in(lambda fit: parts, who, turn, tasks, entries, asked, executor(lambda q, step, code: code == "turned" or (code is not None and step == k and code[1] == q["turn"])), counts)
-    assert [[got[n][m][0] for m in MEASURES] for n in four] == [[100, 100, 0], [0, 0, 1], [0, 0, 1], [100, 100, 0]] and all(got[n]["questions"] == len(asked) for n in four), got
-    assert all(h == {"step": k + 1, "different codes for the seven turns": 7, "one of them is also the code of no turn": False} for h in got["halves"]), got
-    got = put_in(lambda fit: each, who, turn, tasks, entries, asked, executor(lambda q, step, code: code == "turned" or (code is not None and code[1] == q["who"] * 8 + q["turn"])), counts)
-    assert got[four[0]]["exact"][0] == 0 and got[four[3]]["exact"][0] == 100, got
-    assert set(put_in(lambda fit: names, who, turn, tasks, entries, asked, executor(lambda *a: False), counts)["halves"][0].values()) >= {1, True} and put_in(lambda fit: parts, who, turn, tasks, entries, [], None, counts)["questions"] == 0
-    print("put in: 100 with the code of the turn and 0 with another one for codes of its own; 0 for names of tasks with turns")
-
-    kept = np.array([t in rules.kept_back(f"{a:08x}") for a, t in zip(who, turn)]); at = turn > 0              # 7. the two sides
+    at = turn > 0                                                                                             # 11. the two sides
     got = two_sides(who[at], turn[at], kept[at], ~kept[at], counts)
     assert (got["met"], got["kept back"], got["95% over tasks"]) == (100, 0, [-100, -100]), got
     mix = at & ((turn != 2) | kept | (who % 5 == 0))                                                            # the half turn is hardly ever met, and it alone is right
@@ -464,7 +608,7 @@ def self_test(args) -> None:
     assert [got[m][0] for m in MEASURES] == [66.667, 50, 3], got
     print("met against kept back: 100 and 0 when kept-back turns fail; no difference when only the turn matters, although the turns are mixed differently")
 
-    crooked, mirror, square = [[1, 2, 0], [0, 0, 3]], [[1, 2, 1], [3, 0, 3]], [[1, 1], [1, 1]]                 # 8. grids
+    crooked, mirror, square = [[1, 2, 0], [0, 0, 3]], [[1, 2, 1], [3, 0, 3]], [[1, 1], [1, 1]]                 # 12. grids
     assert shows_alone(crooked, rules) and not shows_alone(mirror, rules) and not shows_alone(square, rules)
     assert [as_seen(t, 0, rules) for t in range(8)] == list(range(8)) and as_seen(1, 4, rules) == 3 and as_seen(4, 1, rules) == 5 and as_seen(6, 1, rules) == 7
     assert all({as_seen(t, view, rules) for t in kind} == set(kind) for kind in rules.KINDS for view in range(8))
@@ -483,21 +627,22 @@ def self_test(args) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--code", type=Path, required=True, help="the src folder the run was trained with")
+    parser.add_argument("--compare", type=Path, nargs="*", help="readings x.npz of finished measurements, the run first and what it is compared with after it")
+    parser.add_argument("--code", type=Path, help="the src folder the run was trained with")
     parser.add_argument("--rules", type=Path, required=True, help="a src folder with output_rules.py; its other files are not used")
     parser.add_argument("--tools", type=Path, default=TOOLS, help="the folder of mdl_model.py and mdl_programs.py")
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--assets", type=Path, default=ASSETS, help="priv_challenges.json and solutions.json of the 400 evaluation tasks")
     parser.add_argument("--out", type=Path, help="x.json; the codes and vectors go to x.npz")
     parser.add_argument("--leave-out", nargs="*", default=TWINS, help="tasks left out of met against kept back")
-    parser.add_argument("--entries", type=int, default=512, help="codes of the k-means book for a run without a codebook")
+    parser.add_argument("--sizes", type=int, nargs="*", default=[64, 128, 256, 512], help="numbers of codes tried for k-means")
     parser.add_argument("--exchanges", type=int, default=3)
     parser.add_argument("--splits", type=int, default=8, help="so many ways of halving the tasks, each half read once")
     parser.add_argument("--tokens", type=int, default=24000, help="a batch holds at most this many tokens")
     parser.add_argument("--memory", type=float, default=0.0, help="at most this share of the GPU's memory")
     parser.add_argument("--tasks", type=int, help="only the first so many tasks, for a test of the script")
     args = parser.parse_args()
-    self_test(args) if args.self_test else measure(args)
+    (self_test if args.self_test else compare if args.compare else measure)(args)
 
 
 if __name__ == "__main__":
