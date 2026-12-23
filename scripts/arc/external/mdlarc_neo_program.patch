@@ -1,0 +1,1006 @@
+diff -ruN --exclude __pycache__ mdlARC/src/ablation_validation.py mdlARC_neo_program/src/ablation_validation.py
+--- mdlARC/src/ablation_validation.py	2026-12-20 14:58:53.362451870 +0000
++++ mdlARC_neo_program/src/ablation_validation.py	2026-12-23 07:15:59.551620573 +0000
+@@ -9,7 +9,7 @@
+ 
+ import torch
+ 
+-from common import encode_context, compute_positions_3d
++from common import CODE, CODE_PASSES, END_PAIR_TOKEN_ID, PROGRAM, encode_context, compute_positions_3d
+ from evaluate import batched_greedy_generate
+ from tinytransformer import TinyTransformer, TinyTransformerConfig
+ from train import _enable_compile_scalar_capture
+@@ -28,12 +28,17 @@
+     packed = dict(padded,input_ids=tokens.cuda(),positions_3d=pos[0],
+         cu_seqlens=torch.tensor([0,len(tokens)],device='cuda',dtype=torch.int32),max_seqlen=len(tokens))
+     report=[]
++    # MDLARC_NEO_PROGRAM gives a code to every iteration of the loop, so the model validated under it has a loop.
++    depth=dict(n_layers=2) if PROGRAM == 'off' else dict(n_layers=4,loop_iterations=3,loop_start_layer=1,loop_end_layer=3)
++    # Half-precision rounding of the compiled graph reaches 0.03 to 0.06 at this depth with the program off as well (eight seeds,
++    # 2026-12-23); a wrong index list moves the logits by more than 1.
++    tol=.03 if PROGRAM == 'off' else .1
+     # FA4 is validated on the split two-lookup recipe it trains (head dim 64).
+     variants = [(True, False)] if version == 4 else [(False,False),(True,False),(True,True)]
+     for split, simplex in variants:
+         torch.manual_seed(42)
+         m=TinyTransformer(TinyTransformerConfig(d_model=128 if version == 4 else 96,
+-            n_heads=2 if version == 4 else 4,d_ff=256 if version == 4 else 192,n_layers=2,
++            n_heads=2 if version == 4 else 4,d_ff=256 if version == 4 else 192,**depth,
+             num_examples=2,num_task_embedding_latents=3,task_embeddings=False,FA=version,
+             dropout=0,embedding_dropout=0,attention_dropout=0,n_predict=4,
+             attention_pattern='pair_group',split_target_demo_attention=split,
+@@ -47,7 +52,15 @@
+         with torch.no_grad(): expected=m(**a)['logits'][0]
+         compiled=torch.compile(m)
+         actual=compiled(**b)
+-        torch.testing.assert_close(actual['logits'],expected,rtol=.03,atol=.03)
++        if split and CODE == "once" and CODE_PASSES == "split":
++            # MDLARC_NEO_CODE=once in its split form runs the demonstration tokens in the first pass only and returns zeros at
++            # them; the dense reference runs every token twice. They agree at the tokens outside the demonstrations: START, the
++            # target input, the target output.
++            last_end = int((tokens[:sep + 1] == END_PAIR_TOKEN_ID).nonzero().flatten()[-1])
++            outside = torch.tensor([0] + list(range(last_end + 1, len(tokens))), device='cuda')
++            torch.testing.assert_close(actual['logits'][outside],expected[outside],rtol=.03,atol=tol)
++        else:
++            torch.testing.assert_close(actual['logits'],expected,rtol=.03,atol=tol)
+         actual['loss'].backward()
+         assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in m.parameters() if p.requires_grad)
+         prompt=tokens[:sep+1].tolist()
+diff -ruN --exclude __pycache__ mdlARC/src/common.py mdlARC_neo_program/src/common.py
+--- mdlARC/src/common.py	2026-12-20 14:58:53.362451870 +0000
++++ mdlARC_neo_program/src/common.py	2026-12-23 06:45:25.823662948 +0000
+@@ -50,7 +50,53 @@
+ # One start token followed by three input/output pairs, each at most 30x30.
+ MAX_SEQ_LEN = 1 + (DEMO_PAIRS + 1) * (MAX_PAIR_LEN - 1)
+ SEQUENCE_FORMAT = "two_demo_bidirectional_v1"
+-GROUP_SEQUENCE_FORMAT = "all_demo_pair_group_target_roles_two_lookup_v1"
++# NEO constraint (toy-NEO, 2026-12-21): what the target pair may read of the demonstration pairs through its separate lookup.
++# "all": every demonstration token, the original model. "end": only the end token of each demonstration pair.
++# The mode is part of the sequence format, so a checkpoint is refused under any other mode.
++CROSS_KEYS = os.environ.get("MDLARC_NEO_CROSS_KEYS", "all").strip().lower()
++if CROSS_KEYS not in ("all", "end"):
++    raise ValueError("MDLARC_NEO_CROSS_KEYS must be all or end.")
++# How far the first constraint is relaxed: under "end" the target pair reads the last CROSS_TAIL tokens of each demonstration pair
++# (every token of a pair shorter than that). 1 is the end token alone; k passes k vectors a pair.
++CROSS_TAIL = int(os.environ.get("MDLARC_NEO_CROSS_TAIL", "1"))
++if CROSS_TAIL < 1 or (CROSS_TAIL != 1 and CROSS_KEYS != "end"):
++    raise ValueError("MDLARC_NEO_CROSS_TAIL must be a positive integer and needs MDLARC_NEO_CROSS_KEYS=end when it is not 1.")
++# Second NEO constraint: what a demonstration pair reads. "pair+target": its own pair and the target input, the original model.
++# "pair": its own pair only, so the demonstrations are read without knowing which input they will be applied to.
++DEMO_READS = os.environ.get("MDLARC_NEO_DEMO_READS", "pair+target").strip().lower()
++if DEMO_READS not in ("pair+target", "pair"):
++    raise ValueError("MDLARC_NEO_DEMO_READS must be pair+target or pair.")
++# Third NEO constraint: where the target pair's lookup finds a demonstration pair. "layerwise": the pair's end token as it is at
++# the same layer, the model above. "once": every demonstration pair is first run alone through the whole stack and the normalised
++# final state of its end token is the pair's code; the target pair then reads that one vector at every layer. It needs the two
++# constraints above, since the code of a pair must depend on that pair alone and be the only thing the target reads of it.
++CODE = os.environ.get("MDLARC_NEO_CODE", "layerwise").strip().lower()
++if CODE not in ("layerwise", "once"):
++    raise ValueError("MDLARC_NEO_CODE must be layerwise or once.")
++if CODE == "once" and (CROSS_KEYS != "end" or DEMO_READS != "pair"):
++    raise ValueError("MDLARC_NEO_CODE=once needs MDLARC_NEO_CROSS_KEYS=end and MDLARC_NEO_DEMO_READS=pair.")
++# How the packed training forward computes it. "split": the demonstration tokens alone, then the remaining tokens with the codes
++# (the cost of one forward). "full": two forwards over every token, the reference the split form is checked against.
++CODE_PASSES = os.environ.get("MDLARC_NEO_CODE_PASSES", "split").strip().lower()
++if CODE_PASSES not in ("split", "full"):
++    raise ValueError("MDLARC_NEO_CODE_PASSES must be split or full.")
++# What stands between the programmer and the executor under "once" (neo_program.py). "off": the one vector above, at every layer.
++# "codes": a program of one code an iteration of the looped layers, each the nearest of BOOK_ENTRIES codes of BOOK_SIZE dimensions
++# that every step of every task shares; iteration t reads code t and the other layers read nothing of the task. "vectors": the same
++# without the codebook, one free vector of BOOK_SIZE dimensions an iteration.
++PROGRAM = os.environ.get("MDLARC_NEO_PROGRAM", "off").strip().lower()
++BOOK_ENTRIES = int(os.environ.get("MDLARC_NEO_BOOK_ENTRIES", "512"))
++BOOK_SIZE = int(os.environ.get("MDLARC_NEO_BOOK_SIZE", "32"))
++if PROGRAM not in ("off", "vectors", "codes"):
++    raise ValueError("MDLARC_NEO_PROGRAM must be off, vectors or codes.")
++if PROGRAM != "off" and CODE != "once":
++    raise ValueError("MDLARC_NEO_PROGRAM needs MDLARC_NEO_CODE=once.")
++if BOOK_ENTRIES < 2 or BOOK_SIZE < 1:
++    raise ValueError("MDLARC_NEO_BOOK_ENTRIES must be at least 2 and MDLARC_NEO_BOOK_SIZE at least 1.")
++GROUP_SEQUENCE_FORMAT = ("all_demo_pair_group_target_roles_two_lookup_v1" + ("" if CROSS_KEYS == "all" else f"_cross_{CROSS_KEYS}")
++                         + ("" if CROSS_TAIL == 1 else f"_tail{CROSS_TAIL}")
++                         + ("" if DEMO_READS == "pair+target" else "_demo_pair") + ("" if CODE == "layerwise" else "_code_once")
++                         + {"off": "", "vectors": f"_program_vectors{BOOK_SIZE}", "codes": f"_program_codes{BOOK_ENTRIES}x{BOOK_SIZE}"}[PROGRAM])
+ IGNORE_INDEX = -100
+ 
+ AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
+@@ -2018,13 +2064,15 @@
+     batches also carry the split target/demo layout, which that model variant
+     uses and the plain variant ignores.
+     """
+-    from target_demo_attention import packed_prefix_lm_layout_fields  # lazy: that module imports common
++    from target_demo_attention import build_code_once_plan, packed_prefix_lm_layout_fields  # lazy: that module imports common
+ 
+     pattern = normalize_attention_pattern(attention_pattern)
+     fields = packed_prefix_lm_layout_fields(
+         cu_seqlens, int(input_ids.numel()), sep_indices.clamp(min=0) + 1, input_ids,
+         attention_pattern=pattern, split_target_demo=pattern == "pair_group",
+     )
++    if CODE == "once" and CODE_PASSES == "split" and pattern == "pair_group":
++        fields["code_once_plan"] = build_code_once_plan(input_ids, cu_seqlens, sep_indices.clamp(min=0) + 1)
+     return {"attention_pattern": pattern, **fields}
+ 
+ 
+diff -ruN --exclude __pycache__ mdlARC/src/evaluate.py mdlARC_neo_program/src/evaluate.py
+--- mdlARC/src/evaluate.py	2026-12-20 14:58:53.363451876 +0000
++++ mdlARC_neo_program/src/evaluate.py	2026-12-21 17:56:01.839563782 +0000
+@@ -27,6 +27,8 @@
+     load_checkpoint,
+ )
+ from common import (
++    CROSS_KEYS,
++    CROSS_TAIL,
+     END_PAIR_TOKEN_ID,
+     IO_SEPARATOR_TOKEN_ID,
+     NEXT_LINE_TOKEN_ID,
+@@ -56,6 +58,7 @@
+     upscale_grid,
+ )
+ from target_demo_attention import choose_kv_cache_kernel, split_prompt_cache
++from group_attention import pair_tail
+ from tinytransformer import TinyTransformer, build_output_targets_and_mask
+ 
+ 
+@@ -760,6 +763,7 @@
+     split_kwargs: Dict[str, torch.Tensor]
+     prompt_attention_mask: Optional[torch.Tensor] = None  # (batch, current_len)
+     prompt_demo_mask: Optional[torch.Tensor] = None  # (batch, current_len), split models only
++    prompt_cross_mask: Optional[torch.Tensor] = None  # (batch, current_len), under MDLARC_NEO_CROSS_KEYS=end
+ 
+ 
+ def _full_kv_buffers(prompt_kvs, max_model_len: int, device) -> List[Tuple[torch.Tensor, torch.Tensor]]:
+@@ -826,6 +830,7 @@
+         # always belong to the target branch, including speculative blocks.
+         z = prompt_positions[..., 2]
+         demo_mask = attention_mask & (z > 0) & (z < z[:, -1:])
++        cross_mask = demo_mask & pair_tail(demo_mask & (input_ids == END_PAIR_TOKEN_ID), CROSS_TAIL) if CROSS_KEYS == "end" else None
+         full_demo_mask = torch.zeros_like(full_attention_mask)
+         full_demo_mask[:, :current_len] = demo_mask
+         split_kwargs["demo_attention_mask"] = full_demo_mask
+@@ -847,7 +852,8 @@
+     return PromptPrefill(outputs, past_key_values, full_attention_mask, current_len, max_model_len,
+                          initial_state, finished, example_ids_tensor, dihedral_ids_tensor,
+                          conditioning_embeds, value_embeds, split_kwargs,
+-                         prompt_attention_mask=attention_mask, prompt_demo_mask=demo_mask)
++                         prompt_attention_mask=attention_mask, prompt_demo_mask=demo_mask,
++                         prompt_cross_mask=cross_mask if demo_mask is not None else None)
+ 
+ 
+ @torch.inference_mode()
+@@ -905,7 +911,7 @@
+         prompt_kvs = list(outputs.pop("past_key_values"))
+         head_dim = prompt_kvs[0][0].size(-1)
+         layers, demo_lengths, target_lengths = split_prompt_cache(
+-            prompt_kvs, attention_mask, demo_mask, decode_slots=token_limit + width)
++            prompt_kvs, attention_mask, demo_mask, decode_slots=token_limit + width, cross=prefill.prompt_cross_mask)
+         del prompt_kvs
+         kernel = choose_kv_cache_kernel(device, layers[0][0].dtype, head_dim, getattr(model.config, "FA", 2))
+         cache = (layers, demo_lengths, target_lengths, kernel)
+diff -ruN --exclude __pycache__ mdlARC/src/group_attention.py mdlARC_neo_program/src/group_attention.py
+--- mdlARC/src/group_attention.py	2026-12-20 14:58:53.363451876 +0000
++++ mdlARC_neo_program/src/group_attention.py	2026-12-21 17:56:01.838563773 +0000
+@@ -7,7 +7,22 @@
+ 
+ import torch
+ 
+-from common import END_PAIR_TOKEN_ID, START_TOKEN_ID
++from common import DEMO_READS, END_PAIR_TOKEN_ID, START_TOKEN_ID
++
++
++def pair_tail(demo_ends: torch.Tensor, tail: int) -> torch.Tensor:
++    """Tokens that are among the last `tail` tokens of a demonstration pair, the pair's end token included.
++
++    demo_ends marks the end tokens of the demonstration pairs along the last axis (a packed token axis or [batch, seq]). For a
++    token of a demonstration pair the nearest end token at or after it is its own pair's, so the distance to it is the token's
++    place counted from the end of its pair. Tokens outside the demonstration pairs get a meaningless value: intersect the result
++    with the demonstration mask.
++    """
++    size = demo_ends.size(-1)
++    index = torch.arange(size, device=demo_ends.device).expand_as(demo_ends)
++    next_end = torch.where(demo_ends, index, torch.full_like(index, size + tail))
++    next_end = next_end.flip(-1).cummin(-1).values.flip(-1)
++    return (next_end - index) < tail
+ 
+ 
+ def role_positions(positions: torch.Tensor, target_input_z: torch.Tensor) -> torch.Tensor:
+@@ -78,6 +93,10 @@
+         own = demo_indices[demo_cu[:-1].long()[kv_groups] + torch.minimum(kv_positions, local_lengths - 1)]
+         shared = hub_indices[hub_cu[:-1].long()[demo_sequences[kv_groups]] + (kv_positions - local_lengths).clamp(min=0)]
+         demo_keys = torch.where(kv_positions < local_lengths, own, shared)
++        if DEMO_READS == "pair":
++            # NEO constraint: a demonstration pair reads its own tokens only, not the target input
++            kv_lengths = demo_lengths
++            demo_keys = demo_indices
+     else:
+         kv_lengths = lengths.new_empty(0)
+         demo_keys = demo_indices
+diff -ruN --exclude __pycache__ mdlARC/src/neo_program.py mdlARC_neo_program/src/neo_program.py
+--- mdlARC/src/neo_program.py	1970-01-01 00:00:00.000000000 +0000
++++ mdlARC_neo_program/src/neo_program.py	2026-12-23 07:02:28.971429764 +0000
+@@ -0,0 +1,82 @@
++"""A program over one shared codebook between the programmer and the executor (toy-NEO, 2026-12-23).
++
++Under MDLARC_NEO_CODE=once a demonstration pair is run alone through the whole stack, and the target pair reads the final state of
++the pair's end token, one vector, at every layer. MDLARC_NEO_PROGRAM puts a program in that place:
++
++  read     the end state gives one vector a step, a step being one iteration of the looped layers; every step has its own matrix
++  codes    each vector is replaced by the nearest code of one codebook that every step of every task shares ("codes"), or is passed
++           on as it is ("vectors", the control without a codebook)
++  write    one matrix, the same for every step, turns a code into what the executor's lookup reads, so a code is the same vector
++           wherever it stands in a program
++  blank    what the lookup reads in the layers before and after the loop: one learned vector, the same for every task
++
++The choice and the loss are those of the lab NEO's VQ without sampling (toy-NEO src/components/codes.py, stochastic: false,
++commitment_grad: true): both sides at length 1, the nearest code, mean over steps and dimensions of (code - vector)^2 pulling the
++code and 0.25 times the same pulling the vector, straight-through gradient. A code that is hardly used is moved onto a vector of
++the current batch, as in toy-NEO src/components/codes_restart.py; train.py calls `restart` between updates.
++"""
++from __future__ import annotations
++
++import torch
++import torch.nn as nn
++import torch.nn.functional as F
++
++
++class Program(nn.Module):
++    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25) -> None:
++        super().__init__()
++        self.width, self.steps, self.entries, self.size, self.commitment = width, steps, entries, size, commitment
++        # Plain parameters of a module that is neither Linear nor Embedding: the optimizer builder puts them under AdamW without decay.
++        self.read = nn.Parameter(torch.randn(steps, width, size) * width ** -0.5)
++        self.write = nn.Parameter(torch.randn(size, width))
++        self.blank = nn.Parameter(torch.randn(width))
++        if entries:
++            self.codes = nn.Parameter(F.normalize(torch.randn(entries, size), dim=-1))
++            self.register_buffer("usage", torch.full((entries,), 1.0 / entries))
++
++    def _apply(self, fn, recurse=True):
++        """Moves between devices as usual but keeps full precision. Evaluation casts the whole model to half precision, and a rounded
++        codebook can pick another code than the one the pair was trained with."""
++        def move(tensor):
++            moved = fn(tensor)
++            return moved if moved.dtype == tensor.dtype else tensor.to(moved.device)
++        return super()._apply(move, recurse)
++
++    def forward(self, states: torch.Tensor):
++        """states (pairs, width): the final states of the pairs' end tokens.
++
++        Returns what the lookup reads (pairs, 1 + steps, width), the blank first and then the code of every step; the codebook loss,
++        the chosen codes (pairs, steps) and the vectors they replace (pairs, steps, size), the last three None without a codebook.
++        """
++        with torch.autocast(device_type=states.device.type, enabled=False):
++            states = F.rms_norm(states.float(), (self.width,))
++            vectors = F.normalize(torch.einsum("pw,swc->psc", states, self.read.float()), dim=-1)
++            values, loss, chosen = vectors, None, None
++            if self.entries:
++                codes = F.normalize(self.codes.float(), dim=-1)
++                chosen = (vectors.detach() @ codes.detach().t()).argmax(dim=-1)
++                nearest = codes.index_select(0, chosen.flatten()).view_as(vectors)
++                loss = ((nearest - vectors.detach()).square().mean(dim=(1, 2))
++                        + self.commitment * (nearest.detach() - vectors).square().mean(dim=(1, 2))).mean()
++                values = vectors + (nearest - vectors).detach()
++            blank = self.blank.float().expand(states.size(0), 1, self.width)
++            read = torch.cat((blank, values @ self.write.float()), dim=1)
++            return F.rms_norm(read, (self.width,)), loss, chosen, None if chosen is None else vectors.detach()
++
++    @torch.no_grad()
++    def count(self, chosen: torch.Tensor, decay: float = 0.99) -> torch.Tensor:
++        """Update the running share of every code with one batch's choices and return the batch's counts."""
++        counts = torch.bincount(chosen.flatten(), minlength=self.entries).to(self.usage.dtype)
++        self.usage.mul_(decay).add_(counts / counts.sum().clamp(min=1.0), alpha=1.0 - decay)
++        return counts
++
++    @torch.no_grad()
++    def restart(self, vectors: torch.Tensor, below: float = 0.1) -> int:
++        """Move every code whose running share is under `below` times the even share onto a random vector of this batch."""
++        unused = (self.usage < below / self.entries).nonzero().flatten()
++        if unused.numel():
++            vectors = vectors.reshape(-1, self.size)
++            pick = torch.randint(vectors.size(0), (unused.numel(),), device=vectors.device)
++            self.codes.data[unused] = vectors[pick].to(self.codes.dtype)
++            self.usage[unused] = 1.0 / self.entries
++        return int(unused.numel())
+diff -ruN --exclude __pycache__ mdlARC/src/target_demo_attention.py mdlARC_neo_program/src/target_demo_attention.py
+--- mdlARC/src/target_demo_attention.py	2026-12-20 14:58:53.363451876 +0000
++++ mdlARC_neo_program/src/target_demo_attention.py	2026-12-21 17:56:01.838563773 +0000
+@@ -10,8 +10,8 @@
+ 
+ import torch
+ import torch.nn.functional as F
+-from group_attention import packed_prefix_layout
+-from common import END_PAIR_TOKEN_ID, START_TOKEN_ID
++from group_attention import packed_prefix_layout, pair_tail
++from common import CODE, CROSS_KEYS, CROSS_TAIL, END_PAIR_TOKEN_ID, START_TOKEN_ID
+ 
+ 
+ def _cu(lengths):
+@@ -58,14 +58,63 @@
+             output_lengths[active_output], local_lengths[active_output], causal=True)
+     active_demo = demo_lengths > 0
+     if bool(active_demo.any()):
++        # NEO constraint: under "end" the target pair reads only each demonstration pair's end token.
++        cross_keys = demos if CROSS_KEYS == "all" else demos & pair_tail(demos & (input_ids == END_PAIR_TOKEN_ID), CROSS_TAIL)
++        cross_lengths = torch.zeros_like(lengths).scatter_add_(0, rows, cross_keys.long())
+         result['cross'] = _ragged((local & active_demo[rows]).nonzero().flatten(),
+-            demos.nonzero().flatten(), local_lengths[active_demo], demo_lengths[active_demo])
++            cross_keys.nonzero().flatten(), local_lengths[active_demo], cross_lengths[active_demo])
+     result.update(_assembly_rows(result, input_ids.numel()))
+     if 'spokes' in result and 'cross' in result:
+         result['spokes_cross'] = _merge_groups(result['spokes'], result['cross'])
+     return result
+ 
+ 
++def build_code_once_plan(input_ids, cu_seqlens, prefix_lengths):
++    """Index lists for MDLARC_NEO_CODE=once on a packed batch; data-dependent, so it stays outside torch.compile.
++
++    programmer pass   demo_rows: the demonstration tokens, pair after pair; pair_cu / pair_max: the pairs as varlen segments, each
++                      attending to itself alone; demo_lengths: demonstration tokens per sequence; code_in_demo: where each pair's
++                      end token sits among demo_rows
++    executor pass     exec_rows: every other token plus the end token of each demonstration pair, as shorter sequences
++                      [START, end token of pair 1, .., end token of pair n, target input, target output] with exec_cu, exec_sep,
++                      exec_max; code_in_exec: where the end tokens sit among exec_rows (same order as code_in_demo);
++                      exec_layout: the ordinary attention layout of those shorter sequences
++    """
++    cu_seqlens = cu_seqlens.to(torch.int32)
++    lengths = (cu_seqlens[1:] - cu_seqlens[:-1]).long()
++    prefix_lengths = torch.minimum(prefix_lengths.long().clamp(min=1), lengths)
++    rows = torch.repeat_interleave(torch.arange(len(lengths), device=input_ids.device), lengths)
++    positions = torch.arange(input_ids.numel(), device=input_ids.device) - cu_seqlens[:-1].long()[rows]
++    prefix = positions < prefix_lengths[rows]
++    ends = (input_ids == END_PAIR_TOKEN_ID) & prefix
++    pair_ids = (ends.long() + (positions == 0).long()).cumsum(0) - ends.long()
++    target_ids = pair_ids[cu_seqlens[:-1].long() + prefix_lengths - 1]
++    hub = prefix & ((pair_ids == target_ids[rows]) | (input_ids == START_TOKEN_ID))
++    demos = prefix & ~hub
++    codes = demos & pair_tail(demos & ends, CROSS_TAIL)          # the tokens whose final states are a pair's code: its last CROSS_TAIL
++    keep = ~demos | codes
++    demo_rows = demos.nonzero().flatten()
++    exec_rows = keep.nonzero().flatten()
++    _, pair_lengths = torch.unique_consecutive(pair_ids[demo_rows], return_counts=True)
++    demo_lengths = torch.zeros_like(lengths).scatter_add_(0, rows, demos.long())
++    code_counts = torch.zeros_like(lengths).scatter_add_(0, rows, codes.long())
++    if int(pair_lengths.numel()) != int((demos & ends).sum()) or bool((~(demos & ends)[demo_rows][_cu(pair_lengths)[1:].long() - 1]).any()):
++        raise ValueError("every demonstration pair must end with exactly one end token")
++    if int(codes.sum()) != int(pair_lengths.clamp(max=CROSS_TAIL).sum()):
++        raise ValueError("a demonstration pair must give its last CROSS_TAIL tokens as codes")
++    exec_lengths = lengths - demo_lengths + code_counts
++    exec_prefix = prefix_lengths - demo_lengths + code_counts
++    exec_cu = _cu(exec_lengths)
++    exec_layout = packed_prefix_lm_layout_fields(
++        exec_cu, int(exec_rows.numel()), exec_prefix, input_ids[exec_rows], attention_pattern="pair_group", split_target_demo=True)
++    return dict(
++        demo_rows=demo_rows, pair_cu=_cu(pair_lengths), pair_max=int(pair_lengths.max().item()) if pair_lengths.numel() else 0,
++        demo_lengths=demo_lengths, code_in_demo=codes[demo_rows].nonzero().flatten(),
++        exec_rows=exec_rows, exec_cu=exec_cu, exec_sep=(exec_prefix - 1).to(torch.int32), exec_max=int(exec_lengths.max().item()),
++        code_in_exec=codes[exec_rows].nonzero().flatten(), exec_layout={"attention_pattern": "pair_group", **exec_layout},
++    )
++
++
+ def _merge_groups(first, second):
+     """One varlen call for two non-causal groups; FlashAttention treats every
+     cu_seqlens segment independently, so the outputs equal the separate calls."""
+@@ -297,6 +346,8 @@
+ 
+ def cached_attention(q, k, v, valid_keys, demo_keys, query_positions, gate_logits):
+     """Two SDPA lookups over a fixed-capacity KV cache; compile-safe."""
++    if CROSS_KEYS != "all":
++        raise NotImplementedError("MDLARC_NEO_CROSS_KEYS narrows only the packed, padded and split-cache paths; decode with the split cache.")
+     allowed = valid_keys[:, None, None, :k.size(2)]
+     if query_positions is not None:
+         causal = torch.arange(k.size(2), device=q.device)[None, None, None, :] <= query_positions[:, None, :, None]
+@@ -432,7 +483,7 @@
+     return max(multiple, (int(value) + multiple - 1) // multiple * multiple)
+ 
+ 
+-def split_prompt_cache(prompt_key_values, valid, demo, decode_slots: int, slot_multiple: int = 128):
++def split_prompt_cache(prompt_key_values, valid, demo, decode_slots: int, slot_multiple: int = 128, cross=None):
+     """Compact a padded prompt cache into per-row demo and target buffers.
+ 
+     prompt_key_values: a list of per-layer (keys, values) [B, H, L, D] from the
+@@ -446,6 +497,10 @@
+     """
+     demo = valid & demo
+     target = valid & ~demo
++    if cross is not None:
++        demo = demo & cross                                   # NEO constraint: the demo lookup reads these keys only
++    elif CROSS_KEYS != "all":
++        raise ValueError("MDLARC_NEO_CROSS_KEYS is set but no cross mask was given to the split cache.")
+     demo_lengths = demo.sum(dim=1, dtype=torch.int32)
+     target_lengths = target.sum(dim=1, dtype=torch.int32)
+     longest_prompt_target = int(target_lengths.max())
+diff -ruN --exclude __pycache__ mdlARC/src/tinytransformer.py mdlARC_neo_program/src/tinytransformer.py
+--- mdlARC/src/tinytransformer.py	2026-12-20 14:58:53.363451876 +0000
++++ mdlARC_neo_program/src/tinytransformer.py	2026-12-23 06:45:25.825662962 +0000
+@@ -43,18 +43,27 @@
+ from attention_runtime import load_fa4_varlen_func
+ from stable_losses import hard_target_cross_entropy
+ from common import (
++    BOOK_ENTRIES,
++    BOOK_SIZE,
++    CODE,
++    CODE_PASSES,
++    CROSS_KEYS,
++    CROSS_TAIL,
++    DEMO_READS,
+     END_PAIR_TOKEN_ID,
+     IGNORE_INDEX,
+     MAX_SEQ_LEN,
++    PROGRAM,
+     START_TOKEN_ID,
+     VOCAB_SIZE,
+     compute_positions_3d,
+     normalize_attention_pattern,
+ )
+-from group_attention import padded_prefix_structure, role_positions
++from group_attention import padded_prefix_structure, pair_tail, role_positions
++from neo_program import Program
+ from pair_identity import simplex_table
+ from target_demo_attention import (
+-    cached_attention, packed_attention, packed_prefix_lm_layout_fields, padded_attention,
++    build_code_once_plan, cached_attention, packed_attention, packed_prefix_lm_layout_fields, padded_attention,
+     split_cache_attention,
+ )
+ from next_latent import NextLatentDynamics, next_latent_losses
+@@ -1113,6 +1122,14 @@
+         TransformerBlock._compile_region_marked = False
+ 
+ 
++def _pin_codes(attn_input: torch.Tensor, code_pin: Tuple[torch.Tensor, torch.Tensor]) -> torch.Tensor:
++    """MDLARC_NEO_CODE=once: the rows of the demonstration end tokens (indices into the flattened token axis) enter the attention
++    as the pair codes, so their keys and values are this layer's projections of the same vector at every layer."""
++    rows, codes = code_pin
++    flat = attn_input.reshape(-1, attn_input.size(-1))
++    return flat.index_copy(0, rows, codes.to(flat.dtype)).view(attn_input.shape)
++
++
+ class TransformerBlock(nn.Module):
+     def __init__(self, config: TinyTransformerConfig, layer_idx: int) -> None:
+         super().__init__()
+@@ -1180,6 +1197,7 @@
+         skip_ff: bool = False,
+         norm_gains: Optional[torch.Tensor] = None,
+         rope_tables: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
++        code_pin: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
+     ) -> torch.Tensor:
+         hidden_states = self._apply_input_shortcut(
+             hidden_states,
+@@ -1190,6 +1208,8 @@
+         attn_input = self.ln_1(hidden_states)
+         if norm_gains is not None:
+             attn_input = attn_input * norm_gains[0].to(attn_input.dtype)
++        if code_pin is not None:
++            attn_input = _pin_codes(attn_input, code_pin)
+         attn_output = self.attention(
+             attn_input,
+             value_embed=value_embed,
+@@ -1231,6 +1251,7 @@
+         skip_ff: bool = False,
+         norm_gains: Optional[torch.Tensor] = None,
+         split_cache: Optional[tuple] = None,
++        code_pin: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
+     ) -> Tuple[
+         torch.Tensor,
+         Optional[Tuple[torch.Tensor, torch.Tensor]],
+@@ -1244,6 +1265,8 @@
+         attn_input = self.ln_1(hidden_states)
+         if norm_gains is not None:
+             attn_input = attn_input * norm_gains[0].to(attn_input.dtype)
++        if code_pin is not None:
++            attn_input = _pin_codes(attn_input, code_pin)
+         attn_output, present_key_value = (
+             self.attention.forward_with_cache(
+                 attn_input,
+@@ -1385,6 +1408,13 @@
+                     nn.init.zeros_(gate.bias)
+                     block.attention.target_demo_gate = gate
+ 
++        self.program = None
++        if PROGRAM != "off" and self._code_once():
++            if config.loop_iterations < 2:
++                raise ValueError("MDLARC_NEO_PROGRAM gives one code to each iteration of the loop; loop_iterations must exceed 1.")
++            with torch.random.fork_rng(devices=[]):
++                self.program = Program(config.d_model, config.loop_iterations, BOOK_ENTRIES if PROGRAM == "codes" else 0, BOOK_SIZE)
++
+         # Without task embeddings the task tables would have no lookup,
+         # gradient or optimizer state, so they are deleted. They are still
+         # built and initialized above, so every other weight starts the same
+@@ -1844,6 +1874,84 @@
+         )
+         return self._conditioning_embeds(example_embeds, dihedral_embeds)
+ 
++    def _code_once(self) -> bool:
++        return (CODE == "once" and self.config.split_target_demo_attention and self.config.attention_pattern == "pair_group")
++
++    def _codes_from(self, end_states: torch.Tensor) -> torch.Tensor:
++        """The code of a demonstration pair: the final state of its end token, normalised like an attention input."""
++        return F.rms_norm(end_states, (self.config.d_model,))
++
++    def _write_codes(self, end_states: torch.Tensor) -> Tuple[torch.Tensor, dict]:
++        """What code_pin holds, and what training reports of it. Without a program: the one vector of every pair [pairs, width].
++        With one: [pairs, 1 + iterations, width], the blank and then the code of every iteration, and the codebook's loss and choices."""
++        if self.program is None:
++            return self._codes_from(end_states), {}
++        read, loss, chosen, vectors = self.program(end_states)
++        return read, {} if loss is None else dict(code_loss=loss, code_chosen=chosen, code_vectors=vectors)
++
++    def _pin_at(self, code_pin, logical_idx: int):
++        """code_pin as one application of a layer sees it: with a program the code of its loop iteration, the blank outside the loop."""
++        if code_pin is None or self.program is None:
++            return code_pin
++        return code_pin[0], code_pin[1][:, self._loop_iteration_of[logical_idx]]
++
++    def _padded_code_rows(self, input_ids, attention_mask, prefix_lengths) -> Optional[torch.Tensor]:
++        """Flat [batch * seq] indices of the demonstration end tokens under MDLARC_NEO_CODE=once, else None."""
++        if not self._code_once():
++            return None
++        _, hub = padded_prefix_structure(input_ids, attention_mask, prefix_lengths)
++        positions = torch.arange(input_ids.size(1), device=input_ids.device)[None, :]
++        demo = attention_mask & (positions < prefix_lengths.view(-1, 1)) & ~hub
++        rows = (demo & pair_tail(demo & (input_ids == END_PAIR_TOKEN_ID), CROSS_TAIL)).flatten().nonzero().flatten()
++        return rows if rows.numel() else None
++
++    @torch.compiler.disable
++    def _code_once_plan(self, input_ids, cu_seqlens, prefix_lengths, precomputed: Optional[dict]) -> dict:
++        plan = None if precomputed is None else precomputed.get("code_once_plan")
++        if plan is None:
++            plan = build_code_once_plan(input_ids, cu_seqlens, prefix_lengths)
++        device = input_ids.device
++
++        def on_device(value):
++            if isinstance(value, torch.Tensor):
++                return value.to(device=device)
++            if isinstance(value, dict):
++                return {key: on_device(item) for key, item in value.items()}
++            return value
++
++        return on_device(plan)
++
++    def _programmer_codes(self, plan, hidden_states, token_input_residual, example_input_residual, dihedral_input_residual,
++                          pos_xyz, rope_tables, example_ids) -> Tuple[torch.Tensor, dict]:
++        """First pass of MDLARC_NEO_CODE=once on a packed batch: every demonstration pair alone through the whole stack.
++        A pair is one varlen segment that attends to itself, which is what the pair reads under MDLARC_NEO_DEMO_READS=pair."""
++        rows = plan["demo_rows"]
++        total = rows.size(0)
++
++        def take(tensor):
++            return None if tensor is None else tensor.index_select(0, rows)
++
++        states = take(hidden_states)
++        token_residual, example_residual, dihedral_residual = (
++            take(token_input_residual), take(example_input_residual), take(dihedral_input_residual))
++        positions, tables = take(pos_xyz), (take(rope_tables[0]), take(rope_tables[1]))
++        prelude_states = None
++        for logical_idx, layer_idx in enumerate(self.layer_schedule):
++            states, prelude_states = self._loop_input(states, prelude_states, logical_idx)
++            block_input = states
++            states = self.blocks[layer_idx](
++                states, token_input_residual=token_residual, example_input_residual=example_residual,
++                dihedral_input_residual=dihedral_residual, attention_mask=None, causal_mask=None, pos_xyz=positions,
++                sdpa_mask=None, is_causal=False, cu_seqlens=plan["pair_cu"], max_seqlen=plan["pair_max"],
++                prefix_lm_layout=None, rope_tables=tables,
++                value_embed=self._lookup_value_embedding(
++                    layer_idx, example_ids, seq_lengths=plan["demo_lengths"], total_tokens=total),
++                **self._loop_block_options(logical_idx),
++            )
++            states = self._loop_gate(block_input, states, logical_idx)
++            states, prelude_states = self._loop_output(states, prelude_states, logical_idx)
++        return self._write_codes(states.index_select(0, plan["code_in_demo"]))
++
+     def _build_prefix_lm_sdpa_mask(
+         self,
+         attention_mask: torch.Tensor,
+@@ -1871,7 +1979,18 @@
+             pair_ids, hub = padded_prefix_structure(input_ids, attention_mask, prefix_lengths)
+             same_pair = pair_ids[:, :, None] == pair_ids[:, None, :]
+             prefix_allowed = hub[:, :, None] | hub[:, None, :] | same_pair
++            if DEMO_READS == "pair":
++                # NEO constraint: a query inside a demonstration pair reads that pair only. START shares the first pair's
++                # number here but belongs to the hub, so hub keys are taken out explicitly, as in the packed layout.
++                prefix_allowed = hub[:, :, None] | (same_pair & ~hub[:, None, :])
+             invalid = invalid | (prefix_queries & ~prefix_allowed)
++            if CROSS_KEYS == "end" and self.config.split_target_demo_attention:
++                # NEO constraint (models with the separate demo lookup only, as in the packed path): a query outside the demonstration pairs (START, the target input, the target output) reads of
++                # the demonstrations only each pair's end token; padded_attention's demo lookup is then narrowed by this mask.
++                positions = torch.arange(seq_len, device=device)[None, :]
++                demo_tokens = attention_mask & (positions < prefix_lengths.view(batch_size, 1)) & ~hub
++                hidden_keys = demo_tokens & ~pair_tail(demo_tokens & (input_ids == END_PAIR_TOKEN_ID), CROSS_TAIL)
++                invalid = invalid | (~demo_tokens[:, :, None] & hidden_keys[:, None, :])
+         invalid = invalid | (~attention_mask[:, None, :])
+ 
+         sdpa_mask = torch.zeros(
+@@ -2370,36 +2489,49 @@
+             input_ids=input_ids,
+         )
+ 
+-        prelude_states = None
++        # MDLARC_NEO_CODE=once: a first pass over the whole stack gives the code of every demonstration pair, then the pass that
++        # counts reads those codes at every layer (the reference form: both passes run over every token).
++        code_rows = self._padded_code_rows(input_ids, attention_mask, prefix_lengths)
++        code_pin, written = None, {}
++        embedded_states = hidden_states
+         exit_states = []
+-        for logical_idx, layer_idx in enumerate(self.layer_schedule):
+-            block = self.blocks[layer_idx]
+-            hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
+-            block_input = hidden_states
+-            hidden_states = block(
+-                hidden_states,
+-                token_input_residual=token_input_residual,
+-                example_input_residual=example_input_residual,
+-                dihedral_input_residual=dihedral_input_residual,
+-                attention_mask=None,
+-                causal_mask=None,
+-                pos_xyz=pos_xyz,
+-                sdpa_mask=prefix_lm_sdpa_mask,
+-                is_causal=False,
+-                value_embed=self._lookup_value_embedding(layer_idx, example_ids),
+-                **self._loop_block_options(logical_idx),
+-            )
+-            hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
+-            hidden_states = hidden_states * attention_mask.unsqueeze(-1)
+-            hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
+-            if self._loop_exit_due(logical_idx):
+-                exit_states.append(hidden_states)
++        for final_pass in ((False, True) if code_rows is not None else (True,)):
++            hidden_states = embedded_states
++            prelude_states = None
++            for logical_idx, layer_idx in enumerate(self.layer_schedule):
++                block = self.blocks[layer_idx]
++                hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
++                block_input = hidden_states
++                hidden_states = block(
++                    hidden_states,
++                    token_input_residual=token_input_residual,
++                    example_input_residual=example_input_residual,
++                    dihedral_input_residual=dihedral_input_residual,
++                    attention_mask=None,
++                    causal_mask=None,
++                    pos_xyz=pos_xyz,
++                    sdpa_mask=prefix_lm_sdpa_mask,
++                    is_causal=False,
++                    value_embed=self._lookup_value_embedding(layer_idx, example_ids),
++                    code_pin=self._pin_at(code_pin, logical_idx),
++                    **self._loop_block_options(logical_idx),
++                )
++                hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
++                hidden_states = hidden_states * attention_mask.unsqueeze(-1)
++                hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
++                if final_pass and self._loop_exit_due(logical_idx):
++                    exit_states.append(hidden_states)
++            if not final_pass:
++                codes, written = self._write_codes(
++                    hidden_states.reshape(-1, hidden_states.size(-1)).index_select(0, code_rows))
++                code_pin = (code_rows, codes)
+ 
++        closing_pin = self._pin_at(code_pin, len(self.layer_schedule) - 1)
+         exit_states = self._loop_exit_states(exit_states, lambda layer_idx, states: self.blocks[layer_idx](
+             states, token_input_residual=token_input_residual, example_input_residual=example_input_residual,
+             dihedral_input_residual=dihedral_input_residual, attention_mask=None, causal_mask=None,
+             pos_xyz=pos_xyz, sdpa_mask=prefix_lm_sdpa_mask, is_causal=False,
+-            value_embed=self._lookup_value_embedding(layer_idx, example_ids),
++            value_embed=self._lookup_value_embedding(layer_idx, example_ids), code_pin=closing_pin,
+         ) * attention_mask.unsqueeze(-1))
+         hidden_states = self.norm(hidden_states)
+         logits = self.lm_head(hidden_states)
+@@ -2459,9 +2591,12 @@
+         )
+         if latent["next_latent_loss"] is not None:
+             loss = loss + latent["next_latent_loss"]
++        if written:
++            loss = loss + written["code_loss"]
+ 
+         return {
+             **latent,
++            **written,
+             "logits": logits,
+             "loss": loss,
+             "output_loss": output_loss,
+@@ -2488,6 +2623,7 @@
+         compute_next_latent_loss: bool = True,
+         pair_identity_ids: Optional[torch.Tensor] = None,
+         prefix_layout: Optional[dict] = None,
++        code_pin: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
+     ) -> dict:
+         if cu_seqlens is None:
+             raise ValueError("cu_seqlens is required for packed varlen inputs.")
+@@ -2616,6 +2752,39 @@
+         hidden_states = self.embedding_dropout(hidden_states)
+ 
+         prefix_lengths = sep_indices.clamp(min=0) + 1
++        code_once = code_pin is None and self._code_once()
++        if code_once and CODE_PASSES == "split":
++            # MDLARC_NEO_CODE=once at the cost of one forward: the demonstration tokens alone give the pair codes, then this
++            # function runs again on the remaining tokens (plus one pinned end token per pair) with code_pin set.
++            plan = self._code_once_plan(input_ids, cu_seqlens, prefix_lengths, prefix_layout)
++            if plan["demo_rows"].size(0) > 0:
++                codes, written = self._programmer_codes(
++                    plan, hidden_states, token_input_residual, example_input_residual, dihedral_input_residual,
++                    pos_xyz, rope_tables, example_ids)
++                exec_rows = plan["exec_rows"]
++                result = self._forward_varlen(
++                    input_ids=input_ids.index_select(0, exec_rows),
++                    example_ids=example_ids,
++                    dihedral_ids=dihedral_ids,
++                    sep_indices=plan["exec_sep"],
++                    targets=None if targets is None else targets.index_select(0, exec_rows),
++                    positions_3d=positions_3d.index_select(0, exec_rows),
++                    cu_seqlens=plan["exec_cu"],
++                    max_seqlen=plan["exec_max"],
++                    compute_training_metrics=compute_training_metrics,
++                    compute_mtp_loss=compute_mtp_loss,
++                    compute_next_latent_loss=compute_next_latent_loss,
++                    pair_identity_ids=None if pair_identity_ids is None else pair_identity_ids.index_select(0, exec_rows),
++                    prefix_layout=plan["exec_layout"],
++                    code_pin=(plan["code_in_exec"], codes),
++                )
++                # Callers index the logits by the positions of the batch they passed in; the dropped demonstration tokens,
++                # which carry no loss and no prediction, get zeros.
++                reduced = result["logits"]
++                result["logits"] = reduced.new_zeros((total_tokens, reduced.size(-1))).index_copy(0, exec_rows, reduced)
++                if written:
++                    result.update(written, loss=result["loss"] + written["code_loss"])
++                return result
+         prefix_lm_layout = self._build_packed_prefix_lm_layout(
+             cu_seqlens=cu_seqlens,
+             total_tokens=total_tokens,
+@@ -2624,46 +2793,59 @@
+             precomputed=prefix_layout,
+         )
+ 
+-        prelude_states = None
++        # The reference form of MDLARC_NEO_CODE=once (MDLARC_NEO_CODE_PASSES=full): two passes over every token, as in the dense
++        # forward. The end tokens are the keys of the target pair's lookup.
++        code_rows, written = None, {}
++        if code_once and CODE_PASSES == "full" and "cross" in prefix_lm_layout.split_target_demo_layout:
++            code_rows = prefix_lm_layout.split_target_demo_layout["cross"]["k"]
++        embedded_states = hidden_states
+         exit_states = []
+-        for logical_idx, layer_idx in enumerate(self.layer_schedule):
+-            block = self.blocks[layer_idx]
+-            hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
+-            block_input = hidden_states
+-            hidden_states = block(
+-                hidden_states,
+-                token_input_residual=token_input_residual,
+-                example_input_residual=example_input_residual,
+-                dihedral_input_residual=dihedral_input_residual,
+-                attention_mask=None,
+-                causal_mask=None,
+-                pos_xyz=pos_xyz,
+-                sdpa_mask=None,
+-                is_causal=False,
+-                cu_seqlens=cu_seqlens,
+-                max_seqlen=max_seqlen_resolved,
+-                prefix_lm_layout=prefix_lm_layout,
+-                rope_tables=rope_tables,
+-                value_embed=self._lookup_value_embedding(
+-                    layer_idx,
+-                    example_ids,
+-                    seq_lengths=seq_lengths,
+-                    total_tokens=total_tokens,
+-                ),
+-                **self._loop_block_options(logical_idx),
+-            )
+-            hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
+-            hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
+-            if self._loop_exit_due(logical_idx):
+-                exit_states.append(hidden_states)
++        for final_pass in ((False, True) if code_rows is not None else (True,)):
++            hidden_states = embedded_states
++            prelude_states = None
++            for logical_idx, layer_idx in enumerate(self.layer_schedule):
++                block = self.blocks[layer_idx]
++                hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
++                block_input = hidden_states
++                hidden_states = block(
++                    hidden_states,
++                    token_input_residual=token_input_residual,
++                    example_input_residual=example_input_residual,
++                    dihedral_input_residual=dihedral_input_residual,
++                    attention_mask=None,
++                    causal_mask=None,
++                    pos_xyz=pos_xyz,
++                    sdpa_mask=None,
++                    is_causal=False,
++                    cu_seqlens=cu_seqlens,
++                    max_seqlen=max_seqlen_resolved,
++                    prefix_lm_layout=prefix_lm_layout,
++                    rope_tables=rope_tables,
++                    value_embed=self._lookup_value_embedding(
++                        layer_idx,
++                        example_ids,
++                        seq_lengths=seq_lengths,
++                        total_tokens=total_tokens,
++                    ),
++                    code_pin=self._pin_at(code_pin, logical_idx),
++                    **self._loop_block_options(logical_idx),
++                )
++                hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
++                hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
++                if final_pass and self._loop_exit_due(logical_idx):
++                    exit_states.append(hidden_states)
++            if not final_pass:
++                codes, written = self._write_codes(hidden_states.index_select(0, code_rows))
++                code_pin = (code_rows, codes)
+ 
++        closing_pin = self._pin_at(code_pin, len(self.layer_schedule) - 1)
+         exit_states = self._loop_exit_states(exit_states, lambda layer_idx, states: self.blocks[layer_idx](
+             states, token_input_residual=token_input_residual, example_input_residual=example_input_residual,
+             dihedral_input_residual=dihedral_input_residual, attention_mask=None, causal_mask=None,
+             pos_xyz=pos_xyz, sdpa_mask=None, is_causal=False, cu_seqlens=cu_seqlens,
+             max_seqlen=max_seqlen_resolved, prefix_lm_layout=prefix_lm_layout, rope_tables=rope_tables,
+             value_embed=self._lookup_value_embedding(layer_idx, example_ids, seq_lengths=seq_lengths,
+-                                                     total_tokens=total_tokens),
++                                                     total_tokens=total_tokens), code_pin=closing_pin,
+         ))
+         hidden_states = self.norm(hidden_states)
+         logits = self.lm_head(hidden_states)
+@@ -2708,6 +2890,8 @@
+         )
+         if latent["next_latent_loss"] is not None:
+             loss = loss + latent["next_latent_loss"]
++        if written:
++            loss = loss + written["code_loss"]
+         training_metric_counts = None
+         if compute_training_metrics:
+             sequence_ids = torch.repeat_interleave(
+@@ -2721,6 +2905,7 @@
+ 
+         return {
+             **latent,
++            **written,
+             "logits": logits,
+             "loss": loss,
+             "output_loss": output_loss,
+@@ -2916,37 +3101,51 @@
+                         attention_mask, torch.full((batch_size,), seq_len, device=device),
+                         hidden_states.dtype, input_ids=input_ids,
+                     )
++            # MDLARC_NEO_CODE=once: a first pass gives the pair codes; the keys and values kept for decoding come from the
++            # second pass, where the demonstration end tokens enter every layer as those codes.
++            code_rows = self._padded_code_rows(
++                input_ids, attention_mask, torch.full((batch_size,), seq_len, device=device))
++            code_pin = None
++            embedded_states = hidden_states
+             past_key_values_out: List[Tuple[torch.Tensor, torch.Tensor]] = []
+-            prelude_states = None
+-            for logical_idx, layer_idx in enumerate(self.layer_schedule):
+-                block = self.blocks[layer_idx]
+-                hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
+-                block_input = hidden_states
+-                hidden_states, present_kv = (
+-                    block.forward_with_cache(
+-                        hidden_states,
+-                        token_input_residual=token_input_residual,
+-                        example_input_residual=example_input_residual,
+-                        dihedral_input_residual=dihedral_input_residual,
+-                        pos_xyz=pos_xyz,
+-                        attention_mask=prefill_mask,
+-                        causal_mask=None,
+-                        past_key_value=None,
+-                        sdpa_mask=prefill_bias,
+-                        prefix_lm_layout=prefill_layout,
+-                        value_embed=self._value_embedding_for_layer(
+-                            layer_idx,
+-                            example_ids,
+-                            value_embeds,
+-                        ),
+-                        **self._loop_block_options(logical_idx),
++            for final_pass in ((False, True) if code_rows is not None else (True,)):
++                hidden_states = embedded_states
++                prelude_states = None
++                for logical_idx, layer_idx in enumerate(self.layer_schedule):
++                    block = self.blocks[layer_idx]
++                    hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
++                    block_input = hidden_states
++                    hidden_states, present_kv = (
++                        block.forward_with_cache(
++                            hidden_states,
++                            token_input_residual=token_input_residual,
++                            example_input_residual=example_input_residual,
++                            dihedral_input_residual=dihedral_input_residual,
++                            pos_xyz=pos_xyz,
++                            attention_mask=prefill_mask,
++                            causal_mask=None,
++                            past_key_value=None,
++                            sdpa_mask=prefill_bias,
++                            prefix_lm_layout=prefill_layout,
++                            value_embed=self._value_embedding_for_layer(
++                                layer_idx,
++                                example_ids,
++                                value_embeds,
++                            ),
++                            code_pin=self._pin_at(code_pin, logical_idx),
++                            **self._loop_block_options(logical_idx),
++                        )
+                     )
+-                )
+-                hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
+-                hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
+-                if present_kv is None:
+-                    raise RuntimeError("Prompt KV build requires present_key_value.")
+-                past_key_values_out.append(present_kv)
++                    hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
++                    hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
++                    if present_kv is None:
++                        raise RuntimeError("Prompt KV build requires present_key_value.")
++                    if final_pass:
++                        past_key_values_out.append(present_kv)
++                if not final_pass:
++                    codes, _ = self._write_codes(
++                        hidden_states.reshape(-1, hidden_states.size(-1)).index_select(0, code_rows))
++                    code_pin = (code_rows, codes)
+ 
+             hidden_states = self.norm(hidden_states)
+             # Prefill only needs next-token logits; avoid projecting the full prompt.
+diff -ruN --exclude __pycache__ mdlARC/src/train.py mdlARC_neo_program/src/train.py
+--- mdlARC/src/train.py	2026-12-20 14:58:53.363451876 +0000
++++ mdlARC_neo_program/src/train.py	2026-12-23 06:45:25.825662962 +0000
+@@ -972,6 +972,10 @@
+               location, handle)
+ 
+ 
++# Codes that are hardly used are looked for every so many updates, until this share of the training (toy-NEO codes_restart.py).
++BOOK_RESTART_EVERY, BOOK_RESTART_UNTIL = 100, 0.8
++
++
+ def train_one_epoch(
+     model: TinyTransformer,
+     dataloader: torch.utils.data.DataLoader,
+@@ -1041,6 +1045,11 @@
+         train_log_mode != "never" and log_location != "none"
+     )
+     epoch_metric_counts = torch.zeros(6, device=device, dtype=torch.long)
++    # MDLARC_NEO_PROGRAM=codes: how the shared codebook is used, and the moves of codes that are hardly used (neo_program.py).
++    program = getattr(distributed.unwrap(model), "program", None)
++    program = program if program is not None and program.entries else None
++    if program is not None:
++        book_loss, book_counts, book_moved = torch.zeros((), device=device), torch.zeros(program.entries, device=device), 0
+ 
+     def loss_summary(output_sum, mtp_sum, total_sum, count, latent_sums=None) -> str:
+         if not track_aux:
+@@ -1162,6 +1171,8 @@
+                         loss = loss + outputs["next_latent_loss"]
+                     if outputs.get("loop_exit_loss") is not None:
+                         loss = loss + config.loop_exit_weight * outputs["loop_exit_loss"]
++                    if outputs.get("code_loss") is not None:
++                        raise NotImplementedError("MDLARC_NEO_PROGRAM=codes trains on one GPU only.")
+ 
+             if use_mtp and total_epochs is not None:
+                 # Use fractional epoch progress at the minibatch's start, including
+@@ -1178,7 +1189,12 @@
+                     loss = loss + outputs["next_latent_loss"]
+                 if outputs.get("loop_exit_loss") is not None:
+                     loss = loss + config.loop_exit_weight * outputs["loop_exit_loss"]
++                if outputs.get("code_loss") is not None:
++                    loss = loss + outputs["code_loss"]
+ 
++            if outputs.get("code_loss") is not None:
++                book_loss += outputs["code_loss"].detach()
++                book_counts += program.count(outputs["code_chosen"])
+             batch_loss = outputs["output_loss"].detach().float()
+             window_output_sum += batch_loss
+             epoch_output_sum += batch_loss
+@@ -1231,6 +1247,10 @@
+                     scheduler.step(epoch_progress)
+             with torch.profiler.record_function("optimizer_step"):
+                 optimizer.step()
++            if (program is not None and outputs.get("code_vectors") is not None and total_epochs is not None
++                    and (step // accum_steps) % BOOK_RESTART_EVERY == 0
++                    and float(epoch or 0) + batch_idx / float(steps_per_epoch) < BOOK_RESTART_UNTIL * total_epochs):
++                book_moved += program.restart(outputs["code_vectors"])
+             if before is not None:
+                 _log_depth_diagnostics(model, before, grad_norm, step,
+                                        log_location, log_handle, log_prefix)
+@@ -1285,6 +1305,11 @@
+             ),
+         )
+         _emit_log(log_msg, log_location, log_handle)
++    if program is not None and epoch_count > 0:
++        share = book_counts / book_counts.sum().clamp(min=1)
++        spread = torch.exp(-(share * share.clamp(min=1e-12).log()).sum())
++        _emit_log(_format_log_prefix(log_prefix, f"codebook epoch={0 if epoch is None else epoch + 1} loss={float(book_loss) / epoch_count:.5f} "
++                  f"used={int((book_counts > 0).sum())}/{program.entries} evenly_used={float(spread):.1f} moved={book_moved}"), log_location, log_handle)
+     return step
+ 
+ 

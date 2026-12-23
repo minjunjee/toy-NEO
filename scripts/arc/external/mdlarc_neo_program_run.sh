@@ -1,0 +1,47 @@
+#!/bin/bash
+# mdlarc_neo_program_run.sh <name> <GPU 0-3> <setting: base|rearc> <program: codes|vectors> [codebook entries] [code dimensions] [codes a step] [epochs] [skip evals 0|1] [batch] [accumulation] [training seed]
+# One training and evaluation of NEO on ARC (docs/reports/2026-12-23-neo-on-arc-design.md) in the modified copy mdlARC_neo_program:
+# a demonstration pair is read alone, its end state is written as a program of one code (or of <codes a step>) for each of the six
+# loop iterations, and the test side reads the code of its iteration and nothing else of the demonstrations.
+#   base    the RE-ARC-free author setting (specs/data_squeeze/arc1_d384x6.json): 907 tasks with answers and the demonstrations of
+#           the 400 evaluation tasks; the run it is compared with is neo_once_base
+#   rearc   the best author setting (configs/arc_mdl/repro_rearc_b16.json) on the files of repro_rearc; compared with neo_once_rearc
+# Both comparison runs pass one free vector a pair. The evaluation is votes over 80 views without likelihood re-ranking, as there.
+# With fewer epochs than the setting's 330 the schedule is still that of a whole run of that many epochs. VIEWS=2 in the environment
+# decodes 2 views instead of 80, for a test of the whole chain only.
+set -e
+[ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
+[ "$3" = base ] || [ "$3" = rearc ] || { echo "setting base or rearc"; exit 1; }
+[ "$4" = codes ] || [ "$4" = vectors ] || { echo "program codes or vectors"; exit 1; }
+U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31)
+E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; W=$E/mdl_work/$1; A=$E/mdl_work/repro_rearc/assets
+[ -d $W ] && { echo "$W exists"; exit 1; }
+rsync -a --exclude runs --exclude assets --exclude __pycache__ $E/mdlARC_neo_program/ $W/
+ln -sfn $E/mdlARC/assets_tmp $W/assets_tmp
+mkdir -p $W/specs/neo
+if [ "$3" = rearc ]; then
+  mkdir -p $W/assets; cp $A/challenges.json $A/solutions.json $W/assets/; ln -s $A/rearc_challenges.json $W/assets/rearc_challenges.json
+fi
+$E/venv_mdl211/bin/python - "$1" "$3" "${8:-330}" "${9:-0}" "${10:-}" "${11:-}" "${12:-42}" "${VIEWS:-80}" <<'PY'
+import json, sys
+from pathlib import Path
+E = Path("/data/minjun_dev/toy-NEO/arc/external"); name, setting, epochs, skip, batch, accumulate, seed, views = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4] == "1", sys.argv[5], sys.argv[6], int(sys.argv[7]), int(sys.argv[8])
+source, default = (E / "mdlARC/specs/data_squeeze/arc1_d384x6.json", (32, 2)) if setting == "base" else (Path("/home/minjun_dev/toy-NEO/configs/arc_mdl/repro_rearc_b16.json"), (16, 4))
+d = json.loads(source.read_text())
+d["run_name"] = name.replace("_", "-") + f"-d384-e{epochs}"
+d["defaults"].update(epochs=epochs, batch_size=int(batch or default[0]), gradient_accumulation_steps=int(accumulate or default[1]), seed=seed)
+d["pretrain"]["epochs"] = epochs
+d["skip_evals"] = skip
+d["eval_defaults"]["inference_rescore"] = False
+if setting == "rearc":
+    d["skip_data_build"] = True
+    d["eval_defaults"]["batch_size"] = 96
+if views != 80:
+    d["eval_defaults"].update(max_augments=views, batch_size=32)
+d["evals"] = {} if skip else {"final": {"checkpoint": "pretrain.final", "mode": "full-decode"}}
+(E / "mdl_work" / name / "specs/neo" / f"{name}.json").write_text(json.dumps(d, indent=2))
+PY
+cd $W
+MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=${7:-1} MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$4 MDLARC_NEO_BOOK_ENTRIES=${5:-512} MDLARC_NEO_BOOK_SIZE=${6:-32} \
+  MDLARC_RUNS_DIR=$R CUDA_VISIBLE_DEVICES=${U[$2]} nohup $E/venv_mdl211/bin/python launch_run.py --config specs/neo/$1.json > $R/$1.log 2>&1 &
+echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} a step) on GPU $2 pid $!"
