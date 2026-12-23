@@ -1,7 +1,9 @@
-"""Programs of a NEO on ARC (scripts/arc/mdl_programs.py): the counts are exact, and shared codes count as meaning only when the tasks that
-share them are alike."""
+"""Programs of a NEO on ARC (scripts/arc/mdl_programs.py): the counts are exact, shared codes count as meaning only when the tasks that share
+them are alike, and codes put afterwards by k-means are compared at the same number of task pairs."""
+import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -32,15 +34,53 @@ def test_most_given_and_likeness():
     assert np.allclose(a, [[1, 1, 1 / 3], [1, 1, 1 / 3], [1 / 3, 1 / 3, 1]])
 
 
-def test_meaning_is_seen_when_there_and_not_when_the_codes_are_names():
-    rng = np.random.default_rng(1)
+def test_the_best_view_of_either_task_counts():
+    programs = np.array([[[1, 2, 3], [9, 9, 9]], [[7, 7, 7], [1, 2, 8]], [[4, 5, 6], [4, 5, 6]]])            # (tasks, views, steps)
+    got = m.steps_shared(programs)
+    assert got.tolist() == [[3, 2, 0], [2, 3, 0], [0, 0, 3]]
+    assert m.steps_shared(programs[:, :1]).tolist() == [[3, 0, 0], [0, 3, 0], [0, 0, 3]]
+
+
+def test_copies_are_one_group_also_through_others():
+    angle = np.deg2rad([0, 5, 10, 90, 180])
+    group = m.groups_of_copies(np.stack([np.cos(angle), np.sin(angle)], 1), 0.99)                             # 5 degrees: 0.996, 10 degrees: 0.985
+    assert group.tolist() == [0, 0, 0, 3, 4]
+
+
+def world(meaning: bool, rng):
+    """120 tasks of 6 kinds with 3 pairs each; the vectors of 6 steps say the kind, or only which task it is."""
     kinds = [frozenset(f"k{k}_{i}" for i in range(4)) for k in range(6)]
-    functions = {f"t{n}": kinds[n % 6] | {f"own{n}"} for n in range(120)}
-    meant = {f"t{n}": np.repeat(np.array([[n % 6, 6 + n % 6, 12 + n % 6, rng.integers(18, 40)]]), 3, 0) for n in range(120)}
-    names = {f"t{n}": np.repeat(rng.integers(0, 6, (1, 4)), 3, 0) for n in range(120)}
-    vectors = {n: c.astype(float) for n, c in meant.items()}
-    good = m.summary(meant, vectors, functions, 3, 200, 40, None)["sharing at least 3 steps"]
-    bad = m.summary(names, vectors, functions, 3, 200, 40, None)["sharing at least 3 steps"]
-    assert good["times"] > 3 and good["share of deals as high"] == 0.0 and good["task pairs"] == 6 * 20 * 19 // 2
-    assert bad["task pairs"] > 20 and bad["times"] < 1.5 and bad["share of deals as high"] > 0.02
-    assert m.against_dealt(np.eye(3), np.eye(3, dtype=bool), 5) == {"task pairs": 0}
+    functions = {f"t{n:03d}": kinds[n % 6] | {f"own{n}"} for n in range(120)}
+    places = rng.standard_normal((6 if meaning else 60, 6, 16))
+    which = [n % 6 if meaning else int(rng.integers(60)) for n in range(120)]
+    vectors = np.stack([places[which[n]] + 0.05 * rng.standard_normal((6, 16)) for n in range(120) for _ in range(3)])[None]
+    return functions, vectors.astype(np.float32), np.arange(0, 361, 3)
+
+
+def test_meaning_is_seen_when_there_and_not_when_the_codes_are_names(tmp_path, monkeypatch, capsys):
+    rng = np.random.default_rng(1)
+    got = {}
+    for meaning in (True, False):
+        functions, vectors, starts = world(meaning, rng)
+        monkeypatch.setattr(m, "functions_of", lambda source, functions=functions: functions)
+        unit = vectors - vectors[0].mean(0); unit = unit / np.linalg.norm(unit, axis=-1, keepdims=True)
+        codes = m.k_means(unit[0].reshape(-1, 16), 40, 0)
+        np.savez(tmp_path / "run.npz", names=np.array(sorted(functions)), starts=starts, vectors=vectors, chosen=(unit @ codes.T).argmax(-1), codes=codes)
+        np.savez(tmp_path / "free.npz", names=np.array(sorted(functions)), starts=starts, vectors=vectors)
+        m.compare(SimpleNamespace(run=tmp_path / "run.npz", without=[tmp_path / "free.npz"], shared=3, deals=200, copies=0.99, sizes=[20, 40, 80], seeds=2, out=tmp_path / "out.json"))
+        got[meaning] = json.loads((tmp_path / "out.json").read_text())
+    capsys.readouterr()
+    good, bad = (got[k]["every code, as they are"]["3 steps"] for k in (True, False))
+    assert good["times"] > 3 and good["share of deals as high"] == 0.0
+    assert bad["task pairs"] > 20 and bad["times"] < 1.5
+    # the codes of the "run" are themselves k-means codes, so the contrast without a codebook has to come out as high
+    beside = got[True]["without book"]["free.npz"]["every code, as they are"]
+    assert abs(beside["times at as many task pairs"] - beside["the run"]["times"]) < 0.35 * beside["the run"]["times"]
+    assert got[True]["use"]["agreement of two pairs of a task %"] > 80                                   # 40 codes for 36 places split a few
+
+
+def test_read_at_joins_the_points_over_log_pairs():
+    points = [(32, 0, 1000, 1.0), (32, 1, 1000, 1.2), (128, 0, 10, 3.0), (128, 1, 10, 3.2), (512, 0, 0, None)]
+    got = m.read_at(points, 100)
+    assert np.isclose(got["times at as many task pairs"], (1.1 + 3.1) / 2) and got["inside the range measured"] and set(got["by number of codes"]) == {32, 128}
+    assert not m.read_at(points, 5)["inside the range measured"] and m.against_dealt(np.eye(3), np.eye(3, dtype=bool), 5) == {"task pairs": 0}

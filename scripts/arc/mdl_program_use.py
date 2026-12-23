@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Does a trained NEO on ARC use the codes of its program? (docs/reports/2026-12-23-neo-on-arc-design.md, section 4, third and fourth measure)
+
+Every evaluation question is answered once, in one view and without a vote, by teacher forcing: each token of the true answer is predicted
+from the ones before it. When all of them are the most likely token, greedy decoding would have written the answer, so the share of such
+questions is the greedy score of one view. The same is asked again while codes of the program are replaced:
+
+  as it is                nothing replaced
+  step t replaced         the code of step t comes from another task's program
+  first k kept            the codes of steps 1..k are the task's own, the others another task's (k = 0: the whole program is another task's)
+  other order             the task's own six codes, in another order
+
+Another task is drawn --deals times, never the task itself; its pairs' programs are handed to the pairs in turn. The answers of the
+evaluation tasks are used here to measure and nothing is chosen by them.
+
+Also reported: how many codes change between the numbers of training (full precision under autocast) and those of evaluation (half precision).
+
+    MDLARC_NEO_... of the run <venv>/bin/python scripts/arc/mdl_program_use.py --code <copy>/src --checkpoint <run>/checkpoint.pt --out docs/reports/x.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mdl_model  # noqa: E402
+
+ASSETS = Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work/twostage_base/assets")
+
+
+def dealt(tasks: list, rng) -> dict:
+    """task -> another task, one round trip through all of them in random order, so that nobody gets itself and everybody gives once."""
+    order = [tasks[i] for i in rng.permutation(len(tasks))]
+    return dict(zip(order, order[1:] + order[:1]))
+
+
+def moved(steps: int, rng) -> list:
+    """An order of the steps in which none keeps its place."""
+    while True:
+        order = rng.permutation(steps).tolist()
+        if all(s != i for i, s in enumerate(order)):
+            return order
+
+
+def mixed(own, other, keep):
+    """Programs (pairs, 1 + steps, width), the blank first: own where `keep` holds, the donor's pairs taken in turn elsewhere."""
+    import torch
+    given = other[torch.arange(own.size(0)) % other.size(0)]
+    mask = torch.tensor([True, *keep], device=own.device)[None, :, None]
+    return torch.where(mask, own, given)
+
+
+def conditions(steps: int) -> dict:
+    """name -> the steps that keep the task's own code."""
+    return {**{f"step {t + 1} replaced": [s != t for s in range(steps)] for t in range(steps)}, **{f"first {k} kept": [s < k for s in range(steps)] for k in range(steps)}}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--code", type=Path, required=True, help="the src folder the run was trained with")
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--assets", type=Path, default=ASSETS, help="priv_challenges.json and solutions.json of the 400 evaluation tasks")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--deals", type=int, default=3)
+    parser.add_argument("--tokens", type=int, default=24000, help="a batch holds at most this many tokens")
+    parser.add_argument("--tasks", type=int, help="only the first so many tasks, for a test of the script")
+    args = parser.parse_args()
+    import numpy as np
+    import torch
+    common, model, checkpoint = mdl_model.load(args.code, args.checkpoint)
+    challenges, solutions = (json.loads((args.assets / f"{n}.json").read_text()) for n in ("priv_challenges", "solutions"))
+    batches = mdl_model.batches([mdl_model.sequence(common, challenges[n]["train"], {"input": test["input"], "output": answer}, model.config.max_seq_len, task=n)
+                                 for n in sorted(challenges)[: args.tasks] for test, answer in zip(challenges[n]["test"], solutions[n])], args.tokens)
+    programmer, counts, seen = model._programmer_codes, model._compute_training_metric_counts, {}
+
+    def per_question(logits, targets, valid, sequence_ids=None, num_sequences=None):
+        wrong = valid & (logits.argmax(-1) != targets)
+        seen["wrong"] = torch.zeros(num_sequences, dtype=torch.long, device=targets.device).scatter_add(0, sequence_ids, wrong.long()).cpu()
+        nll = torch.nn.functional.cross_entropy(logits.float(), targets, ignore_index=-100, reduction="none") * valid
+        size = torch.zeros(num_sequences, device=targets.device).scatter_add(0, sequence_ids, valid.float())
+        seen["loss"] = (torch.zeros(num_sequences, device=targets.device).scatter_add(0, sequence_ids, nll) / size).cpu()
+        return counts(logits, targets, valid, sequence_ids, num_sequences)
+
+    model._compute_training_metric_counts = per_question
+
+    def answered(programs=None, autocast=True):
+        """Right or not and the loss of every question; `programs`: question number -> (pairs, 1 + steps, width) instead of the programmer's own."""
+        right, loss, passed, chosen, at = [], [], [], [], 0
+        for batch in batches:
+            if programs is None:
+                def write(*a, **k):
+                    got = programmer(*a, **k)
+                    passed.append(got[0].float()); chosen.append(got[1].get("code_chosen"))
+                    return got
+            else:
+                given = torch.cat([programs[at + i] for i in range(len(batch))])
+
+                def write(*a, given=given, **k):
+                    return given, {}
+            model._programmer_codes = write
+            mdl_model.forward(model, batch, autocast, compute_training_metrics=True)
+            right.append(seen["wrong"] == 0); loss.append(seen["loss"]); at += len(batch)
+        return torch.cat(right).float().numpy(), torch.cat(loss).numpy(), torch.cat(passed) if passed else None, torch.cat(chosen) if chosen and chosen[0] is not None else None
+
+    right, loss, passed, chosen = answered()
+    cuts = np.cumsum([0] + [q["pairs"] for b in batches for q in b])
+    if cuts[-1] != len(passed):
+        raise RuntimeError(f"{cuts[-1]} pairs and {len(passed)} programs")
+    names = [q["task"] for b in batches for q in b]
+    own = [passed[a:b] for a, b in zip(cuts[:-1], cuts[1:])]
+    first = {n: i for i, n in reversed(list(enumerate(names)))}                             # a task's programs do not depend on its test input
+    steps = passed.size(1) - 1
+    again = answered(dict(enumerate(own)))[0]
+    if (again != right).any():
+        raise RuntimeError(f"handing the same programs back changed {int((again != right).sum())} answers")
+    share = lambda r: round(100 * float(np.mean(r)), 2)  # noqa: E731
+    result = {"questions": len(names), "as it is": {"right %": share(right), "loss": round(float(loss.mean()), 4)}}
+    print("as it is", result["as it is"], flush=True)
+    tasks = sorted(first)
+    for name, keep in conditions(steps).items():
+        got = []
+        for deal in range(args.deals):
+            to = dealt(tasks, np.random.default_rng(deal))
+            r, l, *_ = answered({i: mixed(own[i], own[first[to[n]]], keep) for i, n in enumerate(names)})
+            got.append((r, l))
+        result[name] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
+        print(name, result[name], flush=True)
+    got = []
+    for deal in range(args.deals):
+        order = [0] + [1 + s for s in moved(steps, np.random.default_rng(deal))]
+        got.append(answered({i: p[:, order] for i, p in enumerate(own)})[:2])
+    result["other order"] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
+    if chosen is not None:
+        model = model.bfloat16()
+        half = answered(autocast=False)
+        changed = (half[3] != chosen).float()
+        result["half precision"] = {"codes that change %": round(100 * float(changed.mean()), 2), "programs that change %": round(100 * float(changed.any(1).float().mean()), 2), "right %": share(half[0])}
+    args.out.write_text(json.dumps({"checkpoint": str(args.checkpoint), "epoch": checkpoint.get("epoch"), "deals": args.deals, "result": result, "right": dict(zip([f"{n}:{i}" for i, n in enumerate(names)], right.astype(int).tolist()))}, indent=1))
+    print(json.dumps(result, indent=1))
+
+
+if __name__ == "__main__":
+    main()

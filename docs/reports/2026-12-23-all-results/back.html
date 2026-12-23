@@ -1,0 +1,52 @@
+<h2 id="s5">5. 결론</h2>
+<p><b>4.7절과 4.8절의 합성 환경에서는 아는 것이 많을수록 새로운 규칙을 쉽게 학습했다.</b> 규칙을 이루는 요소를 많이 알면 새로운 조합을 예시 두세 개만으로 풀 수 있었다. 찾은 program을 저장하면 단계가 더 많은 규칙도 풀 수 있었다. 두 결과 모두 가중치를 바꾸지 않고 얻었다. 가중치를 학습하는 sleep 단계의 효과는 환경에 따라 달랐다. 단일 단계 규칙을 순차적으로 배울 때는 정답률을 43.7%에서 73.9%로 높였지만, 이미 아는 연산의 조합으로 표현되는 다단계 규칙에서는 96.1%에서 81.5%로 낮추었다.</p>
+<p><b>ARC에서는 code를 재사용하여 새로운 과제를 쉽게 학습하는 성질을 아직 확인하지 못했다.</b> ARC의 정답률은 신경망의 성능을 높이거나 학습한 과제의 수를 늘렸을 때 올랐다. 자체 모델의 code는 과제를 구분하는 번호에 가까웠고, 고성능 모델에서도 과제를 순차적으로 학습했을 때 다음 과제가 뚜렷하게 쉬워지지 않았다. 합성 환경의 규칙은 이미 아는 부분 두 개로 표현할 수 있었지만, ARC의 새로운 과제는 과제 350개의 풀이를 알아도 평균 열다섯 단계가 필요하다.</p>
+<table class="words"><caption>{TAB_CLAIMS} 지금까지의 주장과 근거.</caption>
+<thead><tr><th>주장</th><th>근거</th><th>결론</th></tr></thead>
+<tbody>
+<tr><td>아는 요소가 많으면 새로운 조합에 필요한 예시가 줄어든다</td><td>단일 단계 규칙 환경, seed 3개. 학습한 규칙이 8개에서 512개로 늘 때 예시 3개로 푼 정답률이 7.1%에서 98.5%로 증가</td><td>where와 what을 나눈 모델에서 확인됨</td></tr>
+<tr><td>찾은 program을 저장하면 더 깊은 규칙을 풀 수 있다</td><td>다단계 규칙 환경, seed 3개. 4단계 규칙 96.1%, 저장하지 않으면 탐색량을 늘려도 14.2%</td><td>깊은 규칙이 이전 규칙을 포함할 때 확인됨. 포함하지 않으면 2.7%</td></tr>
+<tr><td>executor가 첫 입력을 참조하지 않고 현재 state만 입력받으면 새로운 조합을 더 잘 푼다</td><td>Compositional-ARC, 조건마다 12회 학습. 83.0%에서 98.3%로 증가. COGITAO, 실험 5개 평균 16.6%에서 81.5%로 증가</td><td>확인됨. 단, Compositional-ARC에서 규칙으로 물체를 고르는 모델은 차이가 없음</td></tr>
+<tr><td>sleep 단계에서는 주어진 예시만 사용해야 한다</td><td>단일 단계 규칙 환경, seed 3개. 73.9%, 스스로 만든 예시를 섞으면 48.7%</td><td>한 가지 환경에서만 확인됨</td></tr>
+<tr><td>격자를 변형해 기존 code를 다시 적용하면 what이 새로운 규칙도 풀 수 있다</td><td>단일 단계 규칙 환경, seed 3개. 40.8%에서 90.1%로 증가</td><td>합성 환경에서만 확인됨</td></tr>
+<tr><td>NEO의 정보 흐름을 적용하여 예시를 vector 하나로만 전달해도 정답률이 크게 떨어지지 않는다</td><td>Looped mdlARC. 기본 설정 66.4%에서 61.4%로, 최고 성능 설정 79.0%에서 73.3%로 감소</td><td>5~6%포인트 감소. 최고 성능 설정은 seed 1개</td></tr>
+<tr><td>학습한 과제가 많을수록 처음 보는 ARC 과제를 추가 학습 없이 더 많이 푼다</td><td>Looped mdlARC. 과제 수가 113개에서 907개로 늘 때 1.2%에서 22.3%로 증가</td><td>확인됨. 907개 조건은 seed 1개. NEO에만 해당하는 성질은 아님</td></tr>
+<tr><td>ARC 과제를 순차적으로 학습하면 다음 과제가 쉬워진다</td><td>Looped mdlARC가 예시 서너 개씩인 과제를 100개씩 네 번 학습했을 때 뚜렷한 향상이 없음</td><td>확인되지 않음. 과제마다 예시를 약 1,000개씩 학습한 자체 모델에서는 3.4%포인트 향상</td></tr>
+<tr><td>ARC 과제를 단계로 나누지 않고 학습해도 code가 여러 과제에 재사용된다</td><td>자체 모델에서 다른 과제의 code가 과제의 원래 code만큼 예시를 재현한 비율이 0.5%</td><td>확인되지 않음</td></tr>
+<tr><td>단계마다 codebook에서 code를 선택하면 ARC 정답률이 오른다</td><td>자체 16×16 모델, 평가 과제 210개. 31.9%, 과제마다 code가 하나인 모델은 32.9%</td><td>확인되지 않음</td></tr>
+<tr><td>바꿀 위치와 바꾸는 방법을 나누면 ARC 정답률이 오른다</td><td>Looped mdlARC, seed 2개. 66.2%에서 65.9%로 변화</td><td>확인되지 않음</td></tr>
+</tbody></table>
+<h2 id="s6">6. 진행 중인 실험과 남은 문제</h2>
+<h3 id="s61">6.1 모든 구성 요소를 갖춘 NEO</h3>
+<figure data-fig="neo-on-arc"><figcaption>{FIG_NEO} 현재 학습 중인 모델의 구조. 회색은 Looped mdlARC에서 가져온 층, 파란색은 새로 추가한 부분이다. 격자와 code 번호는 설명을 위한 예이다.</figcaption></figure>
+<p>{FIG_NEO}과 같이, 4.6절의 모델이 vector 하나를 전달하던 부분을 program으로 바꾸었다. programmer는 예시를 하나씩 따로 읽고, 모든 과제가 공유하는 codebook의 code 512개 가운데 여섯 개를 선택하여 program을 작성한다. executor는 신경망의 가운데 네 층이며, 여섯 번 반복되면서 k번째 반복에서는 각 예시의 program에서 k번째 code 하나만 입력받는다. test 입력을 처리하는 과정에 전달되는 예시의 정보는 이 code뿐이다. 연구실의 NEO와 다른 점은 세 가지이다. programmer와 executor가 같은 층을 공유하고, program 전체를 한 번에 작성하며, program의 길이가 여섯 개로 고정되어 있다.</p>
+<p>평가에서는 정답률과 함께 code의 의미를 확인한다. 여러 과제가 같은 code를 사용하더라도 우연히 겹친 것일 수 있기 때문이다. 이를 확인하기 위해 같은 code를 사용하는 과제들의 풀이가 실제로 비슷한지 분석하고, code를 다른 과제의 것으로 바꾸었을 때 정답률이 얼마나 떨어지는지 측정한다. 정답률은 4.6절에서 vector 하나를 전달한 모델과 비교한다. 이 모델의 정답률은 기본 설정이 61.4%, 최고 성능 설정이 72.5%이다. 72.5%는 4.6절의 73.3%에서 예시의 크기나 색 규칙을 어긴 답을 제거하는 과정을 빼고 계산한 값이다. programmer가 만든 vector 여섯 개를 codebook의 code로 바꾸지 않고 그대로 전달하는 모델도 함께 학습하고 있어, codebook 때문에 정답률이 얼마나 달라지는지 알 수 있다.</p>
+<h3 id="s62">6.2 해결해야 할 문제</h3>
+<ol>
+<li><b>적은 예시로 새로운 연산을 학습하는 방법.</b> 4.7절의 새로운 what 11종 중 가장 어려운 5종은 규칙 512개를 학습한 모델이 가중치까지 학습해도 예시 3개로 26%, 예시 100개로 71%만 맞혔다. 이 중 4종은 격자를 변형하면 기존 code로 풀 수 있었지만, 그렇지 않은 연산은 18.6%에 그쳤다. ARC에서는 정답 program을 제공하고 새로운 연산을 과제의 예시로 학습하게 했을 때, 새로운 연산이 필요한 과제 57개 중 10개만 풀었다. 예시 서너 개만으로 새로운 연산을 정확히 학습하는 방법이 필요하다.</li>
+<li><b>바꿀 위치를 찾는 방법.</b> 입력과 출력의 크기가 같은 ARC 평가 과제 270개 중 237개는 어느 칸을 바꿀지 찾아야 풀 수 있다. 위치만 예측하는 모델을 따로 학습하는 방법은 효과가 없었다. 단일 단계 규칙 환경에서도 규칙 512개를 학습하고 격자 변형을 사용한 모델의 정답률은 what이 새로운 규칙에서 90.1%, where가 새로운 규칙에서 67.1%였다.</li>
+<li><b>code가 여러 과제에서 재사용되게 하는 방법.</b> 과제마다 code를 하나씩 사용하는 4.5절의 모델에서는, 다른 과제의 code가 그 과제의 원래 code만큼 예시를 재현한 비율이 0.5%에 그쳤다. 현재 학습 중인 모델에서 공유를 유도하는 장치는 codebook의 크기 제한뿐이다. 여러 과제가 code를 공유하도록 유도하는 손실 함수나 학습 데이터가 필요하다.</li>
+<li><b>후보 가운데 정답을 선택하는 방법.</b> 최고 성능 설정의 모델 6개를 합치면 후보에 정답이 포함된 비율은 94.0%이지만 실제로 정답을 선택한 비율은 82.5%이다. 다수결, 모델의 확률, 예시와의 일관성을 기준으로 한 선택 방법으로는 이 차이를 줄이지 못했다.</li>
+<li><b>저장한 program이 많아졌을 때의 탐색 방법.</b> 저장한 program이 늘어나면 가능한 조합의 수는 제곱으로 증가한다. 변환 20종 환경에서는 스스로 만든 문제로 학습한 programmer가 길이 8인 과제의 61~66%에서 예시를 재현하는 program을 찾았다. 그러나 program을 수백 개 저장한 모델에 programmer를 적용한 실험은 아직 하지 않았다.</li>
+<li><b>저장과 sleep 단계를 구분하는 기준.</b> 기존 연산의 조합으로 표현되는 규칙은 program을 저장하는 것이 효과적이었고, 새로운 계산이 필요한 연산은 sleep 단계의 학습이 필요했다. 새로운 규칙을 저장할지 sleep 단계에서 학습할지 정하는 기준과, sleep 단계에서 함께 학습할 기존 예시를 고르는 방법은 아직 없다. 4.8절의 환경에서 이전 sleep 단계에 만든 code의 예시를 빼고 학습하자, 모든 단계를 마친 뒤 새로 제공한 4단계 규칙의 정답률이 91%에서 18%로 떨어졌다. seed 1개의 결과이다.</li>
+<li><b>격자 변형을 스스로 찾는 방법.</b> 4.7절에서 사용한 격자 변형 43가지는 사람이 정한 것이다. ARC 과제 가운데 이미 아는 과제를 변형한 것과 같은 과제가 얼마나 되는지, 그리고 이러한 변형을 모델이 스스로 학습할 수 있는지는 확인하지 않았다.</li>
+<li><b>학습 순서를 설계하는 방법.</b> 단계가 많은 규칙은 그 일부가 되는 규칙을 먼저 풀고 저장해야 풀 수 있었다. ARC에서는 과제 350개의 풀이를 알아도 새로운 과제를 표현하는 데 평균 열다섯 단계가 필요했다. 어떤 중간 과제를 추가하면 이 단계 수가 줄어드는지 확인해야 한다.</li>
+</ol>
+<h2 id="s7">7. 참고문헌</h2>
+<ol class="refs">
+<li>D. Baek, G. Lee, J. Baek, H. Lee, S. Ahn. Learning to Theorize the World from Observation. ICML, arXiv:2605.03413, 2026.</li>
+<li>D. Baek, J. Baek, M. Jo, H. Lee, T. Kang, G. Lee, S. Ahn. BabyTheorist: A Benchmark for Learning to Theorize the World from Observation Alone. arXiv:2611.08177, 2026.</li>
+<li>P. Mondorf, S. Zhou, M. Riedler, B. Plank. Compositional-ARC: Assessing Systematic Generalization in Abstract Spatial Reasoning. ICLR, arXiv:2504.01445, 2026.</li>
+<li>Y. Taoudi-Benchekroun, K. Troyan, P. Sager, S. Gerber, L. Tuggener, B. Grewe. COGITAO: A Visual Reasoning Framework To Study Compositionality &amp; Generalization. arXiv:2509.05249, 2025.</li>
+<li>B. M. Lake, M. Baroni. Human-like systematic generalization through a meta-learning neural network. Nature 623, 2023.</li>
+<li>P. Buzzega, M. Boschini, A. Porrello, D. Abati, S. Calderara. Dark Experience for General Continual Learning: a Strong, Simple Baseline. NeurIPS, 2020.</li>
+<li>K. Ellis et al. DreamCoder: Bootstrapping Inductive Program Synthesis with Wake-Sleep Library Learning. PLDI, 2021.</li>
+<li>M. V. Macfarlane, C. Bonnet. Searching Latent Program Spaces. NeurIPS, arXiv:2411.08706, 2025.</li>
+<li>A. van den Oord, O. Vinyals, K. Kavukcuoglu. Neural Discrete Representation Learning. NeurIPS, arXiv:1711.00937, 2017.</li>
+<li>F. Chollet. On the Measure of Intelligence. arXiv:1911.01547, 2019.</li>
+<li>M. Hodel. Addressing the Abstraction and Reasoning Corpus via Procedural Example Generation. arXiv:2404.07353, 2024.</li>
+<li>W.-D. Li et al. Combining Induction and Transduction for Abstract Reasoning. arXiv:2411.02272, 2024.</li>
+<li>M. Vakde. mdlARC, 공개 코드. github.com/mvakde/mdlARC.</li>
+<li>K. Hu et al. ARC Is a Vision Problem! arXiv:2511.14761, 2025.</li>
+<li>W.-J. Shu, X. Qiu, R.-J. Zhu, H.-H. Chen, Y. Liu, H. Yang. LoopViT: Scaling Visual ARC with Looped Transformers. arXiv:2602.02156, 2026.</li>
+</ol>

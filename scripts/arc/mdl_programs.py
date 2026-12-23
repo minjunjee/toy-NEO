@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""What do the programs of a trained NEO on ARC say? (docs/reports/2026-12-23-neo-on-arc-design.md, section 4, second and third measure)
+"""What do the programs of a trained NEO on ARC say? (docs/reports/2026-12-23-neo-on-arc-design.md, section 4, second and fourth measure)
 
-Every demonstration pair of a task, as it is in the files, is read by the programmer and gives one code a step. A task's program is the
-code most of its pairs give at every step, the smallest number winning a tie. Then
+  read      runs the programmer alone over the demonstration pairs of every task, as they are and in other views (orientations and colours),
+            and keeps what it passes on: codes, and the vectors the codes were chosen by. A run without a codebook has vectors only.
+  compare   needs no GPU. A task's program is the code most of its pairs give at every step, the smallest number winning a tie. Two tasks
+            are close when their programs hold the same code at --shared steps or more, one of them in the view that fits best. ARC-AGI-1
+            training tasks have programs a person wrote (RE-ARC's verifiers.py); two tasks are as alike as the sets of functions of those
+            programs overlap (shared functions over all functions of both). The written programs measure and never train. Reported:
 
-  used            how many codes any task's program holds, and how many a code used evenly would make of it (exp of the entropy)
-  agreement       how often two pairs of one task give the same code at a step, against two pairs of different tasks
-  tasks a code    how many tasks have the code at the same step
-  likeness        ARC-AGI-1 training tasks only. RE-ARC's verifiers.py holds a program a person wrote for each; two tasks are as alike as
-                  their sets of functions overlap (shared functions over all functions of both). Compared: the task pairs that share the
-                  codes of at least --shared steps, all task pairs, and the same pairs after the tasks' programs were dealt out anew
-                  (--deals times). The written programs are used to measure and never to train.
+              times          likeness of the close task pairs over that of any two tasks
+              dealt anew     the same after the tasks' programs were dealt out anew (--deals times)
+              without book   the same for codes put afterwards, by k-means, on the vectors of runs that never had a codebook, for several
+                             numbers of codes and --seeds seeds, and read off at as many close pairs as the run itself has. A codebook
+                             that means something has to beat this.
 
-A run that passes free vectors instead of codes has no codes to share. Its nearest task pairs by cosine, as many as --like-many or as the
-run given with --as-many-as had, take their place.
+            and the same with codes nearer to each other than --copies in cosine taken as one, besides how many codes are used, how evenly,
+            by how many steps, and how often the pairs of one task agree.
 
-    MDLARC_NEO_... of the run <venv>/bin/python scripts/arc/mdl_programs.py --code <copy>/src --checkpoint <run>/checkpoint.pt --assets <copy>/assets --out docs/reports/x.json
+    MDLARC_NEO_... of the run <venv>/bin/python scripts/arc/mdl_programs.py read --code <copy>/src --checkpoint <run>.pt --out <big disk>/x.npz
+    python scripts/arc/mdl_programs.py compare --run x.npz --without y.npz z.npz --out docs/reports/x.json
 """
 from __future__ import annotations
 
@@ -27,7 +30,10 @@ from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 VERIFIERS = Path("/data/minjun_dev/toy-NEO/arc/re-arc/verifiers.py")
+CHALLENGES = Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work/neo_on_arc_base_s42/assets/challenges.json")
 
 
 def functions_of(source: str) -> dict:
@@ -69,109 +75,204 @@ def likeness(names: list, functions: dict) -> np.ndarray:
     return shared / (size[:, None] + size[None] - shared)
 
 
+def steps_shared(programs: np.ndarray) -> np.ndarray:
+    """programs (tasks, views, steps), view 0 the task as it is -> (tasks, tasks) at how many steps the programs of two tasks agree, one of
+    the two as it is and the other in the view that fits best."""
+    best = np.zeros((len(programs),) * 2, dtype=int)
+    for v in range(programs.shape[1]):
+        best = np.maximum(best, (programs[:, None, 0] == programs[None, :, v]).sum(2))
+    return np.maximum(best, best.T)
+
+
 def against_dealt(alike: np.ndarray, close: np.ndarray, deals: int, seed: int = 0) -> dict:
-    """The mean likeness of the task pairs marked in `close`, of all pairs, and of the marked pairs after the tasks were dealt out anew."""
+    """The mean likeness of the task pairs marked in `close` over that of all pairs, and of the marked pairs after the tasks were dealt anew."""
     upper = np.triu(np.ones_like(close, dtype=bool), 1)
     marked = close & upper
     if not marked.any():
         return {"task pairs": 0}
     i, j = np.nonzero(marked)
     every, here = float(alike[upper].mean()), float(alike[i, j].mean())
-    rng = np.random.default_rng(seed)
-    dealt = np.array([alike[p[i], p[j]].mean() for p in (rng.permutation(len(alike)) for _ in range(deals))])
-    return {"task pairs": int(marked.sum()), "tasks in them": int(len(set(i) | set(j))), "likeness": round(here, 4), "likeness of any two tasks": round(every, 4), "times": round(here / every, 3),
-            "dealt anew, mean and highest": [round(float(dealt.mean()), 4), round(float(dealt.max()), 4)], "share of deals as high": round(float((dealt >= here).mean()), 4)}
-
-
-def summary(tasks: dict, vectors: dict, functions: dict, shared: int, deals: int, entries: int | None, like_many: int | None) -> dict:
-    """`tasks`: name -> (pairs, steps) codes, empty for a run without a codebook. `vectors`: name -> (pairs, any) what the programmer passes."""
-    out = {}
-    written = [n for n in (tasks or vectors) if n in functions]
-    alike = likeness(written, functions)
-    if tasks:
-        programs = {n: most_given(c) for n, c in tasks.items()}
-        table = np.stack(list(programs.values()))
-        share = np.bincount(table.flatten(), minlength=entries) / table.size
-        spread = float(np.exp(-(share[share > 0] * np.log(share[share > 0])).sum()))
-        same, other = agreement(list(tasks.values()))
-        holders = [np.bincount(table[:, s], minlength=entries) for s in range(table.shape[1])]
-        out |= {"tasks": len(tasks), "codes used": int((share > 0).sum()), "codes in the book": entries, "as if used evenly": round(spread, 1),
-                "different programs": len({tuple(p) for p in table}), "agreement of two pairs of a task %": round(100 * same, 1), "agreement of two pairs of different tasks %": round(100 * other, 1),
-                "tasks that hold a code at one step, median of the used": float(np.median(np.concatenate([h[h > 0] for h in holders])))}
-        P = np.stack([programs[n] for n in written])
-        equal = (P[:, None] == P[None]).sum(2)
-        out["by shared steps"] = {k: against_dealt(alike, equal >= k, deals) for k in range(1, P.shape[1] + 1)}
-        out[f"sharing at least {shared} steps"] = out["by shared steps"][shared]
-    V = np.stack([vectors[n].mean(0) for n in written])
-    V = V - V.mean(0)
-    V /= np.linalg.norm(V, axis=1, keepdims=True).clip(1e-9)
-    near = V @ V.T
-    upper = np.sort(near[np.triu_indices(len(near), 1)])[::-1]
-    for many in dict.fromkeys(k for k in (like_many, 100, 1000) if k):
-        out[f"the {many} nearest by vector"] = against_dealt(alike, near >= upper[many - 1], deals)
+    out = {"task pairs": int(marked.sum()), "tasks in them": int(len(set(i) | set(j))), "likeness": round(here, 4), "likeness of any two tasks": round(every, 4), "times": round(here / every, 3)}
+    if deals:
+        rng = np.random.default_rng(seed)
+        dealt = np.array([alike[p[i], p[j]].mean() for p in (rng.permutation(len(alike)) for _ in range(deals))])
+        out |= {"times when dealt anew, mean and highest": [round(float(dealt.mean()) / every, 3), round(float(dealt.max()) / every, 3)], "share of deals as high": round(float((dealt >= here).mean()), 4)}
     return out
 
 
-def read(args) -> tuple[dict, dict, int | None]:
-    """The codes and vectors of every task's demonstration pairs, by the run's own network."""
+def groups_of_copies(codes: np.ndarray, above: float) -> np.ndarray:
+    """code -> number of its group; codes nearer than `above` in cosine, directly or through others, are one group."""
+    unit = codes / np.linalg.norm(codes, axis=1, keepdims=True)
+    near, group = unit @ unit.T > above, np.full(len(codes), -1)
+    for start in range(len(codes)):
+        if group[start] < 0:
+            todo = [start]; group[start] = start
+            while todo:
+                for n in np.flatnonzero(near[todo.pop()] & (group < 0)):
+                    group[n] = start; todo.append(n)
+    return group
+
+
+def k_means(vectors: np.ndarray, k: int, seed: int, rounds: int = 25) -> np.ndarray:
+    """Codes of length 1 put on vectors of length 1 by cosine, from k of the vectors themselves."""
+    codes = vectors[np.random.default_rng(seed).permutation(len(vectors))[:k]].copy()
+    for _ in range(rounds):
+        nearest = (vectors @ codes.T).argmax(1)
+        total = np.zeros_like(codes)
+        np.add.at(total, nearest, vectors)
+        size = np.linalg.norm(total, axis=1)
+        codes[size > 0] = total[size > 0] / size[size > 0, None]
+    return codes
+
+
+def six_steps(vectors: np.ndarray, steps: int, size: int, seed: int) -> np.ndarray:
+    """A run that passes one free vector a pair (pairs, 1, width), written as `steps` vectors of `size`: random directions, no training."""
+    rng = np.random.default_rng(1000 + seed)
+    flat = vectors[:, 0] / np.sqrt((vectors[:, 0] ** 2).mean(1, keepdims=True))
+    return np.stack([flat @ rng.standard_normal((flat.shape[1], size)) for _ in range(steps)], 1)
+
+
+def programs_of(chosen: np.ndarray, starts: np.ndarray) -> np.ndarray:
+    """chosen (views, pairs, steps) and where every task's pairs start -> (tasks, views, steps)."""
+    return np.stack([np.stack([most_given(view[a:b]) for a, b in zip(starts[:-1], starts[1:])]) for view in chosen], 1)
+
+
+def ratio_without_book(vectors: np.ndarray, starts: np.ndarray, rows: list, alike: np.ndarray, shared: int, sizes: list, seeds: int, steps: int = 6, size: int = 32) -> list:
+    """[(k, seed, close task pairs, times)] of k-means codes on `vectors` (views, pairs, steps or 1, any)."""
+    out = []
+    for seed in range(seeds):
+        v = vectors if vectors.shape[2] > 1 else np.stack([six_steps(view, steps, size, seed) for view in vectors])
+        v = v - v[0].mean(0)                                                                         # each step's own mean, as in the model
+        v = v / np.linalg.norm(v, axis=-1, keepdims=True).clip(1e-9)
+        for k in sizes:
+            codes = k_means(v[0].reshape(-1, v.shape[-1]), k, seed)
+            chosen = (v @ codes.T).argmax(-1)
+            got = against_dealt(alike, steps_shared(programs_of(chosen, starts)[rows]) >= shared, 0)
+            out.append((k, seed, got["task pairs"], got.get("times")))
+    return out
+
+
+def read_at(points: list, pairs: int) -> dict:
+    """The `times` of the k-means codes at `pairs` close task pairs: means over seeds for each k, joined by lines over log pairs."""
+    by = {}
+    for k, _, n, times in points:
+        if n:
+            by.setdefault(k, []).append((n, times))
+    line = sorted((float(np.mean([n for n, _ in v])), float(np.mean([t for _, t in v])), k) for k, v in by.items())
+    x, y = np.log([n for n, *_ in line]), [t for _, t, _ in line]
+    return {"times at as many task pairs": round(float(np.interp(np.log(pairs), x, y)), 3), "inside the range measured": bool(line[0][0] <= pairs <= line[-1][0]),
+            "by number of codes": {k: {"task pairs": round(n), "times": round(t, 3), "seeds": [round(s, 3) for _, s in by[k]]} for n, t, k in sorted(line, key=lambda r: r[2])}}
+
+
+def use(chosen: np.ndarray, starts: np.ndarray, entries: int) -> dict:
+    """How the codes are used over all tasks as they are; chosen (pairs, steps)."""
+    table = np.stack([most_given(chosen[a:b]) for a, b in zip(starts[:-1], starts[1:])])
+    share = np.bincount(table.flatten(), minlength=entries) / table.size
+    same, other = agreement([chosen[a:b] for a, b in zip(starts[:-1], starts[1:])])
+    holders = np.stack([np.bincount(table[:, s], minlength=entries) for s in range(table.shape[1])])
+    return {"tasks": len(table), "codes in the book": entries, "codes used": int((share > 0).sum()), "as if used evenly": round(float(np.exp(-(share[share > 0] * np.log(share[share > 0])).sum())), 1),
+            "codes used at two steps or more": int(((holders > 0).sum(0) > 1).sum()), "different programs": len({tuple(p) for p in table}),
+            "agreement of two pairs of a task %": round(100 * same, 1), "agreement of two pairs of different tasks %": round(100 * other, 1),
+            "agreement of two pairs of a task by step %": [round(100 * agreement([chosen[a:b, s:s + 1] for a, b in zip(starts[:-1], starts[1:])])[0], 1) for s in range(table.shape[1])],
+            "tasks that hold a code at one step, median of the used": float(np.median(holders[holders > 0]))}
+
+
+def compare(args) -> None:
+    run = np.load(args.run, allow_pickle=False)
+    names, starts, functions = [str(n) for n in run["names"]], run["starts"], functions_of(VERIFIERS.read_text())
+    rows = [i for i, n in enumerate(names) if n in functions]
+    alike = likeness([names[i] for i in rows], functions)
+    entries = int(run["codes"].shape[0])
+    result = {"run": args.run.name, "tasks with a written program": len(rows), "views": int(run["chosen"].shape[0]), "use": use(run["chosen"][0], starts, entries)}
+    group = groups_of_copies(run["codes"], args.copies)
+    result["codes left when copies are one"] = int(len(set(group)))
+    for label, chosen in (("every code", run["chosen"]), ("copies as one", group[run["chosen"]])):
+        for views, only in (("best view", chosen), ("as they are", chosen[:1])):
+            counted = steps_shared(programs_of(only, starts)[rows])
+            result[f"{label}, {views}"] = {f"{k} steps": against_dealt(alike, counted >= k, args.deals) for k in range(1, chosen.shape[2] + 1)}
+    for other in args.without or []:
+        got = np.load(other, allow_pickle=False)
+        if [str(n) for n in got["names"]] != names or (got["starts"] != starts).any():
+            raise SystemExit(f"{other} was read from other tasks or pairs")
+        for views in ("best view", "as they are"):
+            points = ratio_without_book(got["vectors"] if views == "best view" else got["vectors"][:1], starts, rows, alike, args.shared, args.sizes, args.seeds)
+            for label in ("every code", "copies as one"):
+                mine = result[f"{label}, {views}"][f"{args.shared} steps"]
+                if mine["task pairs"]:
+                    result.setdefault("without book", {}).setdefault(Path(other).name, {})[f"{label}, {views}"] = {"the run": {k: mine[k] for k in ("task pairs", "times")}, **read_at(points, mine["task pairs"])}
+    args.out.write_text(json.dumps(result, indent=1))
+    print(json.dumps(result, indent=1))
+
+
+def read(args) -> None:
     import torch
-    sys.path.insert(0, str(args.code))
-    import common
-    import tinytransformer as tt
-    from build import build_checkpoint_config
-    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
-    if checkpoint["sequence_format"] != common.sequence_format_for_attention("pair_group"):
-        raise SystemExit(f"the checkpoint was trained as {checkpoint['sequence_format']}; set the environment of that run")
-    model = tt.TinyTransformer(build_checkpoint_config(checkpoint))
-    model.load_state_dict(checkpoint["model_state"])
-    model = model.cuda().bfloat16().eval()
-    tt.CODE_PASSES = "split"
-    kept, write = [], model._write_codes
+    import mdl_model
+    common, model, saved = mdl_model.load(args.code, args.checkpoint)
+    challenges = json.loads(args.challenges.read_text())
+    functions = functions_of(VERIFIERS.read_text())
+    names = [n for n in sorted(challenges) if n in functions or not args.written_only]
+    kept, programmer = [], model._programmer_codes
 
-    def recording(states):
-        got = write(states)
-        kept.append((got[0].float().cpu(), got[1].get("code_chosen")))
-        return got
+    def recording(*a, **k):
+        kept.append(programmer(*a, **k))
+        return kept[-1]
 
-    model._write_codes = recording
-    challenges = json.loads((args.assets / "challenges.json").read_text())
-    tasks, vectors = {}, {}
-    for name, task in challenges.items():
-        pairs = [p for p in task["train"] if "output" in p]
-        tokens, sep = common.encode_context(pairs, {"input": pairs[0]["input"], "output": pairs[0]["output"]})
-        if len(tokens) > model.config.max_seq_len:
-            pairs = pairs[:4]
-            tokens, sep = common.encode_context(pairs, {"input": pairs[0]["input"], "output": pairs[0]["output"]})
-        kept.clear()
-        with torch.no_grad():
-            model(input_ids=tokens.cuda(), example_ids=torch.tensor([0], device="cuda"), sep_indices=torch.tensor([sep], device="cuda", dtype=torch.int32),
-                  positions_3d=common.compute_positions_3d(tokens[None]).cuda()[0], cu_seqlens=torch.tensor([0, len(tokens)], device="cuda", dtype=torch.int32), max_seqlen=len(tokens))
-        (passed, chosen), = kept
-        if passed.shape[0] != len(pairs):
-            raise RuntimeError(f"{name}: {len(pairs)} pairs and {passed.shape[0]} programs")
-        vectors[name] = passed.reshape(len(pairs), -1).numpy()
-        if chosen is not None:
-            tasks[name] = chosen.cpu().numpy()
-    return tasks, vectors, model.program.entries if getattr(model, "program", None) is not None and model.program.entries else None
+    model._programmer_codes = recording
+    looks = [(turn, None if c == 0 else common.random_color_mapping(list(range(10)), 7000 + c, destination_colors=list(range(10)))) for c in range(args.colours) for turn in range(8)]
+    chosen, vectors, starts = [], [], None
+    for turn, colours in looks:
+        questions = []
+        for n in names:
+            pairs = [p for p in challenges[n]["train"] if "output" in p]
+            questions.append(mdl_model.sequence(common, pairs, {"input": pairs[0]["input"], "output": pairs[0]["output"]}, model.config.max_seq_len, turn, colours, task=n))
+        got = {}
+        for batch in mdl_model.batches(questions, args.tokens):
+            kept.clear()
+            mdl_model.forward(model, batch)
+            (passed, written), = kept
+            v = written["code_raw"] - model.program.centre if model.program is not None else passed[:, None]
+            v = torch.nn.functional.normalize(v.float(), dim=-1) if model.program is not None else v.float()
+            at = np.cumsum([0] + [q["pairs"] for q in batch])
+            if at[-1] != len(v):
+                raise RuntimeError(f"{at[-1]} pairs and {len(v)} programs")
+            for q, a, b in zip(batch, at[:-1], at[1:]):
+                got[q["task"]] = v[a:b].half().cpu().numpy(), written["code_chosen"][a:b].cpu().numpy() if "code_chosen" in written else None
+        cuts = np.cumsum([0] + [len(got[n][0]) for n in names])
+        if starts is not None and (cuts != starts).any():
+            raise RuntimeError("a view left out other pairs than the first one")
+        starts = cuts
+        vectors.append(np.concatenate([got[n][0] for n in names]))
+        if got[names[0]][1] is not None:
+            chosen.append(np.concatenate([got[n][1] for n in names]))
+    out = dict(names=np.array(names), starts=starts, vectors=np.stack(vectors).astype(np.float32), epoch=np.array(saved.get("epoch") or -1))
+    if chosen:
+        out |= dict(chosen=np.stack(chosen).astype(np.int32), codes=torch.nn.functional.normalize(model.program.codes.detach().float(), dim=-1).cpu().numpy())
+    np.savez(args.out, **out)
+    print({k: v.shape for k, v in out.items()})
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--code", type=Path, required=True, help="the src folder the run was trained with")
-    parser.add_argument("--checkpoint", type=Path, required=True)
-    parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--shared", type=int, default=3)
-    parser.add_argument("--deals", type=int, default=2000)
-    parser.add_argument("--like-many", type=int)
-    parser.add_argument("--as-many-as", type=Path, help="the result of a run with codes: take as many nearest task pairs as it had")
+    sub = parser.add_subparsers(dest="do", required=True)
+    r = sub.add_parser("read")
+    r.add_argument("--code", type=Path, required=True, help="the src folder the run was trained with")
+    r.add_argument("--checkpoint", type=Path, required=True)
+    r.add_argument("--challenges", type=Path, default=CHALLENGES)
+    r.add_argument("--colours", type=int, default=4, help="so many colourings, the first the task's own, in each of the 8 orientations")
+    r.add_argument("--tokens", type=int, default=24000, help="a batch holds at most this many tokens")
+    r.add_argument("--written-only", action="store_true", help="only the tasks a person wrote a program for")
+    r.add_argument("--out", type=Path, required=True)
+    c = sub.add_parser("compare")
+    c.add_argument("--run", type=Path, required=True)
+    c.add_argument("--without", type=Path, nargs="*", help="readings of runs without a codebook, of the same tasks")
+    c.add_argument("--shared", type=int, default=3)
+    c.add_argument("--deals", type=int, default=2000)
+    c.add_argument("--copies", type=float, default=0.99)
+    c.add_argument("--sizes", type=int, nargs="*", default=[32, 64, 128, 256, 512, 1024])
+    c.add_argument("--seeds", type=int, default=4)
+    c.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    if args.as_many_as:
-        args.like_many = json.loads(args.as_many_as.read_text())["summary"][f"sharing at least {args.shared} steps"]["task pairs"]
-    tasks, vectors, entries = read(args)
-    result = summary(tasks, vectors, functions_of(VERIFIERS.read_text()), args.shared, args.deals, entries, args.like_many)
-    args.out.write_text(json.dumps({"checkpoint": str(args.checkpoint), "summary": result, "programs": {n: c.tolist() for n, c in tasks.items()}}))
-    print(json.dumps(result, indent=1))
+    (read if args.do == "read" else compare)(args)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,10 @@ def text(x, y, s, size=11.5, weight=400, anchor="start", opacity=1.0, family=Non
     return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" fill="{fill}" fill-opacity="{opacity}"{extra}>{s}</text>'
 
 
+def named(x, y, name, says):
+    return text(x, y, f'{name}<tspan dx="8" font-size="11.5" font-weight="400" fill-opacity="0.85">{says}</tspan>', 13.5, 600)
+
+
 def line(x1, y1, x2, y2, head="", colour="currentColor", width=1.3, opacity=0.75):
     end = f' marker-end="url(#{head})"' if head else ""
     return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{colour}" stroke-width="{width}" stroke-opacity="{opacity}"{end}/>'
@@ -74,7 +78,7 @@ def architecture():
     out.append(text(199, 84, "one pair at a time", 11.5, opacity=0.8))
 
     # the programmer: the borrowed network, run on one pair alone
-    out += [box(10, 91, 360, 57), text(20, 110, "Programmer", 13.5, 600), text(103, 110, "reads a pair alone, never the test input", 11.5, opacity=0.85)]
+    out += [box(10, 91, 360, 57), named(20, 110, "Programmer", "reads a pair alone, never the test input")]
     out += [layers(25, 121, 2, 17), box(38, 118, 34, 23, fill=0.0, stroke=0.45, r=5, width=1), layers(55, 121, 4, 17), text(76, 134, "×6", 11.5), layers(103, 121, 2, 17),
             text(118, 134, "the same layers as below", 11.5, opacity=0.85)]
 
@@ -85,13 +89,13 @@ def architecture():
         out.append(line(cx, 148, cx, 164, "agrey"))
         out += [f'<rect x="{cx - 15 + 6 * i}" y="166" width="6" height="11" fill="{BLUE}" fill-opacity="{v}"/>' for i, v in enumerate(shade)]
         out.append(line(cx, 178, cx, 195, "ablue", BLUE, 1.4, 1))
-    out += [box(10, 197, 360, 48, BLUE, 0.1, 1), text(20, 214, "Codebook", 13.5, 600), text(89, 214, "512 codes, shared by every task", 11.5, opacity=0.85)]
+    out += [box(10, 197, 360, 48, BLUE, 0.1, 1), named(20, 214, "Codebook", "512 codes, shared by every task")]
     chosen = [4, 11, 14, 20, 23, 30]
     out += [f'<rect x="{20 + 10 * i}" y="223" width="8.4" height="12" rx="1.5" fill="{BLUE if i in chosen else "currentColor"}" fill-opacity="{1 if i in chosen else 0.2}"/>' for i in range(33)]
     out.append(text(352, 233, "…", 12, opacity=0.8))
 
     # the program
-    out.append(text(9, 281, "program", 11, 600))
+    out.append(text(54, 281, "program", 10, 600, "end"))
     for cx, i, code in zip(STEPS, chosen, PROGRAM):
         out += [f'<rect x="{cx - 18 + d}" y="{265 + d}" width="36" height="24" rx="5" fill="none" stroke="{BLUE}" stroke-width="1" stroke-opacity="{o}"/>' for d, o in ((6, 0.45), (3, 0.7))]
         out += [line(24.2 + 10 * i, 236, cx, 263, "ablue", BLUE, 1.4, 1), f'<rect x="{cx - 18}" y="265" width="36" height="24" rx="5" fill="{BLUE}"/>',
