@@ -206,7 +206,7 @@ def main() -> None:
         tests.supports = {n: s for n, s in tests.supports.items() if n in args.sizes}
     views, started, found = nets.Views(device), time.time(), {}
     with torch.autocast(device.type, dtype=torch.bfloat16):
-        if kind == "in_context":
+        if kind.endswith("in_context"):
             got, how = in_context(model, tests, views), {}
         else:
             memory = pretrain.Known(rules, 32, f"known/{seed}", device, args.workers)

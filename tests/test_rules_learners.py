@@ -41,13 +41,13 @@ def test_a_learner_trains_and_answers_new_rules(kind, folder, tmp_path, monkeypa
     monkeypatch.setattr(sys, "argv", ["fewshot", "--run", str(run), "--world", str(folder), "--device", "cpu", "--fit-steps", "2"])
     fewshot.main()
     got = json.loads((run / "fewshot.json").read_text())
-    methods = {"in context"} if kind == "in_context" else {"reuse", "ladder"}
+    methods = {"in context"} if kind.endswith("in_context") else {"reuse", "ladder"}
     assert set(got["accuracy %"]) == methods
     for by_group in got["accuracy %"].values():
         assert set(by_group) == {"new pairing", "new what", "new where"} and all(set(v) == {"1", "3", "20"} for v in by_group.values())
 
 
-@pytest.mark.parametrize("kind", tuple(nets.KINDS))
+@pytest.mark.parametrize("kind", ("split", "one_code", "in_context"))
 def test_new_rules_are_absorbed_beside_the_known_ones(kind, folder, tmp_path, monkeypatch):
     run = tmp_path / kind
     monkeypatch.setattr(sys, "argv", ["pretrain", "--kind", kind, "--rules", "4", "--world", str(folder), "--out", str(run), "--pairs", "256", "--steps", "1", "--batch", "16",
@@ -137,6 +137,27 @@ def test_in_context_does_not_mind_the_order_of_examples():
     turn = torch.tensor([3, 0, 4, 1, 2])
     with torch.no_grad():
         assert torch.allclose(model(ex, ey, q), model(ex[:, turn], ey[:, turn], q), atol=1e-5)
+
+
+def test_divided_reading_puts_its_two_halves_together(folder):
+    rules = world.known(json.loads((folder / "rules.json").read_text()), 3, 0)
+    x, y = (torch.from_numpy(a).long() for a in world.pairs(rules, 7, "divided", workers=2))
+    mark, asked = world.observed(x, y), {}
+    model = nets.SplitInContext()
+
+    def selector(ex, shown, qx):
+        asked["marks"] = shown
+        return torch.where(world.observed(qx, y[:, 3:]), 5.0, -5.0)[..., None]
+
+    def executor(before, after, chosen):
+        asked.update(before=before, after=after, chosen=chosen)
+        want = torch.where(nets.still(x[:, 3:], mark[:, 3:]), 0, y[:, 3:])
+        return 40.0 * torch.nn.functional.one_hot(want, 10)
+    del model.selector, model.executor
+    model.selector, model.executor = selector, executor
+    assert torch.equal(model(x[:, :3], y[:, :3], x[:, 3:]).argmax(-1), y[:, 3:])
+    assert torch.equal(asked["marks"], mark[:, :3].long()) and torch.equal(asked["chosen"], torch.where(mark[:, 3:], x[:, 3:], 0))
+    assert torch.equal(asked["before"], torch.where(mark[:, :3], x[:, :3], 0)) and (asked["after"][nets.still(x[:, :3], mark[:, :3])] == 0).all()
 
 
 def test_fit_finds_a_code_that_exists():

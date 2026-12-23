@@ -27,6 +27,9 @@ import nets  # noqa: E402
 import world  # noqa: E402
 
 
+READS = ("in_context", "split_in_context")                                 # the learners that read examples and have no code
+
+
 class Known:
     """Pairs of the known rules on the device: x, y (R,m,100) uint8 and the mark of the changed objects read from each pair."""
 
@@ -54,12 +57,20 @@ def optimizer(model, lr: float, steps: int, warmup: int, decay: float = 0.05):
 
 def step_loss(model, kind: str, data: Known, batch: int, examples: int, noise: float, prior: float, views: nets.Views | None = None):
     """(loss to descend, share of exactly right grids) of one batch."""
-    if kind == "in_context":
+    if kind in READS:
         b, n = batch // 4, int(torch.randint(1, examples + 1, (1,)))
         rule = torch.randint(data.rules, (b, 1), device=data.device)
-        x, y, _ = data.take(rule, torch.randint(data.m, (b, n + 4), device=data.device))
+        x, y, mark = data.take(rule, torch.randint(data.m, (b, n + 4), device=data.device))
         if views is not None:
             x, y = views.at_random(x, y)
+            mark = world.observed(x, y)
+        if kind == "split_in_context":
+            pick, drawn, _ = model.halves(x[:, :n], y[:, :n], mark[:, :n], x[:, n:], mark[:, n:])
+            x, y, mark, pick, drawn = x[:, n:], y[:, n:], mark[:, n:], pick.float(), drawn.float()
+            there, want = x != 0, torch.where(nets.still(x, mark), torch.zeros_like(y), y)
+            a = F.binary_cross_entropy_with_logits(pick, mark.float(), reduction="none") * there
+            right = (((pick > 0) == mark) | ~there).all(-1) & (drawn.argmax(-1) == want).all(-1)
+            return a.sum(-1).mean() / nets.CELLS + F.cross_entropy(drawn.flatten(0, 2), want.flatten()), right.float().mean()
         z = model(x[:, :n], y[:, :n], x[:, n:]).float()
         want = y[:, n:]
         return F.cross_entropy(z.flatten(0, 2), want.flatten()), (z.argmax(-1) == want).all(-1).float().mean()
@@ -84,7 +95,7 @@ def known_exact(model, kind: str, fresh: Known, examples: int = 3, codes: int = 
     model.eval()
     right = []
     with torch.autocast(fresh.x.device.type, dtype=torch.bfloat16):
-        if kind == "in_context":
+        if kind in READS:
             for r in torch.arange(fresh.rules, device=fresh.device).split(64):
                 x, y = fresh.x[r].long(), fresh.y[r].long()
                 right.append((model(x[:, :examples], y[:, :examples], x[:, examples:]).argmax(-1) == y[:, examples:]).all(-1).float().mean(1))
@@ -121,7 +132,7 @@ def main() -> None:
     args = parser.parse_args()
     device = torch.device(args.device)
     views = nets.Views(device) if args.views else None
-    codes = len(views) if args.views and args.kind != "in_context" else 1
+    codes = len(views) if args.views and args.kind not in READS else 1
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     torch.set_float32_matmul_precision("high")
     info = json.loads((args.world / "rules.json").read_text())
@@ -134,8 +145,10 @@ def main() -> None:
     model = nets.build(args.kind, len(rules) * codes).to(device)
     opt, schedule = optimizer(model, args.lr, args.steps, args.warmup)
     run = step_loss if args.no_compile else torch.compile(step_loss)
-    if not args.no_compile and args.kind == "in_context":               # a graph a number of examples: only the network is compiled
-        run, model.forward = step_loss, torch.compile(model.forward, dynamic=False)
+    if not args.no_compile and args.kind in READS:                      # a graph a number of examples: only the networks are compiled
+        run = step_loss
+        for net in ((model,) if args.kind == "in_context" else (model.selector, model.executor)):
+            net.forward = torch.compile(net.forward, dynamic=False)
     args.out.mkdir(parents=True, exist_ok=True)
     log = (args.out / "train.jsonl").open("w")
     print(json.dumps({"kind": args.kind, "known rules": len(rules), "pairs a rule": data.m, "parameters without codes": nets.size(model), "seconds to make the pairs": round(made, 1)}), flush=True)

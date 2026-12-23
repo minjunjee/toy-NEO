@@ -185,11 +185,11 @@ def test_without_views_it_is_the_ladder_of_fewshot(kind, folder, tmp_path, monke
 
 @pytest.mark.parametrize("kind", tuple(nets.KINDS))
 def test_every_learner_answers_with_views(kind, folder, tmp_path, monkeypatch):
-    run = trained(kind, folder, tmp_path / kind, monkeypatch, *(["--views"] if kind == "in_context" else []))
+    run = trained(kind, folder, tmp_path / kind, monkeypatch, *(["--views"] if kind.endswith("in_context") else []))
     monkeypatch.setattr(sys, "argv", ["views", "--run", str(run), "--world", str(folder), "--device", "cpu", "--fit-steps", "2", "--sizes", "1", "3", "--workers", "4"])
     views.main()
     got = json.loads((run / "views.json").read_text())
-    assert set(got["accuracy %"]) == ({"in context, own view", "in context, vote"} if kind == "in_context" else {"reuse in views", "ladder with views"})
+    assert set(got["accuracy %"]) == ({"in context, own view", "in context, vote"} if kind.endswith("in_context") else {"reuse in views", "ladder with views"})
     assert all(set(v) == {"1", "3"} for by_group in got["accuracy %"].values() for v in by_group.values())
 
 

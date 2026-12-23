@@ -5,6 +5,8 @@ Split       two small networks and two code vectors a rule. The selector sees th
             stays. The selector learns from the mark that a pair itself shows (world.observed), the executor from the changed objects.
 OneCode     one network and one code vector a rule: the whole grid and the code in, the whole output out.
 InContext   no code: a network reads example pairs of a rule and a new input, and draws its output. Nothing is fitted for a new rule.
+SplitInContext  no code either, but two such networks with the work divided as in Split: one reads which objects the examples changed and
+            marks those of the new input, the other reads what became of them and draws what the marked ones become.
 
 The code vectors of the known rules are trained with the networks (a table row a rule). They start small and a little noise is added in
 training, so that rules that do alike can settle near each other and the space between them stays usable for new rules.
@@ -171,14 +173,14 @@ class OneCode(nn.Module):
 class InContext(nn.Module):
     """Each example pair is read on its own; the new input then reads all of them, so the number of examples is free."""
 
-    def __init__(self, d: int = 256, heads: int = 8, reading: int = 3, answering: int = 4) -> None:
+    def __init__(self, d: int = 256, heads: int = 8, reading: int = 3, answering: int = 4, out: int = COLOURS) -> None:
         super().__init__()
         self.before, self.after, self.query = nn.Embedding(COLOURS, d), nn.Embedding(COLOURS, d), nn.Embedding(COLOURS, d)
         self.places = Places(d)
         self.reading = nn.ModuleList(Block(d, heads) for _ in range(reading))
         self.read_norm = nn.LayerNorm(d)
         self.answering = nn.ModuleList(Block(d, heads, cross=True) for _ in range(answering))
-        self.norm, self.head = nn.LayerNorm(d), nn.Linear(d, COLOURS)
+        self.norm, self.head = nn.LayerNorm(d), nn.Linear(d, out)
 
     def forward(self, ex: Tensor, ey: Tensor, qx: Tensor) -> Tensor:
         """examples (B,n,100), new inputs (B,q,100) -> (B,q,100,10)."""
@@ -190,7 +192,26 @@ class InContext(nn.Module):
         x = (self.query(qx) + self.places()).flatten(0, 1)
         for block in self.answering:
             x = block(x, memory=m)
-        return self.head(self.norm(x)).view(b, q, CELLS, COLOURS)
+        return self.head(self.norm(x)).view(b, q, CELLS, -1)
+
+
+class SplitInContext(nn.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.selector, self.executor = InContext(168, 6, out=1), InContext(184, 8)
+
+    def halves(self, ex: Tensor, ey: Tensor, marks: Tensor, qx: Tensor, mark: Tensor | None = None) -> tuple[Tensor, Tensor, Tensor]:
+        """Examples with the marks their pairs show, and new inputs -> mark logits (B,q,100), the drawing (B,q,100,10), the mark it was
+        drawn from: the given one, else the selector's."""
+        z = self.selector(ex, marks.long(), qx).squeeze(-1)
+        mark = (z > 0) & (qx != 0) if mark is None else mark
+        return z, self.executor(selected(ex, marks), torch.where(still(ex, marks), torch.zeros_like(ey), ey), selected(qx, mark)), mark
+
+    def forward(self, ex: Tensor, ey: Tensor, qx: Tensor) -> Tensor:
+        """As InContext: scores (B,q,100,10) whose largest is the answer."""
+        import world
+        _, drawn, mark = self.halves(ex, ey, world.observed(ex, ey), qx)
+        return F.one_hot(torch.where(still(qx, mark), qx, drawn.argmax(-1)), COLOURS).float()
 
 
 class Views:
@@ -233,7 +254,7 @@ class Views:
         return tuple(colour.expand(-1, g.shape[1], -1).gather(2, g.gather(2, cells.expand(-1, g.shape[1], -1))) for g in grids)
 
 
-KINDS = {"split": Split, "one_code": OneCode, "in_context": lambda rules: InContext()}
+KINDS = {"split": Split, "one_code": OneCode, "in_context": lambda rules: InContext(), "split_in_context": lambda rules: SplitInContext()}
 
 
 def build(kind: str, rules: int) -> nn.Module:

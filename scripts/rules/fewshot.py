@@ -242,7 +242,7 @@ def main() -> None:
     tests = Tests.tuning(*own) if args.tuning else Tests.recombined(*own) if args.recombined else Tests.saved(args.world, device)
     kind, started = saved["kind"], time.time()
     with torch.autocast(device.type, dtype=torch.bfloat16):
-        got, reused = (in_context(model, tests), {}) if kind == "in_context" else coded(model, kind, tests, args.fit_steps, args.fit_lr, args.fit_prior, known_starts=args.known_starts)
+        got, reused = (in_context(model, tests), {}) if kind.endswith("in_context") else coded(model, kind, tests, args.fit_steps, args.fit_lr, args.fit_prior, known_starts=args.known_starts)
     groups = list(dict.fromkeys(tests.kinds.tolist()))
     pick = {g: torch.from_numpy(tests.kinds == g).to(device) for g in groups}
     table = {method: {g: {str(n): round(100 * float(v[pick[g]].mean()), 2) for n, v in by_n.items()} for g in groups} for method, by_n in got.items()}
