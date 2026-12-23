@@ -10,7 +10,14 @@ E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc;
 C=${5:-$R/$(echo $1 | tr _ -)-d384-e330/pretrain/tiny.pt}
 [ -f $C ] || { echo "no checkpoint $C"; exit 1; }
 cd /home/minjun_dev/toy-NEO; mkdir -p docs/reports/neo-on-arc $R/programs
+# A run started since 2026-12-23 20:59 wrote down its switches; it is measured under those and with its own copy of the code.
+OWN=$E/mdl_work/$1; SRC=$E/mdl_work/neo_on_arc_base_s42/src
 export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=1 MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$3 MDLARC_NEO_BOOK_ENTRIES=${4:-512} MDLARC_NEO_BOOK_SIZE=32 CUDA_VISIBLE_DEVICES=${U[$2]}
-[ $3 = off ] || $E/venv_mdl211/bin/python scripts/arc/mdl_program_use.py --code $E/mdl_work/neo_on_arc_base_s42/src --checkpoint $C --out docs/reports/neo-on-arc/$NAME-use.json
-$E/venv_mdl211/bin/python scripts/arc/mdl_programs.py read --code $E/mdl_work/neo_on_arc_base_s42/src --checkpoint $C --out $R/programs/$NAME.npz
+if [ -f $OWN/specs/neo/$1.environment.json ]; then
+  SRC=$OWN/src
+  while IFS= read -r V; do export "$V"; done < <($E/venv_mdl211/bin/python -c 'import json, sys; [print(f"{k}={v}") for k, v in json.load(open(sys.argv[1])).items()]' $OWN/specs/neo/$1.environment.json)
+  [ "$MDLARC_NEO_PROGRAM" = "$3" ] || { echo "$1 was trained with a program of $MDLARC_NEO_PROGRAM, not $3"; exit 1; }
+fi
+[ $3 = off ] || $E/venv_mdl211/bin/python scripts/arc/mdl_program_use.py --code $SRC --checkpoint $C --out docs/reports/neo-on-arc/$NAME-use.json
+$E/venv_mdl211/bin/python scripts/arc/mdl_programs.py read --code $SRC --checkpoint $C --out $R/programs/$NAME.npz
 echo "$(TZ=Asia/Seoul date +%H:%M) measured $NAME"

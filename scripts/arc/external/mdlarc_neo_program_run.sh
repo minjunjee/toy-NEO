@@ -8,13 +8,18 @@
 #   rearc   the best author setting (configs/arc_mdl/repro_rearc_b16.json) on the files of repro_rearc; compared with neo_once_rearc
 # Both comparison runs pass one free vector a pair. The evaluation is votes over 80 views without likelihood re-ranking, as there.
 # With fewer epochs than the setting's 330 the schedule is still that of a whole run of that many epochs. VIEWS=2 in the environment
-# decodes 2 views instead of 80, for a test of the whole chain only; SOURCE names another copy of the code. The run is refused when the GPU has less memory free than it
+# decodes 2 views instead of 80 and BESIDE=1 lets the run start beside another one, both for a short test of the whole chain only; SOURCE names another copy of the code. The run is refused when the GPU has less memory free than it
 # will need: 55 GiB (base) or 44 GiB (rearc) to train, scaled with the batch, and 57 GiB to decode 80 views (the comparison runs peaked at 53.5 and
 # 52.9 GiB there), whichever is more.
 # More than one code a step: each of the pair's last <codes a step> tokens writes a program of its own, and the run it is compared with
 # is neo_once_tail<codes a step>_base.
 # OUTPUT_RULES=0.25 in the environment puts one more operation, a turn or an exchange of two colours, on all outputs of that share of the
 # training sequences (src/output_rules.py); 0 unless set, and with base only for now. The switches of the run are written to specs/neo/<name>.environment.json.
+# Other forms of the program, with SOURCE=mdlARC_neo_next and named in the environment (src/common.py says what they mean):
+#   PROGRAM_READ=all                    every iteration reads all codes at once: a model with a codebook and no program
+#   PROGRAM_READ=all PROGRAM_LENGTH=1   one code a pair, as in latent action models
+#   PROGRAM_WRITE=each                  code t is chosen after iteration t of the pair's own pass, which reads the codes before it
+#   PROGRAM_WRITE=each PROGRAM_FEED=blank   the same without reading them
 set -e
 [ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
 [ "$3" = base ] || [ "$3" = rearc ] || { echo "setting base or rearc"; exit 1; }
@@ -23,7 +28,7 @@ U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da
 E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; W=$E/mdl_work/$1; A=$E/mdl_work/repro_rearc/assets
 [ -d $W ] && { echo "$W exists"; exit 1; }
 # The memory of a GPU under evaluation swings by tens of GiB, so a single reading says little; ask who holds it as well.
-for P in $(pgrep -u "$(id -u)" -f "launch_run.py --config"); do grep -qz "^CUDA_VISIBLE_DEVICES=${U[$2]}" /proc/$P/environ 2>/dev/null && { echo "GPU $2 is held by pid $P"; exit 1; }; done
+[ -n "$BESIDE" ] || for P in $(pgrep -u "$(id -u)" -f "launch_run.py --config"); do grep -qz "^CUDA_VISIBLE_DEVICES=${U[$2]}" /proc/$P/environ 2>/dev/null && { echo "GPU $2 is held by pid $P"; exit 1; }; done
 [[ $1 == *rules* && ! ${OUTPUT_RULES:-0} =~ [1-9] ]] && { echo "$1 is named for the output rules, but OUTPUT_RULES is not set"; exit 1; }
 RULES=${OUTPUT_RULES:-0}; C=$E/${SOURCE:-mdlARC_neo_program}
 [[ $RULES =~ ^(0(\.[0-9]+)?|1(\.0+)?|\.[0-9]+)$ ]] || { echo "OUTPUT_RULES is a share between 0 and 1, not '$RULES'"; exit 1; }
@@ -31,6 +36,9 @@ if [[ $RULES =~ [1-9] ]]; then
   [ -f $C/src/output_rules.py ] || { echo "$C has no src/output_rules.py; OUTPUT_RULES=$RULES would do nothing"; exit 1; }
   [ "$3" = base ] || { echo "OUTPUT_RULES with rearc is not ready: grids enlarged more one way than the other distort quarter turns and diagonal flips"; exit 1; }
 fi
+for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED; do
+  [ -z "${!V}" ] || grep -q "MDLARC_NEO_$V" $C/src/common.py || { echo "$C does not know $V; it would do nothing"; exit 1; }
+done
 if [ "$3" = base ]; then NEED=$((55 * ${10:-32} / 32)); else NEED=$((44 * ${10:-16} / 16)); fi; [ $NEED -lt 14 ] && NEED=14
 [ "${9:-0}" = 0 ] && [ "${VIEWS:-80}" = 80 ] && [ $NEED -lt 57 ] && NEED=57
 FREE=$(($(nvidia-smi --id=${U[$2]} --query-gpu=memory.free --format=csv,noheader,nounits) / 1024))
@@ -62,6 +70,7 @@ d["evals"] = {} if skip else {"final": {"checkpoint": "pretrain.final", "mode": 
 PY
 cd $W
 export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=${7:-1} MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$4 MDLARC_NEO_BOOK_ENTRIES=${5:-512} MDLARC_NEO_BOOK_SIZE=${6:-32} MDLARC_NEO_OUTPUT_RULES=$RULES
+for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
 $E/venv_mdl211/bin/python -c 'import json, os, sys; json.dump({k: v for k, v in sorted(os.environ.items()) if k.startswith("MDLARC_NEO_")}, open(sys.argv[1], "w"), indent=1)' specs/neo/$1.environment.json; echo >> specs/neo/$1.environment.json
 MDLARC_RUNS_DIR=$R CUDA_VISIBLE_DEVICES=${U[$2]} nohup $E/venv_mdl211/bin/python launch_run.py --config specs/neo/$1.json > $R/$1.log 2>&1 &
-echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} a step; output rules $RULES) on GPU $2 pid $!"
+echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} a step; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}) on GPU $2 pid $!"

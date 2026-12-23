@@ -17,6 +17,10 @@
             and the same with codes nearer to each other than --copies in cosine taken as one, besides how many codes are used, how evenly,
             by how many steps, and how often the pairs of one task agree.
 
+  steps     needs no GPU. Whether the steps of a program say different things or repeat one name: how much of the later vectors and codes the
+            first one tells on tasks left out of the fit, how many bits a program holds step by step, and whether later codes shared under
+            another first code still mean likeness.
+
     MDLARC_NEO_... of the run <venv>/bin/python scripts/arc/mdl_programs.py read --code <copy>/src --checkpoint <run>.pt --out <big disk>/x.npz
     python scripts/arc/mdl_programs.py compare --run x.npz --without y.npz z.npz --out docs/reports/x.json
 """
@@ -182,7 +186,7 @@ def compare(args) -> None:
     names, starts, functions = [str(n) for n in run["names"]], run["starts"], functions_of(VERIFIERS.read_text())
     rows = [i for i, n in enumerate(names) if n in functions]
     alike = likeness([names[i] for i in rows], functions)
-    entries = int(run["codes"].shape[0])
+    entries, needed = int(run["codes"].shape[0]), min(args.shared, run["chosen"].shape[2])
     result = {"run": args.run.name, "tasks with a written program": len(rows), "views": int(run["chosen"].shape[0]), "use": use(run["chosen"][0], starts, entries)}
     group = groups_of_copies(run["codes"], args.copies)
     result["codes left when copies are one"] = int(len(set(group)))
@@ -195,13 +199,71 @@ def compare(args) -> None:
         if [str(n) for n in got["names"]] != names or (got["starts"] != starts).any():
             raise SystemExit(f"{other} was read from other tasks or pairs")
         for views in ("best view", "as they are"):
-            points = ratio_without_book(got["vectors"] if views == "best view" else got["vectors"][:1], starts, rows, alike, args.shared, args.sizes, args.seeds)
+            points = ratio_without_book(got["vectors"] if views == "best view" else got["vectors"][:1], starts, rows, alike, needed, args.sizes, args.seeds)
             for label in ("every code", "copies as one"):
-                mine = result[f"{label}, {views}"][f"{args.shared} steps"]
+                mine = result[f"{label}, {views}"][f"{needed} steps"]
                 if mine["task pairs"]:
                     result.setdefault("without book", {}).setdefault(Path(other).name, {})[f"{label}, {views}"] = {"the run": {k: mine[k] for k in ("task pairs", "times")}, **read_at(points, mine["task pairs"])}
     args.out.write_text(json.dumps(result, indent=1))
     print(json.dumps(result, indent=1))
+
+
+def told_by(first: np.ndarray, then: np.ndarray, fit: np.ndarray, entries: int) -> float:
+    """How often the code at one step is guessed right from the code at another: the most common follower among the tasks of `fit` (pairs,),
+    scored on the other tasks. first, then (views, pairs)."""
+    table = np.zeros((entries, entries), dtype=np.int64)
+    np.add.at(table, (first[:, fit].ravel(), then[:, fit].ravel()), 1)
+    return float((table.argmax(1)[first[:, ~fit]] == then[:, ~fit]).mean())
+
+
+def bits(labels: np.ndarray) -> float:
+    share = np.unique(labels, return_counts=True)[1] / labels.size
+    return float(-(share * np.log2(share)).sum())
+
+
+def steps(args) -> None:
+    """Do the steps of a program say different things, or is it one name written several times? Every measure is over all pairs in all views."""
+    out = {}
+    for path in args.runs:
+        run = np.load(path, allow_pickle=False)
+        names, starts, vectors = [str(n) for n in run["names"]], run["starts"], run["vectors"].astype(np.float64)
+        length, task = vectors.shape[2], np.repeat(np.arange(len(starts) - 1), np.diff(starts))
+        fit = np.random.default_rng(0).permutation(len(names))[task] < len(names) // 2
+        result = out[path.name] = {"steps": length}
+        if length > 1:
+            rows = lambda which, step: vectors[:, which, step].reshape(-1, vectors.shape[-1])  # noqa: E731
+            known, asked, spread = np.c_[rows(fit, 0), np.ones(fit.sum() * len(vectors))], np.c_[rows(~fit, 0), np.ones((~fit).sum() * len(vectors))], []
+            for step in range(1, length):
+                left = rows(~fit, step) - asked @ np.linalg.lstsq(known, rows(fit, step), rcond=None)[0]
+                spread.append(round(float(1 - (left ** 2).sum() / ((rows(~fit, step) - rows(fit, step).mean(0)) ** 2).sum()), 3))
+            result["variance of the vectors of steps 2.. that a linear map of vector 1 gives, tasks left out of the fit"] = spread
+        if "chosen" not in run.files:
+            continue
+        chosen, entries = run["chosen"].astype(np.int64), int(run["codes"].shape[0])
+        flat = chosen.reshape(-1, length)
+        whole, gained = flat[:, 0], [bits(flat[:, 0])]
+        for step in range(1, length):
+            whole = np.unique(whole * entries + flat[:, step], return_inverse=True)[1].ravel()
+            gained.append(bits(whole) - sum(gained))
+        result |= {"bits a program holds, step by step (from counts, too low for long programs)": [round(b, 2) for b in gained], "together": round(sum(gained), 2), "at most": round(length * float(np.log2(entries)), 1),
+                   "different codes in a program, mean": round(float(np.mean([len(set(row)) for row in flat[:: max(1, len(flat) // 20000)]])), 2)}
+        if length > 1:
+            after = [told_by(chosen[:, :, s - 1], chosen[:, :, s], fit, entries) for s in range(1, length)]
+            result |= {"code guessed from the code before it, tasks left out %": [round(100 * a, 1) for a in after], "their mean %": round(100 * float(np.mean(after)), 1),
+                       "code guessed from code 1, tasks left out %": [round(100 * told_by(chosen[:, :, 0], chosen[:, :, s], fit, entries), 1) for s in range(1, length)],
+                       "different codes that stand before a code, median by step": [int(np.median([len(np.unique(flat[flat[:, s] == c, s - 1])) for c in np.unique(flat[:, s])])) for s in range(1, length)]}
+            # A nested name tag: code 1 names the group and the others only split it. Then codes 2.. mean nothing under another code 1.
+            functions = functions_of(VERIFIERS.read_text())
+            kept = [i for i, n in enumerate(names) if n in functions]
+            alike, programs = likeness([names[i] for i in kept], functions), programs_of(chosen, starts)[kept]
+            for need in (1, 2):
+                close = np.zeros((len(kept),) * 2, dtype=bool)
+                for view in range(programs.shape[1]):
+                    equal = programs[:, None, 0] == programs[None, :, view]
+                    close |= (equal[:, :, 1:].sum(2) >= need) & ~equal[:, :, 0]
+                result[f"{need} or more of codes 2.. shared under another code 1, best view"] = against_dealt(alike, close | close.T, 0)
+    args.out.write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
 
 
 def read(args) -> None:
@@ -271,8 +333,11 @@ def main() -> None:
     c.add_argument("--sizes", type=int, nargs="*", default=[32, 64, 128, 256, 512, 1024])
     c.add_argument("--seeds", type=int, default=4)
     c.add_argument("--out", type=Path, required=True)
+    t = sub.add_parser("steps", help="do the steps of a program say different things")
+    t.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of `read`")
+    t.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    (read if args.do == "read" else compare)(args)
+    dict(read=read, compare=compare, steps=steps)[args.do](args)
 
 
 if __name__ == "__main__":

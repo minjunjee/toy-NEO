@@ -19,7 +19,13 @@ With random weights and three tiny tasks, under "codes" and under "vectors":
   9. the model compiled as one graph agrees and gives every parameter a finite gradient
  10. unused codes move onto vectors of the batch, no two onto one and none onto a vector that has its code; used ones stay
  11. with the means taken off, steps whose vectors sit in different corners choose from the same codes
+Under MDLARC_NEO_PROGRAM_READ=all, with or without MDLARC_NEO_PROGRAM_LENGTH, the same holds, and besides
+ 12. every iteration of the loop is given one and the same sum of all codes, each through the matrix of its place
+Under MDLARC_NEO_PROGRAM_WRITE=each the same holds, the writing pass ends with the loop, and besides
+ 13. while it writes, a pair's tokens are given in iteration t the code their own pair wrote after iteration t - 1 and the blank before that
+     (always the blank under MDLARC_NEO_PROGRAM_FEED=blank), and another code fed back after iteration t moves only the codes after t
 """
+import contextlib
 import random
 import sys
 
@@ -28,7 +34,7 @@ import torch.nn.functional as F
 
 sys.path[:0] = [sys.argv[1], "/home/minjun_dev/toy-NEO/src"]
 import tinytransformer as tt  # noqa: E402
-from common import BOOK_ENTRIES, BOOK_SIZE, END_PAIR_TOKEN_ID, GROUP_SEQUENCE_FORMAT, PROGRAM, START_TOKEN_ID, compute_positions_3d, encode_context  # noqa: E402
+from common import BOOK_ENTRIES, BOOK_SIZE, END_PAIR_TOKEN_ID, GROUP_SEQUENCE_FORMAT, PROGRAM, PROGRAM_FEED, PROGRAM_LENGTH, PROGRAM_READ, PROGRAM_WRITE, START_TOKEN_ID, compute_positions_3d, encode_context  # noqa: E402
 from components.codes import VQ  # noqa: E402
 from evaluate import batched_greedy_generate  # noqa: E402
 from neo_program import Program  # noqa: E402
@@ -134,7 +140,9 @@ with torch.no_grad():                                       # the gate of the de
     for name, p in model.named_parameters():
         if p.dim() >= 1 and not name.startswith("program."):
             p.add_(torch.randn_like(p) * 0.05)
-model.program.centre.copy_(0.05 * torch.randn(3, BOOK_SIZE))
+CODES = PROGRAM_LENGTH or 3                                 # codes a program has, and what the module must have been built with
+assert model.program.steps == CODES and model.program.at_once == (3 if PROGRAM_READ == "all" else 0) and model.program.write.dim() == (3 if PROGRAM_READ == "all" else 2)
+model.program.centre.copy_(0.05 * torch.randn(CODES, BOOK_SIZE))
 full = {k: v.clone() for k, v in model.program.state_dict().items()}
 model = model.bfloat16().eval()
 assert all(v.dtype == full[k].dtype and (v.dtype == torch.float32 or k == "batches_seen") and torch.equal(v, full[k]) for k, v in model.program.state_dict().items())
@@ -143,13 +151,16 @@ print("2. the program keeps full precision in a model cast to half precision")
 
 LAYERS = len(model.layer_schedule)                          # 1 + 3 * 2 + 1 = 8 applications: iteration 0, 1, 1, 2, 2, 3, 3, 0
 WANT = [0, 1, 1, 2, 2, 3, 3, 0]
-seen, written, outputs_of = [], [], []
+EACH = PROGRAM_WRITE == "each"
+FIRST = LAYERS - 1 if EACH else LAYERS                      # applications in the pass that writes: written step by step, it ends with the loop
+seen, written, outputs_of, fed = [], [], [], []
 
 
 def watch(block, original):
-    def call(hidden_states, *args, code_pin=None, **kwargs):
+    def call(hidden_states, *args, code_pin=None, own_code=None, **kwargs):
         seen.append(None if code_pin is None else code_pin[1].detach().float().cpu())
-        out = original(hidden_states, *args, code_pin=code_pin, **kwargs)
+        fed.append(None if own_code is None else own_code[2].detach().float().cpu())
+        out = original(hidden_states, *args, code_pin=code_pin, own_code=own_code, **kwargs)
         outputs_of.append((out[0] if isinstance(out, tuple) else out).detach().float().cpu())
         return out
     return call
@@ -163,7 +174,27 @@ def watching(on):
         b.forward, b.forward_with_cache = (watch(b, f), watch(b, g)) if on else (f, g)
 
 
-model.program.register_forward_hook(lambda m, i, o: written.append(o))
+part_of = "finish" if EACH else "forward"                   # the method of the program that hands over what the executor reads
+
+
+@contextlib.contextmanager
+def handing_over(change):
+    """The program's result goes through `change` before the executor gets it."""
+    before = getattr(model.program, part_of)
+    setattr(model.program, part_of, lambda *a, **k: change(before(*a, **k)))
+    try:
+        yield
+    finally:
+        setattr(model.program, part_of, before)
+
+
+def noted(o):
+    written.append(o)
+    return o
+
+
+noting = handing_over(noted)
+noting.__enter__()
 
 
 def ends_of(tokens, sep):
@@ -180,7 +211,7 @@ def inputs(demos, target):
 
 def run(kind, demos, target, grad=False):
     _, _, padded, packed = inputs(demos, target)
-    for kept in (seen, written, outputs_of):
+    for kept in (seen, written, outputs_of, fed):
         kept.clear()
     with torch.set_grad_enabled(grad):
         if kind == "dense":
@@ -194,6 +225,22 @@ def run(kind, demos, target, grad=False):
     return out, logits.detach().float().cpu()
 
 
+if WITH_BOOK:                                               # a vector halfway between two codes may take either after rounding; draw a codebook without one
+    for draw in range(200):
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(1000 + draw)
+            model.program.codes.data.copy_(F.normalize(torch.randn(BOOK_ENTRIES, BOOK_SIZE), dim=-1))
+        leads = []
+        for demos, target in TASKS:
+            run("dense", demos, target)
+            two = (F.normalize(written[0][3] - model.program.centre, dim=-1) @ F.normalize(model.program.codes.float(), dim=-1).t()).topk(2, dim=-1).values
+            leads.append(float((two[..., 0] - two[..., 1]).min()))
+        if min(leads) > 0.03:
+            break
+    else:
+        raise RuntimeError("no codebook without a near tie")
+    print(f"   codebook {draw}: the two nearest codes of every vector are at least {min(leads):.3f} apart in cosine")
+
 watching(True)
 alone = {}
 for n, (demos, target) in enumerate(TASKS):
@@ -206,16 +253,30 @@ for n, (demos, target) in enumerate(TASKS):
         read = written[0][0].float().cpu()
         assert read.shape == (len(demos), 1 + 3, 96)
         # 3. who is given what
-        assert len(seen) == 2 * LAYERS and all(s is None for s in seen[:LAYERS]), f"{kind}: the pass that writes the program must be given no code"
-        assert all(torch.equal(s, read[:, t]) for s, t in zip(seen[LAYERS:], WANT)), f"{kind}: a layer was given a code that is not its iteration's"
+        assert len(seen) == FIRST + LAYERS and all(s is None for s in seen[:FIRST]), f"{kind}: the pass that writes the program must be given no code"
+        assert all(torch.equal(s, read[:, t]) for s, t in zip(seen[FIRST:], WANT)), f"{kind}: a layer was given a code that is not its iteration's"
+        assert all(o is None for o in fed[FIRST if EACH else 0:])                        # 13.
+        assert not EACH or all(torch.allclose(o, read[:, 0 if PROGRAM_FEED == "blank" else max(t - 1, 0)], atol=1e-6) for o, t in zip(fed[:FIRST], WANT)), f"{kind}: a pair does not read its own last code"
+        if PROGRAM_READ == "all":                           # 12.
+            values = F.normalize(written[0][3] - model.program.centre, dim=-1) if not WITH_BOOK else F.normalize(model.program.codes.float(), dim=-1)[written[0][2]]
+            whole = F.rms_norm(sum(values[:, s] @ model.program.write[s] for s in range(CODES)), (96,)).float().cpu()
+            assert values.shape[1] == CODES and all(torch.allclose(read[:, t], whole, atol=1e-4) for t in (1, 2, 3)), f"{kind}: an iteration does not read all codes"
         got[kind] = (logits[outside], written[0], out)
     model.train()
     out, _ = run("split", demos, target)                    # in training the early exits add the closing layer after iterations 1 and 2
     read = written[0][0].float().cpu()
-    assert len(seen) == 2 * LAYERS + 2 and all(torch.equal(s, read[:, 0]) for s in seen[-2:]), "the early exits must be given the blank"
+    assert len(seen) == FIRST + LAYERS + 2 and all(torch.equal(s, read[:, 0]) for s in seen[-2:]), "the early exits must be given the blank"
     assert out["loop_exit_loss"] is not None
     model.eval()
     # 4. three implementations
+    if WITH_BOOK:
+        for kind in ("full", "split"):
+            apart = (got[kind][1][2] != got["dense"][1][2]).nonzero().tolist()
+            v = F.normalize(got["dense"][1][3] - model.program.centre, dim=-1) @ F.normalize(model.program.codes.float(), dim=-1).t()
+            lead = v.topk(2, dim=-1).values
+            for pair, step in apart:
+                print(f"   task {n}, {kind}: pair {pair}, step {step} takes another code than the dense form; the two nearest codes are {float(lead[pair, step, 0] - lead[pair, step, 1]):.5f} apart in cosine, "
+                      f"the vectors of the two forms {float((got[kind][1][3][pair, step] - got['dense'][1][3][pair, step]).abs().max()):.5f}")
     for kind in ("full", "split"):
         assert float((got[kind][0] - got["dense"][0]).abs().max()) < NOISE, f"task {n}: {kind} leaves the dense reference by {float((got[kind][0] - got['dense'][0]).abs().max()):.4f}"
         if WITH_BOOK:
@@ -243,15 +304,22 @@ for n, (demos, target) in enumerate(TASKS):
 
     # 6. nothing of a code before its iteration
     run("split", demos, target)
-    clean = [o.clone() for o in outputs_of[LAYERS:]]
+    clean = [o.clone() for o in outputs_of[FIRST:]]
     for t in (1, 2, 3):
-        swap = model.program.register_forward_hook(lambda m, i, o, t=t: (torch.cat((o[0][:, :t], -o[0][:, t:t + 1], o[0][:, t + 1:]), 1), *o[1:]))
-        run("split", demos, target)
-        swap.remove()
+        with handing_over(lambda o, t=t: (torch.cat((o[0][:, :t], -o[0][:, t:t + 1], o[0][:, t + 1:]), 1), *o[1:])):
+            run("split", demos, target)
         first = WANT.index(t)
-        changed = [float((a - b)[torch.tensor([0] + list(range(1 + len(demos), len(a))))].abs().max()) for a, b in zip(outputs_of[LAYERS:], clean)]
+        changed = [float((a - b)[torch.tensor([0] + list(range(1 + len(demos), len(a))))].abs().max()) for a, b in zip(outputs_of[FIRST:], clean)]
         assert max(changed[:first], default=0.0) == 0.0 and min(changed[first:]) > 0.0, (t, changed)
     print(f"6. task {n}: changing code t leaves every state before iteration t as it was and moves every later one")
+    if EACH:                                                # 13.
+        write_step, base = model.program.write_step, run("split", demos, target)[0]["code_raw"]
+        for t in range(3):
+            model.program.write_step = lambda states, step, t=t: (lambda got: (-got[0], *got[1:]) if step == t else got)(write_step(states, step))
+            moved = (run("split", demos, target)[0]["code_raw"] - base).abs().amax((0, 2)).tolist()
+            model.program.write_step = write_step
+            assert max(moved[: t + 1]) == 0.0 and (min(moved[t + 1:], default=1.0) > 0.01) == (PROGRAM_FEED == "code" or t == 2), (t, moved)
+        print(f"13. task {n}: a pair reads its own last code while it writes" + ("; another code fed back moves only the codes after it" if PROGRAM_FEED == "code" else "; with the blank fed back no code depends on another"))
 
     # 7. the loss and its gradient
     model.train()
@@ -328,7 +396,7 @@ for kind in ("full", "split"):
         out = model(**batch)
     assert not WITH_BOOK or torch.equal(out["code_chosen"], chosen_alone)
     print(f"4. packed {kind}: three tasks in one batch, logits within {against_alone(out['logits'].float().cpu(), NOISE):.4f} of the tasks alone")
-model.program._forward_hooks.clear()
+noting.__exit__(None, None, None)
 from train import _enable_compile_scalar_capture  # noqa: E402
 _enable_compile_scalar_capture()
 tt.CODE_PASSES = "split"
@@ -343,4 +411,4 @@ for backend, bound in (("aot_eager", 0.1), ("inductor", 0.3)):
         assert all(q.grad is not None and bool(torch.isfinite(q.grad).all()) for q in model.parameters() if q.requires_grad), "a parameter has no finite gradient"
     print(f"9. compiled with {backend}: logits within {worst:.4f}, every parameter has a finite gradient")
     torch._dynamo.reset()
-print(f"checks passed under MDLARC_NEO_PROGRAM={PROGRAM}")
+print(f"checks passed under MDLARC_NEO_PROGRAM={PROGRAM}, read {PROGRAM_READ}, written {PROGRAM_WRITE}, fed {PROGRAM_FEED}, {CODES} codes")

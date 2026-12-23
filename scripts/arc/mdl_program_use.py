@@ -10,6 +10,9 @@ questions is the greedy score of one view. The same is asked again while codes o
   first k kept            the codes of steps 1..k are the task's own, the others another task's (k = 0: the whole program is another task's)
   other order             the task's own six codes, in another order
 
+In a run whose executor reads all codes at once (MDLARC_NEO_PROGRAM_READ=all) "step t" is the code at place t; it is replaced before the codes
+are put together.
+
 Another task is drawn --deals times, never the task itself; its pairs' programs are handed to the pairs in turn. The answers of the
 evaluation tasks are used here to measure and nothing is chosen by them.
 
@@ -73,7 +76,21 @@ def main() -> None:
     challenges, solutions = (json.loads((args.assets / f"{n}.json").read_text()) for n in ("priv_challenges", "solutions"))
     batches = mdl_model.batches([mdl_model.sequence(common, challenges[n]["train"], {"input": test["input"], "output": answer}, model.config.max_seq_len, task=n)
                                  for n in sorted(challenges)[: args.tasks] for test, answer in zip(challenges[n]["test"], solutions[n])], args.tokens)
-    programmer, counts, seen = model._programmer_codes, model._compute_training_metric_counts, {}
+    programmer, counts, seen, book = model._programmer_codes, model._compute_training_metric_counts, {}, model.program
+    at_once = getattr(book, "at_once", 0)
+
+    def places(wrote):
+        """(pairs, 1 + codes, size): the codes before they are put together, behind a row that stands where the blank does."""
+        vectors = torch.nn.functional.normalize(wrote["code_raw"].float() - book.centre, dim=-1)
+        if "code_chosen" in wrote:
+            vectors = vectors + (torch.nn.functional.normalize(book.codes.float(), dim=-1)[wrote["code_chosen"]] - vectors)
+        return torch.cat((torch.zeros_like(vectors[:, :1]), vectors), dim=1)
+
+    def put_together(codes):
+        """What the lookup reads of them (pairs, 1 + iterations, width), as in Program.forward."""
+        with torch.autocast("cuda", enabled=False):
+            whole = torch.einsum("psc,scw->pw", codes[:, 1:], book.write.float())[:, None].expand(-1, at_once, -1)
+            return torch.nn.functional.rms_norm(torch.cat((book.blank.float().expand(len(codes), 1, book.width), whole), dim=1), (book.width,))
 
     def per_question(logits, targets, valid, sequence_ids=None, num_sequences=None):
         wrong = valid & (logits.argmax(-1) != targets)
@@ -92,10 +109,11 @@ def main() -> None:
             if programs is None:
                 def write(*a, **k):
                     got = programmer(*a, **k)
-                    passed.append(got[0].float()); chosen.append(got[1].get("code_chosen"))
+                    passed.append(places(got[1]) if at_once else got[0].float()); chosen.append(got[1].get("code_chosen"))
                     return got
             else:
                 given = torch.cat([programs[at + i] for i in range(len(batch))])
+                given = put_together(given) if at_once else given
 
                 def write(*a, given=given, **k):
                     return given, {}
@@ -128,10 +146,11 @@ def main() -> None:
         result[name] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
         print(name, result[name], flush=True)
     got = []
-    for deal in range(args.deals):
+    for deal in range(args.deals if steps > 1 else 0):
         order = [0] + [1 + s for s in moved(steps, np.random.default_rng(deal))]
         got.append(answered({i: p[:, order] for i, p in enumerate(own)})[:2])
-    result["other order"] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
+    if got:
+        result["other order"] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
     if chosen is not None:
         model = model.bfloat16()
         half = answered(autocast=False)
