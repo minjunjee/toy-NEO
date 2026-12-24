@@ -1,0 +1,6059 @@
+{
+"run": "neo_on_arc_rearc_spliced_off_s42",
+"half False": {
+"both named": 35,
+"colour of each code": {
+"80": 0,
+"64": 1,
+"240": 0,
+"195": 6,
+"196": 2,
+"222": 3,
+"393": 4,
+"468": 5,
+"132": 7,
+"90": 8,
+"83": 9,
+"162": 7,
+"309": 5,
+"452": 7,
+"407": 8
+},
+"pick": {
+"5": {
+"0": 240,
+"6": 195,
+"2": 196,
+"3": 222,
+"1": 64,
+"7": 452,
+"8": 407,
+"5": 309,
+"4": 393,
+"9": 83
+},
+"6": {
+"0": 240,
+"6": 195,
+"2": 196,
+"3": 222,
+"1": 64,
+"7": 162,
+"8": 90,
+"5": 468,
+"4": 393,
+"9": 83
+}
+},
+"programs": {
+"01": [
+80,
+80,
+80,
+80,
+80,
+64
+],
+"03": [
+80,
+80,
+80,
+80,
+240,
+240
+],
+"05": [
+80,
+80,
+80,
+80,
+80,
+240
+],
+"06": [
+80,
+80,
+80,
+80,
+195,
+240
+],
+"07": [
+80,
+80,
+80,
+80,
+240,
+240
+],
+"12": [
+327,
+327,
+327,
+327,
+196,
+64
+],
+"13": [
+327,
+327,
+327,
+327,
+222,
+64
+],
+"14": [
+327,
+327,
+327,
+327,
+64,
+393
+],
+"15": [
+327,
+327,
+327,
+327,
+327,
+468
+],
+"16": [
+327,
+327,
+327,
+327,
+195,
+64
+],
+"17": [
+204,
+327,
+191,
+191,
+132,
+64
+],
+"18": [
+327,
+327,
+327,
+327,
+90,
+64
+],
+"19": [
+327,
+327,
+327,
+327,
+64,
+83
+],
+"23": [
+204,
+204,
+204,
+204,
+196,
+222
+],
+"24": [
+204,
+204,
+204,
+204,
+196,
+393
+],
+"25": [
+204,
+484,
+204,
+204,
+196,
+468
+],
+"26": [
+204,
+204,
+204,
+204,
+196,
+195
+],
+"27": [
+204,
+204,
+204,
+191,
+196,
+162
+],
+"28": [
+204,
+204,
+204,
+204,
+196,
+90
+],
+"29": [
+204,
+204,
+204,
+204,
+196,
+83
+],
+"34": [
+233,
+233,
+233,
+233,
+222,
+393
+],
+"35": [
+204,
+233,
+233,
+233,
+309,
+222
+],
+"36": [
+204,
+233,
+233,
+233,
+195,
+222
+],
+"37": [
+204,
+233,
+191,
+191,
+452,
+222
+],
+"38": [
+233,
+233,
+233,
+233,
+407,
+222
+],
+"39": [
+204,
+233,
+233,
+233,
+222,
+83
+],
+"45": [
+204,
+484,
+484,
+233,
+309,
+393
+],
+"46": [
+204,
+204,
+204,
+233,
+195,
+393
+],
+"47": [
+204,
+191,
+191,
+191,
+452,
+393
+],
+"48": [
+204,
+233,
+233,
+233,
+407,
+393
+],
+"49": [
+204,
+233,
+233,
+191,
+393,
+83
+],
+"56": [
+204,
+233,
+233,
+233,
+309,
+468
+],
+"57": [
+204,
+191,
+191,
+191,
+452,
+162
+],
+"58": [
+233,
+233,
+233,
+233,
+407,
+468
+],
+"59": [
+204,
+233,
+233,
+191,
+309,
+83
+],
+"67": [
+204,
+191,
+191,
+191,
+132,
+162
+],
+"68": [
+204,
+233,
+233,
+233,
+407,
+195
+],
+"69": [
+204,
+233,
+233,
+191,
+309,
+83
+],
+"78": [
+204,
+233,
+191,
+191,
+407,
+407
+],
+"79": [
+204,
+191,
+191,
+191,
+452,
+83
+],
+"89": [
+233,
+233,
+233,
+233,
+407,
+83
+],
+"09": [
+80,
+80,
+80,
+80,
+240,
+240
+],
+"02": [
+80,
+80,
+80,
+80,
+196,
+240
+],
+"08": [
+80,
+80,
+80,
+80,
+90,
+240
+],
+"04": [
+80,
+80,
+80,
+80,
+240,
+393
+]
+}
+},
+"half True": {
+"both named": 36,
+"colour of each code": {
+"80": 0,
+"64": 1,
+"196": 2,
+"240": 0,
+"393": 4,
+"468": 5,
+"195": 6,
+"90": 8,
+"222": 3,
+"327": 1,
+"132": 7,
+"83": 9,
+"162": 7,
+"309": 5,
+"452": 7,
+"407": 8
+},
+"pick": {
+"5": {
+"0": 240,
+"2": 196,
+"6": 195,
+"8": 407,
+"3": 222,
+"1": 327,
+"7": 452,
+"5": 309,
+"4": 393,
+"9": 83
+},
+"6": {
+"0": 240,
+"2": 196,
+"6": 195,
+"8": 90,
+"3": 222,
+"1": 64,
+"7": 162,
+"5": 468,
+"4": 393,
+"9": 83
+}
+},
+"programs": {
+"01": [
+80,
+80,
+80,
+80,
+80,
+64
+],
+"02": [
+80,
+80,
+80,
+80,
+196,
+240
+],
+"03": [
+80,
+80,
+80,
+80,
+240,
+240
+],
+"04": [
+80,
+80,
+80,
+80,
+240,
+393
+],
+"05": [
+80,
+80,
+80,
+80,
+80,
+468
+],
+"06": [
+80,
+80,
+80,
+80,
+195,
+240
+],
+"07": [
+80,
+80,
+80,
+80,
+240,
+240
+],
+"08": [
+80,
+80,
+80,
+80,
+90,
+240
+],
+"09": [
+80,
+80,
+80,
+80,
+240,
+240
+],
+"12": [
+327,
+327,
+327,
+327,
+196,
+64
+],
+"13": [
+327,
+327,
+327,
+327,
+222,
+222
+],
+"14": [
+327,
+327,
+327,
+327,
+64,
+393
+],
+"15": [
+327,
+327,
+327,
+327,
+327,
+468
+],
+"16": [
+327,
+327,
+327,
+327,
+195,
+64
+],
+"17": [
+327,
+327,
+191,
+191,
+132,
+64
+],
+"18": [
+327,
+327,
+327,
+327,
+90,
+64
+],
+"19": [
+327,
+327,
+327,
+327,
+327,
+83
+],
+"23": [
+204,
+204,
+204,
+204,
+196,
+222
+],
+"24": [
+204,
+204,
+204,
+204,
+196,
+393
+],
+"25": [
+204,
+484,
+204,
+204,
+196,
+468
+],
+"26": [
+204,
+204,
+204,
+204,
+196,
+195
+],
+"27": [
+204,
+204,
+204,
+191,
+196,
+162
+],
+"28": [
+204,
+204,
+204,
+204,
+196,
+90
+],
+"29": [
+204,
+204,
+204,
+204,
+196,
+83
+],
+"34": [
+204,
+233,
+233,
+233,
+222,
+393
+],
+"35": [
+204,
+233,
+233,
+233,
+309,
+222
+],
+"36": [
+204,
+233,
+233,
+233,
+195,
+222
+],
+"37": [
+204,
+233,
+191,
+191,
+452,
+222
+],
+"38": [
+233,
+233,
+233,
+233,
+407,
+222
+],
+"39": [
+233,
+233,
+233,
+233,
+222,
+83
+],
+"45": [
+204,
+484,
+484,
+233,
+309,
+393
+],
+"46": [
+204,
+204,
+204,
+233,
+195,
+393
+],
+"47": [
+204,
+191,
+191,
+191,
+452,
+393
+],
+"48": [
+233,
+233,
+233,
+233,
+407,
+393
+],
+"49": [
+204,
+233,
+233,
+191,
+309,
+393
+],
+"56": [
+204,
+233,
+233,
+233,
+309,
+468
+],
+"57": [
+204,
+191,
+191,
+191,
+452,
+162
+],
+"58": [
+204,
+233,
+233,
+233,
+407,
+468
+],
+"59": [
+204,
+233,
+233,
+191,
+309,
+83
+],
+"67": [
+204,
+191,
+191,
+191,
+132,
+162
+],
+"68": [
+233,
+233,
+233,
+233,
+90,
+195
+],
+"69": [
+204,
+233,
+233,
+233,
+195,
+83
+],
+"78": [
+204,
+233,
+191,
+191,
+407,
+407
+],
+"79": [
+204,
+191,
+191,
+191,
+452,
+83
+],
+"89": [
+233,
+233,
+233,
+233,
+407,
+83
+]
+}
+},
+"exchanges": {
+"its own program": {
+"right": 81.1,
+"ci": [
+78.5,
+83.4
+],
+"n": 540,
+"tasks": 55
+},
+"put together, a then b": {
+"right": 87.6,
+"ci": [
+84.9,
+90.4
+],
+"n": 540,
+"tasks": 55
+},
+"put together, b then a": {
+"right": 82.4,
+"ci": [
+78.8,
+85.9
+],
+"n": 540,
+"tasks": 55
+},
+"a third colour in place of a": {
+"right": 0.2,
+"ci": [
+0.0,
+0.6
+],
+"n": 540,
+"tasks": 55
+},
+"a third colour in place of b": {
+"right": 0.0,
+"ci": [
+0.0,
+0.0
+],
+"n": 540,
+"tasks": 55
+},
+"put together, either order": {
+"right": 99.6,
+"ci": [
+99.0,
+100.0
+],
+"n": 540,
+"tasks": 55
+}
+},
+"exchanges done": {
+"01": 1.0,
+"02": 1.0,
+"03": 1.0,
+"04": 1.0,
+"05": 1.0,
+"06": 1.0,
+"07": 1.0,
+"08": 1.0,
+"09": 1.0,
+"12": 1.0,
+"13": 1.0,
+"14": 1.0,
+"15": 1.0,
+"16": 1.0,
+"17": 1.0,
+"18": 1.0,
+"19": 1.0,
+"23": 1.0,
+"24": 1.0,
+"25": 1.0,
+"26": 1.0,
+"27": 1.0,
+"28": 1.0,
+"29": 1.0,
+"34": 1.0,
+"35": 1.0,
+"36": 1.0,
+"37": 1.0,
+"38": 0.92,
+"39": 1.0,
+"45": 1.0,
+"46": 1.0,
+"47": 1.0,
+"48": 0.92,
+"49": 1.0,
+"56": 1.0,
+"57": 1.0,
+"58": 1.0,
+"59": 0.67,
+"67": 1.0,
+"68": 1.0,
+"69": 0.92,
+"78": 1.0,
+"79": 1.0,
+"89": 1.0
+},
+"painted": {
+"tasks": 89,
+"with its colour's code": 28,
+"another colour's code, share": 0.001,
+"as written": {
+"right": 53.2,
+"ci": [
+36.7,
+68.8
+],
+"n": 111,
+"tasks": 28
+},
+"as written, only questions right as written": {
+"right": 100.0,
+"ci": [
+100.0,
+100.0
+],
+"n": 59,
+"tasks": 20
+},
+"code of c2 put in, c2 wanted": {
+"right": 52.0,
+"ci": [
+35.9,
+69.2
+],
+"n": 98,
+"tasks": 27
+},
+"code of c2 put in, c2 wanted, only questions right as written": {
+"right": 96.2,
+"ci": [
+90.2,
+100.0
+],
+"n": 53,
+"tasks": 19
+},
+"code of c3 put in, c2 wanted": {
+"right": 0.0,
+"ci": [
+0.0,
+0.0
+],
+"n": 98,
+"tasks": 27
+},
+"code of c3 put in, c2 wanted, only questions right as written": {
+"right": 0.0,
+"ci": [
+0.0,
+0.0
+],
+"n": 53,
+"tasks": 19
+}
+},
+"rows": [
+[
+"00d62c1b",
+4,
+[
+469,
+469,
+469,
+469,
+476,
+55
+],
+[]
+],
+[
+"017c7c7b",
+2,
+[
+485,
+370,
+370,
+370,
+370,
+502
+],
+[]
+],
+[
+"0520fde7",
+2,
+[
+159,
+159,
+159,
+159,
+159,
+502
+],
+[]
+],
+[
+"10fcaaa3",
+8,
+[
+261,
+261,
+261,
+261,
+261,
+403
+],
+[]
+],
+[
+"1b2d62fb",
+8,
+[
+118,
+118,
+118,
+118,
+118,
+90
+],
+[
+5
+]
+],
+[
+"1b60fb0c",
+2,
+[
+401,
+401,
+435,
+435,
+314,
+478
+],
+[]
+],
+[
+"22233c11",
+8,
+[
+493,
+493,
+493,
+435,
+435,
+403
+],
+[]
+],
+[
+"2281f1f4",
+2,
+[
+344,
+344,
+344,
+344,
+460,
+478
+],
+[]
+],
+[
+"23581191",
+2,
+[
+53,
+53,
+53,
+53,
+444,
+478
+],
+[]
+],
+[
+"28e73c20",
+3,
+[
+423,
+423,
+423,
+423,
+423,
+222
+],
+[
+5
+]
+],
+[
+"2bcee788",
+3,
+[
+430,
+430,
+430,
+430,
+280,
+238
+],
+[]
+],
+[
+"2bee17df",
+3,
+[
+62,
+62,
+62,
+62,
+463,
+168
+],
+[]
+],
+[
+"32597951",
+3,
+[
+289,
+289,
+289,
+289,
+460,
+168
+],
+[]
+],
+[
+"3428a4f5",
+3,
+[
+442,
+442,
+442,
+442,
+159,
+222
+],
+[
+5
+]
+],
+[
+"36fdfd69",
+4,
+[
+289,
+289,
+289,
+289,
+476,
+55
+],
+[]
+],
+[
+"3aa6fb7a",
+1,
+[
+40,
+40,
+40,
+40,
+289,
+64
+],
+[
+5
+]
+],
+[
+"3eda0437",
+6,
+[
+437,
+437,
+437,
+463,
+463,
+322
+],
+[]
+],
+[
+"41e4d17e",
+6,
+[
+53,
+53,
+53,
+53,
+124,
+322
+],
+[]
+],
+[
+"4258a5f9",
+1,
+[
+387,
+387,
+387,
+387,
+64,
+64
+],
+[
+4,
+5
+]
+],
+[
+"4612dd53",
+2,
+[
+41,
+41,
+41,
+41,
+354,
+478
+],
+[]
+],
+[
+"50846271",
+8,
+[
+466,
+466,
+466,
+466,
+466,
+403
+],
+[]
+],
+[
+"508bd3b6",
+3,
+[
+474,
+474,
+474,
+474,
+314,
+168
+],
+[]
+],
+[
+"50cb2852",
+8,
+[
+328,
+328,
+328,
+328,
+328,
+403
+],
+[]
+],
+[
+"54d82841",
+4,
+[
+454,
+454,
+454,
+454,
+454,
+55
+],
+[]
+],
+[
+"56dc2b01",
+8,
+[
+203,
+203,
+203,
+203,
+211,
+403
+],
+[]
+],
+[
+"60b61512",
+7,
+[
+40,
+40,
+40,
+40,
+289,
+132
+],
+[
+5
+]
+],
+[
+"6430c8c4",
+3,
+[
+118,
+118,
+118,
+118,
+207,
+168
+],
+[]
+],
+[
+"67385a82",
+8,
+[
+68,
+68,
+68,
+68,
+68,
+403
+],
+[]
+],
+[
+"673ef223",
+4,
+[
+374,
+374,
+374,
+374,
+374,
+393
+],
+[
+5
+]
+],
+[
+"6773b310",
+1,
+[
+342,
+342,
+342,
+342,
+286,
+64
+],
+[
+5
+]
+],
+[
+"6a1e5592",
+1,
+[
+47,
+47,
+47,
+47,
+47,
+64
+],
+[
+5
+]
+],
+[
+"6c434453",
+2,
+[
+308,
+308,
+308,
+308,
+314,
+478
+],
+[]
+],
+[
+"6cf79266",
+1,
+[
+9,
+9,
+476,
+476,
+476,
+205
+],
+[]
+],
+[
+"6d75e8bb",
+2,
+[
+41,
+289,
+289,
+289,
+460,
+478
+],
+[]
+],
+[
+"6f8cd79b",
+8,
+[
+430,
+430,
+430,
+430,
+407,
+403
+],
+[
+4
+]
+],
+[
+"7447852a",
+4,
+[
+148,
+148,
+148,
+148,
+483,
+55
+],
+[]
+],
+[
+"794b24be",
+2,
+[
+498,
+498,
+498,
+498,
+498,
+502
+],
+[]
+],
+[
+"810b9b61",
+3,
+[
+68,
+68,
+68,
+68,
+463,
+168
+],
+[]
+],
+[
+"834ec97d",
+4,
+[
+482,
+482,
+482,
+482,
+482,
+393
+],
+[
+5
+]
+],
+[
+"8403a5d5",
+5,
+[
+444,
+444,
+444,
+444,
+444,
+468
+],
+[
+5
+]
+],
+[
+"90f3ed37",
+1,
+[
+344,
+344,
+344,
+344,
+476,
+205
+],
+[]
+],
+[
+"94f9d214",
+2,
+[
+118,
+118,
+118,
+118,
+207,
+478
+],
+[]
+],
+[
+"9565186b",
+5,
+[
+347,
+347,
+347,
+347,
+347,
+468
+],
+[
+5
+]
+],
+[
+"97999447",
+5,
+[
+352,
+352,
+352,
+352,
+352,
+468
+],
+[
+5
+]
+],
+[
+"99b1bc43",
+3,
+[
+442,
+442,
+442,
+442,
+159,
+168
+],
+[]
+],
+[
+"9af7a82c",
+0,
+[
+243,
+243,
+243,
+243,
+46,
+275
+],
+[]
+],
+[
+"a2fd1cf0",
+8,
+[
+392,
+392,
+392,
+392,
+460,
+403
+],
+[]
+],
+[
+"a5313dff",
+1,
+[
+469,
+469,
+469,
+469,
+469,
+64
+],
+[
+5
+]
+],
+[
+"a5f85a15",
+4,
+[
+153,
+153,
+153,
+153,
+153,
+55
+],
+[]
+],
+[
+"a64e4611",
+3,
+[
+437,
+437,
+437,
+437,
+463,
+168
+],
+[]
+],
+[
+"a699fb00",
+2,
+[
+352,
+352,
+352,
+352,
+460,
+478
+],
+[]
+],
+[
+"a79310a0",
+2,
+[
+109,
+109,
+109,
+109,
+196,
+502
+],
+[
+4
+]
+],
+[
+"a8d7556c",
+2,
+[
+9,
+9,
+9,
+9,
+314,
+478
+],
+[]
+],
+[
+"aba27056",
+4,
+[
+474,
+474,
+474,
+474,
+474,
+55
+],
+[]
+],
+[
+"aedd82e4",
+1,
+[
+503,
+503,
+503,
+503,
+476,
+64
+],
+[
+5
+]
+],
+[
+"af902bf9",
+2,
+[
+200,
+200,
+200,
+200,
+314,
+478
+],
+[]
+],
+[
+"b27ca6d3",
+3,
+[
+394,
+394,
+394,
+394,
+483,
+168
+],
+[]
+],
+[
+"b2862040",
+8,
+[
+68,
+68,
+68,
+68,
+68,
+403
+],
+[]
+],
+[
+"b60334d2",
+1,
+[
+10,
+10,
+10,
+10,
+10,
+64
+],
+[
+5
+]
+],
+[
+"ba26e723",
+6,
+[
+211,
+211,
+211,
+124,
+124,
+195
+],
+[
+5
+]
+],
+[
+"bb43febb",
+2,
+[
+328,
+328,
+328,
+328,
+314,
+478
+],
+[]
+],
+[
+"bdad9b1f",
+4,
+[
+351,
+351,
+351,
+351,
+444,
+55
+],
+[]
+],
+[
+"c1d99e64",
+2,
+[
+439,
+439,
+62,
+62,
+463,
+478
+],
+[]
+],
+[
+"c8f0f002",
+5,
+[
+204,
+484,
+191,
+191,
+452,
+162
+],
+[]
+],
+[
+"ce22a75a",
+1,
+[
+157,
+157,
+157,
+157,
+157,
+205
+],
+[]
+],
+[
+"ce4f8723",
+3,
+[
+363,
+363,
+363,
+363,
+74,
+168
+],
+[]
+],
+[
+"ce9e57f2",
+8,
+[
+2,
+2,
+2,
+2,
+2,
+403
+],
+[]
+],
+[
+"d06dbe63",
+5,
+[
+360,
+360,
+360,
+360,
+483,
+509
+],
+[]
+],
+[
+"d406998b",
+3,
+[
+153,
+153,
+153,
+153,
+2,
+168
+],
+[]
+],
+[
+"d4469b4b",
+5,
+[
+334,
+334,
+334,
+334,
+334,
+468
+],
+[
+5
+]
+],
+[
+"d4a91cb9",
+4,
+[
+392,
+392,
+392,
+392,
+460,
+55
+],
+[]
+],
+[
+"d4f3cd78",
+8,
+[
+148,
+148,
+148,
+148,
+148,
+403
+],
+[]
+],
+[
+"d5d6de2d",
+3,
+[
+96,
+96,
+96,
+96,
+96,
+222
+],
+[
+5
+]
+],
+[
+"d90796e8",
+8,
+[
+484,
+456,
+233,
+407,
+407,
+90
+],
+[
+3,
+4,
+5
+]
+],
+[
+"dae9d2b5",
+6,
+[
+363,
+363,
+363,
+363,
+74,
+322
+],
+[]
+],
+[
+"db3e9e38",
+8,
+[
+386,
+386,
+386,
+386,
+163,
+90
+],
+[
+5
+]
+],
+[
+"dbc1a6ce",
+8,
+[
+392,
+392,
+392,
+392,
+392,
+403
+],
+[]
+],
+[
+"dc1df850",
+1,
+[
+394,
+394,
+394,
+394,
+483,
+64
+],
+[
+5
+]
+],
+[
+"e179c5f4",
+8,
+[
+11,
+11,
+11,
+11,
+11,
+90
+],
+[
+5
+]
+],
+[
+"e73095fd",
+4,
+[
+469,
+469,
+469,
+469,
+476,
+393
+],
+[
+5
+]
+],
+[
+"e9614598",
+3,
+[
+401,
+401,
+401,
+401,
+314,
+168
+],
+[]
+],
+[
+"ef135b50",
+9,
+[
+352,
+352,
+352,
+352,
+460,
+325
+],
+[]
+],
+[
+"f2829549",
+3,
+[
+118,
+118,
+118,
+118,
+207,
+168
+],
+[]
+],
+[
+"f35d900a",
+5,
+[
+49,
+49,
+49,
+49,
+49,
+468
+],
+[
+5
+]
+],
+[
+"f5b8619d",
+8,
+[
+313,
+313,
+313,
+261,
+261,
+403
+],
+[]
+],
+[
+"f76d97a5",
+0,
+[
+321,
+321,
+321,
+321,
+292,
+310
+],
+[]
+],
+[
+"f8c80d96",
+5,
+[
+150,
+164,
+164,
+164,
+164,
+468
+],
+[
+5
+]
+],
+[
+"fafffa47",
+2,
+[
+118,
+118,
+118,
+118,
+207,
+478
+],
+[]
+],
+[
+"ff28f65a",
+1,
+[
+342,
+342,
+342,
+342,
+342,
+205
+],
+[]
+]
+],
+"answers": [
+[
+"99b1bc43",
+0,
+"as written",
+false,
+true
+],
+[
+"0520fde7",
+1,
+"as written",
+false,
+false
+],
+[
+"94f9d214",
+0,
+"as written",
+false,
+true
+],
+[
+"9565186b",
+1,
+"as written",
+true,
+true
+],
+[
+"9565186b",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"9565186b",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"8403a5d5",
+3,
+"as written",
+true,
+false
+],
+[
+"8403a5d5",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"8403a5d5",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"db3e9e38",
+2,
+"as written",
+true,
+true
+],
+[
+"db3e9e38",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"db3e9e38",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"bdad9b1f",
+3,
+"as written",
+false,
+true
+],
+[
+"db3e9e38",
+1,
+"as written",
+true,
+true
+],
+[
+"db3e9e38",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"db3e9e38",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"f76d97a5",
+3,
+"as written",
+false,
+false
+],
+[
+"28e73c20",
+0,
+"as written",
+true,
+false
+],
+[
+"28e73c20",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"28e73c20",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"dbc1a6ce",
+0,
+"as written",
+false,
+true
+],
+[
+"aba27056",
+3,
+"as written",
+false,
+true
+],
+[
+"0520fde7",
+3,
+"as written",
+false,
+false
+],
+[
+"7447852a",
+1,
+"as written",
+false,
+false
+],
+[
+"54d82841",
+0,
+"as written",
+false,
+true
+],
+[
+"ce22a75a",
+1,
+"as written",
+false,
+true
+],
+[
+"d4469b4b",
+0,
+"as written",
+true,
+false
+],
+[
+"d4469b4b",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"d4469b4b",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"6f8cd79b",
+2,
+"as written",
+true,
+false
+],
+[
+"6f8cd79b",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6f8cd79b",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"b60334d2",
+1,
+"as written",
+true,
+true
+],
+[
+"b60334d2",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"b60334d2",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"d4469b4b",
+1,
+"as written",
+true,
+false
+],
+[
+"10fcaaa3",
+3,
+"as written",
+false,
+true
+],
+[
+"6773b310",
+0,
+"as written",
+true,
+false
+],
+[
+"6773b310",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6773b310",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"f5b8619d",
+3,
+"as written",
+false,
+true
+],
+[
+"1b2d62fb",
+3,
+"as written",
+true,
+true
+],
+[
+"1b2d62fb",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"1b2d62fb",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"794b24be",
+0,
+"as written",
+false,
+false
+],
+[
+"7447852a",
+0,
+"as written",
+false,
+false
+],
+[
+"a8d7556c",
+3,
+"as written",
+false,
+false
+],
+[
+"ba26e723",
+1,
+"as written",
+true,
+false
+],
+[
+"ba26e723",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"ba26e723",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"3eda0437",
+3,
+"as written",
+false,
+false
+],
+[
+"aedd82e4",
+3,
+"as written",
+true,
+false
+],
+[
+"aedd82e4",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"aedd82e4",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"3eda0437",
+2,
+"as written",
+false,
+true
+],
+[
+"23581191",
+3,
+"as written",
+false,
+false
+],
+[
+"6f8cd79b",
+1,
+"as written",
+true,
+false
+],
+[
+"6f8cd79b",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6f8cd79b",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"f5b8619d",
+2,
+"as written",
+false,
+true
+],
+[
+"017c7c7b",
+2,
+"as written",
+false,
+false
+],
+[
+"4258a5f9",
+1,
+"as written",
+true,
+true
+],
+[
+"4258a5f9",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"4258a5f9",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"6430c8c4",
+1,
+"as written",
+false,
+true
+],
+[
+"9565186b",
+3,
+"as written",
+true,
+true
+],
+[
+"9565186b",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"9565186b",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"97999447",
+1,
+"as written",
+true,
+true
+],
+[
+"bdad9b1f",
+2,
+"as written",
+false,
+true
+],
+[
+"f5b8619d",
+0,
+"as written",
+false,
+false
+],
+[
+"794b24be",
+3,
+"as written",
+false,
+false
+],
+[
+"6773b310",
+3,
+"as written",
+true,
+false
+],
+[
+"6773b310",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6773b310",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"94f9d214",
+2,
+"as written",
+false,
+true
+],
+[
+"aedd82e4",
+2,
+"as written",
+true,
+false
+],
+[
+"aedd82e4",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"aedd82e4",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"1b2d62fb",
+1,
+"as written",
+true,
+true
+],
+[
+"1b2d62fb",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"1b2d62fb",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"7447852a",
+3,
+"as written",
+false,
+false
+],
+[
+"b60334d2",
+0,
+"as written",
+true,
+true
+],
+[
+"b60334d2",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"b60334d2",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"db3e9e38",
+0,
+"as written",
+true,
+false
+],
+[
+"db3e9e38",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"db3e9e38",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"b27ca6d3",
+2,
+"as written",
+false,
+true
+],
+[
+"ce4f8723",
+0,
+"as written",
+false,
+true
+],
+[
+"28e73c20",
+3,
+"as written",
+true,
+false
+],
+[
+"28e73c20",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"28e73c20",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"508bd3b6",
+0,
+"as written",
+false,
+true
+],
+[
+"ba26e723",
+0,
+"as written",
+true,
+false
+],
+[
+"2281f1f4",
+1,
+"as written",
+false,
+true
+],
+[
+"f2829549",
+0,
+"as written",
+false,
+true
+],
+[
+"dae9d2b5",
+3,
+"as written",
+false,
+true
+],
+[
+"3aa6fb7a",
+1,
+"as written",
+true,
+true
+],
+[
+"3aa6fb7a",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"3aa6fb7a",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"e73095fd",
+2,
+"as written",
+true,
+true
+],
+[
+"e73095fd",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"e73095fd",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"6a1e5592",
+1,
+"as written",
+true,
+false
+],
+[
+"6a1e5592",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6a1e5592",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"fafffa47",
+2,
+"as written",
+false,
+true
+],
+[
+"a79310a0",
+0,
+"as written",
+true,
+false
+],
+[
+"a79310a0",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"a79310a0",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"834ec97d",
+0,
+"as written",
+true,
+false
+],
+[
+"834ec97d",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"834ec97d",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"a5f85a15",
+3,
+"as written",
+false,
+true
+],
+[
+"d4a91cb9",
+3,
+"as written",
+false,
+false
+],
+[
+"e179c5f4",
+2,
+"as written",
+true,
+false
+],
+[
+"e179c5f4",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"e179c5f4",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"ff28f65a",
+1,
+"as written",
+false,
+false
+],
+[
+"10fcaaa3",
+2,
+"as written",
+false,
+true
+],
+[
+"3428a4f5",
+3,
+"as written",
+true,
+true
+],
+[
+"3428a4f5",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"3428a4f5",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"3eda0437",
+0,
+"as written",
+false,
+false
+],
+[
+"54d82841",
+3,
+"as written",
+false,
+true
+],
+[
+"7447852a",
+2,
+"as written",
+false,
+false
+],
+[
+"834ec97d",
+3,
+"as written",
+true,
+false
+],
+[
+"834ec97d",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"834ec97d",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"a699fb00",
+2,
+"as written",
+false,
+true
+],
+[
+"d90796e8",
+0,
+"as written",
+true,
+false
+],
+[
+"d90796e8",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"d90796e8",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"f76d97a5",
+1,
+"as written",
+false,
+true
+],
+[
+"834ec97d",
+1,
+"as written",
+true,
+false
+],
+[
+"834ec97d",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"834ec97d",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"f2829549",
+3,
+"as written",
+false,
+true
+],
+[
+"508bd3b6",
+2,
+"as written",
+false,
+true
+],
+[
+"d4a91cb9",
+2,
+"as written",
+false,
+false
+],
+[
+"e73095fd",
+0,
+"as written",
+true,
+false
+],
+[
+"e73095fd",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"e73095fd",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"e9614598",
+0,
+"as written",
+false,
+true
+],
+[
+"f2829549",
+2,
+"as written",
+false,
+true
+],
+[
+"6d75e8bb",
+1,
+"as written",
+false,
+true
+],
+[
+"e179c5f4",
+3,
+"as written",
+true,
+true
+],
+[
+"e179c5f4",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"e179c5f4",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"22233c11",
+3,
+"as written",
+false,
+true
+],
+[
+"c1d99e64",
+0,
+"as written",
+false,
+true
+],
+[
+"6773b310",
+1,
+"as written",
+true,
+false
+],
+[
+"6773b310",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6773b310",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"2bcee788",
+2,
+"as written",
+false,
+true
+],
+[
+"6cf79266",
+1,
+"as written",
+false,
+true
+],
+[
+"6f8cd79b",
+0,
+"as written",
+true,
+false
+],
+[
+"6f8cd79b",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6f8cd79b",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"6f8cd79b",
+3,
+"as written",
+true,
+false
+],
+[
+"6f8cd79b",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6f8cd79b",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"9af7a82c",
+3,
+"as written",
+false,
+false
+],
+[
+"c8f0f002",
+2,
+"as written",
+false,
+true
+],
+[
+"ce9e57f2",
+0,
+"as written",
+false,
+true
+],
+[
+"ce9e57f2",
+2,
+"as written",
+false,
+true
+],
+[
+"d06dbe63",
+2,
+"as written",
+false,
+false
+],
+[
+"ce4f8723",
+1,
+"as written",
+false,
+true
+],
+[
+"28e73c20",
+1,
+"as written",
+true,
+false
+],
+[
+"28e73c20",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"28e73c20",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"aba27056",
+1,
+"as written",
+false,
+true
+],
+[
+"017c7c7b",
+3,
+"as written",
+false,
+false
+],
+[
+"6a1e5592",
+0,
+"as written",
+true,
+true
+],
+[
+"6a1e5592",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"6a1e5592",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"99b1bc43",
+1,
+"as written",
+false,
+true
+],
+[
+"c1d99e64",
+2,
+"as written",
+false,
+true
+],
+[
+"b2862040",
+2,
+"as written",
+false,
+true
+],
+[
+"d06dbe63",
+3,
+"as written",
+false,
+false
+],
+[
+"b60334d2",
+2,
+"as written",
+true,
+true
+],
+[
+"b60334d2",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"b60334d2",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"ce4f8723",
+3,
+"as written",
+false,
+true
+],
+[
+"1b2d62fb",
+0,
+"as written",
+true,
+true
+],
+[
+"1b2d62fb",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"1b2d62fb",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"4258a5f9",
+2,
+"as written",
+true,
+true
+],
+[
+"4258a5f9",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"4258a5f9",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"67385a82",
+0,
+"as written",
+false,
+true
+],
+[
+"f5b8619d",
+1,
+"as written",
+false,
+false
+],
+[
+"ff28f65a",
+0,
+"as written",
+false,
+false
+],
+[
+"9af7a82c",
+1,
+"as written",
+false,
+false
+],
+[
+"0520fde7",
+0,
+"as written",
+false,
+true
+],
+[
+"23581191",
+1,
+"as written",
+false,
+true
+],
+[
+"67385a82",
+1,
+"as written",
+false,
+true
+],
+[
+"aba27056",
+2,
+"as written",
+false,
+true
+],
+[
+"e179c5f4",
+1,
+"as written",
+true,
+false
+],
+[
+"e179c5f4",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"e179c5f4",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"ff28f65a",
+3,
+"as written",
+false,
+false
+],
+[
+"b60334d2",
+3,
+"as written",
+true,
+true
+],
+[
+"b60334d2",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"b60334d2",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"c1d99e64",
+3,
+"as written",
+false,
+true
+],
+[
+"67385a82",
+2,
+"as written",
+false,
+true
+],
+[
+"4258a5f9",
+0,
+"as written",
+true,
+true
+],
+[
+"4258a5f9",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"4258a5f9",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"dae9d2b5",
+2,
+"as written",
+false,
+true
+],
+[
+"9af7a82c",
+0,
+"as written",
+false,
+false
+],
+[
+"ff28f65a",
+2,
+"as written",
+false,
+false
+],
+[
+"6773b310",
+2,
+"as written",
+true,
+false
+],
+[
+"6773b310",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"6773b310",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"f76d97a5",
+0,
+"as written",
+false,
+true
+],
+[
+"f76d97a5",
+2,
+"as written",
+false,
+true
+],
+[
+"97999447",
+3,
+"as written",
+true,
+true
+],
+[
+"97999447",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"97999447",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"a8d7556c",
+1,
+"as written",
+false,
+true
+],
+[
+"4612dd53",
+1,
+"as written",
+false,
+true
+],
+[
+"ef135b50",
+3,
+"as written",
+false,
+true
+],
+[
+"00d62c1b",
+2,
+"as written",
+false,
+true
+],
+[
+"56dc2b01",
+0,
+"as written",
+false,
+false
+],
+[
+"aedd82e4",
+1,
+"as written",
+true,
+false
+],
+[
+"aedd82e4",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"aedd82e4",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"e179c5f4",
+0,
+"as written",
+true,
+false
+],
+[
+"e179c5f4",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"e179c5f4",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"fafffa47",
+3,
+"as written",
+false,
+true
+],
+[
+"9af7a82c",
+2,
+"as written",
+false,
+false
+],
+[
+"50cb2852",
+1,
+"as written",
+false,
+true
+],
+[
+"d406998b",
+0,
+"as written",
+false,
+false
+],
+[
+"e73095fd",
+1,
+"as written",
+true,
+true
+],
+[
+"e73095fd",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"e73095fd",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"ce22a75a",
+3,
+"as written",
+false,
+true
+],
+[
+"dae9d2b5",
+0,
+"as written",
+false,
+true
+],
+[
+"d406998b",
+2,
+"as written",
+false,
+true
+],
+[
+"6a1e5592",
+2,
+"as written",
+true,
+true
+],
+[
+"6a1e5592",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"6a1e5592",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"794b24be",
+2,
+"as written",
+false,
+false
+],
+[
+"a699fb00",
+3,
+"as written",
+false,
+true
+],
+[
+"b27ca6d3",
+0,
+"as written",
+false,
+true
+],
+[
+"e9614598",
+1,
+"as written",
+false,
+false
+],
+[
+"f2829549",
+1,
+"as written",
+false,
+true
+],
+[
+"d4469b4b",
+2,
+"as written",
+true,
+false
+],
+[
+"dbc1a6ce",
+3,
+"as written",
+false,
+true
+],
+[
+"6c434453",
+0,
+"as written",
+false,
+true
+],
+[
+"6cf79266",
+2,
+"as written",
+false,
+true
+],
+[
+"d4f3cd78",
+2,
+"as written",
+false,
+true
+],
+[
+"00d62c1b",
+1,
+"as written",
+false,
+true
+],
+[
+"36fdfd69",
+2,
+"as written",
+false,
+true
+],
+[
+"673ef223",
+1,
+"as written",
+true,
+false
+],
+[
+"673ef223",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"673ef223",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"6cf79266",
+0,
+"as written",
+false,
+true
+],
+[
+"834ec97d",
+2,
+"as written",
+true,
+false
+],
+[
+"834ec97d",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"834ec97d",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"d5d6de2d",
+0,
+"as written",
+true,
+true
+],
+[
+"d5d6de2d",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"d5d6de2d",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"3eda0437",
+1,
+"as written",
+false,
+false
+],
+[
+"d4f3cd78",
+0,
+"as written",
+false,
+true
+],
+[
+"ba26e723",
+2,
+"as written",
+true,
+false
+],
+[
+"ba26e723",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"ba26e723",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"1b2d62fb",
+2,
+"as written",
+true,
+true
+],
+[
+"1b2d62fb",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"1b2d62fb",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"a2fd1cf0",
+1,
+"as written",
+false,
+false
+],
+[
+"dae9d2b5",
+1,
+"as written",
+false,
+true
+],
+[
+"54d82841",
+1,
+"as written",
+false,
+true
+],
+[
+"6d75e8bb",
+2,
+"as written",
+false,
+true
+],
+[
+"a2fd1cf0",
+2,
+"as written",
+false,
+true
+],
+[
+"a8d7556c",
+0,
+"as written",
+false,
+true
+],
+[
+"af902bf9",
+0,
+"as written",
+false,
+true
+],
+[
+"af902bf9",
+2,
+"as written",
+false,
+true
+],
+[
+"10fcaaa3",
+0,
+"as written",
+false,
+true
+],
+[
+"2bee17df",
+2,
+"as written",
+false,
+true
+],
+[
+"3aa6fb7a",
+3,
+"as written",
+true,
+true
+],
+[
+"3aa6fb7a",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"3aa6fb7a",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"794b24be",
+1,
+"as written",
+false,
+false
+],
+[
+"90f3ed37",
+2,
+"as written",
+false,
+true
+],
+[
+"99b1bc43",
+2,
+"as written",
+false,
+true
+],
+[
+"b27ca6d3",
+3,
+"as written",
+false,
+true
+],
+[
+"23581191",
+0,
+"as written",
+false,
+false
+],
+[
+"d406998b",
+3,
+"as written",
+false,
+true
+],
+[
+"4612dd53",
+2,
+"as written",
+false,
+true
+],
+[
+"dbc1a6ce",
+2,
+"as written",
+false,
+true
+],
+[
+"41e4d17e",
+1,
+"as written",
+false,
+true
+],
+[
+"6d75e8bb",
+3,
+"as written",
+false,
+true
+],
+[
+"1b60fb0c",
+2,
+"as written",
+false,
+true
+],
+[
+"32597951",
+3,
+"as written",
+false,
+true
+],
+[
+"b2862040",
+0,
+"as written",
+false,
+true
+],
+[
+"d4a91cb9",
+1,
+"as written",
+false,
+true
+],
+[
+"db3e9e38",
+3,
+"as written",
+true,
+false
+],
+[
+"db3e9e38",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"db3e9e38",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"0520fde7",
+2,
+"as written",
+false,
+false
+],
+[
+"56dc2b01",
+1,
+"as written",
+false,
+false
+],
+[
+"673ef223",
+0,
+"as written",
+true,
+false
+],
+[
+"673ef223",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"673ef223",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"8403a5d5",
+1,
+"as written",
+true,
+true
+],
+[
+"8403a5d5",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"8403a5d5",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"c8f0f002",
+0,
+"as written",
+false,
+true
+],
+[
+"f35d900a",
+0,
+"as written",
+true,
+true
+],
+[
+"f35d900a",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"f35d900a",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"3428a4f5",
+0,
+"as written",
+true,
+true
+],
+[
+"3428a4f5",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"3428a4f5",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"3428a4f5",
+1,
+"as written",
+true,
+true
+],
+[
+"3428a4f5",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"3428a4f5",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"bdad9b1f",
+0,
+"as written",
+false,
+true
+],
+[
+"00d62c1b",
+3,
+"as written",
+false,
+true
+],
+[
+"dc1df850",
+0,
+"as written",
+true,
+true
+],
+[
+"2bee17df",
+3,
+"as written",
+false,
+true
+],
+[
+"99b1bc43",
+3,
+"as written",
+false,
+true
+],
+[
+"f35d900a",
+3,
+"as written",
+true,
+true
+],
+[
+"f35d900a",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"f35d900a",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"810b9b61",
+1,
+"as written",
+false,
+true
+],
+[
+"bb43febb",
+0,
+"as written",
+false,
+true
+],
+[
+"60b61512",
+3,
+"as written",
+true,
+true
+],
+[
+"60b61512",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"60b61512",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"60b61512",
+2,
+"as written",
+true,
+true
+],
+[
+"60b61512",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"60b61512",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"af902bf9",
+3,
+"as written",
+false,
+true
+],
+[
+"6430c8c4",
+3,
+"as written",
+false,
+true
+],
+[
+"36fdfd69",
+1,
+"as written",
+false,
+false
+],
+[
+"41e4d17e",
+0,
+"as written",
+false,
+true
+],
+[
+"fafffa47",
+0,
+"as written",
+false,
+true
+],
+[
+"60b61512",
+0,
+"as written",
+true,
+true
+],
+[
+"60b61512",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"60b61512",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"56dc2b01",
+2,
+"as written",
+false,
+false
+],
+[
+"94f9d214",
+3,
+"as written",
+false,
+true
+],
+[
+"10fcaaa3",
+1,
+"as written",
+false,
+true
+],
+[
+"a79310a0",
+2,
+"as written",
+true,
+false
+],
+[
+"a79310a0",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"a79310a0",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"dc1df850",
+1,
+"as written",
+true,
+false
+],
+[
+"2bee17df",
+1,
+"as written",
+false,
+true
+],
+[
+"4612dd53",
+3,
+"as written",
+false,
+true
+],
+[
+"56dc2b01",
+3,
+"as written",
+false,
+true
+],
+[
+"6430c8c4",
+2,
+"as written",
+false,
+true
+],
+[
+"a2fd1cf0",
+0,
+"as written",
+false,
+false
+],
+[
+"d06dbe63",
+0,
+"as written",
+false,
+false
+],
+[
+"d06dbe63",
+1,
+"as written",
+false,
+false
+],
+[
+"dc1df850",
+3,
+"as written",
+true,
+false
+],
+[
+"3aa6fb7a",
+0,
+"as written",
+true,
+true
+],
+[
+"3aa6fb7a",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"3aa6fb7a",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"50846271",
+0,
+"as written",
+false,
+true
+],
+[
+"f8c80d96",
+0,
+"as written",
+true,
+false
+],
+[
+"f8c80d96",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"f8c80d96",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"1b60fb0c",
+1,
+"as written",
+false,
+false
+],
+[
+"2bee17df",
+0,
+"as written",
+false,
+true
+],
+[
+"ce9e57f2",
+1,
+"as written",
+false,
+false
+],
+[
+"bdad9b1f",
+1,
+"as written",
+false,
+true
+],
+[
+"017c7c7b",
+0,
+"as written",
+false,
+false
+],
+[
+"6c434453",
+2,
+"as written",
+false,
+true
+],
+[
+"d90796e8",
+2,
+"as written",
+true,
+false
+],
+[
+"d90796e8",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"d90796e8",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"017c7c7b",
+1,
+"as written",
+false,
+false
+],
+[
+"a5f85a15",
+0,
+"as written",
+false,
+true
+],
+[
+"a79310a0",
+1,
+"as written",
+true,
+false
+],
+[
+"a79310a0",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"a79310a0",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"ce4f8723",
+2,
+"as written",
+false,
+true
+],
+[
+"50846271",
+3,
+"as written",
+false,
+true
+],
+[
+"6d75e8bb",
+0,
+"as written",
+false,
+true
+],
+[
+"c8f0f002",
+3,
+"as written",
+false,
+true
+],
+[
+"b2862040",
+3,
+"as written",
+false,
+true
+],
+[
+"d406998b",
+1,
+"as written",
+false,
+false
+],
+[
+"94f9d214",
+1,
+"as written",
+false,
+true
+],
+[
+"28e73c20",
+2,
+"as written",
+true,
+false
+],
+[
+"28e73c20",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"28e73c20",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"50cb2852",
+3,
+"as written",
+false,
+true
+],
+[
+"6430c8c4",
+0,
+"as written",
+false,
+true
+],
+[
+"f8c80d96",
+2,
+"as written",
+true,
+true
+],
+[
+"f8c80d96",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"f8c80d96",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"50cb2852",
+0,
+"as written",
+false,
+true
+],
+[
+"97999447",
+2,
+"as written",
+true,
+true
+],
+[
+"90f3ed37",
+3,
+"as written",
+false,
+true
+],
+[
+"a2fd1cf0",
+3,
+"as written",
+false,
+true
+],
+[
+"3428a4f5",
+2,
+"as written",
+true,
+true
+],
+[
+"3428a4f5",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"3428a4f5",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"23581191",
+2,
+"as written",
+false,
+false
+],
+[
+"a699fb00",
+1,
+"as written",
+false,
+true
+],
+[
+"fafffa47",
+1,
+"as written",
+false,
+true
+],
+[
+"673ef223",
+3,
+"as written",
+true,
+true
+],
+[
+"673ef223",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"673ef223",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"ef135b50",
+1,
+"as written",
+false,
+true
+],
+[
+"50cb2852",
+2,
+"as written",
+false,
+true
+],
+[
+"90f3ed37",
+0,
+"as written",
+false,
+true
+],
+[
+"a699fb00",
+0,
+"as written",
+false,
+true
+],
+[
+"aedd82e4",
+0,
+"as written",
+true,
+false
+],
+[
+"aedd82e4",
+0,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"aedd82e4",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"f35d900a",
+1,
+"as written",
+true,
+true
+],
+[
+"f35d900a",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"f35d900a",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"41e4d17e",
+2,
+"as written",
+false,
+true
+],
+[
+"b27ca6d3",
+1,
+"as written",
+false,
+true
+],
+[
+"1b60fb0c",
+0,
+"as written",
+false,
+true
+],
+[
+"a5f85a15",
+1,
+"as written",
+false,
+true
+],
+[
+"bb43febb",
+1,
+"as written",
+false,
+true
+],
+[
+"d5d6de2d",
+2,
+"as written",
+true,
+true
+],
+[
+"22233c11",
+2,
+"as written",
+false,
+true
+],
+[
+"36fdfd69",
+3,
+"as written",
+false,
+true
+],
+[
+"d90796e8",
+3,
+"as written",
+true,
+false
+],
+[
+"d90796e8",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"d90796e8",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"90f3ed37",
+1,
+"as written",
+false,
+true
+],
+[
+"a5f85a15",
+2,
+"as written",
+false,
+true
+],
+[
+"f8c80d96",
+3,
+"as written",
+true,
+false
+],
+[
+"f8c80d96",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"f8c80d96",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"4612dd53",
+0,
+"as written",
+false,
+true
+],
+[
+"aba27056",
+0,
+"as written",
+false,
+true
+],
+[
+"dbc1a6ce",
+1,
+"as written",
+false,
+true
+],
+[
+"9565186b",
+2,
+"as written",
+true,
+true
+],
+[
+"9565186b",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"9565186b",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"1b60fb0c",
+3,
+"as written",
+false,
+true
+],
+[
+"32597951",
+2,
+"as written",
+false,
+true
+],
+[
+"60b61512",
+1,
+"as written",
+true,
+true
+],
+[
+"60b61512",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"60b61512",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"d4f3cd78",
+3,
+"as written",
+false,
+false
+],
+[
+"dc1df850",
+2,
+"as written",
+true,
+false
+],
+[
+"508bd3b6",
+1,
+"as written",
+false,
+false
+],
+[
+"508bd3b6",
+3,
+"as written",
+false,
+true
+],
+[
+"6c434453",
+3,
+"as written",
+false,
+true
+],
+[
+"ce9e57f2",
+3,
+"as written",
+false,
+true
+],
+[
+"d4f3cd78",
+1,
+"as written",
+false,
+false
+],
+[
+"32597951",
+0,
+"as written",
+false,
+true
+],
+[
+"810b9b61",
+0,
+"as written",
+false,
+true
+],
+[
+"a8d7556c",
+2,
+"as written",
+false,
+false
+],
+[
+"e9614598",
+3,
+"as written",
+false,
+true
+],
+[
+"8403a5d5",
+2,
+"as written",
+true,
+true
+],
+[
+"8403a5d5",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"8403a5d5",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"22233c11",
+1,
+"as written",
+false,
+true
+],
+[
+"54d82841",
+2,
+"as written",
+false,
+true
+],
+[
+"e9614598",
+2,
+"as written",
+false,
+true
+],
+[
+"a79310a0",
+3,
+"as written",
+true,
+true
+],
+[
+"a79310a0",
+3,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"a79310a0",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"d5d6de2d",
+1,
+"as written",
+true,
+true
+],
+[
+"d5d6de2d",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"d5d6de2d",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"50846271",
+1,
+"as written",
+false,
+true
+],
+[
+"673ef223",
+2,
+"as written",
+true,
+false
+],
+[
+"673ef223",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"673ef223",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"ef135b50",
+0,
+"as written",
+false,
+true
+],
+[
+"22233c11",
+0,
+"as written",
+false,
+true
+],
+[
+"a5313dff",
+3,
+"as written",
+true,
+true
+],
+[
+"a5313dff",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"a5313dff",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"af902bf9",
+1,
+"as written",
+false,
+true
+],
+[
+"2bcee788",
+0,
+"as written",
+false,
+true
+],
+[
+"6cf79266",
+3,
+"as written",
+false,
+true
+],
+[
+"c1d99e64",
+1,
+"as written",
+false,
+true
+],
+[
+"ce22a75a",
+2,
+"as written",
+false,
+true
+],
+[
+"d90796e8",
+1,
+"as written",
+true,
+false
+],
+[
+"d90796e8",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"d90796e8",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"50846271",
+2,
+"as written",
+false,
+true
+],
+[
+"6a1e5592",
+3,
+"as written",
+true,
+true
+],
+[
+"6a1e5592",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"6a1e5592",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"9565186b",
+0,
+"as written",
+true,
+true
+],
+[
+"a5313dff",
+2,
+"as written",
+true,
+true
+],
+[
+"a5313dff",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"a5313dff",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"97999447",
+0,
+"as written",
+true,
+true
+],
+[
+"f35d900a",
+2,
+"as written",
+true,
+false
+],
+[
+"f35d900a",
+2,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"f35d900a",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"41e4d17e",
+3,
+"as written",
+false,
+true
+],
+[
+"6c434453",
+1,
+"as written",
+false,
+true
+],
+[
+"ba26e723",
+3,
+"as written",
+true,
+false
+],
+[
+"2281f1f4",
+2,
+"as written",
+false,
+true
+],
+[
+"e73095fd",
+3,
+"as written",
+true,
+true
+],
+[
+"e73095fd",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"e73095fd",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"67385a82",
+3,
+"as written",
+false,
+false
+],
+[
+"36fdfd69",
+0,
+"as written",
+false,
+true
+],
+[
+"a64e4611",
+3,
+"as written",
+false,
+true
+],
+[
+"ce22a75a",
+0,
+"as written",
+false,
+true
+],
+[
+"32597951",
+1,
+"as written",
+false,
+true
+],
+[
+"bb43febb",
+2,
+"as written",
+false,
+true
+],
+[
+"4258a5f9",
+3,
+"as written",
+true,
+true
+],
+[
+"4258a5f9",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"4258a5f9",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"2bcee788",
+3,
+"as written",
+false,
+true
+],
+[
+"a64e4611",
+1,
+"as written",
+false,
+true
+],
+[
+"b2862040",
+1,
+"as written",
+false,
+false
+],
+[
+"bb43febb",
+3,
+"as written",
+false,
+true
+],
+[
+"c8f0f002",
+1,
+"as written",
+false,
+true
+],
+[
+"d4a91cb9",
+0,
+"as written",
+false,
+true
+],
+[
+"810b9b61",
+3,
+"as written",
+false,
+true
+],
+[
+"00d62c1b",
+0,
+"as written",
+false,
+true
+],
+[
+"2281f1f4",
+3,
+"as written",
+false,
+true
+],
+[
+"8403a5d5",
+0,
+"as written",
+true,
+true
+],
+[
+"8403a5d5",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"8403a5d5",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"2bcee788",
+1,
+"as written",
+false,
+true
+],
+[
+"a5313dff",
+1,
+"as written",
+true,
+true
+],
+[
+"a5313dff",
+1,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"a5313dff",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"810b9b61",
+2,
+"as written",
+false,
+true
+],
+[
+"a64e4611",
+0,
+"as written",
+false,
+true
+],
+[
+"a64e4611",
+2,
+"as written",
+false,
+true
+],
+[
+"f8c80d96",
+1,
+"as written",
+true,
+false
+],
+[
+"f8c80d96",
+1,
+"code of c2 put in, c2 wanted",
+true,
+false
+],
+[
+"f8c80d96",
+1,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"3aa6fb7a",
+2,
+"as written",
+true,
+true
+],
+[
+"3aa6fb7a",
+2,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"3aa6fb7a",
+2,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"a5313dff",
+0,
+"as written",
+true,
+true
+],
+[
+"a5313dff",
+0,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"a5313dff",
+0,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"2281f1f4",
+0,
+"as written",
+false,
+true
+],
+[
+"d5d6de2d",
+3,
+"as written",
+true,
+true
+],
+[
+"d5d6de2d",
+3,
+"code of c2 put in, c2 wanted",
+true,
+true
+],
+[
+"d5d6de2d",
+3,
+"code of c3 put in, c2 wanted",
+true,
+false
+],
+[
+"ef135b50",
+2,
+"as written",
+false,
+true
+]
+]
+}
