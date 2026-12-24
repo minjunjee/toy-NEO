@@ -1,0 +1,56 @@
+{
+ "tasks": 400,
+ "score": {
+  "22 kinds practised": 56.12,
+  "all six, practised": 54.5,
+  "all six s42": 56.5,
+  "all six": 55.69
+ },
+ "runs": {
+  "22 kinds practised": [
+   "neo_on_arc_base_spliced_off_bank_all6_s42"
+  ],
+  "all six, practised": [
+   "neo_on_arc_base_spliced_off_all6_s42"
+  ],
+  "all six s42": [
+   "neo_on_arc_base_all6_s42"
+  ],
+  "all six": [
+   "neo_on_arc_base_all6_s42",
+   "neo_on_arc_base_all6_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "22 kinds practised - all six, practised": [
+   1.62,
+   -1.88,
+   5.12
+  ],
+  "22 kinds practised - all six s42": [
+   -0.38,
+   -4.0,
+   3.0
+  ],
+  "22 kinds practised - all six": [
+   0.44,
+   -2.62,
+   3.44
+  ],
+  "all six, practised - all six s42": [
+   -2.0,
+   -5.5,
+   1.5
+  ],
+  "all six, practised - all six": [
+   -1.19,
+   -4.19,
+   1.81
+  ],
+  "all six s42 - all six": [
+   0.81,
+   -0.75,
+   2.38
+  ]
+ }
+}
