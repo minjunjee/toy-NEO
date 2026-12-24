@@ -190,6 +190,7 @@ memory = [f["memory"] for f in runs]
 assert sum(memory[-6:]) < 1.5 * sum(memory[:6]), "the outputs kept for the log must not pile up"
 saved = torch.load(out / "tiny.pt", map_location="cpu", weights_only=False)["model_state"]
 names = {"program.read", "program.write", "program.blank", "program.centre", "program.batches_seen"} | ({"program.codes", "program.usage"} if BOOK else set())
+names |= {"program.past"} if getattr(common, "PROGRAM_PAST", 0) else set()
 names |= ({"program.nothing"} | ({"program.drafted"} if common.PROGRAM_LEFT == "wrong" else set())) if EXECUTED else set()
 assert {k for k in saved if k.startswith("program.")} == names and all(torch.equal(v.cpu(), saved[k]) for k, v in model.state_dict().items()) and int(saved["program.batches_seen"]) == len(runs)
 kept, = [p for p in out.iterdir() if ".epoch" in p.name]

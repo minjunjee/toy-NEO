@@ -412,6 +412,10 @@ with torch.no_grad():                                       # the gate of the de
     for name, p in model.named_parameters():
         if p.dim() >= 1 and not name.startswith("program."):
             p.add_(torch.randn_like(p) * 0.05)
+PAST = getattr(model.program, "past", None) is not None     # MDLARC_NEO_PROGRAM_PAST=1: iteration t reads code t and, through a matrix that starts at zero, the sum of the codes before it
+if PAST:
+    assert bool((model.program.past == 0).all())
+    model.program.past.data.copy_(torch.randn(96, 96) * 96 ** -0.5)      # filled, so that it matters here
 CODES = PROGRAM_LENGTH or 3                                 # codes a program has, and what the module must have been built with
 assert model.program.steps == CODES and model.program.at_once == (3 if PROGRAM_READ == "all" else 0) and model.program.write.dim() == (3 if PROGRAM_READ == "all" else 2)
 model.program.centre.copy_(0.05 * torch.randn(CODES, BOOK_SIZE)[: len(model.program.centre)])
@@ -445,6 +449,15 @@ def watch(block, original):
 
 
 plain = [(b.forward, b.forward_with_cache) for b in model.blocks]
+
+
+def given(read, t):
+    """What a layer of iteration t must be handed, worked out here from the program (pairs, 1 + iterations, width)."""
+    return F.rms_norm(read[:, t] + read[:, 1:t].sum(1) @ model.program.past.detach().float().cpu(), (96,)) if PAST and t > 1 else read[:, t]
+
+
+def same(a, b):
+    return torch.allclose(a, b, atol=1e-5) if PAST else torch.equal(a, b)
 
 
 def watching(on):
@@ -521,9 +534,9 @@ for n, (demos, target) in enumerate(TASKS):
         # 3. who is given what
         assert len(seen) == FIRST + LAYERS and all(s is None for i, s in enumerate(seen[:FIRST]) if i not in RUNS), f"{kind}: the pass that writes the program must be given no code"
         assert all(torch.equal(seen[i], read[:, t]) for i, t in RUNS.items()), f"{kind}: a run on the pairs was given a code that is not its iteration's"
-        assert all(torch.equal(s, read[:, t]) for s, t in zip(seen[FIRST:], WANT)), f"{kind}: a layer was given a code that is not its iteration's"
+        assert all(same(s, given(read, t)) for s, t in zip(seen[FIRST:], WANT)), f"{kind}: a layer was given a code that is not its iteration's"
         assert all(o is None for o in fed[FIRST if EACH else 0:])                        # 13.
-        assert not EACH or all(torch.allclose(o, read[:, 0 if PROGRAM_FEED == "blank" else max(t - 1, 0)], atol=1e-6) for o, t in zip(fed[:FIRST], WANT)), f"{kind}: a pair does not read its own last code"
+        assert not EACH or all(torch.allclose(o, given(read, 0 if PROGRAM_FEED == "blank" else max(t - 1, 0)), atol=1e-5 if PAST else 1e-6) for o, t in zip(fed[:FIRST], WANT)), f"{kind}: a pair does not read its own last code"
         if PROGRAM_READ == "all":                           # 12.
             values = F.normalize(written[0][3] - model.program.centre, dim=-1) if not WITH_BOOK else F.normalize(model.program.codes.float(), dim=-1)[written[0][2]]
             whole = F.rms_norm(sum(values[:, s] @ model.program.write[s] for s in range(CODES)), (96,)).float().cpu()
@@ -535,6 +548,13 @@ for n, (demos, target) in enumerate(TASKS):
     assert len(seen) == FIRST + LAYERS + 2 and all(torch.equal(s, read[:, 0]) for s in seen[-2:]), "the early exits must be given the blank"
     assert out["loop_exit_loss"] is not None
     model.eval()
+    if PAST:                                                # the codes before are read, and only from iteration 2 on
+        keep = model.program.past.data.clone()
+        model.program.past.data.zero_()
+        run("split", demos, target)
+        assert all(torch.allclose(s, written[0][0].float().cpu()[:, t], atol=1e-5) for s, t in zip(seen[FIRST:], WANT)), "with the matrix at zero an iteration must read its own code alone"
+        model.program.past.data.copy_(keep)
+        assert min(float((given(read, t) - read[:, t]).abs().max()) for t in (2, 3)) > 0.05 and torch.equal(given(read, 1), read[:, 1])
     # 4. three implementations
     if WITH_BOOK:
         for kind in ("full", "split"):
@@ -596,8 +616,8 @@ for n, (demos, target) in enumerate(TASKS):
         parts = out["output_loss"] + model.config.mtp_weight * out["mtp_loss"] + model.config.loop_exit_weight * out["loop_exit_loss"] + (out["code_loss"] if WITH_BOOK else 0.0)
         assert abs(float(out["loss"]) - float(parts)) < 2e-3 * max(1.0, float(parts)), (kind, float(out["loss"]), float(parts))
         out["output_loss"].backward(retain_graph=WITH_BOOK)     # through the answer alone: the codes get none of it, the vectors do
-        grads = {k: getattr(model.program, k).grad for k in ("read", "write", "blank") + (("codes",) if WITH_BOOK else ())}
-        assert all(grads[k] is not None and float(grads[k].abs().sum()) > 0 for k in ("read", "write", "blank")), kind
+        grads = {k: getattr(model.program, k).grad for k in ("read", "write", "blank") + (("past",) if PAST else ()) + (("codes",) if WITH_BOOK else ())}
+        assert all(grads[k] is not None and float(grads[k].abs().sum()) > 0 for k in grads if k != "codes"), kind
         if WITH_BOOK:
             assert grads["codes"] is None or float(grads["codes"].abs().sum()) == 0
             out["code_loss"].backward()
@@ -691,4 +711,4 @@ for backend, bound in (("aot_eager", 0.1), ("inductor", 0.3)):
         assert graphs[-1] == graphs[-3], graphs
         print(f"9. batches of {len(layouts)} other shapes: graphs compiled so far {graphs}, none for the last two")
     torch._dynamo.reset()
-print(f"checks passed under MDLARC_NEO_PROGRAM={PROGRAM}, read {PROGRAM_READ}, written {PROGRAM_WRITE}, fed {PROGRAM_FEED}, {CODES} codes")
+print(f"checks passed under MDLARC_NEO_PROGRAM={PROGRAM}, read {PROGRAM_READ}, written {PROGRAM_WRITE}, fed {PROGRAM_FEED}, {CODES} codes" + (", with the codes before" if PAST else ""))

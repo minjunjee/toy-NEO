@@ -1,0 +1,331 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_each_s42": 53.37,
+  "neo_on_arc_base_each_s43": 50.75,
+  "neo_on_arc_base_one_s42": 49.5,
+  "neo_on_arc_base_each_rules25_s42": 50.0,
+  "neo_on_arc_base_rules25_s42": 48.5,
+  "neo_on_arc_base_s42": 51.62,
+  "neo_on_arc_base_s43": 49.38,
+  "neo_on_arc_base_all6_s42": 56.5,
+  "NEO": 50.5,
+  "each": 52.06,
+  "six vectors": 56.56
+ },
+ "runs": {
+  "neo_on_arc_base_each_s42": [
+   "neo_on_arc_base_each_s42"
+  ],
+  "neo_on_arc_base_each_s43": [
+   "neo_on_arc_base_each_s43"
+  ],
+  "neo_on_arc_base_one_s42": [
+   "neo_on_arc_base_one_s42"
+  ],
+  "neo_on_arc_base_each_rules25_s42": [
+   "neo_on_arc_base_each_rules25_s42"
+  ],
+  "neo_on_arc_base_rules25_s42": [
+   "neo_on_arc_base_rules25_s42"
+  ],
+  "neo_on_arc_base_s42": [
+   "neo_on_arc_base_s42"
+  ],
+  "neo_on_arc_base_s43": [
+   "neo_on_arc_base_s43"
+  ],
+  "neo_on_arc_base_all6_s42": [
+   "neo_on_arc_base_all6_s42"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "each": [
+   "neo_on_arc_base_each_s42",
+   "neo_on_arc_base_each_s43"
+  ],
+  "six vectors": [
+   "neo_on_arc_base_vectors_s42",
+   "neo_on_arc_base_vectors_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_each_s43": [
+   2.62,
+   -0.62,
+   5.88
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_one_s42": [
+   3.88,
+   0.25,
+   7.5
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_each_rules25_s42": [
+   3.38,
+   -0.5,
+   7.25
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_rules25_s42": [
+   4.88,
+   0.75,
+   9.12
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_s42": [
+   1.75,
+   -1.5,
+   5.12
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_s43": [
+   4.0,
+   0.38,
+   7.62
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_all6_s42": [
+   -3.12,
+   -6.5,
+   0.25
+  ],
+  "neo_on_arc_base_each_s42 - NEO": [
+   2.88,
+   -0.19,
+   6.0
+  ],
+  "neo_on_arc_base_each_s42 - each": [
+   1.31,
+   -0.31,
+   2.94
+  ],
+  "neo_on_arc_base_each_s42 - six vectors": [
+   -3.19,
+   -6.38,
+   -0.12
+  ],
+  "neo_on_arc_base_each_s43 - neo_on_arc_base_one_s42": [
+   1.25,
+   -2.38,
+   4.75
+  ],
+  "neo_on_arc_base_each_s43 - neo_on_arc_base_each_rules25_s42": [
+   0.75,
+   -3.25,
+   4.62
+  ],
+  "neo_on_arc_base_each_s43 - neo_on_arc_base_rules25_s42": [
+   2.25,
+   -1.88,
+   6.25
+  ],
+  "neo_on_arc_base_each_s43 - neo_on_arc_base_s42": [
+   -0.88,
+   -4.25,
+   2.62
+  ],
+  "neo_on_arc_base_each_s43 - neo_on_arc_base_s43": [
+   1.38,
+   -2.12,
+   4.88
+  ],
+  "neo_on_arc_base_each_s43 - neo_on_arc_base_all6_s42": [
+   -5.75,
+   -9.12,
+   -2.5
+  ],
+  "neo_on_arc_base_each_s43 - NEO": [
+   0.25,
+   -2.75,
+   3.25
+  ],
+  "neo_on_arc_base_each_s43 - each": [
+   -1.31,
+   -2.94,
+   0.31
+  ],
+  "neo_on_arc_base_each_s43 - six vectors": [
+   -5.81,
+   -8.88,
+   -2.81
+  ],
+  "neo_on_arc_base_one_s42 - neo_on_arc_base_each_rules25_s42": [
+   -0.5,
+   -4.12,
+   3.12
+  ],
+  "neo_on_arc_base_one_s42 - neo_on_arc_base_rules25_s42": [
+   1.0,
+   -2.62,
+   4.62
+  ],
+  "neo_on_arc_base_one_s42 - neo_on_arc_base_s42": [
+   -2.12,
+   -5.62,
+   1.25
+  ],
+  "neo_on_arc_base_one_s42 - neo_on_arc_base_s43": [
+   0.12,
+   -3.38,
+   3.62
+  ],
+  "neo_on_arc_base_one_s42 - neo_on_arc_base_all6_s42": [
+   -7.0,
+   -10.5,
+   -3.5
+  ],
+  "neo_on_arc_base_one_s42 - NEO": [
+   -1.0,
+   -4.0,
+   2.0
+  ],
+  "neo_on_arc_base_one_s42 - each": [
+   -2.56,
+   -5.81,
+   0.69
+  ],
+  "neo_on_arc_base_one_s42 - six vectors": [
+   -7.06,
+   -10.44,
+   -3.62
+  ],
+  "neo_on_arc_base_each_rules25_s42 - neo_on_arc_base_rules25_s42": [
+   1.5,
+   -2.0,
+   5.0
+  ],
+  "neo_on_arc_base_each_rules25_s42 - neo_on_arc_base_s42": [
+   -1.62,
+   -5.62,
+   2.38
+  ],
+  "neo_on_arc_base_each_rules25_s42 - neo_on_arc_base_s43": [
+   0.62,
+   -3.12,
+   4.25
+  ],
+  "neo_on_arc_base_each_rules25_s42 - neo_on_arc_base_all6_s42": [
+   -6.5,
+   -10.5,
+   -2.62
+  ],
+  "neo_on_arc_base_each_rules25_s42 - NEO": [
+   -0.5,
+   -3.94,
+   3.0
+  ],
+  "neo_on_arc_base_each_rules25_s42 - each": [
+   -2.06,
+   -5.62,
+   1.56
+  ],
+  "neo_on_arc_base_each_rules25_s42 - six vectors": [
+   -6.56,
+   -10.19,
+   -3.0
+  ],
+  "neo_on_arc_base_rules25_s42 - neo_on_arc_base_s42": [
+   -3.12,
+   -7.0,
+   0.75
+  ],
+  "neo_on_arc_base_rules25_s42 - neo_on_arc_base_s43": [
+   -0.88,
+   -4.88,
+   3.12
+  ],
+  "neo_on_arc_base_rules25_s42 - neo_on_arc_base_all6_s42": [
+   -8.0,
+   -12.0,
+   -3.88
+  ],
+  "neo_on_arc_base_rules25_s42 - NEO": [
+   -2.0,
+   -5.56,
+   1.56
+  ],
+  "neo_on_arc_base_rules25_s42 - each": [
+   -3.56,
+   -7.31,
+   0.19
+  ],
+  "neo_on_arc_base_rules25_s42 - six vectors": [
+   -8.06,
+   -11.94,
+   -4.19
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_s43": [
+   2.25,
+   -1.12,
+   5.62
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_all6_s42": [
+   -4.88,
+   -8.38,
+   -1.5
+  ],
+  "neo_on_arc_base_s42 - NEO": [
+   1.12,
+   -0.56,
+   2.81
+  ],
+  "neo_on_arc_base_s42 - each": [
+   -0.44,
+   -3.44,
+   2.5
+  ],
+  "neo_on_arc_base_s42 - six vectors": [
+   -4.94,
+   -8.19,
+   -1.81
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_all6_s42": [
+   -7.12,
+   -10.5,
+   -3.75
+  ],
+  "neo_on_arc_base_s43 - NEO": [
+   -1.12,
+   -2.81,
+   0.56
+  ],
+  "neo_on_arc_base_s43 - each": [
+   -2.69,
+   -5.88,
+   0.5
+  ],
+  "neo_on_arc_base_s43 - six vectors": [
+   -7.19,
+   -10.31,
+   -4.12
+  ],
+  "neo_on_arc_base_all6_s42 - NEO": [
+   6.0,
+   3.12,
+   8.94
+  ],
+  "neo_on_arc_base_all6_s42 - each": [
+   4.44,
+   1.56,
+   7.44
+  ],
+  "neo_on_arc_base_all6_s42 - six vectors": [
+   -0.06,
+   -2.94,
+   2.75
+  ],
+  "NEO - each": [
+   -1.56,
+   -4.12,
+   1.0
+  ],
+  "NEO - six vectors": [
+   -6.06,
+   -8.81,
+   -3.44
+  ],
+  "each - six vectors": [
+   -4.5,
+   -7.25,
+   -1.94
+  ]
+ }
+}

@@ -1,0 +1,356 @@
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache mdlARC_neo_next/src/build.py mdlARC_neo_spliced/src/build.py
+--- mdlARC_neo_next/src/build.py	2026-12-23 10:57:21.718481293 +0000
++++ mdlARC_neo_spliced/src/build.py	2026-12-23 23:30:26.060733948 +0000
+@@ -17,6 +17,8 @@
+ 
+ from common import (
+     OUTPUT_RULES,
++    SPLICED,
++    SPLICED_PLACE,
+     build_augmentor,
+     ARCExampleDataset,
+     CombinedAugmentor,
+@@ -574,6 +576,14 @@
+                 from output_rules import recorded
+                 if checkpoint.get("output_rules") != recorded(OUTPUT_RULES):
+                     raise ValueError(f"The checkpoint was trained with output rules {checkpoint.get('output_rules')}, this run asks for {recorded(OUTPUT_RULES)}; set MDLARC_NEO_OUTPUT_RULES as it was.")
++            if not is_eval and checkpoint is not None and get_checkpoint_mode(args) == "resume":
++                from spliced_programs import recorded as put_together
++                if checkpoint.get("spliced") != put_together(SPLICED, SPLICED_PLACE):
++                    raise ValueError(f"The checkpoint was trained with spliced programs {checkpoint.get('spliced')}, this run asks for {put_together(SPLICED, SPLICED_PLACE)}; set MDLARC_NEO_SPLICED as it was.")
++            if not is_eval and SPLICED:
++                dataset.spliced = SPLICED
++                dataset.iterations = int(getattr(config, "loop_iterations", 0) or getattr(args, "loop_iterations", 6))
++                print(f"Spliced programs: {SPLICED:g} of the known tasks' training sequences, the operation's code {'in iteration 1' if SPLICED_PLACE == 'first' else 'NOT put in: the control'} (spliced_programs.py).")
+             if not is_eval and OUTPUT_RULES:
+                 dataset.output_rules = OUTPUT_RULES
+                 print(f"Output rules: in {OUTPUT_RULES:g} of the training sequences every output goes through one more operation (output_rules.py).")
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache mdlARC_neo_next/src/common.py mdlARC_neo_spliced/src/common.py
+--- mdlARC_neo_next/src/common.py	2026-12-23 14:05:31.914808083 +0000
++++ mdlARC_neo_spliced/src/common.py	2026-12-23 23:30:26.059733931 +0000
+@@ -115,17 +115,29 @@
+     raise ValueError("MDLARC_NEO_PROGRAM_WRITE=each needs a program read step by step and MDLARC_NEO_CROSS_TAIL=1.")
+ if PROGRAM_FEED != "code" and PROGRAM_WRITE != "each":
+     raise ValueError("MDLARC_NEO_PROGRAM_FEED=blank needs MDLARC_NEO_PROGRAM_WRITE=each.")
++# Iteration t reads code t and, through one matrix of its own that starts at zero, the sum of the codes before it: nothing said earlier has to be kept in the state alone.
++PROGRAM_PAST = int(os.environ.get("MDLARC_NEO_PROGRAM_PAST", "0"))
++if PROGRAM_PAST not in (0, 1) or (PROGRAM_PAST and (PROGRAM == "off" or PROGRAM_READ != "step")):
++    raise ValueError("MDLARC_NEO_PROGRAM_PAST is 0 or 1 and needs a program that is read step by step.")
+ GROUP_SEQUENCE_FORMAT = ("all_demo_pair_group_target_roles_two_lookup_v1" + ("" if CROSS_KEYS == "all" else f"_cross_{CROSS_KEYS}")
+                          + ("" if CROSS_TAIL == 1 else f"_tail{CROSS_TAIL}")
+                          + ("" if DEMO_READS == "pair+target" else "_demo_pair") + ("" if CODE == "layerwise" else "_code_once")
+                          + {"off": "", "vectors": f"_program_vectors{BOOK_SIZE}", "codes": f"_program_codes{BOOK_ENTRIES}x{BOOK_SIZE}"}[PROGRAM]
+                          + ("" if PROGRAM_READ == "step" else f"_read_all{PROGRAM_LENGTH or ''}")
+-                         + ("" if PROGRAM_WRITE == "end" else "_each") + ("" if PROGRAM_FEED == "code" else "_unfed"))
++                         + ("" if PROGRAM_WRITE == "end" else "_each") + ("" if PROGRAM_FEED == "code" else "_unfed") + ("_past" if PROGRAM_PAST else ""))
+ # In this share of the training sequences the outputs go through one more operation, a flip or an exchange of two colours
+ # (output_rules.py). It changes which tasks are trained on and nothing about how a sequence is read, so it is not part of the format.
+ OUTPUT_RULES = float(os.environ.get("MDLARC_NEO_OUTPUT_RULES", "0"))
+ if not 0.0 <= OUTPUT_RULES <= 1.0:
+     raise ValueError("MDLARC_NEO_OUTPUT_RULES must be a share between 0 and 1.")
++# In this share of the training sequences of the tasks no question is asked about, a program is put together from two readings, that of the task and that of one operation shown on
++# other tasks' grids (spliced_programs.py). SPLICED_PLACE=off shows and asks the same and puts nothing together: the control.
++SPLICED = float(os.environ.get("MDLARC_NEO_SPLICED", "0"))
++SPLICED_PLACE = os.environ.get("MDLARC_NEO_SPLICED_PLACE", "first").strip().lower()
++if not 0.0 <= SPLICED <= 1.0 or SPLICED_PLACE not in ("first", "off"):
++    raise ValueError("MDLARC_NEO_SPLICED is a share between 0 and 1, MDLARC_NEO_SPLICED_PLACE first or off.")
++if SPLICED and (OUTPUT_RULES or PROGRAM == "off" or CROSS_TAIL != 1 or CODE_PASSES != "split" or PROGRAM_LENGTH):
++    raise ValueError("MDLARC_NEO_SPLICED needs a program with one code an iteration, MDLARC_NEO_CROSS_TAIL=1 and MDLARC_NEO_CODE_PASSES=split, and excludes MDLARC_NEO_OUTPUT_RULES.")
+ IGNORE_INDEX = -100
+ 
+ AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
+@@ -1055,6 +1067,8 @@
+ class ARCExampleDataset(Dataset):
+     """Dataset that turns ARC tasks into autoregressive token sequences."""
+ 
++    spliced = 0.0  # share of the known tasks' training sequences whose program is put together from two readings (spliced_programs.py); build.py sets it for training only
++    iterations = 6  # of the loop, for the places of such a program; set beside it
+     output_rules = 0.0  # share of the training sequences whose outputs get one more operation; build.py sets it for training only
+ 
+     def __init__(
+@@ -1360,12 +1374,18 @@
+             is_nvarc=is_nvarc,
+         )
+ 
+-    def build_training_sequence(
++    def build_training_sequence(self, example: SequenceExample, transform_index: Optional[int],
++                                mapping: Optional[torch.Tensor]) -> Tuple[torch.Tensor, int, torch.Tensor]:
++        return self.build_training_parts(example, transform_index, mapping)[:3]
++
++    def build_training_parts(
+         self,
+         example: SequenceExample,
+         transform_index: Optional[int],
+         mapping: Optional[torch.Tensor],
+-    ) -> Tuple[torch.Tensor, int, torch.Tensor]:
++    ) -> Tuple[torch.Tensor, int, torch.Tensor, Optional[list], bool]:
++        """Tokens, separator and positions of one training sequence; the places of its pairs' codes when its program is put together, else None; and whether the
++        losses after the earlier iterations are asked of it."""
+         pairs = (
+             self.test_pairs_by_task[example.task_id]
+             if example.split == "test"
+@@ -1383,6 +1403,14 @@
+             known = self.demonstration_pairs(example)
+             demos = [dict(known[i], output=carried_out(rule, known[i]["output"])) for i in self.demonstration_indices(example, visit)]
+             pair["output"] = carried_out(rule, pair["output"])
++        places, early = None, True
++        if self.spliced and example.split == "train" and pair.get("output") is not None and (example.is_rearc or not self.has_rearc_train_sampling):
++            from spliced_programs import spliced       # beside RE-ARC only its sequences change: they are the ones that are never enlarged
++            all_pairs = self.demonstration_pairs(example)
++            changed = spliced(self, example.task_id, [all_pairs[i] for i in self.demonstration_indices(example, visit)], pair, schedule_seed(
++                self.seed, example.task_id, example.split, example.pair_index, "spliced-v1", int(visit)), self.spliced, self.iterations, SPLICED_PLACE)
++            if changed is not None:
++                demos, pair, places, early = changed
+         token_tensor, target_sep = self.build_context_sequence(
+             example, pair, int(transform_index or 0), mapping, visit=visit,
+             scale=self.training_scale_factor(example, pair, visit, demos), demos=demos,
+@@ -1393,7 +1421,7 @@
+             )
+         mask = torch.ones_like(token_tensor, dtype=torch.bool).unsqueeze(0)
+         positions = compute_positions_3d(token_tensor.unsqueeze(0), mask).squeeze(0)
+-        return token_tensor, target_sep, positions
++        return token_tensor, target_sep, positions, places, early
+ 
+     def output_rule(self, example: SequenceExample, target: Dict[str, object], visit: int):
+         """The operation every output of this training sequence goes through, or None (output_rules.py)."""
+@@ -2148,6 +2176,7 @@
+             int,
+         ]
+     ] = []
++    places, asked_early = [], []
+     for example in batch:
+         mapping: Optional[torch.Tensor] = None
+         transform_index = getattr(example, "preselected_dihedral_index", None)
+@@ -2173,9 +2202,9 @@
+                 raise ValueError(
+                     f"Invalid dihedral index {transform_index} for example {example.task_id}."
+                 )
+-        tokens, sep_index, positions = dataset.build_training_sequence(
+-            example, transform_index, mapping
+-        )
++        tokens, sep_index, positions, place, early = dataset.build_training_parts(example, transform_index, mapping)
++        places.append(place)
++        asked_early.append(early)
+         seq_len = int(tokens.size(0))
+         dihedral_id = 0 if transform_index is None else int(transform_index)
+         selected.append((example, tokens, positions, seq_len, sep_index, dihedral_id))
+@@ -2225,6 +2254,11 @@
+     cu_seqlens[1:] = torch.cumsum(seq_lengths, dim=0)
+     prefix_layout = packed_prefix_layout_for_batch(
+         input_ids, cu_seqlens, sep_indices, getattr(dataset, "attention_pattern", "dense"))
++    if getattr(dataset, "spliced", 0.0) and "code_once_plan" in prefix_layout:          # always there while training with it, so that nothing is compiled twice
++        plan, usual = prefix_layout["code_once_plan"], list(range(dataset.iterations + 1))
++        many = torch.bincount(plan["pair_sequence"], minlength=batch_size).tolist()
++        plan["code_place"] = torch.tensor([row for place, n in zip(places, many) for row in (place or [usual] * n)], dtype=torch.long).view(-1, dataset.iterations + 1)
++        plan["exec_layout"]["early"] = torch.repeat_interleave(torch.tensor(asked_early), seq_lengths.long())[plan["exec_rows"]]
+ 
+     return {**({"pair_identity_ids": pair_identity_ids} if pair_identity_ids is not None else {}),
+         "input_ids": input_ids,
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache mdlARC_neo_next/src/neo_program.py mdlARC_neo_spliced/src/neo_program.py
+--- mdlARC_neo_next/src/neo_program.py	2026-12-23 14:05:31.899808032 +0000
++++ mdlARC_neo_spliced/src/neo_program.py	2026-12-23 23:30:26.060733948 +0000
+@@ -34,7 +34,7 @@
+ 
+ 
+ class Program(nn.Module):
+-    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25, at_once: int = 0) -> None:
++    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25, at_once: int = 0, past: bool = False) -> None:
+         super().__init__()
+         self.at_once = at_once                              # the number of iterations that each read all codes, 0: iteration t reads code t
+         self.width, self.steps, self.entries, self.size, self.commitment = width, steps, entries, size, commitment
+@@ -42,6 +42,7 @@
+         self.read = nn.Parameter(torch.randn(steps, width, size) * width ** -0.5)
+         self.write = nn.Parameter(torch.randn(*((steps,) if at_once else ()), size, width))
+         self.blank = nn.Parameter(torch.randn(width))
++        self.past = nn.Parameter(torch.zeros(width, width)) if past else None        # what iteration t reads of the codes before t; zero: nothing
+         self.register_buffer("centre", torch.zeros(steps, size))
+         self.register_buffer("batches_seen", torch.zeros((), dtype=torch.long))
+         if entries:
+@@ -82,6 +83,13 @@
+             read = torch.cat((blank, step), dim=1)
+             return F.rms_norm(read, (self.width,)), loss, chosen, raw.detach()
+ 
++    def so_far(self, reads: torch.Tensor, step: int) -> torch.Tensor:
++        """What a layer of iteration `step` reads (pairs, width). reads (pairs, 1 + iterations, width): the blank and then one entry an iteration."""
++        if self.past is None or step < 2:
++            return reads[:, step]
++        with torch.autocast(device_type=reads.device.type, enabled=False):
++            return F.rms_norm(reads[:, step].float() + reads[:, 1:step].float().sum(dim=1) @ self.past.float(), (self.width,))
++
+     def blank_read(self, pairs: int) -> torch.Tensor:
+         """What a layer reads where there is no code (pairs, width)."""
+         with torch.autocast(device_type=self.blank.device.type, enabled=False):
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache mdlARC_neo_next/src/spliced_programs.py mdlARC_neo_spliced/src/spliced_programs.py
+--- mdlARC_neo_next/src/spliced_programs.py	1970-01-01 00:00:00.000000000 +0000
++++ mdlARC_neo_spliced/src/spliced_programs.py	2026-12-23 23:30:26.045733704 +0000
+@@ -0,0 +1,97 @@
++"""One program put together from two readings (toy-NEO, 2026-12-24).
++
++MDLARC_NEO_SPLICED=<share>, 0 unless set, of the training sequences of the tasks that no question is asked about (the demonstrations of the evaluation
++tasks keep every plain visit). An operation is drawn, a turn or an exchange of two colours (output_rules.py), and the sequence becomes one of
++
++  apart   shown: the task as it is, and one to three demonstrations of the operation alone, on grids of other tasks.   asked: the task's rule, then the operation
++  whole   shown: the task with the operation on every output, and the operation alone as above.                       asked: the same
++  alone   shown: the operation alone, two or three times.                                                             asked: the operation, on an output of this task
++
++In apart and whole the executor is handed ONE program: in iteration 1 the operation's code, in iterations 2 to the last the task's codes 1, 2, ... The operation's code
++is code 1 of a pair that shows the operation and nothing of this task. So in `apart` no demonstration shows the rule that is asked, there is nothing to name; the loss can only fall if
++one code does the operation in the program of a task it was not written for. In `whole` the operation is handed over already, so the task's own codes pay by being the rule without
++it. The operation comes first because the answer is written cell by cell: a turn has to be known before the rule is worked out at a cell.
++
++MDLARC_NEO_SPLICED_PLACE=off is the control: the same sequences, but every pair hands over its whole program as usual. `alone` is an ordinary sequence in both.
++
++What the model is told in these sequences and was not told before (weak supervision): which pairs show the operation, and that its code stands first. It is not told which
++operation it is, how many there are, or that two sequences share one.
++
++Kept back, the same in every run: from every task one kind of turn (output_rules.kept_back), and from one task in five the exchanges as well. An operation kept back from a task is never
++asked together with it. All draws come from a private seed of (task, pair, visit); a sequence the draw leaves alone is the same token for token.
++"""
++from __future__ import annotations
++
++import random
++
++from output_rules import alike, carried_out, drawn, kept_back
++from pair_identity import schedule_seed
++
++KINDS = ("apart",) * 3 + ("whole",) * 3 + ("alone",) * 2
++CELLS = 150                                                 # no grid that shows an operation alone is larger, so that a sequence hardly grows
++FORMAT = "spliced-v1"
++
++
++def without_exchanges(task: str) -> bool:
++    """Is this one of the tasks that never meet an exchange of colours in training?"""
++    return random.Random(schedule_seed(0, str(task), "spliced-exchange-kept-back-v1")).random() < 0.2
++
++
++def recorded(share: float, place: str):
++    """What a checkpoint says about it; None without."""
++    return {"share": float(share), "place": place, "form": FORMAT} if share else None
++
++
++def known(dataset, task: str) -> bool:
++    """A task that the evaluation does not ask about: all its answers are in the training files."""
++    return not any(p.get("output") is None for p in dataset.test_pairs_by_task.get(task) or ())
++
++
++def grids(dataset) -> list:
++    """(task, grid) of every small grid in the solved pairs of the known tasks, grouped by pair; once a process."""
++    if getattr(dataset, "_spliced_pool", None) is None:
++        small = lambda g: len(g) * len(g[0]) <= CELLS  # noqa: E731
++        dataset._spliced_pool = [(task, [g for g in (p["input"], p["output"]) if small(g)]) for task, pairs in sorted(dataset.pairs_by_task.items()) if known(dataset, task)
++                                 for p in pairs[:10] if p.get("output") and (small(p["input"]) or small(p["output"]))]
++    return dataset._spliced_pool
++
++
++def shown_alone(rule, pool: list, rng, many: int, task: str) -> list:
++    """Demonstrations of an operation on grids of other tasks. Each tells it by itself: a pair is read alone, so one that does not could only give a wrong code."""
++    out = []
++    for _ in range(60):
++        name, two = rng.choice(pool)
++        g = rng.choice(two)
++        after = carried_out(rule, g)
++        if name != task and after != g and len(alike([g], [after])) == 1:
++            out.append({"input": g, "output": after})
++            if len(out) == many:
++                break
++    return out
++
++
++def spliced(dataset, task: str, shown: list, target: dict, visit_seed, share: float, iterations: int, place: str = "first"):
++    """(demonstrations, asked pair, places, early) of a changed sequence, None for one that is left alone. shown: the task's demonstrations; target: the asked pair.
++    places: a row for each demonstration pair and a column for each thing the executor reads (0: the blank, t: iteration t), the row of the pair's OWN program that stands there; None: the
++    usual 0, 1, .., last for all. early: whether the losses after the earlier iterations are asked of this sequence as well."""
++    rng = random.Random(visit_seed)
++    if rng.random() >= share or not shown or not known(dataset, task):
++        return None
++    kind, kept, pool = rng.choice(KINDS), kept_back(task), grids(dataset)
++    outputs = [p["output"] for p in shown]
++    for _ in range(4):
++        rule = drawn(outputs, target["output"], 1.0, rng.getrandbits(48), kept)         # the demonstrations' outputs tell it, and it changes the target's
++        if rule is None:
++            return None
++        if rule[0] == "exchange" and without_exchanges(task) or carried_out(rule, target["output"]) == target["output"]:
++            continue
++        op = shown_alone(rule, pool, rng, rng.choice((2, 3) if kind == "alone" else (1, 2, 3)), task)
++        if not op:
++            continue
++        after = carried_out(rule, target["output"])
++        if kind == "alone":
++            return op, dict(target, input=target["output"], output=after), None, True
++        demos = shown if kind == "apart" else [dict(p, output=carried_out(rule, p["output"])) for p in shown]
++        rows = [[0, 0, *range(1, iterations)]] * len(shown) + [[0, 1] + [0] * (iterations - 1)] * len(op)
++        return demos + op, dict(target, output=after), rows if place == "first" else None, False
++    return None
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache mdlARC_neo_next/src/tinytransformer.py mdlARC_neo_spliced/src/tinytransformer.py
+--- mdlARC_neo_next/src/tinytransformer.py	2026-12-23 14:48:41.620551700 +0000
++++ mdlARC_neo_spliced/src/tinytransformer.py	2026-12-23 23:30:26.060733948 +0000
+@@ -56,6 +56,7 @@
+     PROGRAM,
+     PROGRAM_FEED,
+     PROGRAM_LENGTH,
++    PROGRAM_PAST,
+     PROGRAM_READ,
+     PROGRAM_WRITE,
+     START_TOKEN_ID,
+@@ -1441,7 +1442,7 @@
+                 raise ValueError("MDLARC_NEO_PROGRAM gives one code to each iteration of the loop; loop_iterations must exceed 1.")
+             with torch.random.fork_rng(devices=[]):
+                 self.program = Program(config.d_model, PROGRAM_LENGTH or config.loop_iterations, BOOK_ENTRIES if PROGRAM == "codes" else 0, BOOK_SIZE,
+-                                       at_once=config.loop_iterations if PROGRAM_READ == "all" else 0)
++                                       at_once=config.loop_iterations if PROGRAM_READ == "all" else 0, past=bool(PROGRAM_PAST))
+ 
+         # Without task embeddings the task tables would have no lookup,
+         # gradient or optimizer state, so they are deleted. They are still
+@@ -1921,7 +1922,7 @@
+         """code_pin as one application of a layer sees it: with a program the code of its loop iteration, the blank outside the loop."""
+         if code_pin is None or self.program is None:
+             return code_pin
+-        return code_pin[0], code_pin[1][:, self._loop_iteration_of[logical_idx]]
++        return code_pin[0], self.program.so_far(code_pin[1], self._loop_iteration_of[logical_idx])
+ 
+     def _start_writing(self, ends, tokens, pair=None) -> Optional[dict]:
+         """The program in the making under MDLARC_NEO_PROGRAM_WRITE=each, else None. ends: the rows of the pairs' end tokens, ascending;
+@@ -1936,7 +1937,9 @@
+         if writing is None:
+             return None
+         place = 0 if PROGRAM_FEED == "blank" else max(self._loop_iteration_of[logical_idx] - 1, 0)
+-        return writing["tokens"], writing["pair"], writing["reads"][place]
++        if self.program.past is None:
++            return writing["tokens"], writing["pair"], writing["reads"][place]
++        return writing["tokens"], writing["pair"], self.program.so_far(torch.stack(writing["reads"][:place + 1], dim=1), place)
+ 
+     def _write_after(self, writing, hidden_states, logical_idx: int) -> bool:
+         """After the last layer of loop iteration t: choose code t from the end tokens' states. True once the program is complete."""
+@@ -2015,6 +2018,8 @@
+             if self._write_after(writing, states, logical_idx):
+                 break                                       # the layers after the loop have nothing to add to a finished program
+         read, written = self._written(writing, lambda: states.index_select(0, plan["code_in_demo"]))
++        if "code_place" in plan:                            # spliced_programs.py: which row of a pair's own program stands where
++            read = read.gather(1, plan["code_place"][:, :, None].expand(-1, -1, read.size(-1)))
+         return read, dict(written, code_sequence=plan["pair_sequence"]) if "code_chosen" in written else written
+ 
+     def _build_prefix_lm_sdpa_mask(
+@@ -2951,7 +2956,8 @@
+         loss = output_loss
+         if mtp_loss is not None:
+             loss = output_loss + self.config.mtp_weight * mtp_loss
+-        loop_exit_loss = self._loop_exit_loss(exit_states, self.lm_head, targets, valid_output, num_output_tokens)
++        early = None if prefix_layout is None else prefix_layout.get("early")       # spliced_programs.py: tokens of the sequences that are asked after the earlier iterations too
++        loop_exit_loss = self._loop_exit_loss(exit_states, self.lm_head, targets, valid_output if early is None else valid_output & early, num_output_tokens)
+         if loop_exit_loss is not None:
+             loss = loss + self.config.loop_exit_weight * loop_exit_loss
+         latent_sources = None
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache mdlARC_neo_next/src/train.py mdlARC_neo_spliced/src/train.py
+--- mdlARC_neo_next/src/train.py	2026-12-23 14:36:20.237911672 +0000
++++ mdlARC_neo_spliced/src/train.py	2026-12-23 23:30:26.060733948 +0000
+@@ -2042,6 +2042,10 @@
+     if getattr(dataset, "output_rules", 0.0):
+         from output_rules import recorded
+         checkpoint["output_rules"] = recorded(dataset.output_rules)
++    if getattr(dataset, "spliced", 0.0):
++        from common import SPLICED_PLACE
++        from spliced_programs import recorded as put_together
++        checkpoint["spliced"] = put_together(dataset.spliced, SPLICED_PLACE)
+     if hasattr(dataset, "training_data_metadata"):
+         checkpoint["task_data"] = dataset.training_data_metadata
+     else:
