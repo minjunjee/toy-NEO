@@ -1,0 +1,1299 @@
+{
+ "checkpoint": "/data/minjun_dev/toy-NEO/runs_mdlarc/neo-on-arc-base-executed-rules25-s42-d384-e330/pretrain/tiny.pt",
+ "epoch": 330,
+ "trained with output rules": {
+  "share": 0.25,
+  "kept_back": "kind-v2"
+ },
+ "program": "512 codes",
+ "steps": 6,
+ "tasks": 400,
+ "questions": 419,
+ "asked with": "8 turns, nothing included, and up to 3 exchanges",
+ "asked in": "one view, upright, the task's own colours",
+ "left out of met against kept back": [
+  "070dd51e",
+  "55783887",
+  "50a16a69",
+  "992798f6"
+ ],
+ "deciding tokens a question, all tokens a question": [
+  3.56,
+  253.43
+ ],
+ "asked twice as a check": 632,
+ "ways of halving": 8,
+ "seconds until asked, until read, in all": [
+  181,
+  196,
+  515
+ ],
+ "result": {
+  "right": {
+   "all questions": {
+    "nothing": {
+     "questions": 419,
+     "exact": [
+      33.89,
+      [
+       29.314,
+       38.334
+      ]
+     ],
+     "deciding tokens all right": [
+      64.663,
+      [
+       59.809,
+       69.324
+      ]
+     ],
+     "deciding tokens loss": [
+      0.396,
+      [
+       0.327,
+       0.459
+      ]
+     ]
+    },
+    "quarter": {
+     "questions": 401,
+     "exact": [
+      1.995,
+      [
+       0.748,
+       3.5
+      ]
+     ],
+     "deciding tokens all right": [
+      18.0,
+      [
+       14.212,
+       22.0
+      ]
+     ],
+     "deciding tokens loss": [
+      1.014,
+      [
+       0.944,
+       1.088
+      ]
+     ]
+    },
+    "half": {
+     "questions": 394,
+     "exact": [
+      2.284,
+      [
+       0.998,
+       3.817
+      ]
+     ],
+     "deciding tokens all right": [
+      27.919,
+      [
+       23.469,
+       32.323
+      ]
+     ],
+     "deciding tokens loss": [
+      0.916,
+      [
+       0.834,
+       1.001
+      ]
+     ]
+    },
+    "three quarters": {
+     "questions": 401,
+     "exact": [
+      1.995,
+      [
+       0.733,
+       3.732
+      ]
+     ],
+     "deciding tokens all right": [
+      17.5,
+      [
+       13.936,
+       21.642
+      ]
+     ],
+     "deciding tokens loss": [
+      0.985,
+      [
+       0.911,
+       1.055
+      ]
+     ]
+    },
+    "left-right": {
+     "questions": 388,
+     "exact": [
+      3.351,
+      [
+       1.575,
+       5.222
+      ]
+     ],
+     "deciding tokens all right": [
+      38.66,
+      [
+       33.78,
+       43.432
+      ]
+     ],
+     "deciding tokens loss": [
+      0.81,
+      [
+       0.721,
+       0.896
+      ]
+     ]
+    },
+    "up-down": {
+     "questions": 393,
+     "exact": [
+      4.071,
+      [
+       2.056,
+       6.362
+      ]
+     ],
+     "deciding tokens all right": [
+      37.405,
+      [
+       32.754,
+       42.494
+      ]
+     ],
+     "deciding tokens loss": [
+      0.759,
+      [
+       0.679,
+       0.847
+      ]
+     ]
+    },
+    "main diagonal": {
+     "questions": 386,
+     "exact": [
+      1.554,
+      [
+       0.515,
+       2.865
+      ]
+     ],
+     "deciding tokens all right": [
+      11.948,
+      [
+       8.648,
+       15.344
+      ]
+     ],
+     "deciding tokens loss": [
+      1.02,
+      [
+       0.952,
+       1.094
+      ]
+     ]
+    },
+    "other diagonal": {
+     "questions": 399,
+     "exact": [
+      1.504,
+      [
+       0.496,
+       2.764
+      ]
+     ],
+     "deciding tokens all right": [
+      21.106,
+      [
+       17.172,
+       25.131
+      ]
+     ],
+     "deciding tokens loss": [
+      0.997,
+      [
+       0.924,
+       1.075
+      ]
+     ]
+    },
+    "any turn": {
+     "questions": 2762,
+     "exact": [
+      2.39,
+      [
+       1.415,
+       3.561
+      ]
+     ],
+     "deciding tokens all right": [
+      24.619,
+      [
+       22.618,
+       26.748
+      ]
+     ],
+     "deciding tokens loss": [
+      0.929,
+      [
+       0.88,
+       0.98
+      ]
+     ]
+    },
+    "an exchange of two colours": {
+     "questions": 1174,
+     "exact": [
+      18.91,
+      [
+       15.834,
+       22.025
+      ]
+     ],
+     "deciding tokens all right": [
+      55.021,
+      [
+       51.365,
+       58.574
+      ]
+     ],
+     "deciding tokens loss": [
+      0.702,
+      [
+       0.629,
+       0.778
+      ]
+     ]
+    },
+    "turns met and kept back, exact": {
+     "questions met, kept back": [
+      1918,
+      642
+     ],
+     "met": 1.705,
+     "kept back": 1.246,
+     "kept back minus met": -0.459,
+     "95% over tasks": [
+      -1.447,
+      0.535
+     ]
+    },
+    "turns met and kept back, deciding tokens all right": {
+     "questions met, kept back": [
+      1918,
+      642
+     ],
+     "met": 23.764,
+     "kept back": 22.118,
+     "kept back minus met": -1.646,
+     "95% over tasks": [
+      -5.559,
+      2.441
+     ]
+    },
+    "turns met and kept back, deciding tokens loss": {
+     "questions met, kept back": [
+      1918,
+      642
+     ],
+     "met": 0.919,
+     "kept back": 0.966,
+     "kept back minus met": 0.047,
+     "95% over tasks": [
+      -0.013,
+      0.104
+     ]
+    }
+   },
+   "questions right without an operation": {
+    "nothing": {
+     "questions": 142,
+     "exact": [
+      100.0,
+      [
+       100.0,
+       100.0
+      ]
+     ],
+     "deciding tokens all right": [
+      100.0,
+      [
+       100.0,
+       100.0
+      ]
+     ],
+     "deciding tokens loss": [
+      0.019,
+      [
+       0.012,
+       0.028
+      ]
+     ]
+    },
+    "quarter": {
+     "questions": 133,
+     "exact": [
+      5.263,
+      [
+       1.709,
+       9.286
+      ]
+     ],
+     "deciding tokens all right": [
+      19.697,
+      [
+       12.977,
+       26.786
+      ]
+     ],
+     "deciding tokens loss": [
+      0.944,
+      [
+       0.844,
+       1.048
+      ]
+     ]
+    },
+    "half": {
+     "questions": 130,
+     "exact": [
+      6.154,
+      [
+       2.325,
+       10.485
+      ]
+     ],
+     "deciding tokens all right": [
+      33.077,
+      [
+       25.0,
+       41.527
+      ]
+     ],
+     "deciding tokens loss": [
+      0.789,
+      [
+       0.67,
+       0.92
+      ]
+     ]
+    },
+    "three quarters": {
+     "questions": 133,
+     "exact": [
+      5.263,
+      [
+       1.492,
+       10.295
+      ]
+     ],
+     "deciding tokens all right": [
+      12.121,
+      [
+       6.665,
+       18.797
+      ]
+     ],
+     "deciding tokens loss": [
+      1.033,
+      [
+       0.915,
+       1.157
+      ]
+     ]
+    },
+    "left-right": {
+     "questions": 127,
+     "exact": [
+      7.874,
+      [
+       3.448,
+       12.904
+      ]
+     ],
+     "deciding tokens all right": [
+      35.433,
+      [
+       27.406,
+       43.803
+      ]
+     ],
+     "deciding tokens loss": [
+      0.812,
+      [
+       0.663,
+       0.966
+      ]
+     ]
+    },
+    "up-down": {
+     "questions": 131,
+     "exact": [
+      11.45,
+      [
+       5.882,
+       17.799
+      ]
+     ],
+     "deciding tokens all right": [
+      41.221,
+      [
+       32.608,
+       50.388
+      ]
+     ],
+     "deciding tokens loss": [
+      0.694,
+      [
+       0.564,
+       0.828
+      ]
+     ]
+    },
+    "main diagonal": {
+     "questions": 124,
+     "exact": [
+      4.032,
+      [
+       0.862,
+       7.752
+      ]
+     ],
+     "deciding tokens all right": [
+      14.634,
+      [
+       8.526,
+       21.017
+      ]
+     ],
+     "deciding tokens loss": [
+      1.01,
+      [
+       0.863,
+       1.165
+      ]
+     ]
+    },
+    "other diagonal": {
+     "questions": 132,
+     "exact": [
+      3.788,
+      [
+       0.794,
+       7.247
+      ]
+     ],
+     "deciding tokens all right": [
+      22.901,
+      [
+       16.0,
+       29.839
+      ]
+     ],
+     "deciding tokens loss": [
+      0.959,
+      [
+       0.839,
+       1.091
+      ]
+     ]
+    },
+    "any turn": {
+     "questions": 910,
+     "exact": [
+      6.264,
+      [
+       3.575,
+       9.524
+      ]
+     ],
+     "deciding tokens all right": [
+      25.607,
+      [
+       21.785,
+       29.655
+      ]
+     ],
+     "deciding tokens loss": [
+      0.891,
+      [
+       0.809,
+       0.983
+      ]
+     ]
+    },
+    "an exchange of two colours": {
+     "questions": 392,
+     "exact": [
+      48.98,
+      [
+       42.96,
+       55.197
+      ]
+     ],
+     "deciding tokens all right": [
+      67.102,
+      [
+       61.512,
+       72.561
+      ]
+     ],
+     "deciding tokens loss": [
+      0.474,
+      [
+       0.383,
+       0.572
+      ]
+     ]
+    },
+    "turns met and kept back, exact": {
+     "questions met, kept back": [
+      600,
+      203
+     ],
+     "met": 5.424,
+     "kept back": 2.463,
+     "kept back minus met": -2.961,
+     "95% over tasks": [
+      -6.321,
+      0.049
+     ]
+    },
+    "turns met and kept back, deciding tokens all right": {
+     "questions met, kept back": [
+      600,
+      203
+     ],
+     "met": 23.898,
+     "kept back": 28.079,
+     "kept back minus met": 4.18,
+     "95% over tasks": [
+      -3.943,
+      12.052
+     ]
+    },
+    "turns met and kept back, deciding tokens loss": {
+     "questions met, kept back": [
+      600,
+      203
+     ],
+     "met": 0.845,
+     "kept back": 0.888,
+     "kept back minus met": 0.043,
+     "95% over tasks": [
+      -0.066,
+      0.161
+     ]
+    }
+   }
+  },
+  "one code tells the turn": {
+   "demonstrations that tell the turns apart by themselves, of all": [
+    1061,
+    1363
+   ],
+   "tasks with one": 342,
+   "its own codes": {
+    "met, right %": [
+     34.053,
+     [
+      32.042,
+      35.947
+     ]
+    ],
+    "kept back, right %": [
+     24.456,
+     [
+      21.611,
+      27.374
+     ]
+    ],
+    "the right one of the kind, right %": [
+     67.616,
+     [
+      65.566,
+      69.535
+     ]
+    ],
+    "wherever it stands, right %": [
+     34.745,
+     [
+      33.299,
+      36.235
+     ]
+    ],
+    "wherever it stands, kept back, right %": [
+     22.345,
+     [
+      19.711,
+      24.871
+     ]
+    ],
+    "always nothing": 16.011,
+    "lowest and highest half": [
+     31.98,
+     36.32
+    ],
+    "halves read": 16,
+    "step chosen, how often": [
+     16,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "size chosen, how often": [
+     16
+    ],
+    "by step": [
+     34.06,
+     27.37,
+     27.41,
+     27.99,
+     27.59,
+     27.45
+    ],
+    "at the chosen step by turn": {
+     "nothing": 76.29,
+     "quarter": 26.41,
+     "half": 22.61,
+     "three quarters": 9.39,
+     "left-right": 48.12,
+     "up-down": 46.71,
+     "main diagonal": 15.76,
+     "other diagonal": 12.88
+    },
+    "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [
+     11.8,
+     78.2
+    ],
+    "same code with the turn as without %": {
+     "at the chosen step": 23.73,
+     "at the others": 3.21
+    }
+   },
+   "k-means on its vectors": {
+    "met, right %": [
+     35.405,
+     [
+      33.456,
+      37.376
+     ]
+    ],
+    "kept back, right %": [
+     23.245,
+     [
+      20.658,
+      25.834
+     ]
+    ],
+    "the right one of the kind, right %": [
+     70.891,
+     [
+      69.01,
+      72.573
+     ]
+    ],
+    "wherever it stands, right %": [
+     37.366,
+     [
+      35.863,
+      38.971
+     ]
+    ],
+    "wherever it stands, kept back, right %": [
+     24.437,
+     [
+      21.571,
+      27.121
+     ]
+    ],
+    "always nothing": 16.011,
+    "lowest and highest half": [
+     34.17,
+     36.62
+    ],
+    "halves read": 16,
+    "step chosen, how often": [
+     16,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "size chosen, how often": [
+     0,
+     3,
+     6,
+     7
+    ],
+    "by step": [
+     35.41,
+     28.08,
+     28.6,
+     28.36,
+     28.72,
+     28.05
+    ],
+    "at the chosen step by turn": {
+     "nothing": 77.64,
+     "quarter": 23.74,
+     "half": 30.63,
+     "three quarters": 8.28,
+     "left-right": 48.34,
+     "up-down": 50.02,
+     "main diagonal": 15.7,
+     "other diagonal": 14.57
+    },
+    "wherever it stands: a turn's share on its commonest code %, codes a turn in effect": [
+     8.5,
+     82.0
+    ],
+    "same code with the turn as without %": {
+     "at the chosen step": 24.55,
+     "at the others": 4.01
+    }
+   }
+  },
+  "put in": {
+   "halves": [
+    {
+     "step": 1,
+     "different codes for the seven turns": 5,
+     "one of them is also the code of no turn": false,
+     "different codes, wherever they stand": 4
+    },
+    {
+     "step": 1,
+     "different codes for the seven turns": 4,
+     "one of them is also the code of no turn": false,
+     "different codes, wherever they stand": 5
+    }
+   ],
+   "questions": 2669,
+   "met": {
+    "no code replaced": {
+     "questions": 1918,
+     "exact": [
+      0.318,
+      [
+       0.054,
+       0.648
+      ]
+     ],
+     "deciding tokens all right": [
+      2.07,
+      [
+       1.391,
+       2.83
+      ]
+     ],
+     "deciding tokens loss": [
+      4.692,
+      [
+       4.471,
+       4.908
+      ]
+     ]
+    },
+    "the program of the turned demonstrations": {
+     "questions": 1918,
+     "exact": [
+      1.38,
+      [
+       0.706,
+       2.189
+      ]
+     ],
+     "deciding tokens all right": [
+      22.187,
+      [
+       20.114,
+       24.428
+      ]
+     ],
+     "deciding tokens loss": [
+      0.957,
+      [
+       0.907,
+       1.007
+      ]
+     ]
+    },
+    "the code of the turn": {
+     "questions": 1918,
+     "exact": [
+      0.372,
+      [
+       0.108,
+       0.671
+      ]
+     ],
+     "deciding tokens all right": [
+      18.1,
+      [
+       16.069,
+       20.105
+      ]
+     ],
+     "deciding tokens loss": [
+      2.141,
+      [
+       1.987,
+       2.3
+      ]
+     ]
+    },
+    "the code of another turn": {
+     "questions": 1918,
+     "exact": [
+      0.0,
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "deciding tokens all right": [
+      6.316,
+      [
+       5.288,
+       7.374
+      ]
+     ],
+     "deciding tokens loss": [
+      3.054,
+      [
+       2.909,
+       3.21
+      ]
+     ]
+    },
+    "the code of the turn, at the task's own step": {
+     "questions": 1918,
+     "exact": [
+      0.164,
+      [
+       0.0,
+       0.381
+      ]
+     ],
+     "deciding tokens all right": [
+      12.234,
+      [
+       10.518,
+       13.943
+      ]
+     ],
+     "deciding tokens loss": [
+      2.808,
+      [
+       2.64,
+       2.982
+      ]
+     ]
+    },
+    "the code of another turn, at the task's own step": {
+     "questions": 1918,
+     "exact": [
+      0.0,
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "deciding tokens all right": [
+      4.205,
+      [
+       3.317,
+       5.143
+      ]
+     ],
+     "deciding tokens loss": [
+      3.407,
+      [
+       3.242,
+       3.588
+      ]
+     ]
+    },
+    "differences, exact": {
+     "turned program minus none": [
+      1.062,
+      [
+       0.422,
+       1.826
+      ]
+     ],
+     "code of the turn minus none": [
+      0.053,
+      [
+       -0.364,
+       0.433
+      ]
+     ],
+     "code of the turn minus another turn's": [
+      0.372,
+      [
+       0.108,
+       0.671
+      ]
+     ],
+     "at the task's own step, code of the turn minus none": [
+      0.0,
+      [
+       -0.268,
+       0.269
+      ]
+     ],
+     "at the task's own step, code of the turn minus another turn's": [
+      0.164,
+      [
+       0.0,
+       0.381
+      ]
+     ]
+    },
+    "differences, deciding tokens all right": {
+     "turned program minus none": [
+      20.117,
+      [
+       17.916,
+       22.49
+      ]
+     ],
+     "code of the turn minus none": [
+      16.03,
+      [
+       13.859,
+       18.14
+      ]
+     ],
+     "code of the turn minus another turn's": [
+      11.783,
+      [
+       9.694,
+       13.848
+      ]
+     ],
+     "at the task's own step, code of the turn minus none": [
+      10.268,
+      [
+       8.487,
+       12.033
+      ]
+     ],
+     "at the task's own step, code of the turn minus another turn's": [
+      8.028,
+      [
+       6.364,
+       9.73
+      ]
+     ]
+    },
+    "differences, deciding tokens loss": {
+     "turned program minus none": [
+      -3.735,
+      [
+       -3.961,
+       -3.508
+      ]
+     ],
+     "code of the turn minus none": [
+      -2.552,
+      [
+       -2.799,
+       -2.276
+      ]
+     ],
+     "code of the turn minus another turn's": [
+      -0.914,
+      [
+       -1.022,
+       -0.808
+      ]
+     ],
+     "at the task's own step, code of the turn minus none": [
+      -1.884,
+      [
+       -2.055,
+       -1.704
+      ]
+     ],
+     "at the task's own step, code of the turn minus another turn's": [
+      -0.599,
+      [
+       -0.683,
+       -0.519
+      ]
+     ]
+    }
+   },
+   "kept back": {
+    "no code replaced": {
+     "questions": 642,
+     "exact": [
+      0.317,
+      [
+       0.0,
+       0.797
+      ]
+     ],
+     "deciding tokens all right": [
+      3.328,
+      [
+       2.018,
+       4.717
+      ]
+     ],
+     "deciding tokens loss": [
+      4.617,
+      [
+       4.351,
+       4.888
+      ]
+     ]
+    },
+    "the program of the turned demonstrations": {
+     "questions": 642,
+     "exact": [
+      0.792,
+      [
+       0.16,
+       1.568
+      ]
+     ],
+     "deciding tokens all right": [
+      20.761,
+      [
+       17.473,
+       24.077
+      ]
+     ],
+     "deciding tokens loss": [
+      0.991,
+      [
+       0.924,
+       1.058
+      ]
+     ]
+    },
+    "the code of the turn": {
+     "questions": 642,
+     "exact": [
+      0.792,
+      [
+       0.155,
+       1.722
+      ]
+     ],
+     "deciding tokens all right": [
+      17.433,
+      [
+       14.262,
+       20.788
+      ]
+     ],
+     "deciding tokens loss": [
+      2.148,
+      [
+       1.957,
+       2.344
+      ]
+     ]
+    },
+    "the code of another turn": {
+     "questions": 642,
+     "exact": [
+      0.0,
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "deciding tokens all right": [
+      6.022,
+      [
+       4.245,
+       8.02
+      ]
+     ],
+     "deciding tokens loss": [
+      3.136,
+      [
+       2.933,
+       3.347
+      ]
+     ]
+    },
+    "the code of the turn, at the task's own step": {
+     "questions": 642,
+     "exact": [
+      0.816,
+      [
+       0.166,
+       1.546
+      ]
+     ],
+     "deciding tokens all right": [
+      12.072,
+      [
+       9.321,
+       14.888
+      ]
+     ],
+     "deciding tokens loss": [
+      2.887,
+      [
+       2.663,
+       3.128
+      ]
+     ]
+    },
+    "the code of another turn, at the task's own step": {
+     "questions": 642,
+     "exact": [
+      0.163,
+      [
+       0.0,
+       0.501
+      ]
+     ],
+     "deciding tokens all right": [
+      6.199,
+      [
+       4.29,
+       8.253
+      ]
+     ],
+     "deciding tokens loss": [
+      3.38,
+      [
+       3.168,
+       3.599
+      ]
+     ]
+    },
+    "differences, exact": {
+     "turned program minus none": [
+      0.475,
+      [
+       0.0,
+       1.099
+      ]
+     ],
+     "code of the turn minus none": [
+      0.475,
+      [
+       -0.17,
+       1.385
+      ]
+     ],
+     "code of the turn minus another turn's": [
+      0.792,
+      [
+       0.155,
+       1.722
+      ]
+     ],
+     "at the task's own step, code of the turn minus none": [
+      0.653,
+      [
+       0.159,
+       1.34
+      ]
+     ],
+     "at the task's own step, code of the turn minus another turn's": [
+      0.653,
+      [
+       0.16,
+       1.329
+      ]
+     ]
+    },
+    "differences, deciding tokens all right": {
+     "turned program minus none": [
+      17.433,
+      [
+       14.062,
+       20.913
+      ]
+     ],
+     "code of the turn minus none": [
+      14.105,
+      [
+       10.883,
+       17.385
+      ]
+     ],
+     "code of the turn minus another turn's": [
+      11.41,
+      [
+       8.333,
+       14.58
+      ]
+     ],
+     "at the task's own step, code of the turn minus none": [
+      8.809,
+      [
+       6.347,
+       11.452
+      ]
+     ],
+     "at the task's own step, code of the turn minus another turn's": [
+      5.873,
+      [
+       3.587,
+       8.279
+      ]
+     ]
+    },
+    "differences, deciding tokens loss": {
+     "turned program minus none": [
+      -3.626,
+      [
+       -3.901,
+       -3.363
+      ]
+     ],
+     "code of the turn minus none": [
+      -2.469,
+      [
+       -2.78,
+       -2.159
+      ]
+     ],
+     "code of the turn minus another turn's": [
+      -0.988,
+      [
+       -1.156,
+       -0.824
+      ]
+     ],
+     "at the task's own step, code of the turn minus none": [
+      -1.736,
+      [
+       -1.962,
+       -1.513
+      ]
+     ],
+     "at the task's own step, code of the turn minus another turn's": [
+      -0.494,
+      [
+       -0.62,
+       -0.379
+      ]
+     ]
+    }
+   },
+   "left out, other demonstrations fit into the sequence": 0
+  }
+ }
+}

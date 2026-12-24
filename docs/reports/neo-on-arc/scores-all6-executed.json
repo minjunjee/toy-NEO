@@ -1,0 +1,391 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_s42": 51.62,
+  "neo_on_arc_base_s43": 49.38,
+  "neo_on_arc_base_all6_s42": 56.5,
+  "neo_on_arc_base_all6_s43": 54.87,
+  "neo_on_arc_base_rules25_s42": 48.5,
+  "neo_on_arc_base_each_rules25_s42": 50.0,
+  "neo_on_arc_base_vectors_rules25_s42": 57.75,
+  "neo_on_arc_base_executed_rules25_s42": 50.5,
+  "NEO": 50.5,
+  "all six codes in every iteration": 55.69,
+  "one code at a time": 52.06,
+  "six vectors": 56.56
+ },
+ "runs": {
+  "neo_on_arc_base_s42": [
+   "neo_on_arc_base_s42"
+  ],
+  "neo_on_arc_base_s43": [
+   "neo_on_arc_base_s43"
+  ],
+  "neo_on_arc_base_all6_s42": [
+   "neo_on_arc_base_all6_s42"
+  ],
+  "neo_on_arc_base_all6_s43": [
+   "neo_on_arc_base_all6_s43"
+  ],
+  "neo_on_arc_base_rules25_s42": [
+   "neo_on_arc_base_rules25_s42"
+  ],
+  "neo_on_arc_base_each_rules25_s42": [
+   "neo_on_arc_base_each_rules25_s42"
+  ],
+  "neo_on_arc_base_vectors_rules25_s42": [
+   "neo_on_arc_base_vectors_rules25_s42"
+  ],
+  "neo_on_arc_base_executed_rules25_s42": [
+   "neo_on_arc_base_executed_rules25_s42"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "all six codes in every iteration": [
+   "neo_on_arc_base_all6_s42",
+   "neo_on_arc_base_all6_s43"
+  ],
+  "one code at a time": [
+   "neo_on_arc_base_each_s42",
+   "neo_on_arc_base_each_s43"
+  ],
+  "six vectors": [
+   "neo_on_arc_base_vectors_s42",
+   "neo_on_arc_base_vectors_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_s42 - neo_on_arc_base_s43": [
+   2.25,
+   -1.12,
+   5.62
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_all6_s42": [
+   -4.88,
+   -8.38,
+   -1.5
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_all6_s43": [
+   -3.25,
+   -6.5,
+   0.0
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_rules25_s42": [
+   3.12,
+   -0.75,
+   7.0
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_each_rules25_s42": [
+   1.62,
+   -2.38,
+   5.62
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_vectors_rules25_s42": [
+   -6.12,
+   -10.0,
+   -2.38
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_executed_rules25_s42": [
+   1.12,
+   -2.62,
+   4.88
+  ],
+  "neo_on_arc_base_s42 - NEO": [
+   1.12,
+   -0.56,
+   2.81
+  ],
+  "neo_on_arc_base_s42 - all six codes in every iteration": [
+   -4.06,
+   -7.0,
+   -1.12
+  ],
+  "neo_on_arc_base_s42 - one code at a time": [
+   -0.44,
+   -3.44,
+   2.5
+  ],
+  "neo_on_arc_base_s42 - six vectors": [
+   -4.94,
+   -8.19,
+   -1.81
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_all6_s42": [
+   -7.12,
+   -10.5,
+   -3.75
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_all6_s43": [
+   -5.5,
+   -8.88,
+   -2.25
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_rules25_s42": [
+   0.88,
+   -3.12,
+   4.88
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_each_rules25_s42": [
+   -0.62,
+   -4.25,
+   3.12
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_vectors_rules25_s42": [
+   -8.38,
+   -12.5,
+   -4.38
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_executed_rules25_s42": [
+   -1.12,
+   -4.88,
+   2.5
+  ],
+  "neo_on_arc_base_s43 - NEO": [
+   -1.12,
+   -2.81,
+   0.56
+  ],
+  "neo_on_arc_base_s43 - all six codes in every iteration": [
+   -6.31,
+   -9.25,
+   -3.38
+  ],
+  "neo_on_arc_base_s43 - one code at a time": [
+   -2.69,
+   -5.88,
+   0.5
+  ],
+  "neo_on_arc_base_s43 - six vectors": [
+   -7.19,
+   -10.31,
+   -4.12
+  ],
+  "neo_on_arc_base_all6_s42 - neo_on_arc_base_all6_s43": [
+   1.62,
+   -1.5,
+   4.75
+  ],
+  "neo_on_arc_base_all6_s42 - neo_on_arc_base_rules25_s42": [
+   8.0,
+   3.88,
+   12.0
+  ],
+  "neo_on_arc_base_all6_s42 - neo_on_arc_base_each_rules25_s42": [
+   6.5,
+   2.62,
+   10.5
+  ],
+  "neo_on_arc_base_all6_s42 - neo_on_arc_base_vectors_rules25_s42": [
+   -1.25,
+   -5.0,
+   2.38
+  ],
+  "neo_on_arc_base_all6_s42 - neo_on_arc_base_executed_rules25_s42": [
+   6.0,
+   2.25,
+   9.88
+  ],
+  "neo_on_arc_base_all6_s42 - NEO": [
+   6.0,
+   3.12,
+   8.94
+  ],
+  "neo_on_arc_base_all6_s42 - all six codes in every iteration": [
+   0.81,
+   -0.75,
+   2.38
+  ],
+  "neo_on_arc_base_all6_s42 - one code at a time": [
+   4.44,
+   1.56,
+   7.44
+  ],
+  "neo_on_arc_base_all6_s42 - six vectors": [
+   -0.06,
+   -2.94,
+   2.75
+  ],
+  "neo_on_arc_base_all6_s43 - neo_on_arc_base_rules25_s42": [
+   6.38,
+   2.5,
+   10.25
+  ],
+  "neo_on_arc_base_all6_s43 - neo_on_arc_base_each_rules25_s42": [
+   4.88,
+   0.75,
+   9.0
+  ],
+  "neo_on_arc_base_all6_s43 - neo_on_arc_base_vectors_rules25_s42": [
+   -2.88,
+   -6.25,
+   0.38
+  ],
+  "neo_on_arc_base_all6_s43 - neo_on_arc_base_executed_rules25_s42": [
+   4.38,
+   0.62,
+   8.12
+  ],
+  "neo_on_arc_base_all6_s43 - NEO": [
+   4.38,
+   1.56,
+   7.25
+  ],
+  "neo_on_arc_base_all6_s43 - all six codes in every iteration": [
+   -0.81,
+   -2.38,
+   0.75
+  ],
+  "neo_on_arc_base_all6_s43 - one code at a time": [
+   2.81,
+   -0.12,
+   5.81
+  ],
+  "neo_on_arc_base_all6_s43 - six vectors": [
+   -1.69,
+   -4.94,
+   1.5
+  ],
+  "neo_on_arc_base_rules25_s42 - neo_on_arc_base_each_rules25_s42": [
+   -1.5,
+   -5.0,
+   2.0
+  ],
+  "neo_on_arc_base_rules25_s42 - neo_on_arc_base_vectors_rules25_s42": [
+   -9.25,
+   -13.12,
+   -5.5
+  ],
+  "neo_on_arc_base_rules25_s42 - neo_on_arc_base_executed_rules25_s42": [
+   -2.0,
+   -5.5,
+   1.62
+  ],
+  "neo_on_arc_base_rules25_s42 - NEO": [
+   -2.0,
+   -5.56,
+   1.56
+  ],
+  "neo_on_arc_base_rules25_s42 - all six codes in every iteration": [
+   -7.19,
+   -10.88,
+   -3.44
+  ],
+  "neo_on_arc_base_rules25_s42 - one code at a time": [
+   -3.56,
+   -7.31,
+   0.19
+  ],
+  "neo_on_arc_base_rules25_s42 - six vectors": [
+   -8.06,
+   -11.94,
+   -4.19
+  ],
+  "neo_on_arc_base_each_rules25_s42 - neo_on_arc_base_vectors_rules25_s42": [
+   -7.75,
+   -11.38,
+   -4.25
+  ],
+  "neo_on_arc_base_each_rules25_s42 - neo_on_arc_base_executed_rules25_s42": [
+   -0.5,
+   -3.75,
+   2.75
+  ],
+  "neo_on_arc_base_each_rules25_s42 - NEO": [
+   -0.5,
+   -3.94,
+   3.0
+  ],
+  "neo_on_arc_base_each_rules25_s42 - all six codes in every iteration": [
+   -5.69,
+   -9.38,
+   -2.06
+  ],
+  "neo_on_arc_base_each_rules25_s42 - one code at a time": [
+   -2.06,
+   -5.62,
+   1.56
+  ],
+  "neo_on_arc_base_each_rules25_s42 - six vectors": [
+   -6.56,
+   -10.19,
+   -3.0
+  ],
+  "neo_on_arc_base_vectors_rules25_s42 - neo_on_arc_base_executed_rules25_s42": [
+   7.25,
+   3.62,
+   11.12
+  ],
+  "neo_on_arc_base_vectors_rules25_s42 - NEO": [
+   7.25,
+   3.75,
+   10.88
+  ],
+  "neo_on_arc_base_vectors_rules25_s42 - all six codes in every iteration": [
+   2.06,
+   -1.06,
+   5.25
+  ],
+  "neo_on_arc_base_vectors_rules25_s42 - one code at a time": [
+   5.69,
+   2.38,
+   9.06
+  ],
+  "neo_on_arc_base_vectors_rules25_s42 - six vectors": [
+   1.19,
+   -2.06,
+   4.44
+  ],
+  "neo_on_arc_base_executed_rules25_s42 - NEO": [
+   0.0,
+   -3.31,
+   3.31
+  ],
+  "neo_on_arc_base_executed_rules25_s42 - all six codes in every iteration": [
+   -5.19,
+   -8.56,
+   -1.81
+  ],
+  "neo_on_arc_base_executed_rules25_s42 - one code at a time": [
+   -1.56,
+   -4.94,
+   1.75
+  ],
+  "neo_on_arc_base_executed_rules25_s42 - six vectors": [
+   -6.06,
+   -9.56,
+   -2.56
+  ],
+  "NEO - all six codes in every iteration": [
+   -5.19,
+   -7.62,
+   -2.81
+  ],
+  "NEO - one code at a time": [
+   -1.56,
+   -4.12,
+   1.0
+  ],
+  "NEO - six vectors": [
+   -6.06,
+   -8.81,
+   -3.44
+  ],
+  "all six codes in every iteration - one code at a time": [
+   3.62,
+   1.19,
+   6.13
+  ],
+  "all six codes in every iteration - six vectors": [
+   -0.88,
+   -3.56,
+   1.69
+  ],
+  "one code at a time - six vectors": [
+   -4.5,
+   -7.25,
+   -1.94
+  ]
+ }
+}
