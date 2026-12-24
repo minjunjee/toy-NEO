@@ -13,22 +13,24 @@ inputs of one of the two. Outputs are computed, so every pair is exact.
   settled    no output hangs on the order in which Python walks a set. The largest object is taken whichever comes first when two are equally large, and no demonstration could tell
              which; so every output is made again with the sets walked backwards, and a pair that changes is not taken. Without this one pair in five was
              of that kind; of those taken about one in a hundred still changes in some other order
-  telling    every pair tells its two parts by itself: none of eight other fronts of that kind, and none of eight other backs, gives its output as well. The programmer reads one
-             pair alone, so a pair that does not tell could only give a wrong code
+  telling    a pair is taken when none of eight other fronts of that kind, and none of eight other backs, gives its output as well. The programmer reads one pair alone, so a pair that
+             does not tell its parts could only give a wrong code. This is a sieve and no proof: with both parts free about every second pair fits more than one front or back
+             (joined_tasks_limits.py names)
   family     five tasks of ten pairs. ASKED: front b and back a. FRONT SOURCES: front b and two other backs. BACK SOURCES: two other fronts and back a. So the
-             asked rule can be told from one pair of each source: what the first two have in common, then what the last two have in common. In half of the families the first
+             asked rule can be told from one pair of each source: what the first two have in common, then what the last two have in common. In two families of five the first
              front source shows the value of b itself, drawn on an empty grid. Of two tasks that share a part, the rule of the one gives at most a fifth of the
              other's outputs: no source shows the asked rule
   kept out   20 training tasks: no part of theirs is in the stream, and neither the stream's run nor the run it is compared with is trained on them
   reserved   one pairing in ten, told by a hash of its two parts: never in the stream, for the test of pairings never met. Parts that differ in a colour or a direction alone
-             count as one here, because training turns and recolours every question. A test task whose answers another pairing gives as well, one that the stream may hold, is dropped
+             count as one here, because training turns and recolours every question. A test task whose answers any other pairing gives as well, one that the stream may hold, is dropped
   dropped    a task whose program gives every demonstration of an ARC-AGI-1 evaluation task, up to a change of the colours of its answers, or is too slow to tell; their test
              pairs are not read for this
 
 Two fronts that give the same values on the probe inputs count as one part, and so do two backs with the same text, whichever programs they come from.
 
     python scripts/arc/joined_tasks.py parts --out <dir> --procs 32          cuts the programs, names the parts, splits them, draws the library: parts.json, rearc_*
-                                                                             --library <file> takes the library of that file instead of drawing one
+                                                                             --table <parts.json> takes all of that from there: which values a program can be cut at hangs
+                                                                             on the grids it is tried on, and the runs use docs/reports/neo-on-arc/joined-parts.json
     python scripts/arc/joined_tasks.py make  --out <dir> --procs 32          the stream, one file an epoch (330 of 152 families); goes on where it stopped
     python scripts/arc/joined_tasks.py again --out <dir> --procs 32          the stream for the control: the families of the first epoch in every epoch, with new pairs
     python scripts/arc/joined_tasks.py test  --out <dir> --procs 32          the test families, a group each: GROUPS below
@@ -70,7 +72,7 @@ EPOCHS, FAMILIES = 330, 152                                                    #
 SHORT = 8                                                                      # lines at most of a part of the library
 ONE_STEP = 5                                                                   # lines at most of a new part in the test: about one step
 JOINS = 12, 3                                                                  # a part of the library was tried with so many others and gave a usable task with at least so many
-DRAWN = 0.5                                                                    # of the families have a front source that shows the value itself
+DRAWN = 0.5                                                                    # of the families are to have a front source that shows the value itself; about two in five get one
 OTHERS = 8                                                                     # other fronts, and other backs, that must not give the output of a pair as well
 SLOW = 0.25                                                                    # seconds: a program that needs longer for a grid is taken to fail there
 GROUPS = {"as trained": 200,                                                    # of the test, families in each. Drawn as the stream is: was the form of question learned at all?
@@ -486,18 +488,24 @@ class Maker:
         ids = sorted(i for i in self.library[side][part["kind"]] if i != part[side])
         return [rng.choice(self.library[side][part["kind"]][i]) for i in rng.sample(ids, min(OTHERS, len(ids)))]
 
-    def met_as(self, task: dict, side: str, new: bool = False) -> bool:
-        """Does another part of the library in the place of this side give every output of the task? Then a pairing never met was met under another name, or a new part is a known one.
-        A pairing that is kept back itself does not count for the first."""
-        part = task[side]
-        for name, (other, *_) in self.library[side][part["kind"]].items():
-            two = (other, task["back"]) if side == "front" else (task["front"], other)
-            if name == part[side] or not new and reserved(*two):
-                continue
-            rule = self.joined(*two)
-            if all(run(rule, x, seconds=SLOW) == y for x, y in task["pairs"]):
-                self.why["known under another name"] += 1
-                return True
+    def met_as(self, task: dict, new: bool = False) -> bool:
+        """Does any pairing of the library give every output of the task? Then a pairing never met was met under another name, for example as the same lines cut one line later, or a task
+        with a new part needs none. A pairing that is kept back itself, the task's own among them, does not count for the first."""
+        (x, y), *rest = task["pairs"]
+        for kind in KINDS:
+            by: dict = collections.defaultdict(list)                            # value handed over -> the fronts that give it on the first input
+            for b, *_ in self.library["front"][kind].values():
+                value = run(self.language.part(b["task"], b["value"]), x, seconds=SLOW)
+                if value is not None:
+                    by[value].append(b)
+            for a in (*(own[0] for own in self.library["back"][kind].values()), drawing(kind)):
+                shown = a["task"] == "drawn"
+                back = (lambda grid, value, kind=kind: picture(kind, grid, value)) if shown else self.language.part(a["task"], "RETURN", (a["value"],))
+                for value, fronts in by.items():
+                    if run(back, x, value, seconds=SLOW) == y and any((new or shown or not reserved(b, a)) and all(run(self.joined(b, a), p, seconds=SLOW) == q for p, q in rest)
+                                                                      for b in fronts):
+                        self.why["known under another name"] += 1
+                        return True
         return False
 
     def of_evaluation(self, function, pairs: list) -> bool:
@@ -710,9 +718,9 @@ def ways(group: str) -> tuple:
         task = turn.pop()
         a = rng.choice([c for c in of_new if c["task"] == task])
         yield a, a
-    never = lambda task: any(MAKER.met_as(task, side) for side in SIDES)  # noqa: E731
-    return {"new front": (one_new, lambda task: MAKER.met_as(task, "front", new=True)), "new back": (one_new, lambda task: MAKER.met_as(task, "back", new=True)),
-            "whole new task": (whole, lambda task: False), "pairing never met": (joined, never), "many sources": (joined, never)}.get(group, (joined, lambda task: False))
+    new = (one_new, lambda task: MAKER.met_as(task, new=True))
+    return {"new front": new, "new back": new, "whole new task": (whole, lambda task: False), "pairing never met": (joined, MAKER.met_as),
+            "many sources": (joined, MAKER.met_as)}.get(group, (joined, lambda task: False))
 
 
 def evaluation_families(parts: dict, rng: random.Random) -> list:
@@ -866,10 +874,26 @@ def cut_up(task: str) -> list:
     return cuts_of(MAKER.language, task, [MAKER.inputs.grid(task, i) for i in rng.sample(range(MAKER.inputs.many(task)), 6)])
 
 
+def written_table(out: Path, table: dict) -> None:
+    (out / "parts.json").write_text(json.dumps(table, separators=(",", ":")))
+    cuts, split, library = table["cuts"], table["split"], table["library"]
+    known = [i for i, c in enumerate(cuts) if split[c["task"]] == "known"]
+    count = lambda side, at: len({cuts[i][side] for i in at})  # noqa: E731
+    print(json.dumps({"programs": len({c["task"] for c in cuts}), "cuts": len(cuts), "split": collections.Counter(split.values()), "of known programs": {side: count(side, known) for side in SIDES},
+                      f"of at most {SHORT} lines": {side: count(side, [i for i in known if cuts[i][f"{side} steps"] <= SHORT]) for side in SIDES},
+                      "library": {side: count(side, library[side]) for side in SIDES}, "of so many programs": len({cuts[i]["task"] for side in SIDES for i in library[side]}),
+                      "library by kind": {kind: [count(side, [i for i in library[side] if cuts[i]["kind"] == kind]) for side in SIDES] for kind in KINDS}}))
+
+
 def make_parts(args) -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     if not (args.out / "rearc_tasks.json").exists():
         write_inputs(args.out, args.pairs)
+    if args.table:
+        table = json.loads(args.table.read_text())
+        missing = set(table["split"]) - set(json.loads((args.out / "rearc_tasks.json").read_text()))
+        assert not missing, f"no pairs of {len(missing)} programs"
+        return written_table(args.out, table)
     nothing = {"cuts": [], "split": {}, "library": {side: [] for side in SIDES}}
     (args.out / "parts.json").write_text(json.dumps(nothing))
     language = Language((args.re_arc / "dsl.py").read_text(), (args.re_arc / "verifiers.py").read_text())
@@ -895,24 +919,12 @@ def make_parts(args) -> None:
         for c, name in zip(cuts, alike(cuts, side, [text(c) for c in cuts])):
             c[f"{side} class"] = name
     known = [i for i, c in enumerate(cuts) if split[c["task"]] == "known"]
-    if args.library:
-        wanted = {side: {tuple(name) for name in rows} for side, rows in json.loads(args.library.read_text()).items() if side in SIDES}
-        library = {side: [i for i in known if (cuts[i]["task"], cuts[i]["value"]) in wanted[side]] for side in SIDES}
-        assert all(len(library[side]) == len(wanted[side]) for side in SIDES), "cuts of the library file are missing here"
-    else:
-        short = {side: [i for i in known if cuts[i][f"{side} steps"] <= SHORT] for side in SIDES}
-        (args.out / "parts.json").write_text(json.dumps({"cuts": cuts, "split": split, "library": short}))
-        with multiprocessing.Pool(args.procs, start, (args.out, args.re_arc, None)) as pool:
-            jobs = [(side, name) for side in SIDES for name in sorted({cuts[i][side] for i in short[side]})]
-            joins = dict(zip(jobs, pool.map(joined_with, jobs, chunksize=4)))
-        library = drawn_library(cuts, short, joins, rng)
-    (args.out / "parts.json").write_text(json.dumps({"cuts": cuts, "split": split, "library": library, "probes": probes}))
-    (args.out / "library.json").write_text(json.dumps({side: [[cuts[i]["task"], cuts[i]["value"]] for i in library[side]] for side in SIDES}))
-    count = lambda side, at: len({cuts[i][side] for i in at})  # noqa: E731
-    print(json.dumps({"programs": len(names), "cuts": len(cuts), "split": collections.Counter(split.values()), "of known programs": {side: count(side, known) for side in SIDES},
-                      f"of at most {SHORT} lines": {side: count(side, [i for i in known if cuts[i][f"{side} steps"] <= SHORT]) for side in SIDES},
-                      "library": {side: count(side, library[side]) for side in SIDES}, "of so many programs": len({cuts[i]["task"] for side in SIDES for i in library[side]}),
-                      "library by kind": {kind: [count(side, [i for i in library[side] if cuts[i]["kind"] == kind]) for side in SIDES] for kind in KINDS}}))
+    short = {side: [i for i in known if cuts[i][f"{side} steps"] <= SHORT] for side in SIDES}
+    (args.out / "parts.json").write_text(json.dumps({"cuts": cuts, "split": split, "library": short}))
+    with multiprocessing.Pool(args.procs, start, (args.out, args.re_arc, None)) as pool:
+        jobs = [(side, name) for side in SIDES for name in sorted({cuts[i][side] for i in short[side]})]
+        joins = dict(zip(jobs, pool.map(joined_with, jobs, chunksize=4)))
+    written_table(args.out, {"cuts": cuts, "split": split, "library": drawn_library(cuts, short, joins, rng), "probes": probes})
 
 
 def joined_with(job: tuple) -> int:
@@ -955,7 +967,7 @@ def main() -> None:
     parser.add_argument("--assets", type=Path, default=ASSETS)
     parser.add_argument("--pairs", type=Path, help="the pairs of the training tasks; the assets' rearc_challenges.json unless named")
     parser.add_argument("--evaluation", type=Path, default=EVALUATION)
-    parser.add_argument("--library", type=Path, help="library.json of an earlier `parts`: the same parts again")
+    parser.add_argument("--table", type=Path, help="parts.json of an earlier `parts`: the same parts and the same library again")
     parser.add_argument("--procs", type=int, default=16)
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--families", type=int, default=FAMILIES, help="families an epoch")

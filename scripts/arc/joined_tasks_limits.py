@@ -6,9 +6,12 @@
   reader     the most that the test of pairings never met can give. A reader that knows every part of the library answers the asked task, once from four pairs of its own and once from one
              pair of each of the four other tasks. It tries every front with every back, it is told which two pairs share the front and which two the back, and it answers what most of
              the programs that fit give
+  names      the most that `same front` and `same back` of scripts/arc/mdl_joined.py can give. Such a reader names a part from ONE pair of each of two tasks that share it, each time the
+             part that most of the programs of the stream that give the pair have. How often are the two names the same? Often one pair fits several fronts and backs
 
     python scripts/arc/joined_tasks_limits.py partners --data <dir of joined_tasks.py> --procs 32 --drawn 100
     python scripts/arc/joined_tasks_limits.py reader   --data <dir of joined_tasks.py> --procs 32 --drawn 60
+    python scripts/arc/joined_tasks_limits.py names    --data <dir of joined_tasks.py> --procs 32 --drawn 400
 """
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import joined_tasks as j  # noqa: E402
 
 SECONDS = 0.1                                                                  # for one part on one grid
-FAMILIES: list = []                                                            # (notes, tasks) of the pairings never met; the processes are forked and read it
+FAMILIES: list = []                                                            # (notes, tasks) of the test; the processes are forked and read it
 
 
 def usable(job: tuple) -> tuple:
@@ -73,12 +76,17 @@ def answer(x: tuple, programs: set, parts: dict):
     return given.most_common(1)[0][0] if given else None
 
 
+def everything() -> dict:
+    """Every part of the library: side -> name -> (kind of the value handed over, the part)."""
+    maker = j.MAKER
+    given = {"front": lambda c: maker.language.part(c["task"], c["value"]), "back": lambda c: maker.language.part(c["task"], "RETURN", (c["value"],))}
+    return {side: {name: (kind, given[side](own[0])) for kind, by in maker.library[side].items() for name, own in by.items()} for side in j.SIDES}
+
+
 def read(job: tuple) -> tuple:
     """Is the question right from four own pairs, and from one pair of each of the four other tasks?"""
     number, question = job
-    maker, rng, (_, tasks) = j.MAKER, random.Random(f"{number} {question}"), FAMILIES[number]
-    given = {"front": lambda c: maker.language.part(c["task"], c["value"]), "back": lambda c: maker.language.part(c["task"], "RETURN", (c["value"],))}
-    parts = {side: {name: (kind, given[side](own[0])) for kind, by in maker.library[side].items() for name, own in by.items()} for side in j.SIDES}
+    rng, (_, tasks), parts = random.Random(f"{number} {question}"), FAMILIES[number], everything()
     (x, y), *own = rng.sample(tasks[0], 5)
     left = None
     for pair in own:
@@ -89,20 +97,46 @@ def read(job: tuple) -> tuple:
     return answer(x, left, parts) == y, answer(x, set(rng.sample(sorted(joined), min(400, len(joined)))), parts) == y
 
 
+def likeliest(programs: set, side: str, parts: dict):
+    """The part on this side that most of these programs have, each weighted by how often the stream draws it: a back, then a front of its kind, and one task in ten shows the value."""
+    many = {s: collections.Counter(kind for kind, _ in parts[s].values()) for s in j.SIDES}
+    weight: collections.Counter = collections.Counter()
+    for front, back in programs:
+        kind = parts["front"][front][0]
+        weight[front if side == "front" else back] += (0.1 * many["back"][kind] if back == "drawn" else 0.9) / many["front"][kind]
+    return max(sorted(weight), key=weight.get)
+
+
+def named(job: tuple) -> tuple:
+    """Do two tasks that share the part on this side give it the same name, each read from one pair? None when there are no two whose inputs come from different programs."""
+    number, side = job
+    rng, (notes, tasks) = random.Random(f"{number} {side}"), FAMILIES[number]
+    those = (0, 1, 2) if side == "front" else (0, 3, 4)
+    two = [(a, b) for a in those for b in those if a < b and notes[a]["inputs of"] != notes[b]["inputs of"]]
+    if not two:
+        return side, None
+    parts = everything()
+    return side, len({likeliest(fitting(rng.choice(tasks[t]), parts, True), side, parts) for t in rng.choice(two)}) == 1
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=("partners", "reader"))
+    parser.add_argument("step", choices=("partners", "reader", "names"))
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--re-arc", type=Path, default=j.RE_ARC)
     parser.add_argument("--procs", type=int, default=16)
-    parser.add_argument("--drawn", type=int, default=100, help="pairings a kind, or questions")
+    parser.add_argument("--drawn", type=int, default=100, help="pairings a kind, or questions, or comparisons")
     args = parser.parse_args()
     j.start(args.data, args.re_arc, None)
-    if args.step == "reader":
-        FAMILIES.extend(j.families_of(sorted((args.data / "test").glob("pairing_never_met_*[0-9].npz"))))
+    for group in {"partners": (), "reader": ("pairing_never_met",), "names": ("pairing_never_met", "as_trained")}[args.step]:
+        FAMILIES.extend(j.families_of(sorted((args.data / "test").glob(f"{group}_*[0-9].npz"))))
     with multiprocessing.Pool(args.procs, j.start, (args.data, args.re_arc, None)) as pool:
         if args.step == "partners":
             told = partners(pool, args.drawn)
+        elif args.step == "names":
+            jobs = [(n, side) for n in range(len(FAMILIES)) for side in j.SIDES]
+            got = [(side, same) for side, same in pool.imap_unordered(named, random.Random(0).sample(jobs, min(args.drawn, len(jobs)))) if same is not None]
+            told = {"comparisons": len(got), "one name, %": {k: round(100 * statistics.mean(same for side, same in got if k in (side, "both")), 1) for k in (*j.SIDES, "both")}}
         else:
             right = list(pool.imap_unordered(read, [(n % len(FAMILIES), n // len(FAMILIES)) for n in range(args.drawn)]))
             own, both = sum(o for o, _ in right), sum(o and s for o, s in right)

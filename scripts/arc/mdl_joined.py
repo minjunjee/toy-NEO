@@ -7,12 +7,14 @@ asked, each in these forms:
 
   own                  with four other pairs of the asked task itself, each handing over its six codes
   own, other order     the same, but every pair hands over its six codes from the last to the first
+  own, first kept      the same, but the first code stays where it is and the other five are turned round: a model that uses the place of the first code alone loses nothing here
   beside               with a pair of each of four other tasks, two that have its front and two that have its back, each handing over its six codes
   beside, wrong front  the same, with the front sources of another family of the group, of the same kind of value where there is one
   beside, wrong back   the same, with the back sources of such a family
   halves               the pairs of `beside`, but codes 1 to 3 of the front sources and codes 4 to 6 of the back sources alone
   fixed                families with many sources only: one program for all four pairs. Every place holds the code that most pairs of the front sources, or of the back sources, have
                        there; which places are the front's and which the back's is told by other families (see `places`)
+  fixed, wrong front   the same, with the codes that stand for the front of another family; and `fixed, wrong back`
 
 A model without a program is asked `own` alone. Beside the shares right, all with a 95% interval over families, or over the kept-out programs where these bring what is new:
 
@@ -73,10 +75,19 @@ def rows(form: str, steps: int, pairs: int) -> list:
     usual, half = list(range(steps + 1)), steps // 2
     if form == "own, other order":
         return [[0, *usual[:0:-1]]] * pairs
+    if form == "own, first kept":
+        return [[0, 1, *usual[:1:-1]]] * pairs
     if form != "halves":
         return [usual] * pairs
     front, back = [t if t <= half else 0 for t in usual], [t if t > half else 0 for t in usual]
     return [front] * (pairs // 2) + [back] * (pairs - pairs // 2)
+
+
+def strangers(families: list, number: int) -> list:
+    """The numbers of the families whose sources can stand in as wrong ones: both parts are others, and the value handed over is of the same kind where there is such a family."""
+    note, others = families[number]["notes"][0], [n for n, f in enumerate(families) if n != number and len(f["tasks"]) >= 5]
+    alike = [n for n in others if families[n]["notes"][0]["kind"] == note["kind"] and all(x != y for x, y in zip(families[n]["notes"][0]["classes"], note["classes"]))]
+    return alike or others
 
 
 def asked_of(families: list, number: int, rng) -> list:
@@ -88,10 +99,9 @@ def asked_of(families: list, number: int, rng) -> list:
         questions = [(asked[i], [asked[j] for j in order[ASKED: ASKED + 4]]) for i in order[:ASKED]]
     else:
         questions = [(t, asked[:own]) for t in asked[own:]]
-    out = [(form, shown, t) for t, shown in questions for form in ("own", "own, other order")]
+    out = [(form, shown, t) for t, shown in questions for form in ("own", "own, other order", "own, first kept")]
     if len(family["tasks"]) >= 5:
-        others = [f for f in families if f is not family and len(f["tasks"]) >= 5]
-        others = [f for f in others if f["notes"][0]["kind"] == family["notes"][0]["kind"] and all(x != y for x, y in zip(f["notes"][0]["classes"], family["notes"][0]["classes"]))] or others
+        others = strangers(families, number)
 
         def one_each(f):
             return [f["tasks"][int(t)][int(rng.integers(len(f["tasks"][int(t)])))] for side in lent(f) for t in rng.choice(side, 2, replace=False)]
@@ -99,10 +109,10 @@ def asked_of(families: list, number: int, rng) -> list:
             true = one_each(family)
             out += [("beside", true, t), ("halves", true, t)]
             if others:
-                wrong = one_each(others[int(rng.integers(len(others)))])
+                wrong = one_each(families[others[int(rng.integers(len(others)))]])
                 out += [("beside, wrong front", wrong[:2] + true[2:], t), ("beside, wrong back", true[:2] + wrong[2:], t)]
             if len(lent(family)[0]) > 2:
-                out.append(("fixed", true, t))
+                out += [(form, true, t) for form in ("fixed", *(("fixed, wrong front", "fixed, wrong back") if others else ()))]
     return out
 
 
@@ -181,7 +191,7 @@ def main() -> None:
     longest, rng = model.config.max_seq_len, np.random.default_rng(0)
     result: dict = {"checkpoint": str(args.checkpoint), "epoch": checkpoint.get("epoch"), "groups": {}}
 
-    fixed: dict = {}                                                            # (group, family) -> the program of six codes that stands for front and back
+    fixed: dict = {}                                                            # (group, family, form) -> the program of six codes that stands for front and back
     if book is not None and hasattr(book, "codes"):                             # first the codes of two pairs of every task
         asked, order, chosen = [], [], []
         for group, families in groups.items():
@@ -204,9 +214,16 @@ def main() -> None:
         result["codes used"] = [int(len(np.unique(used[:, s]))) for s in range(steps)]
         result["parts and places"] = told = places_of(codes, {g: groups[g] for g in KNOWN if g in groups}, steps, rng)
         print("parts and places", json.dumps(told), flush=True)
-        for f, family in enumerate(groups.get("many sources", ())):
+        many, stands = groups.get("many sources", []), []
+        for f, family in enumerate(many):
             sides = {side: np.concatenate([codes["many sources", f, t] for t in tasks]) for side, tasks in zip(("front", "back"), lent(family))}
-            fixed["many sources", f] = [most_common(sides["front" if s + 1 in told["front"] else "back"][:, s]) for s in range(steps)]
+            stands.append([most_common(sides["front" if s + 1 in told["front"] else "back"][:, s]) for s in range(steps)])
+        for f in range(len(many)):
+            fixed["many sources", f, "fixed"] = stands[f]
+            others = strangers(many, f)
+            other = stands[others[int(rng.integers(len(others)))]] if others else None
+            for side in ("front", "back") if others else ():
+                fixed["many sources", f, f"fixed, wrong {side}"] = [(other if s + 1 in told[side] else stands[f])[s] for s in range(steps)]
 
     def per_question(logits, targets, valid, sequence_ids=None, num_sequences=None):
         wrong = valid & (logits.argmax(-1) != targets)
@@ -217,14 +234,14 @@ def main() -> None:
     for group, families in groups.items():
         for f in range(len(families)):
             for form, shown, target in asked_of(families, f, rng):
-                if form == "own" or book is not None and (form != "fixed" or (group, f) in fixed):
+                if form == "own" or book is not None and (not form.startswith("fixed") or (group, f, form) in fixed):
                     questions.append(mdl_model.sequence(common, shown, target, longest, group=group, family=f, form=form))
                     assert questions[-1]["pairs"] == len(shown)
     right = {}
     for batch in mdl_model.batches(questions, args.tokens):
         if book is not None:
             place = torch.tensor([row for q in batch for row in rows(q["form"], steps, q["pairs"])]).cuda()
-            given = torch.tensor([fixed[q["group"], q["family"]] if q["form"] == "fixed" else [-1] * steps for q in batch for _ in range(q["pairs"])]).cuda()
+            given = torch.tensor([fixed.get((q["group"], q["family"], q["form"]), [-1] * steps) for q in batch for _ in range(q["pairs"])]).cuda()
 
             def handed(*a, place=place, given=given, **k):
                 read, written = programmer(*a, **k)

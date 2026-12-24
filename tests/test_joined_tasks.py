@@ -65,10 +65,15 @@ def made(tmp_path_factory):
     for step in (["parts"], ["make", "--epochs", "2", "--families", "3"], ["again", "--epochs", "2"]):
         sys.argv = ["joined_tasks.py", *step, *common]
         j.main()
-    library = json.loads((out / "parts.json").read_text())["library"]
-    sys.argv = ["joined_tasks.py", "parts", "--library", str(out / "library.json"), *common]
+    table = (out / "parts.json").read_text()                                                           # with its table the parts are the same whatever the pairs: here in another order
+    other = top / "other"
+    other.mkdir()
+    for path in pairs.glob("*.json"):
+        (other / path.name).write_text(json.dumps(json.loads(path.read_text())[:1:-1]))
+    (top / "table.json").write_text(table)
+    sys.argv = ["joined_tasks.py", "parts", "--table", str(top / "table.json"), *common, "--out", str(top / "again"), "--pairs", str(other)]
     j.main()
-    assert json.loads((out / "parts.json").read_text())["library"] == library                          # a library read from its file is the one that was drawn
+    assert json.loads((top / "again/parts.json").read_text()) == json.loads(table)
     j.start(out, source, evaluation)
     for group in GROUPS:
         more = [[out / "stream/0000.npz"]] if group == "met again" else []
@@ -193,7 +198,7 @@ def test_the_test_families_are_what_their_group_says(made):
             b, a = cut[tuple(note["front"])], cut[tuple(note["back"])]
             assert j.reserved(b, a) == (note["group"] in ("pairing never met", "many sources"))
             if j.reserved(b, a):                                                # and no pairing that the stream may hold gives its answers
-                others = [(own[0], a) for own in maker.library["front"][b["kind"]].values()] + [(b, own[0]) for own in maker.library["back"][a["kind"]].values()]
+                others = [two for kind in j.KINDS for two in itertools.product(*([own[0] for own in maker.library[side][kind].values()] for side in j.SIDES))]
                 assert not any(all(maker.joined(*two)(x) == y for x, y in pairs) for two in others if not j.reserved(*two))
         elif note["role"] == "asked":
             assert note["front"] == note["back"] and maker.split[note["front"][0]] == "kept out"
@@ -232,7 +237,7 @@ def test_the_forms_of_asking(made):
     families = groups["pairing never met"]
     owner = lambda pair: [(f, r) for f, family in enumerate(families) for r, task in enumerate(family["tasks"]) if pair in task]  # noqa: E731
     asked = m.asked_of(families, 0, np.random.default_rng(0))
-    assert collections.Counter(form for form, _, _ in asked) == dict.fromkeys(("own", "own, other order", "beside", "halves", "beside, wrong front", "beside, wrong back"), m.ASKED)
+    assert collections.Counter(form for form, _, _ in asked) == dict.fromkeys(("own", "own, other order", "own, first kept", "beside", "halves", "beside, wrong front", "beside, wrong back"), m.ASKED)
     own = [t for form, _, t in asked if form == "own"]
     assert all([t for f, _, t in asked if f == form] == own for form, _, _ in asked)                    # the same questions in the same order in every form
     for form, shown, target in asked:
@@ -244,9 +249,13 @@ def test_the_forms_of_asking(made):
             assert all(any(r in want for _, r in o) for o, want in zip(of, ((1, 2), (1, 2), (3, 4), (3, 4))))
             wrong = [not any(f == 0 for f, _ in o) for o in of]
             assert wrong == [form.endswith("wrong front")] * 2 + [form.endswith("wrong back")] * 2
-    assert {f for f, _, _ in m.asked_of(groups["three parts"], 0, np.random.default_rng(0))} == {"own", "own, other order"}
-    assert "fixed" in {f for f, _, _ in m.asked_of(groups["many sources"], 0, np.random.default_rng(0))}
+    assert {f for f, _, _ in m.asked_of(groups["three parts"], 0, np.random.default_rng(0))} == {"own", "own, other order", "own, first kept"}
+    many = groups["many sources"]
+    for others in (0, 1):                                                       # with another family to take wrong codes from, and without one
+        forms = {f for f, _, _ in m.asked_of(many * (1 + others), 0, np.random.default_rng(0)) if f.startswith("fixed")}
+        assert forms == ({"fixed", "fixed, wrong front", "fixed, wrong back"} if others else {"fixed"})
     assert m.rows("beside", 6, 4) == m.rows("own", 6, 4) == m.rows("fixed", 6, 4) == [[0, 1, 2, 3, 4, 5, 6]] * 4 and m.rows("own, other order", 6, 2) == [[0, 6, 5, 4, 3, 2, 1]] * 2
+    assert m.rows("own, first kept", 6, 2) == [[0, 1, 6, 5, 4, 3, 2]] * 2 and m.rows("fixed, wrong back", 6, 1) == [[0, 1, 2, 3, 4, 5, 6]]
     assert m.rows("halves", 6, 4) == [[0, 1, 2, 3, 0, 0, 0]] * 2 + [[0, 0, 0, 0, 4, 5, 6]] * 2
 
 
@@ -270,27 +279,56 @@ def test_shares_and_shared_codes():
     assert m.most_common([3, 4, 4, 9]) == 4
 
 
-def result(stays: float, wrong: float, fixed: float, agree: float, known=lambda f: True) -> dict:
-    """What mdl_joined.py writes, made up: 200 families of three questions, half of them right with own pairs; of these the given shares stay right."""
-    def rows(share, own=None):
-        rng = np.random.default_rng(1)
-        return [[f, int((f % 2 == 0) if own is None else own[3 * f + q][1] and rng.random() < share)] for f in range(200) for q in range(3)]
+def result(stays: float, wrong: float, fixed: float, agree: float, known=lambda f: True, look: float = 0.0, kept: float = 0.5) -> dict:
+    """What mdl_joined.py writes, made up: 200 families of three questions, half of them right with own pairs; of these the given shares stay right. With wrong pairs for a part `look` more
+    stay right where the input comes from the program of that part."""
+    side = [("front", "back")[f // 2 % 2] for f in range(200)]
+
+    def rows(share, own=None, told=None):
+        rng = np.random.default_rng(1)                                          # the same draws for every form: what stays right in a form stays right in one with a larger share
+        return [[f, int((f % 2 == 0) if own is None else own[3 * f + q][1] and rng.random() < share + look * (side[f] == told))] for f in range(200) for q in range(3)]
     own = rows(None)
-    forms = {"own": own, "own, other order": rows(0.5, own), "beside": rows(stays, own), "beside, wrong front": rows(wrong, own), "beside, wrong back": rows(wrong, own), "fixed": rows(fixed, own)}
+    forms = {"own": own, "own, other order": rows(0.5, own), "own, first kept": rows(kept, own), "beside": rows(stays, own), "fixed": rows(fixed, own),
+             **{f"{form}, wrong {part}": rows(wrong, own, part) for form in ("beside", "fixed") for part in ("front", "back")}}
     part = {"place": 1, "same part": [agree, agree, agree, 99], "nothing": [1.0, 1.0, 1.0, 99], "mean of its places": agree}
     groups = {g: {form: [round(100 * sum(ok for _, ok in got) / len(got), 1), 0, 0, len(got)] for form, got in forms.items()} for g in ("as trained", "pairing never met", "many sources")}
     return {"groups": groups, "right": {g: forms for g in groups}, "parts and places": {"same front": part, "same back": part},
-            "families": {g: [["cells", "f", "b", 1, 1, ("front", "back")[f // 2 % 2], 0, 5 * known(f), 5] for f in range(200)] for g in groups}}
+            "families": {g: [["cells", "f", "b", 1, 1, side[f], 0, 5 * known(f), 5] for f in range(200)] for g in groups}}
+
+
+def judged(folder, monkeypatch, **runs) -> dict:
+    for name, got in runs.items():
+        (folder / f"{name}_last-joined.json").write_text(json.dumps(got))
+    monkeypatch.setattr(sys, "argv", ["x", "--reports", str(folder), "--runs", *(f"{name}={name}" for name in runs), "--out", str(folder / "out.json")])
+    verdict.main()
+    return json.loads((folder / "out.json").read_text())
 
 
 @pytest.mark.parametrize("stays, wrong, says", [(0.9, 0.0, "yes"), (0.5, 0.0, "in part"), (0.1, 0.0, "no"), (0.9, 0.4, "not to be judged")])
 def test_the_criteria_are_read_as_they_are_written(tmp_path, monkeypatch, stays, wrong, says):
-    for name, got in (("a", result(stays, wrong, 0.8, 70.0)), ("b", result(0.05, 0.0, 0.0, 0.0)), ("c", result(0.05, 0.0, 0.0, 0.0, known=lambda f: f < 100))):
-        (tmp_path / f"{name}_last-joined.json").write_text(json.dumps(got))
-    monkeypatch.setattr(sys, "argv", ["x", "--reports", str(tmp_path), "--runs", "beside=a", "own=b", "again=c", "--out", str(tmp_path / "out.json")])
-    verdict.main()
-    told = json.loads((tmp_path / "out.json").read_text())
-    assert told["parts join"]["holds"] == says and told["codes name parts"]["holds"] and told["fixed codes"]["holds"] and told["order matters"]["holds"]
+    told = judged(tmp_path, monkeypatch, beside=result(stays, wrong, 0.8, 70.0), own=result(0.05, 0.0, 0.0, 0.0), again=result(0.05, 0.0, 0.0, 0.0, known=lambda f: f < 100))
+    join = told["parts join"]
+    assert join["holds"] == says and told["codes name parts"]["holds"] and told["fixed codes"]["holds"] == told["codes are primitives"]["holds"] == (wrong < 0.1) and told["order matters"]["holds"]
     assert told["question learned"]["holds"] == (stays >= 0.5 or told["question learned"]["with four other tasks"][0] >= told["question learned"]["own pairs"][0] / 2)
-    assert abs(told["parts join"]["stays right"][0] - 100 * stays) < 6 and told["parts join"]["stays right"][3] == 300
-    assert told["new tasks matter"]["families"] == 100 and told["asking so matters"]["holds"] == ("needed" if stays >= 0.5 else "not needed")
+    assert abs(join["stays right"][0] - 100 * stays) < 6 and join["stays right"][3] == 300 and join["in training"][0] == join["stays right"][0]
+    assert abs(join["both parts"][0] - 100 * (stays - wrong)) < 6 and join["carried by codes"] == ("both parts" if stays - wrong > 0.4 else "one part")
+    assert told["many tasks matter"]["families"] == 100 and told["asking so matters"]["holds"] == ("yes" if stays >= 0.5 else "no")
+    assert not told["asking so matters"]["codes of own"]["codes are primitives"]["holds"]
+
+
+@pytest.mark.parametrize("agree, nothing, holds", [(40.0, 1.0, True), (30.0, 1.0, False), (40.0, 20.0, False)])
+def test_codes_name_parts_when_a_third_of_the_tasks_agree(tmp_path, monkeypatch, agree, nothing, holds):
+    run = result(0.9, 0.0, 0.8, agree)
+    for side in ("same front", "same back"):
+        run["parts and places"][side]["nothing"][0] = nothing
+    told = judged(tmp_path, monkeypatch, beside=run)
+    assert told["codes name parts"]["holds"] == told["codes are primitives"]["holds"] == holds
+
+
+def test_a_part_that_the_input_tells_is_not_one_that_the_codes_carried(tmp_path, monkeypatch):
+    """A model that takes one part from the look of the input: every input tells one of the two, so the pairs of wrong tasks for that part do no harm."""
+    told = judged(tmp_path, monkeypatch, beside=result(0.8, 0.0, 0.8, 70.0, look=0.8, kept=0.95))
+    join = told["parts join"]
+    assert join["holds"] == "yes" and join["both parts"][0] == 0 and join["carried by codes"] == "one part"
+    assert join["with wrong tasks"]["front, not told by the input"][0] == 0 and join["with wrong tasks"]["front, the input may tell it"][0] > 70
+    assert not told["order matters"]["holds"]                                   # only the place of the first code counts

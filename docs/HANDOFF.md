@@ -1,5 +1,14 @@
 # 인수인계
 
+## 2026-12-24 20:33, 조각을 이은 과제로 학습하는 실험계획서가 승인을 기다린다
+
+Claude Code가 클라우드 세션에서 썼다. 먼저 `docs/reports/2026-12-24-composable-codes-plan.md`를 읽는다. 그 앞의 사정은 `docs/research-log.md`의 24일 항목과 `docs/reports/2026-12-23-neo-on-arc-design.md` 11절부터 14절에 있다.
+
+- 된 것. 계획서, 자료 생성기 `scripts/arc/joined_tasks.py`, 모델 코드의 패치 `scripts/arc/external/mdlarc_neo_joined.patch`, 자료와 학습과 측정의 스크립트 `scripts/arc/external/mdlarc_neo_joined_{make,run,measure}.sh`, 측정 `scripts/arc/mdl_joined.py`, 판정 `scripts/arc/mdl_joined_verdict.py`. CPU에서 작은 규모로만 돌려 봤다. GPU에서는 짧은 시험부터 한다.
+- 도는 것. 이 세션이 건 것은 없다. 서버에서 도는 run은 연구 로그의 24일 14:30부터 17:45 항목에 있다.
+- 사용자가 정할 것. 계획서 1절의 세 가지. 승인되면 `docs/decisions.md`에 적고 계획서 10절의 순서로 돌린다.
+- push. 이 세션은 `claude/serene-pascal-bg1668`에만 올린다. 서버에서 받는 명령은 계획서 10절에 있다.
+
 ## 2026-12-16 16:10, 두 트랙 8시간 자율 진행
 
 Claude Code가 썼다. 먼저 `docs/reports/2026-12-16-two-track-summary.md`를 읽는다. 진행 기록은 `docs/reports/2026-12-15-autoresearch-log.md`의 16일 13:20 이후 항목, 설계는 `docs/reports/2026-12-16-arc-stage3-programmer-design.md`와 `docs/decisions.md`의 16일 07:57 항목이다.

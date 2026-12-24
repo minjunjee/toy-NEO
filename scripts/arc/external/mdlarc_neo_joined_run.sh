@@ -10,10 +10,12 @@
 #   orderless  as beside, but every iteration reads all six codes at once
 #   halves     as beside, but the executor is handed codes 1 to 3 of the two that share the front and codes 4 to 6 of the two that share the back alone
 #   plain      Looped mdlARC without a program on the questions of `own`
-# All forms have the same number of sequences and none is trained on the 20 kept-out tasks. The files come from scripts/arc/joined_tasks.py (JOINED below).
+# All forms have the same number of sequences and none is trained on the 20 kept-out tasks. The model code and the files come from mdlarc_neo_joined_make.sh (JOINED below).
 # NEO is judged by votes over 80 views, as before; `plain` is ranked by likelihood too, as the two-stage run it is compared with, and reports both.
 # VIEWS=2 in the environment decodes 2 views, for a short test of the whole chain: VIEWS=2 mdlarc_neo_joined_run.sh try_beside_s42 0 beside 2 1
-# It then needs 57 GiB all the same. The run is refused when the GPU is held by another run or has less memory free.
+# It then needs 57 GiB all the same. The run is refused when its data are not there yet, or when the GPU is held by another run or has less memory free. With WAIT=1 in the
+# environment it looks again every five minutes instead, and starts once nothing stands in the way. No two runs should wait for the same GPU:
+#   WAIT=1 nohup scripts/arc/external/mdlarc_neo_joined_run.sh joined_rearc_s42 2 rearc > /data/minjun_dev/toy-NEO/runs_mdlarc/wait_joined_rearc_s42.log 2>&1 &
 set -e
 [ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
 case "$3" in rearc|own|beside|again|orderless|halves|plain) ;; *) echo "form rearc, own, beside, again, orderless, halves or plain"; exit 1;; esac
@@ -22,19 +24,26 @@ U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da
 E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; J=${JOINED:-/data/minjun_dev/toy-NEO/arc/joined}; W=$E/mdl_work/$1; C=$E/mdlARC_neo_joined
 EPOCHS=${4:-330}; SLEEP=${5:-180}; SEED=${6:-42}; NEED=57
 [ -d $W ] && { echo "$W exists"; exit 1; }
-[ -f $C/src/joined_stream.py ] || { echo "no $C with src/joined_stream.py: copy mdlARC_neo_spliced and apply mdlarc_neo_joined.patch with patch -p1"; exit 1; }
 A=$J/assets_stream; [ $3 = rearc ] && A=$J/assets_rearc
 STREAM=$J/stream_packed; [ $3 = again ] && STREAM=$J/stream_again_packed
-for F in challenges.json priv_challenges.json solutions.json rearc_challenges.json; do [ -e $A/$F ] || { echo "no $A/$F: joined_tasks.py assets"; exit 1; }; done
+ready() {                                                                       # can the run start now? If not it says why
+  local F P FREE
+  [ -f $C/src/joined_stream.py ] || { echo "no $C yet: mdlarc_neo_joined_make.sh"; return 1; }
+  for F in challenges.json priv_challenges.json solutions.json rearc_challenges.json; do [ -e $A/$F ] || { echo "no $A/$F yet: mdlarc_neo_joined_make.sh"; return 1; }; done
+  [ $3 = rearc ] || [ -e $STREAM/about.json ] || { echo "no $STREAM/about.json yet: mdlarc_neo_joined_make.sh"; return 1; }
+  for P in $(pgrep -u "$(id -u)" -f "launch_run.py --config"); do grep -qz "^CUDA_VISIBLE_DEVICES=${U[$2]}" /proc/$P/environ 2>/dev/null && { echo "GPU $2 is held by pid $P"; return 1; }; done
+  FREE=$(nvidia-smi --id=${U[$2]} --query-gpu=memory.free --format=csv,noheader,nounits 2>&1)
+  [[ $FREE =~ ^[0-9]+$ ]] || { echo "nvidia-smi does not tell the free memory of GPU $2: $FREE"; return 1; }
+  [ $((FREE / 1024)) -ge $NEED ] || { echo "GPU $2 has $((FREE / 1024)) GiB free, this run needs $NEED"; return 1; }
+}
+until ready "$@"; do [ -n "$WAIT" ] || exit 1; echo "$(TZ=Asia/Seoul date +%H:%M) $1 waits"; sleep ${EVERY:-300}; done
 [ $3 = rearc ] || $E/venv_mdl211/bin/python - $STREAM/about.json $EPOCHS <<'PY'
 import json, sys
 about = json.load(open(sys.argv[1]))
 if about["families an epoch"] != 152 or about["files"] < int(sys.argv[2]):
     sys.exit(f"the stream has {about['files']} epochs of {about['families an epoch']} families, this run needs {sys.argv[2]} of 152")
 PY
-for P in $(pgrep -u "$(id -u)" -f "launch_run.py --config"); do grep -qz "^CUDA_VISIBLE_DEVICES=${U[$2]}" /proc/$P/environ 2>/dev/null && { echo "GPU $2 is held by pid $P"; exit 1; }; done
-FREE=$(($(nvidia-smi --id=${U[$2]} --query-gpu=memory.free --format=csv,noheader,nounits) / 1024))
-[ $FREE -ge $NEED ] || { echo "GPU $2 has $FREE GiB free, this run needs $NEED"; exit 1; }
+[ -d $W ] && { echo "$W exists"; exit 1; }
 rsync -a --exclude runs --exclude assets --exclude __pycache__ $C/ $W/
 ln -sfn $E/mdlARC/assets_tmp $W/assets_tmp
 mkdir -p $W/specs/neo $W/assets
