@@ -1,4 +1,5 @@
 """Scores paired by task (scripts/arc/mdl_paired.py): shares of test inputs, either answer counts, and the interval covers a known difference."""
+import json
 import sys
 from pathlib import Path
 
@@ -23,3 +24,24 @@ def test_the_interval_is_paired():
     a = np.where(rng.random(400) < 0.1, 1.0, b)
     mean, low, high = m.difference(a, b)
     assert low > 0 and low < mean < high and high - low < 6 and m.difference(a, a) == [0, 0, 0]
+
+
+def test_the_two_evaluations_and_a_list_of_tasks(tmp_path, monkeypatch, capsys):
+    """Two runs that differ on the listed tasks only, and only after the second training."""
+    answer = lambda right: [{"attempt_1": [[1 if right else 2]], "attempt_2": [[3]]}]  # noqa: E731
+    names = [f"t{i}" for i in range(10)]
+    for run, late in (("a", names), ("b", names[4:])):
+        for evaluation, right in (("read_only", names[5:]), ("after_sleep", late)):
+            folder = tmp_path / run / "runs/x/evals" / evaluation
+            folder.mkdir(parents=True)
+            (folder / "submission.json").write_text(json.dumps({n: answer(n in right) for n in names}))
+            (folder / "score.json").write_text(json.dumps({"percentage": 100 * len(right) / 10}))
+    (tmp_path / "solutions.json").write_text(json.dumps({n: [[[1]]] for n in names}))
+    (tmp_path / "listed.json").write_text(json.dumps(names[:4]))
+    monkeypatch.setattr(m, "WORK", tmp_path), monkeypatch.setattr(m, "SOLUTIONS", tmp_path / "solutions.json")
+    for evaluation, apart, inside, outside in (("read_only", 0, 0, 0), ("after_sleep", 40, 100, 0)):
+        monkeypatch.setattr(sys, "argv", ["mdl_paired.py", "a", "b", "--evaluation", evaluation, "--apart", str(tmp_path / "listed.json")])
+        m.main()
+        got = json.loads(capsys.readouterr().out)
+        gap = lambda part: part["difference, first less second, 95%"]["a - b"][0]  # noqa: E731
+        assert (gap(got), gap(got["in listed"]), gap(got["not in listed"])) == (apart, inside, outside) and (got["in listed"]["tasks"], got["not in listed"]["tasks"]) == (4, 6)

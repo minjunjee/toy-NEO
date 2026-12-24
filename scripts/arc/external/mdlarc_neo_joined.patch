@@ -1,0 +1,308 @@
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache -x .git mdlARC_neo_spliced/src/build.py mdlARC_neo_joined/src/build.py
+--- mdlARC_neo_spliced/src/build.py	2026-12-24 06:08:33.257086030 +0000
++++ mdlARC_neo_joined/src/build.py	2026-12-24 07:23:43.362949184 +0000
+@@ -16,6 +16,9 @@
+ import distributed_training as distributed
+ 
+ from common import (
++    JOINED,
++    JOINED_ASK,
++    JOINED_LIKE,
+     OUTPUT_RULES,
+     SPLICED,
+     SPLICED_PLACE,
+@@ -580,6 +583,14 @@
+                 from spliced_programs import recorded as put_together
+                 if checkpoint.get("spliced") != put_together(SPLICED, SPLICED_PLACE):
+                     raise ValueError(f"The checkpoint was trained with spliced programs {checkpoint.get('spliced')}, this run asks for {put_together(SPLICED, SPLICED_PLACE)}; set MDLARC_NEO_SPLICED as it was.")
++            if not is_eval and dataset.has_rearc_train_sampling and (JOINED or JOINED_LIKE):
++                from joined_stream import recorded as stream_of
++                if checkpoint is not None and get_checkpoint_mode(args) == "resume" and checkpoint.get("joined") != stream_of(JOINED, JOINED_ASK, JOINED_LIKE):
++                    raise ValueError(f"The checkpoint was trained with the stream {checkpoint.get('joined')}, this run asks for {stream_of(JOINED, JOINED_ASK, JOINED_LIKE)}.")
++                dataset.joined_ask, dataset.joined_like = JOINED_ASK if JOINED else "", JOINED_LIKE
++                dataset.iterations = int(getattr(config, "loop_iterations", 0) or getattr(args, "loop_iterations", 6))
++                print(f"Joined tasks in the place of RE-ARC: {JOINED}, asked {JOINED_ASK} (joined_stream.py)." if JOINED else
++                      f"RE-ARC with {JOINED_LIKE:g} of its questions in the form of the stream's asked tasks (joined_stream.py).")
+             if not is_eval and SPLICED:
+                 dataset.spliced = SPLICED
+                 dataset.iterations = int(getattr(config, "loop_iterations", 0) or getattr(args, "loop_iterations", 6))
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache -x .git mdlARC_neo_spliced/src/common.py mdlARC_neo_joined/src/common.py
+--- mdlARC_neo_spliced/src/common.py	2026-12-24 06:08:33.257400180 +0000
++++ mdlARC_neo_joined/src/common.py	2026-12-24 10:03:02.777080994 +0000
+@@ -138,6 +138,14 @@
+     raise ValueError("MDLARC_NEO_SPLICED is a share between 0 and 1, MDLARC_NEO_SPLICED_PLACE first or off.")
+ if SPLICED and (OUTPUT_RULES or PROGRAM == "off" or CROSS_TAIL != 1 or CODE_PASSES != "split" or PROGRAM_LENGTH):
+     raise ValueError("MDLARC_NEO_SPLICED needs a program with one code an iteration, MDLARC_NEO_CROSS_TAIL=1 and MDLARC_NEO_CODE_PASSES=split, and excludes MDLARC_NEO_OUTPUT_RULES.")
++# A stream of tasks joined of parts stands in the place of RE-ARC (joined_stream.py). JOINED_LIKE asks that share of RE-ARC's own questions in the same form: the control.
++JOINED = os.environ.get("MDLARC_NEO_JOINED", "").strip()
++JOINED_ASK = os.environ.get("MDLARC_NEO_JOINED_ASK", "own").strip().lower()
++JOINED_LIKE = float(os.environ.get("MDLARC_NEO_JOINED_LIKE", "0"))
++if JOINED_ASK not in ("plain", "own", "beside", "halves") or not 0.0 <= JOINED_LIKE <= 1.0 or (JOINED and (JOINED_LIKE or OUTPUT_RULES or SPLICED)):
++    raise ValueError("MDLARC_NEO_JOINED_ASK is plain, own, beside or halves; MDLARC_NEO_JOINED_LIKE is a share and stands without MDLARC_NEO_JOINED; neither goes with OUTPUT_RULES or SPLICED.")
++if JOINED_ASK == "halves" and (not JOINED or PROGRAM == "off" or PROGRAM_READ != "step" or CROSS_TAIL != 1 or CODE_PASSES != "split"):
++    raise ValueError("MDLARC_NEO_JOINED_ASK=halves needs MDLARC_NEO_JOINED and a program with one code an iteration, MDLARC_NEO_CROSS_TAIL=1 and MDLARC_NEO_CODE_PASSES=split.")
+ IGNORE_INDEX = -100
+ 
+ AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
+@@ -1070,6 +1078,8 @@
+     spliced = 0.0  # share of the known tasks' training sequences whose program is put together from two readings (spliced_programs.py); build.py sets it for training only
+     iterations = 6  # of the loop, for the places of such a program; set beside it
+     output_rules = 0.0  # share of the training sequences whose outputs get one more operation; build.py sets it for training only
++    joined_ask = ""  # how the asked tasks of a stream of joined tasks are asked (joined_stream.py): plain, own, beside or halves; build.py sets it for training only
++    joined_like = 0.0  # share of RE-ARC's questions that are asked in the form of the stream's asked tasks; build.py sets it for training only
+ 
+     def __init__(
+         self,
+@@ -1158,9 +1168,14 @@
+         challenges = load_challenges(self.source_path)
+         rearc_challenges = (
+             load_challenges(self.rearc_source_path)
+-            if self.rearc_source_path is not None
++            if self.rearc_source_path is not None and not JOINED
+             else {}
+         )
++        joined = {}
++        if JOINED and self.rearc_source_path is not None:                       # training only, as RE-ARC is
++            from joined_stream import slots
++            joined = slots(Path(JOINED))
++            rearc_challenges = {task_id: {"train": pairs} for task_id, pairs in joined.items()}
+         rearc_task_ids = set(rearc_challenges.keys())
+         nvarc_source_paths = scan_nvarc_dir(self.nvarc_training_dir)
+         for task_id, source_path in scan_nvarc_dir(self.nvarc_full_dir).items():
+@@ -1242,11 +1257,11 @@
+                 if allow_missing_tasks:
+                     continue
+                 raise ValueError(f"Task id '{task_id}' was not found in the loaded challenge files.")
+-            train_pairs = list(task.get("train", []))
++            train_pairs = joined[task_id] if task_id in joined else list(task.get("train", []))
+             self.pairs_by_task[task_id] = train_pairs
+             self.test_pairs_by_task[task_id] = list(task.get("test", []))
+-            self.task_colors[task_id] = extract_task_colors(task)
+-            self.task_output_only_colors[task_id] = extract_task_output_only_colors(task)
++            self.task_colors[task_id] = list(range(10)) if task_id in joined else extract_task_colors(task)      # the palette of a question comes from its own pairs
++            self.task_output_only_colors[task_id] = [] if task_id in joined else extract_task_output_only_colors(task)
+             if is_rearc_task:
+                 if "train" in splits:
+                     if train_pairs:
+@@ -1289,7 +1304,7 @@
+         if max_seq_len is None:
+             # Reserve full-size grids and one target in addition to the demos.
+             # This is a capacity limit, not padding or a preallocated buffer.
+-            counts = [len(pairs) for pairs in self.pairs_by_task.values()]
++            counts = [min(len(pairs), 50) if task_id in joined else len(pairs) for task_id, pairs in self.pairs_by_task.items()]
+             self.max_seq_len = self.context_capacity(max(counts, default=0))
+ 
+     @property
+@@ -1411,6 +1426,11 @@
+                 self.seed, example.task_id, example.split, example.pair_index, "spliced-v1", int(visit)), self.spliced, self.iterations, SPLICED_PLACE)
+             if changed is not None:
+                 demos, pair, places, early = changed
++        if example.is_rearc and (self.joined_ask in ("own", "beside", "halves") or self.joined_like and not self.joined_ask):
++            early = False
++            if self.joined_ask == "halves" and self.in_form(example, visit):
++                from joined_stream import places as of_four
++                places = of_four(self.iterations)
+         token_tensor, target_sep = self.build_context_sequence(
+             example, pair, int(transform_index or 0), mapping, visit=visit,
+             scale=self.training_scale_factor(example, pair, visit, demos), demos=demos,
+@@ -1423,6 +1443,16 @@
+         positions = compute_positions_3d(token_tensor.unsqueeze(0), mask).squeeze(0)
+         return token_tensor, target_sep, positions, places, early
+ 
++    def in_form(self, example: SequenceExample, visit: int) -> bool:
++        """Is this a question about the asked task of a family, or one of RE-ARC that is asked like it? Four pairs are shown with it."""
++        if self.joined_ask in ("own", "beside", "halves"):
++            from joined_stream import asked
++            return asked(example.pair_index)
++        if self.joined_like and not self.joined_ask:
++            from joined_stream import alike
++            return alike(self.seed, example.task_id, example.pair_index, visit, self.joined_like)
++        return False
++
+     def output_rule(self, example: SequenceExample, target: Dict[str, object], visit: int):
+         """The operation every output of this training sequence goes through, or None (output_rules.py)."""
+         if not self.output_rules or example.split != "train" or target.get("output") is None:
+@@ -1446,13 +1476,16 @@
+         leave-one-out. The draw comes from a private seed of (task, pair, visit); no shared
+         RNG is consumed. Dense contexts keep their balanced two-demo schedule.
+         """
++        if self.joined_ask:
++            from joined_stream import shown
++            return shown(self.seed, example.task_id, example.pair_index, self.joined_ask, self.rearc_max_demos)
+         pairs = self.demonstration_pairs(example)
+         eligible = [i for i, pair in enumerate(pairs)
+                     if pair.get("output") is not None and i != example.pair_index]
+         if not eligible:
+             return ()
+         upper = max(1, min(int(getattr(self, "rearc_max_demos", DEFAULT_REARC_MAX_DEMOS)), len(eligible)))
+-        lower = min(upper, max(2, (upper + 1) // 2))
++        lower = upper if self.in_form(example, visit) else min(upper, max(2, (upper + 1) // 2))
+         rng = random.Random(schedule_seed(
+             self.seed, example.task_id, "rearc-demos-v1", int(example.pair_index), int(visit)))
+         count = rng.randint(lower, upper)
+@@ -1711,7 +1744,7 @@
+             )
+             if example is None:
+                 raise ValueError(f"Unexpected dropped lazy example for {task_id}:{pair_index}.")
+-            if is_rearc:
++            if is_rearc and not self.joined_ask:                                 # a pair of the stream is asked about once
+                 self.rearc_example_cache[cache_key] = example
+             return self._with_augment_epoch_override(
+                 example,
+@@ -2040,13 +2073,17 @@
+             ("regular", index, epoch_i) for index in self.regular_train_indices
+         ]
+         for example_id in sorted(self.rearc_pair_counts_by_example_id.keys()):
+-            sampled_pairs = self._sample_pairs_for_epoch(
+-                source="rearc",
+-                example_id=example_id,
+-                pair_count=self.rearc_pair_counts_by_example_id[example_id],
+-                pairs_per_epoch=self.rearc_pairs_per_task,
+-                epoch_index=epoch_i,
+-            )
++            if JOINED:
++                from joined_stream import questions
++                sampled_pairs = questions(self.seed, self.task_ids[example_id], self.rearc_pair_counts_by_example_id[example_id], epoch_i)
++            else:
++                sampled_pairs = self._sample_pairs_for_epoch(
++                    source="rearc",
++                    example_id=example_id,
++                    pair_count=self.rearc_pair_counts_by_example_id[example_id],
++                    pairs_per_epoch=self.rearc_pairs_per_task,
++                    epoch_index=epoch_i,
++                )
+             indices.extend(
+                 ("rearc", example_id, pair_index, augment_epoch)
+                 for pair_index, augment_epoch in sampled_pairs
+@@ -2254,7 +2291,7 @@
+     cu_seqlens[1:] = torch.cumsum(seq_lengths, dim=0)
+     prefix_layout = packed_prefix_layout_for_batch(
+         input_ids, cu_seqlens, sep_indices, getattr(dataset, "attention_pattern", "dense"))
+-    if getattr(dataset, "spliced", 0.0) and "code_once_plan" in prefix_layout:          # always there while training with it, so that nothing is compiled twice
++    if (getattr(dataset, "spliced", 0.0) or getattr(dataset, "joined_ask", "") in ("own", "beside", "halves") or getattr(dataset, "joined_like", 0.0)) and "code_once_plan" in prefix_layout:          # always there while training with it, so that nothing is compiled twice
+         plan, usual = prefix_layout["code_once_plan"], list(range(dataset.iterations + 1))
+         many = torch.bincount(plan["pair_sequence"], minlength=batch_size).tolist()
+         plan["code_place"] = torch.tensor([row for place, n in zip(places, many) for row in (place or [usual] * n)], dtype=torch.long).view(-1, dataset.iterations + 1)
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache -x .git mdlARC_neo_spliced/src/joined_stream.py mdlARC_neo_joined/src/joined_stream.py
+--- mdlARC_neo_spliced/src/joined_stream.py	1970-01-01 00:00:00.000000000 +0000
++++ mdlARC_neo_joined/src/joined_stream.py	2026-12-24 10:03:02.775018461 +0000
+@@ -0,0 +1,105 @@
++"""A stream of tasks put together from parts of known ones, in the place of RE-ARC (toy-NEO, 2026-12-24). scripts/arc/joined_tasks.py makes the files.
++
++MDLARC_NEO_JOINED=<folder with cells.npy, pairs.npy and about.json>. An epoch holds 152 families of five tasks with ten pairs each. The asked task is the front of one known program
++and the back of another. Two tasks share its front and have other backs, two share its back and have other fronts. The pairs come in this epoch only.
++
++A family gives 25 questions in its epoch, 9 about the asked task and 4 about each source, so that an epoch has the 3,800 that RE-ARC has on 380 tasks. A question about a source
++shows two to four other pairs of the same task, as RE-ARC's questions do. The runs differ in the questions about the asked task alone, each from the one before in one thing:
++
++  MDLARC_NEO_JOINED_ASK=own      four other pairs of the asked task
++  MDLARC_NEO_JOINED_ASK=beside   one pair of each of the four sources. Every pair hands over all its codes, side by side as always. No pair shows the asked rule: it is the part that
++                                 two of the four programs have in common, followed by the part that the other two have in common
++  MDLARC_NEO_JOINED_ASK=halves   the same pairs, but of the two that share the front the executor is handed the codes of the first half of the iterations alone, of the two that
++                                 share the back those of the second half. A code now has to be the part and nothing else of the task it was written for
++
++In all three the losses after the earlier iterations are left out for all questions of the stream. They ask for the whole answer after the first code already, which makes the first
++code the name of the whole task, and with a program in halves the answer cannot be known before the back has been read. MDLARC_NEO_JOINED_ASK=plain keeps them and asks the asked
++task like any other, for a model without a program.
++MDLARC_NEO_JOINED_LIKE=<share> is the run on RE-ARC that these are compared with: that share of its questions gets four pairs, 9/25 = 0.36, and none has the earlier losses.
++
++What the model is told and was not told before (weak supervision): that these four pairs hold the parts of the asked rule, in twos. With `beside` it is not told which pairs share
++which part, because the network has no number of a pair (group_attention.role_positions); with `halves` the places that are handed over tell it. It is never told the name of a part,
++a program or where one was cut. Some sources show the value that the front computes, drawn on a grid (joined_tasks.py, DRAWN).
++"""
++from __future__ import annotations
++
++import json
++import random
++from collections.abc import Sequence
++from pathlib import Path
++
++import numpy as np
++
++from pair_identity import schedule_seed
++
++PREFIX, TASKS, PAIRS = "joined_", 5, 10
++QUESTIONS = (9, 4, 4, 4, 4)                                                    # of the asked task, of its two front sources, of its two back sources
++BLOCK = TASKS * PAIRS                                                          # the pairs of a family
++FORMAT = "joined-v1"
++
++
++class Slot(Sequence):
++    """The pairs of the families that stand at one place of their epochs, epoch after epoch. Read from the files when they are asked for."""
++
++    def __init__(self, cells, pairs, slot: int, families: int) -> None:
++        self.cells, self.pairs, self.slot, self.families = cells, pairs, slot, families
++
++    def __len__(self) -> int:
++        return len(self.pairs) // self.families
++
++    def __getitem__(self, i: int) -> dict:
++        if not 0 <= i < len(self):
++            raise IndexError(i)
++        epoch, within = divmod(int(i), BLOCK)
++        row = self.pairs[(epoch * self.families + self.slot) * BLOCK + within].tolist()
++        return {side: self.cells[at: at + rows * columns].reshape(rows, columns).tolist() for side, (at, rows, columns) in zip(("input", "output"), (row[:3], row[3:]))}
++
++
++def slots(folder: Path) -> dict:
++    """task id -> its pairs"""
++    cells, pairs = (np.load(Path(folder) / name, mmap_mode="r") for name in ("cells.npy", "pairs.npy"))
++    families = json.loads((Path(folder) / "about.json").read_text())["families an epoch"]
++    if len(pairs) % (families * BLOCK):
++        raise ValueError(f"{folder}: {len(pairs)} pairs are no whole epochs of {families} families of {BLOCK} pairs")
++    return {f"{PREFIX}{s:03d}": Slot(cells, pairs, s, families) for s in range(families)}
++
++
++def questions(seed: int, task: str, count: int, epoch: int) -> list:
++    """[(pair, visit 0)] asked of a slot in an epoch: pairs of that epoch's family only, every one for the first and the last time."""
++    if (epoch + 1) * BLOCK > count:
++        raise ValueError(f"epoch {epoch} is past the end of the stream, which has {count // BLOCK}")
++    rng = random.Random(schedule_seed(seed, task, "joined-questions-v1", int(epoch)))
++    return [(epoch * BLOCK + t * PAIRS + i, 0) for t, many in enumerate(QUESTIONS) for i in sorted(rng.sample(range(PAIRS), many))]
++
++
++def asked(pair_index: int) -> bool:
++    """Is this a pair of the asked task of its family?"""
++    return pair_index % BLOCK < PAIRS
++
++
++def shown(seed: int, task: str, pair_index: int, ask: str, most: int) -> tuple:
++    """The pairs shown with a question."""
++    rng = random.Random(schedule_seed(seed, task, "joined-demos-v1", int(pair_index)))
++    start = pair_index - pair_index % BLOCK
++    if asked(pair_index) and ask in ("beside", "halves"):
++        return tuple(start + t * PAIRS + rng.randrange(PAIRS) for t in range(1, TASKS))
++    own = start + pair_index % BLOCK // PAIRS * PAIRS
++    others = [i for i in range(own, own + PAIRS) if i != pair_index]
++    many = 4 if asked(pair_index) else rng.randint(max(2, (most + 1) // 2), most)
++    return tuple(sorted(rng.sample(others, many)))
++
++
++def places(iterations: int) -> list:
++    """For the four pairs of a program put together from halves, which of its own codes the executor reads in iterations 0 (the blank), 1, .., last."""
++    half = iterations // 2
++    return [[t if t <= half else 0 for t in range(iterations + 1)]] * 2 + [[t if t > half else 0 for t in range(iterations + 1)]] * 2
++
++
++def alike(seed: int, task: str, pair_index: int, visit: int, share: float) -> bool:
++    """Is this one of the RE-ARC questions that are asked the way the asked tasks of the stream are?"""
++    return random.Random(schedule_seed(seed, task, "joined-like-v1", int(pair_index), int(visit))).random() < share
++
++
++def recorded(folder: str, ask: str, like: float):
++    """What a checkpoint says about it; None without."""
++    return {"stream": Path(folder).name if folder else "", "ask": ask if folder else "", "like": float(like), "form": FORMAT} if folder or like else None
+diff -ruN -x __pycache__ -x runs -x assets -x assets_tmp -x .pytest_cache -x .git mdlARC_neo_spliced/src/train.py mdlARC_neo_joined/src/train.py
+--- mdlARC_neo_spliced/src/train.py	2026-12-24 06:08:33.258159495 +0000
++++ mdlARC_neo_joined/src/train.py	2026-12-24 07:23:43.367960069 +0000
+@@ -2042,6 +2042,10 @@
+     if getattr(dataset, "output_rules", 0.0):
+         from output_rules import recorded
+         checkpoint["output_rules"] = recorded(dataset.output_rules)
++    if getattr(dataset, "joined_ask", "") or getattr(dataset, "joined_like", 0.0):
++        from common import JOINED
++        from joined_stream import recorded as stream_of
++        checkpoint["joined"] = stream_of(JOINED, dataset.joined_ask, dataset.joined_like)
+     if getattr(dataset, "spliced", 0.0):
+         from common import SPLICED_PLACE
+         from spliced_programs import recorded as put_together
