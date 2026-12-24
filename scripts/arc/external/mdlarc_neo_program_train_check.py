@@ -10,7 +10,9 @@ gradient of the codes is one codebook loss a batch; every parameter of the progr
 means follow the batches; a move touches only codes under the threshold and never makes two equal ones; the logged line is right; the
 checkpoint holds the program and a resumed run ends where the uninterrupted one does. Under MDLARC_NEO_PROGRAM_WRITE=executed also the logged
 numbers of output tokens that the codes leave missing. Written after the review of 2026-12-23, from the
-reviewer's own test.
+reviewer's own test. Under MDLARC_NEO_PROGRAM_CODES=n every one of the n codes of an iteration is checked as one code was, and the logged figures
+by step and by slot, told and agree among them, are counted again by hand. MDLARC_NEO_SPLICED may be set (base only): then the operation's codes must
+stand in iteration 1 of the changed sequences, and with MDLARC_NEO_SPLICED_PLACE=off nowhere but at their own places.
 """
 import argparse
 import contextlib
@@ -18,6 +20,7 @@ import io
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import torch
@@ -34,6 +37,7 @@ from common import PROGRAM, PROGRAM_LENGTH  # noqa: E402
 
 torch.cuda.set_per_process_memory_fraction(0.03)
 BOOK, EPOCHS = PROGRAM == "codes", 3
+SLOTS = getattr(common, "PROGRAM_CODES", 1)                 # codes an iteration
 EXECUTED = common.PROGRAM_WRITE == "executed"                # one matrix and mean for all steps, and the numbers of tokens left missing
 scope, batch, accum = {"base": ("model", 4, 2), "rearc": ("blocks", 2, 4)}[setting]
 spec = json.loads(Path("/data/minjun_dev/toy-NEO/arc/external/mdlARC/specs/data_squeeze/arc1_d384x6.json" if setting == "base" else "/home/minjun_dev/toy-NEO/configs/arc_mdl/repro_rearc_b16.json").read_text())
@@ -69,7 +73,7 @@ def watched(model, args=None, **more):
                 near = F.normalize(codes, dim=-1)
                 chosen = (vectors @ near.detach().t()).argmax(-1)
                 pull = (near[chosen] - vectors).square().mean()
-                r.update(same=bool(torch.equal(chosen, got["code_chosen"])), eager=float(1.25 * pull.detach()), gradient=torch.autograd.grad(pull, codes)[0], chosen=got["code_chosen"].clone())
+                r.update(same=bool(torch.equal(chosen, got["code_chosen"])), eager=float(1.25 * pull.detach()), gradient=torch.autograd.grad(pull, codes)[0], chosen=got["code_chosen"].clone(), sequence=got["code_sequence"].tolist())
             r["memory"] = torch.cuda.memory_allocated()
             seen["forward"].append(r)
     compiled.register_forward_hook(after)
@@ -77,6 +81,40 @@ def watched(model, args=None, **more):
     return compiled, kinds
 
 
+SPLICED_ROWS = dict(pairs=0, changed=0, wrong=0, off=0.0)
+if common.SPLICED:                                          # what the executor is handed, against the codes, by a plain loop. The batches are read as the loader makes them
+    from tinytransformer import TinyTransformer
+
+    def handed_over(batch, model):
+        plan = batch["prefix_layout"]["code_once_plan"]
+        got = {}
+        run = TinyTransformer._programmer_codes
+
+        def noting(self, *a, **k):
+            got["reads"], got["written"] = run(self, *a, **k)
+            return got["reads"], got["written"]
+        TinyTransformer._programmer_codes = noting
+        coarse, torch.backends.cuda.matmul.allow_tf32 = torch.backends.cuda.matmul.allow_tf32, False       # training rounds the products of matrices to 10 bits; here they are compared
+        try:
+            model.eval()
+            with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
+                model(input_ids=batch["input_ids"].cuda(), example_ids=batch["example_ids"].cuda(), sep_indices=batch["sep_indices"].cuda(), positions_3d=batch["positions_3d"].cuda(), cu_seqlens=batch["cu_seqlens"].cuda(),
+                      max_seqlen=batch["max_seqlen"], dihedral_ids=batch["dihedral_ids"].cuda(), prefix_layout=batch["prefix_layout"])
+        finally:
+            TinyTransformer._programmer_codes = run
+            model.train()
+        p = model.program
+        values = F.normalize(p.codes.float(), dim=-1)[got["written"]["code_chosen"]] if BOOK else F.normalize(got["written"]["code_raw"].float() - p.centre, dim=-1)
+        unit = lambda v: v / v.square().mean(-1, keepdim=True).sqrt()  # noqa: E731
+        for pair, row in enumerate(plan["code_place"].tolist()):
+            own = [p.blank.float()] + [sum(values[pair, t * SLOTS + k] @ (p.write[k] if SLOTS > 1 else p.write).float() for k in range(SLOTS)) for t in range(3)]
+            want = torch.stack([unit(own[t]) for t in row])
+            off = float((want - got["reads"][pair].float()).abs().max())
+            SPLICED_ROWS["pairs"] += 1
+            SPLICED_ROWS["off"] = max(SPLICED_ROWS["off"], off)
+            SPLICED_ROWS["changed"] += row != [0, 1, 2, 3]
+            SPLICED_ROWS["wrong"] += off > 1e-5 or row not in ([0, 1, 2, 3], [0, 0, 1, 2], [0, 1, 0, 0])
+        torch.backends.cuda.matmul.allow_tf32 = coarse
 train.compile_training_model = watched
 backward, clip_all, count, restart = torch.Tensor.backward, nn.utils.clip_grad_norm_, neo_program.Program.count, neo_program.Program.restart
 
@@ -136,6 +174,10 @@ def go(config):
     with contextlib.redirect_stdout(Both()):
         model, dataset, loader, device, path = build.build_model_and_data(config)
         train.train_model(config, model=model, dataloader=loader, dataset=dataset, device=device, data_path=path)
+    if common.SPLICED:
+        for number, batch in enumerate(loader):
+            if number < 12:
+                handed_over(batch, model)
     return model
 
 
@@ -153,6 +195,12 @@ for i, (f, b) in enumerate(zip(runs, seen["backward"])):
     assert not PRACTICE or f["practice_loss"] > 0
 assert max(seen["centre"]) < 1e-6
 assert all(n == (j + 1) * accum and held and all(g is not None and float(g.abs().sum()) > 0 and bool(torch.isfinite(g).all()) for g in grads.values()) for j, (n, grads, held) in enumerate(updates))
+if SLOTS > 1:
+    assert all(grads["read"].shape[0] == 3 * SLOTS and grads["write"].shape[0] == SLOTS and bool((grads["read"].abs().sum((1, 2)) > 0).all()) and bool((grads["write"].abs().sum((1, 2)) > 0).all()) for _, grads, _ in updates)
+    print(f"every update moves the read matrix of each of the {3 * SLOTS} places and the write matrix of each of the {SLOTS} slots")
+if common.SPLICED:
+    assert (SPLICED_ROWS["changed"] > 0) == (common.SPLICED_PLACE == "first") and SPLICED_ROWS["pairs"] > 0 and SPLICED_ROWS["wrong"] == 0, SPLICED_ROWS       # placed off: every pair hands over its own program in its own order
+    print(f"spliced programs: in {SPLICED_ROWS['changed']} of {SPLICED_ROWS['pairs']} pairs' programs the executor was handed other iterations' codes, each time those its place names, within {SPLICED_ROWS['off']:.0e}")
 print(f"loss: every part once in {len(runs)} batches; {len(updates)} updates; every parameter of the program has a gradient and is clipped; means follow the batches")
 if BOOK:
     assert all(f["same"] for f in runs) and max(abs(f["code_loss"] - f["eager"]) for f in runs) < 1e-6, "the compiled model must see the codes and means as they are now"
@@ -161,13 +209,45 @@ if BOOK:
         assert float((grads["codes"] - want).norm() / want.norm()) < 1e-4
     moves = seen["moves"]
     assert moves and sum(m for *_, m in moves) > 0 and max(u for u, *_ in moves) < train.BOOK_RESTART_UNTIL * len(updates) + 1
-    lines = re.findall(r"codebook epoch=(\d+) loss=([\d.]+) used=(\d+)/64 evenly=(\d+) evenly_by_step=(\S+) shared=(\d+)/(\d+) nearest=([\d.]+) moved=(\d+)", said.getvalue())
+    lines = re.findall(r"codebook epoch=(\d+) loss=([\d.]+) used=(\d+)/64 evenly=(\d+) evenly_by_step=(\S+) shared=(\d+)/(\d+) nearest=([\d.]+)" + (r" shared_within_slots=(\d+)/(\d+) evenly_by_slot=(\S+) shared_by_slots=(\d+)/(\d+)" if SLOTS > 1 else "()()()()()")
+                       + r" moved=(\d+) told=(\S+) agree=(\S+)" + (r" told_by_slot=(\S+) agree_by_slot=(\S+) told_inside=(\S+)" if SLOTS > 1 else "()()()"), said.getvalue())
     assert len(lines) == EPOCHS
-    for e, loss, used, even, by_step, shared, live, _, moved in lines:
+
+    def told_by(before, here):
+        """How often a code is the one most of the OTHER programs with the same code before it have, by hand; the smallest number wins a tie."""
+        right = 0
+        for i, (b, h) in enumerate(zip(before, here)):
+            others = Counter(k for j, (c, k) in enumerate(zip(before, here)) if c == b and j != i)
+            right += bool(others) and min(others, key=lambda k: (-others[k], k)) == h
+        return right / len(here)
+
+    def agree_at(sequence, codes):
+        same = [codes[i] == codes[j] for i in range(len(codes)) for j in range(i) if sequence[i] == sequence[j]]
+        return sum(same) / len(same)
+
+    near = lambda text, values: all(abs(float(a) - b) < 0.0051 for a, b in zip(text.split("/"), values, strict=True))  # noqa: E731
+    mean = lambda values: sum(values) / len(values)  # noqa: E731
+    for e, loss, used, even, by_step, shared, live, _, within, within_live, by_slot, slots_shared, slots_live, moved, told, agree, told_slot, agree_slot, told_inside in lines:
         e = int(e) - 1
         mine = runs[e * per: (e + 1) * per]
-        table = torch.stack([torch.bincount(torch.cat([f["chosen"][:, s] for f in mine]), minlength=64) for s in range(PROGRAM_LENGTH or 3)]).double()
+        table = torch.stack([torch.bincount(torch.cat([f["chosen"][:, s] for f in mine]), minlength=64) for s in range((PROGRAM_LENGTH or 3) * SLOTS)]).double()
         spread = lambda row: float(torch.exp(-sum(q * q.log() for q in row[row > 0] / row.sum())))  # noqa: E731
+        if SLOTS > 1:                                       # every place alone; the steps of a slot together; then the slots of a step together
+            pairs = Counter((k, code) for t in range(3) for k in range(SLOTS) for code in range(64) if table[t * SLOTS + k, code] >= 0.1 * table[t * SLOTS + k].sum() / 64)
+            assert int(within) == sum(steps > 1 for steps in pairs.values()) and int(within_live) == len(pairs)
+            slot_table = torch.stack([sum(table[t * SLOTS + k] for t in range(3)) for k in range(SLOTS)])
+            table = torch.stack([sum(table[t * SLOTS + k] for k in range(SLOTS)) for t in range(3)])
+            slot_holds = slot_table >= 0.1 * slot_table.sum(1, keepdim=True) / 64
+            assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_slot.split("/"), slot_table, strict=True))
+            assert int(slots_shared) == int((slot_holds.sum(0) > 1).sum()) and int(slots_live) == int(slot_holds.any(0).sum())
+        columns = torch.cat([f["chosen"] for f in mine]).t().tolist()
+        sequence = [(n, int(s)) for n, f in enumerate(mine) for s in f["sequence"]]
+        before = [told_by(columns[i - SLOTS], columns[i]) for i in range(SLOTS, len(columns))]
+        equal = [agree_at(sequence, column) for column in columns]
+        assert near(told, [mean(before[i: i + SLOTS]) for i in range(0, len(before), SLOTS)]) and near(agree, [mean(equal[i: i + SLOTS]) for i in range(0, len(equal), SLOTS)])
+        if SLOTS > 1:
+            assert near(told_slot, [mean(before[k::SLOTS]) for k in range(SLOTS)]) and near(agree_slot, [mean(equal[k::SLOTS]) for k in range(SLOTS)])
+            assert near(told_inside, [mean([told_by(columns[t * SLOTS + k - 1], columns[t * SLOTS + k]) for t in range(3)]) for k in range(1, SLOTS)])
         holds = table >= 0.1 * table.sum(1, keepdim=True) / 64
         assert abs(float(loss) - sum(f["code_loss"] for f in mine) / per) < 2e-5 and int(used) == int((table.sum(0) > 0).sum()) and abs(int(even) - spread(table.sum(0))) < 1
         assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_step.split("/"), table)) and int(shared) == int((holds.sum(0) > 1).sum()) and int(live) == int(holds.any(0).sum())
@@ -208,4 +288,4 @@ print(f"checkpoint holds the program; a run resumed after epoch {EPOCHS - 1} end
 for i, ((loss, codes), f) in enumerate(zip(before[: 2 * accum], seen["forward"])):
     assert abs(loss - f["output_loss"]) < (1e-6 if i < accum else 5e-3) * loss and (codes is None or i >= accum or torch.equal(codes, f["chosen"])), (i, loss, f["output_loss"])
 print(f"the first {accum} batches after the resume are the same to the last digit, the next {accum} within 0.5% of the loss")
-print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}")
+print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}, {SLOTS} codes an iteration" + (f", spliced {common.SPLICED:g}" if common.SPLICED else ""))

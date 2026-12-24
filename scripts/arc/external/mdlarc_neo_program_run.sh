@@ -1,7 +1,7 @@
 #!/bin/bash
-# mdlarc_neo_program_run.sh <name> <GPU 0-3> <setting: base|rearc> <program: codes|vectors> [codebook entries] [code dimensions] [codes a step] [epochs] [skip evals 0|1] [batch] [accumulation] [training seed]
+# mdlarc_neo_program_run.sh <name> <GPU 0-3> <setting: base|rearc> <program: codes|vectors> [codebook entries] [code dimensions] [programs a pair] [epochs] [skip evals 0|1] [batch] [accumulation] [training seed]
 # One training and evaluation of NEO on ARC (docs/reports/2026-12-23-neo-on-arc-design.md) in the modified copy mdlARC_neo_program:
-# a demonstration pair is read alone, its end state is written as a program of one code (or of <codes a step>) for each of the six
+# a demonstration pair is read alone, its end state is written as a program of one code (or of PROGRAM_CODES, below) for each of the six
 # loop iterations, and the test side reads the code of its iteration and nothing else of the demonstrations.
 #   base    the RE-ARC-free author setting (specs/data_squeeze/arc1_d384x6.json): 907 tasks with answers and the demonstrations of
 #           the 400 evaluation tasks; the run it is compared with is neo_once_base
@@ -11,8 +11,8 @@
 # decodes 2 views instead of 80 and BESIDE=1 lets the run start beside another one, both for a short test of the whole chain only; SOURCE names another copy of the code. The run is refused when the GPU has less memory free than it
 # will need: 55 GiB (base) or 44 GiB (rearc) to train, scaled with the batch, and 57 GiB to decode 80 views (the comparison runs peaked at 53.5 and
 # 52.9 GiB there), whichever is more. PROGRAM_WRITE=executed takes a quarter more to train.
-# More than one code a step: each of the pair's last <codes a step> tokens writes a program of its own, and the run it is compared with
-# is neo_once_tail<codes a step>_base.
+# More than one program a pair: each of the pair's last <programs a pair> tokens writes one, and the run it is compared with is
+# neo_once_tail<programs a pair>_base.
 # OUTPUT_RULES=0.25 in the environment puts one more operation, a turn or an exchange of two colours, on all outputs of that share of the
 # training sequences (src/output_rules.py); 0 unless set, and with base only for now. The switches of the run are written to specs/neo/<name>.environment.json.
 # Other forms of the program, with SOURCE=mdlARC_neo_next and named in the environment (src/common.py says what they mean):
@@ -24,7 +24,11 @@
 #   PROGRAM_WRITE=executed              the codes so far are run on the pair itself, and the next one reads the output tokens they do not give yet
 #   PROGRAM_WRITE=executed PROGRAM_LEFT=random   the control: as many output tokens, drawn at random and without the run's own answer
 #   PROGRAM_SLOTS=16 and PROGRAM_WRITE_LOOPS=6   how many of those tokens a code reads, and how many iterations each run on the pair has
+# and with SOURCE=mdlARC_neo_slots:
+#   PROGRAM_CODES=2                     every iteration reads 2 codes of the one codebook, each written by the matrix of its slot, added up. The name has to contain
+#                                       slots2 (and with PROGRAM_CODES unset it must not contain "slots"). Not to be mixed up with PROGRAM_SLOTS above.
 set -e
+unset ${!MDLARC_NEO_@}      # a switch left over in the calling shell would pass every check below and train something the name does not say; the switches of a run are set at the end
 [ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
 [ "$3" = base ] || [ "$3" = rearc ] || { echo "setting base or rearc"; exit 1; }
 [ "$4" = codes ] || [ "$4" = vectors ] || { echo "program codes or vectors"; exit 1; }
@@ -44,13 +48,20 @@ if [[ $1 == *_bank* ]]; then [[ ${BANK:-0} =~ ^[1-9][0-9]*$ ]] || { echo "$1 is 
 else [ -z "$BANK" ] || { echo "BANK is set, but the name $1 does not say bank"; exit 1; }; fi
 if [[ $1 == *_practice* ]]; then [[ ${PRACTICE:-0} =~ [1-9] ]] || { echo "$1 is named for practice, but PRACTICE is not set"; exit 1; }
 else [ -z "$PRACTICE$PRACTICE_WEIGHT$SPLICED_FROM$SPLICED_KINDS" ] || { echo "PRACTICE, PRACTICE_WEIGHT, SPLICED_FROM or SPLICED_KINDS is set, but the name $1 does not say practice"; exit 1; }; fi
+if [ -n "$PROGRAM_CODES" ]; then
+  [[ $PROGRAM_CODES =~ ^[1-9][0-9]*$ ]] || { echo "PROGRAM_CODES is a number of codes an iteration, not '$PROGRAM_CODES'"; exit 1; }
+  [[ $1 =~ slots([0-9]+) && ${BASH_REMATCH[1]} = "$PROGRAM_CODES" && ${1/slots$PROGRAM_CODES/} != *slots* ]] || { echo "PROGRAM_CODES=$PROGRAM_CODES is set, but the name $1 does not say slots$PROGRAM_CODES"; exit 1; }
+else [[ $1 != *slots* ]] || { echo "$1 is named for several codes an iteration, but PROGRAM_CODES is not set"; exit 1; }; fi
+if [ "${PROGRAM_CODES:-1}" != 1 ]; then
+  [ "${PROGRAM_READ:-step}" = step ] && [ "${PROGRAM_WRITE:-end}" = end ] && [ -z "$PROGRAM_PAST" ] && [ "${7:-1}" = 1 ] || { echo "PROGRAM_CODES=$PROGRAM_CODES needs PROGRAM_READ=step, PROGRAM_WRITE=end, no PROGRAM_PAST and 1 as <programs a pair>"; exit 1; }
+fi
 RULES=${OUTPUT_RULES:-0}; C=$E/${SOURCE:-mdlARC_neo_program}
 [[ $RULES =~ ^(0(\.[0-9]+)?|1(\.0+)?|\.[0-9]+)$ ]] || { echo "OUTPUT_RULES is a share between 0 and 1, not '$RULES'"; exit 1; }
 if [[ $RULES =~ [1-9] ]]; then
   [ -f $C/src/output_rules.py ] || { echo "$C has no src/output_rules.py; OUTPUT_RULES=$RULES would do nothing"; exit 1; }
   [ "$3" = base ] || { echo "OUTPUT_RULES with rearc is not ready: grids enlarged more one way than the other distort quarter turns and diagonal flips"; exit 1; }
 fi
-for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST SPLICED SPLICED_PLACE BANK PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS; do
+for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS; do
   [ -z "${!V}" ] || grep -q "MDLARC_NEO_$V\"" $C/src/common.py || { echo "$C does not know $V; it would do nothing"; exit 1; }
 done
 [ "$PROGRAM_WRITE" != executed ] || grep -q '"executed"' $C/src/common.py || { echo "$C does not know PROGRAM_WRITE=executed"; exit 1; }
@@ -88,7 +99,7 @@ d["evals"] = {} if skip else {"final": {"checkpoint": "pretrain.final", "mode": 
 PY
 cd $W
 export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=${7:-1} MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$4 MDLARC_NEO_BOOK_ENTRIES=${5:-512} MDLARC_NEO_BOOK_SIZE=${6:-32} MDLARC_NEO_OUTPUT_RULES=$RULES
-for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST SPLICED SPLICED_PLACE BANK PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
+for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
 $E/venv_mdl211/bin/python -c 'import json, os, sys; json.dump({k: v for k, v in sorted(os.environ.items()) if k.startswith("MDLARC_NEO_")}, open(sys.argv[1], "w"), indent=1)' specs/neo/$1.environment.json; echo >> specs/neo/$1.environment.json
 MDLARC_RUNS_DIR=$R CUDA_VISIBLE_DEVICES=${U[$2]} nohup $E/venv_mdl211/bin/python launch_run.py --config specs/neo/$1.json > $R/$1.log 2>&1 &
-echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} a step; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}${PROGRAM_LEFT:+, left $PROGRAM_LEFT}${PROGRAM_SLOTS:+, slots $PROGRAM_SLOTS}${PROGRAM_WRITE_LOOPS:+, write loops $PROGRAM_WRITE_LOOPS}${PROGRAM_PAST:+, past $PROGRAM_PAST}${SPLICED:+, spliced $SPLICED placed ${SPLICED_PLACE:-first}}${BANK:+, bank $BANK}${PRACTICE:+, practice $PRACTICE of weight ${PRACTICE_WEIGHT:-4}, joined from epoch ${SPLICED_FROM:-0}}) on GPU $2 pid $!"
+echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} program$([ "${7:-1}" = 1 ] || echo s) a pair; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}${PROGRAM_LEFT:+, left $PROGRAM_LEFT}${PROGRAM_SLOTS:+, slots $PROGRAM_SLOTS}${PROGRAM_WRITE_LOOPS:+, write loops $PROGRAM_WRITE_LOOPS}${PROGRAM_PAST:+, past $PROGRAM_PAST}${PROGRAM_CODES:+, codes an iteration $PROGRAM_CODES}${SPLICED:+, spliced $SPLICED placed ${SPLICED_PLACE:-first}}${BANK:+, bank $BANK}${PRACTICE:+, practice $PRACTICE of weight ${PRACTICE_WEIGHT:-4}, joined from epoch ${SPLICED_FROM:-0}}) on GPU $2 pid $!"

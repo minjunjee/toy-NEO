@@ -36,6 +36,15 @@ full precision on the CPU with padded SDPA in place of the varlen kernel (`cpu` 
      forward and the prompt pass of decoding, and is the cast model again afterwards
  20. a vector that lies on the mean of the vectors gives a bounded gradient
 and in 9. the compiled model takes batches of other shapes without compiling again
+Under MDLARC_NEO_PROGRAM_CODES=n above 1 the same holds, "code t" being the n codes of iteration t, and besides
+ 21. iteration t is given the sum of its own n codes, each through the matrix of its slot, worked out here by a plain loop; at the same seed slot 1, the
+     blank and the codebook start as with one code an iteration, and what an iteration reads starts at the same size
+ 22. another vector at one slot of one iteration moves what that iteration reads and nothing else, and no state before that iteration; two slots
+     that change codes read otherwise
+ 23. in a program put together from two readings (spliced_programs.py) the n codes of the operation's iteration 1 stand in iteration 1
+For every form but `executed`, before all that, in full precision on the CPU with SDPA in place of the varlen kernel (`cpu` as a second argument stops there):
+ 24. what the executor reads is what a plain loop over single pairs gives; dense, packed in two passes, packed and split, and a padded batch give the same
+     logits; decoding a padded batch token by token, with evaluate.py's own step, gives the logits of the full pass at every token
 """
 import contextlib
 import copy
@@ -46,6 +55,9 @@ import torch
 import torch.nn.functional as F
 
 CPU_ONLY = "cpu" in sys.argv[2:]
+torch.set_num_threads(min(torch.get_num_threads(), 8))
+if torch.cuda.is_available():
+    torch.cuda.set_per_process_memory_fraction(0.1)         # it runs beside a training
 sys.path[:0] = [sys.argv[1], "/home/minjun_dev/toy-NEO/src"]
 import common  # noqa: E402
 import tinytransformer as tt  # noqa: E402
@@ -57,6 +69,8 @@ from tinytransformer import TinyTransformer, TinyTransformerConfig  # noqa: E402
 
 assert (torch.cuda.is_available() or CPU_ONLY) and PROGRAM in ("vectors", "codes")
 WITH_BOOK = PROGRAM == "codes"
+SLOTS = getattr(common, "PROGRAM_CODES", 1)                 # codes an iteration
+MORE = dict(slots=SLOTS) if SLOTS > 1 else {}
 EXECUTED = PROGRAM_WRITE == "executed"
 print("sequence format", GROUP_SEQUENCE_FORMAT)
 NOISE = 0.1                                                 # bf16 kernels on different batch layouts round differently
@@ -317,6 +331,119 @@ def check_executed():
     print(f"20. a vector on the mean: its gradient is {ratio:.0f} times that of the others")
 
 
+def by_segment(self, queries, keys, values, cu_seqlens_q, cu_seqlens_k, max_seqlen_q, max_seqlen_k, dropout_p, is_causal):
+    """The varlen kernel as one call of torch's own attention a segment."""
+    out, q_ends, k_ends = [], cu_seqlens_q.tolist(), cu_seqlens_k.tolist()
+    for a, b, c, d in zip(q_ends[:-1], q_ends[1:], k_ends[:-1], k_ends[1:]):
+        mask = torch.arange(d - c)[None] <= torch.arange(b - a)[:, None] + (d - c) - (b - a) if is_causal else None
+        q, k, v = (part.transpose(0, 1)[None] for part in (queries[a:b], keys[c:d], values[c:d]))
+        out.append(F.scaled_dot_product_attention(q, k, v, attn_mask=mask)[0].transpose(0, 1))
+    return torch.cat(out)
+
+
+def check_exact():
+    """24, see the top."""
+    import evaluate
+    from target_demo_attention import choose_kv_cache_kernel, split_prompt_cache
+    torch.manual_seed(11)
+    model = TinyTransformer(TinyTransformerConfig(**SETTING))
+    with torch.no_grad():
+        for name, p in model.named_parameters():
+            if p.dim() >= 1 and not name.startswith("program."):
+                p.add_(torch.randn_like(p) * 0.05)
+    program, at_once, iterations = model.program, model.program.at_once, 3
+    program.centre.copy_(0.05 * torch.randn(program.centre.shape))
+    if program.past is not None:
+        program.past.data.copy_(torch.randn(96, 96) * 96 ** -0.5)
+    model.eval()
+    kept = []
+    part_of = "finish" if PROGRAM_WRITE == "each" else "forward"
+
+    def noted(original, *a, **k):
+        kept.append(original(*a, **k))
+        return kept[-1]
+
+    def by_loop(raw):
+        """What the executor must be given for one pair (1 + iterations, width), and its codes, from its vectors (codes, size), one code at a time."""
+        out, picks = [program.blank / program.blank.square().mean().sqrt()], []
+        rows = [[] for _ in range(iterations)]
+        for place, vector in enumerate(raw - program.centre):
+            vector = vector / vector.norm()
+            if WITH_BOOK:
+                lengths = [float(code @ vector / code.norm()) for code in program.codes]
+                picks.append(lengths.index(max(lengths)))
+                vector = program.codes[picks[-1]] / program.codes[picks[-1]].norm()
+            for t in (range(iterations) if at_once else [place // SLOTS]):
+                rows[t].append(vector @ (program.write[place] if at_once else program.write[place % SLOTS] if SLOTS > 1 else program.write))
+        assert all(len(r) == (len(raw) if at_once else SLOTS) for r in rows)
+        return torch.stack(out + [sum(r) / sum(r).square().mean().sqrt() for r in rows]), picks
+
+    sizes, worst = [], dict(program=0.0, forms=0.0, batch=0.0, decode=0.0)
+    with torch.no_grad(), replaced(program, part_of, noted):
+        full, answers, prompts, alone_picks = [], [], [], []
+        for demos, target in TASKS:
+            tokens, sep, padded, packed = inputs(demos, target, "cpu")
+            reads, picks = [], []
+            for pair in demos:                              # each pair as the only demonstration of another question
+                kept.clear()
+                model(**inputs([pair], TASKS[1][1], "cpu")[2])
+                read, _, chosen, raw = kept[0]
+                got, codes = by_loop(raw[0])
+                assert not WITH_BOOK or chosen[0].tolist() == codes
+                worst["program"] = max(worst["program"], float((read[0] - got).abs().max()))
+                reads.append(got); picks.append(codes)
+            kept.clear()
+            dense = model(**padded)["logits"][0]
+            logits = {"dense": dense}
+            for form in ("full", "split"):
+                tt.CODE_PASSES = form
+                logits[form] = model(**packed)["logits"]
+            assert len(kept) == 3
+            for read, _, chosen, _ in kept:
+                worst["program"] = max(worst["program"], float((read - torch.stack(reads)).abs().max()))
+                assert not WITH_BOOK or chosen.tolist() == picks
+            outside = torch.tensor([0] + list(range(ends_of(tokens, sep)[-1] + 1, len(tokens))))
+            worst["forms"] = max(worst["forms"], *(float((logits[f] - dense)[outside].abs().max()) for f in ("full", "split")))
+            full.append(dense); prompts.append(tokens[: sep + 1].tolist()); answers.append(tokens[sep + 1:]); alone_picks += picks
+            sizes.append(len(tokens))
+        # a padded batch of the three
+        parts = [inputs(demos, target, "cpu") for demos, target in TASKS]
+        longest = max(sizes)
+        kept.clear()
+        out = model(input_ids=torch.stack([F.pad(p[0], (0, longest - len(p[0])), value=END_PAIR_TOKEN_ID) for p in parts]), example_ids=torch.zeros(3, dtype=torch.long),
+                    attention_mask=torch.stack([torch.arange(longest) < len(p[0]) for p in parts]), sep_indices=torch.tensor([p[1] for p in parts], dtype=torch.int32),
+                    positions_3d=torch.stack([F.pad(p[2]["positions_3d"][0], (0, 0, 0, longest - len(p[0]))) for p in parts]))["logits"]
+        assert not WITH_BOOK or kept[0][2].tolist() == alone_picks
+        worst["batch"] = max(float((row[: len(one)] - one).abs().max()) for row, one in zip(out, full))
+        # and decoding: the true tokens are fed one by one through evaluate.py's prompt pass, cache and step
+        many = max(map(len, answers))
+        kept.clear()
+        prompt = evaluate._prefill_prompts(model, prompts, [0] * 3, torch.device("cpu"), max_new_tokens=many, full_cache=False)
+        assert len(kept) == 1 and (not WITH_BOOK or kept[0][2].tolist() == alone_picks), "the prompt pass must write the programs of the full pass"
+        layers, demo_lengths, target_lengths = split_prompt_cache(list(prompt.outputs["past_key_values"]), prompt.prompt_attention_mask, prompt.prompt_demo_mask,
+                                                                  decode_slots=many + 1, cross=prompt.prompt_cross_mask)
+        cache = (layers, demo_lengths, target_lengths, choose_kv_cache_kernel(torch.device("cpu"), layers[0][0].dtype, 24, 2))
+        shared = dict(example_ids=prompt.example_ids, dihedral_ids=prompt.dihedral_ids, conditioning_embeds=prompt.conditioning_embeds, value_embeds=prompt.value_embeds)
+        logits, generated, step = prompt.outputs["logits"][:, -1:].clone(), torch.zeros((3, many), dtype=torch.long), torch.zeros(1, dtype=torch.long)
+        finished, state, done, compared = torch.zeros(3, dtype=torch.bool), prompt.initial_state.to(torch.int32).clone(), torch.zeros((), dtype=torch.bool), 0
+        for i in range(many):
+            for n, answer in enumerate(answers):
+                if i < len(answer):                         # the logits that choose token i of the answer
+                    worst["decode"] = max(worst["decode"], float((logits[n, 0] - full[n][len(prompts[n]) - 1 + i]).abs().max()))
+                    compared += 1
+            evaluate._split_decode_step(model, torch.tensor([int(a[i]) if i < len(a) else END_PAIR_TOKEN_ID for a in answers]), logits, generated, step, finished, state, cache, shared, done)
+        assert compared == sum(map(len, answers)) and len(kept) == 1
+    assert max(worst.values()) < 2e-3, worst
+    print(f"24. on the CPU in full precision: programs as a plain loop over single pairs writes them within {worst['program']:.0e}; dense, full and split forms within {worst['forms']:.0e}; "
+          f"a padded batch within {worst['batch']:.0e} of the tasks alone; {compared} tokens decoded one by one in a padded batch within {worst['decode']:.0e} of the full pass")
+
+
+if not EXECUTED and common.CROSS_TAIL == 1:
+    before = tt.MultiHeadSelfAttention._apply_varlen_flash_attention, tt.MultiHeadSelfAttention._has_selected_varlen_flash_attention, tt.TinyTransformer._has_varlen_flash_attention
+    tt.MultiHeadSelfAttention._apply_varlen_flash_attention = by_segment
+    tt.MultiHeadSelfAttention._has_selected_varlen_flash_attention = tt.TinyTransformer._has_varlen_flash_attention = lambda self: True
+    check_exact()
+    tt.MultiHeadSelfAttention._apply_varlen_flash_attention, tt.MultiHeadSelfAttention._has_selected_varlen_flash_attention, tt.TinyTransformer._has_varlen_flash_attention = before
 if EXECUTED:
     from target_demo_attention import attention_by_sdpa  # noqa: E402
     kernel, tt.MultiHeadSelfAttention._apply_varlen_flash_attention = tt.MultiHeadSelfAttention._apply_varlen_flash_attention, lambda self, **k: attention_by_sdpa(**k)
@@ -331,9 +458,10 @@ if CPU_ONLY:
 
 # 1. against the lab's VQ
 torch.manual_seed(3)
-part = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE)
-part.centre.copy_(0.3 * torch.randn(3, BOOK_SIZE))
-lab = VQ(BOOK_ENTRIES, BOOK_SIZE, num_tokens=3, stochastic=False, commitment_grad=True)
+PLACES = 3 * SLOTS                                          # codes of a program of three iterations
+part = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE, **MORE)
+part.centre.copy_(0.3 * torch.randn(PLACES, BOOK_SIZE))
+lab = VQ(BOOK_ENTRIES, BOOK_SIZE, num_tokens=PLACES, stochastic=False, commitment_grad=True)
 lab.embedding.weight.data = part.codes.data.clone()
 states = torch.randn(40, 96, requires_grad=True)
 read, loss, chosen, raw = part(states)
@@ -346,19 +474,33 @@ ours = torch.autograd.grad(loss, (states, part.codes), retain_graph=True)
 labs = torch.autograd.grad(theirs.loss_per_sample.mean(), (states, lab.embedding.weight), retain_graph=True)
 assert all(torch.allclose(a, b, atol=1e-7) for a, b in zip(ours, labs))
 codes = F.normalize(part.codes, dim=-1)
-assert torch.allclose(read[:, 1:], F.rms_norm(codes[chosen] @ part.write, (96,)), atol=1e-5), "the lookup must read exactly the chosen codes"
+want = codes[chosen] @ part.write if SLOTS == 1 else torch.stack([sum(codes[chosen[:, t * SLOTS + k]] @ part.write[k] for k in range(SLOTS)) for t in range(3)], 1)
+assert torch.allclose(read[:, 1:], F.rms_norm(want, (96,)), atol=1e-5), "the lookup must read exactly the chosen codes"
 assert torch.allclose(read[:, 0], F.rms_norm(part.blank, (96,)).expand(40, 96), atol=1e-6)
-weight = torch.randn(40, 3, BOOK_SIZE)                      # straight through: d(values)/d(vectors) is the identity
+weight = torch.randn(40, PLACES, BOOK_SIZE)                      # straight through: d(values)/d(vectors) is the identity
 assert torch.allclose(torch.autograd.grad((theirs.values * weight).sum(), states, retain_graph=True)[0],
                       torch.autograd.grad((F.normalize(torch.einsum("pw,swc->psc", F.rms_norm(states, (96,)), part.read) - part.centre, dim=-1) * weight).sum(), states)[0], atol=1e-6)
 print(f"1. choice, loss and gradients equal the lab VQ's; {len(chosen.unique())} of {BOOK_ENTRIES} codes chosen for 40 pairs")
+if SLOTS > 1:                                               # 21. the start
+    torch.manual_seed(7); single = Program(384, 6, 512, 32)
+    torch.manual_seed(7); several = Program(384, 6, 512, 32, slots=SLOTS)
+    assert torch.equal(several.read[::SLOTS], single.read) and torch.equal(several.write[0], single.write) and torch.equal(several.blank, single.blank) and torch.equal(several.codes, single.codes)
+    assert several.read.shape == (6 * SLOTS, 384, 32) and several.write.shape == (SLOTS, 32, 384) and several.centre.shape == (6 * SLOTS, 32)
+    many = torch.randn(400, 384)
+    sizes = []
+    for one in (single, several):
+        with torch.no_grad():
+            got, loss, *_ = one(many)
+        sizes.append((float(got[:, 1:].square().mean().sqrt()), float(got[:, 1:].abs().mean()), float(loss)))
+    assert all(abs(a - b) < 0.02 * a for a, b in zip(*sizes)), sizes
+    print(f"21. at one seed slot 1, the blank and the codebook start as with one code; what an iteration reads has the same size (mean square root, mean size) and the codebook loss the same value: {sizes}")
 
 # 1. the running means and shares
 for batches in (1, 4):
-    other = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE)
-    places, picks = torch.randn(3, BOOK_SIZE), torch.zeros(6, 3, dtype=torch.long)
+    other = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE, **MORE)
+    places, picks = torch.randn(PLACES, BOOK_SIZE), torch.zeros(6, PLACES, dtype=torch.long)
     first = other.count(places.expand(6, -1, -1) + 1.0, picks, batches)
-    assert torch.allclose(other.centre, places + 1.0, atol=1e-6) and first.shape == (3, BOOK_ENTRIES) and first[:, 0].tolist() == [6, 6, 6]
+    assert torch.allclose(other.centre, places + 1.0, atol=1e-6) and first.shape == (PLACES, BOOK_ENTRIES) and first[:, 0].tolist() == [6] * PLACES
     for _ in range(100 * batches - 1):
         other.count(places.expand(6, -1, -1), picks, batches)
     assert torch.allclose(other.centre - places, torch.full_like(places, 0.97 ** ((100 * batches - 1) / batches)), atol=1e-4)
@@ -405,6 +547,16 @@ for with_means in (False, True):
     shared, live = (int(k) for k in text.split("shared=")[1].split(" ")[0].split("/"))
     print(f"11. {'with' if with_means else 'without'} the means taken off: {text}")
     assert (shared >= 0.9 * live) if with_means else (shared <= 0.2 * live)
+if hasattr(corners, "slots"):                               # which codes count as shared with two codes an iteration: made-up counts of 6 iterations, rows iteration 1 slot 1, iteration 1 slot 2, ..
+    two = Program(96, 6, 64, 8, slots=2)                    # two rows use all 64 codes, every other one code 0 alone, so code 0 is shared in both slots
+    for rows, want in (((0, 3), "shared=64/64 shared_within_slots=2/128 shared_by_slots=64/64"),        # slot 1 of iteration 1 and slot 2 of iteration 2: two different vectors for the executor
+                       ((0, 2), "shared=64/64 shared_within_slots=65/65 shared_by_slots=1/64"),         # slot 1 of iterations 1 and 2: the same vector twice
+                       ((0, 1), "shared=1/64 shared_within_slots=2/128 shared_by_slots=64/64")):        # both slots of iteration 1
+        counts = torch.zeros(12, 64)
+        counts[:, 0] = counts[list(rows)] = 5.0
+        text = two.report(counts)
+        assert " ".join(w for w in text.split() if w.startswith("shared")) == want, (rows, text)
+    print("11. a code in use at two iterations counts as shared within the slots only where the same slot writes it")
 
 torch.manual_seed(0)
 model = TinyTransformer(TinyTransformerConfig(**SETTING)).cuda()
@@ -416,8 +568,8 @@ PAST = getattr(model.program, "past", None) is not None     # MDLARC_NEO_PROGRAM
 if PAST:
     assert bool((model.program.past == 0).all())
     model.program.past.data.copy_(torch.randn(96, 96) * 96 ** -0.5)      # filled, so that it matters here
-CODES = PROGRAM_LENGTH or 3                                 # codes a program has, and what the module must have been built with
-assert model.program.steps == CODES and model.program.at_once == (3 if PROGRAM_READ == "all" else 0) and model.program.write.dim() == (3 if PROGRAM_READ == "all" else 2)
+CODES = (PROGRAM_LENGTH or 3) * SLOTS                       # codes a program has, and what the module must have been built with
+assert model.program.steps == CODES and model.program.at_once == (3 if PROGRAM_READ == "all" else 0) and model.program.write.dim() == (3 if PROGRAM_READ == "all" or SLOTS > 1 else 2) and getattr(model.program, "slots", 1) == SLOTS
 model.program.centre.copy_(0.05 * torch.randn(CODES, BOOK_SIZE)[: len(model.program.centre)])
 full = {k: v.clone() for k, v in model.program.state_dict().items()}
 model = model.bfloat16().eval()
@@ -504,17 +656,27 @@ def run(kind, demos, target, grad=False):
     return out, logits.detach().float().cpu()
 
 
+def nearest_two(raw):
+    """How far apart in cosine the two nearest codes of a vector are, for the vector where they are closest."""
+    two = (F.normalize(raw - model.program.centre, dim=-1) @ F.normalize(model.program.codes.float(), dim=-1).t()).topk(2, dim=-1).values
+    return float((two[..., 0] - two[..., 1]).detach().min())
+
+
 if WITH_BOOK:                                               # a vector halfway between two codes may take either after rounding; draw a codebook without one
-    for draw in range(200):
+    fixed = []
+    if SLOTS > 1:                                           # many vectors, so many draws; written at the end they do not depend on the codebook, so one pass gives them
+        for demos, target in TASKS:
+            run("dense", demos, target)
+            fixed.append(written[0][3].detach())
+    for draw in range(100000 if SLOTS > 1 else 200):
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(1000 + draw)
             model.program.codes.data.copy_(F.normalize(torch.randn(BOOK_ENTRIES, BOOK_SIZE), dim=-1))
-        leads = []
-        for demos, target in TASKS:
+        leads = [nearest_two(raw) for raw in fixed]
+        for demos, target in TASKS if not fixed else ():
             run("dense", demos, target)
-            two = (F.normalize(written[0][3] - model.program.centre, dim=-1) @ F.normalize(model.program.codes.float(), dim=-1).t()).topk(2, dim=-1).values
-            leads.append(float((two[..., 0] - two[..., 1]).min()))
-        if min(leads) > 0.03:
+            leads.append(nearest_two(written[0][3]))
+        if min(leads) > (0.03 / SLOTS if SLOTS > 1 else 0.03):       # more vectors, and one of them lies near a middle more often
             break
     else:
         raise RuntimeError("no codebook without a near tie")
@@ -541,6 +703,12 @@ for n, (demos, target) in enumerate(TASKS):
             values = F.normalize(written[0][3] - model.program.centre, dim=-1) if not WITH_BOOK else F.normalize(model.program.codes.float(), dim=-1)[written[0][2]]
             whole = F.rms_norm(sum(values[:, s] @ model.program.write[s] for s in range(CODES)), (96,)).float().cpu()
             assert values.shape[1] == CODES and all(torch.allclose(read[:, t], whole, atol=1e-4) for t in (1, 2, 3)), f"{kind}: an iteration does not read all codes"
+        if SLOTS > 1:                                       # 21.
+            values = F.normalize(written[0][3] - model.program.centre, dim=-1) if not WITH_BOOK else F.normalize(model.program.codes.float(), dim=-1)[written[0][2]]
+            assert values.shape[1] == CODES
+            for t in (1, 2, 3):
+                whole = sum(values[:, (t - 1) * SLOTS + k] @ model.program.write[k] for k in range(SLOTS))
+                assert torch.allclose(read[:, t], F.rms_norm(whole, (96,)).float().cpu(), atol=1e-4), f"{kind}: iteration {t} does not read the sum of its own codes"
         got[kind] = (logits[outside], written[0], out)
     model.train()
     out, _ = run("split", demos, target)                    # in training the early exits add the closing layer after iterations 1 and 2
@@ -599,6 +767,41 @@ for n, (demos, target) in enumerate(TASKS):
         changed = [float((a - b)[torch.tensor([0] + list(range(1 + len(demos), len(a))))].abs().max()) for a, b in zip(outputs_of[FIRST:], clean)]
         assert max(changed[:first], default=0.0) == 0.0 and min(changed[first:]) > 0.0, (t, changed)
     print(f"6. task {n}: changing code t leaves every state before iteration t as it was and moves every later one")
+    if SLOTS > 1:                                           # 22.
+        run("split", demos, target)
+        plain_read, plain_raw = written[0][0].clone(), written[0][3].clone()
+        for place in range(CODES):
+            t = place // SLOTS + 1
+            model.program.read.data[place] *= -1
+            run("split", demos, target)
+            model.program.read.data[place] *= -1
+            moved = (written[0][3] - plain_raw).abs().amax((0, 2)) > 0
+            assert moved.tolist() == [p == place for p in range(CODES)], (place, moved)
+            read_moved = (written[0][0] - plain_read).abs().amax((0, 2))
+            assert read_moved[t] > 0.05 and float(read_moved.sum()) == float(read_moved[t]), (place, read_moved)
+            changed = [float((a - b)[torch.tensor([0] + list(range(1 + len(demos), len(a))))].abs().max()) for a, b in zip(outputs_of[FIRST:], clean)]
+            assert max(changed[:WANT.index(t)]) == 0.0 and min(changed[WANT.index(t):]) > 0.0, (place, changed)
+        before = model.program.write.data.clone()
+        model.program.write.data.copy_(before.flip(0))
+        run("split", demos, target)
+        model.program.write.data.copy_(before)
+        assert float((written[0][0] - plain_read)[:, 1:].abs().amax((0, 2)).min()) > 0.05 and torch.equal(written[0][0][:, 0], plain_read[:, 0])
+        print(f"22. task {n}: each of the {CODES} vectors moves its own iteration's reading alone, and no state before that iteration; slots that change places read otherwise")
+        # 23. iteration 1 reads the last pair's codes of iteration 1, iterations 2 and 3 the other pairs' codes of iterations 1 and 2
+        _, _, _, packed = inputs(demos, target)
+        tt.CODE_PASSES = "split"
+        layout = common.packed_prefix_layout_for_batch(packed["input_ids"].cpu(), packed["cu_seqlens"].cpu(), packed["sep_indices"].cpu(), "pair_group")
+        layout["code_once_plan"]["code_place"] = torch.tensor([[0, 0, 1, 2]] * (len(demos) - 1) + [[0, 1, 0, 0]])
+        for kept in (seen, written, outputs_of, fed):
+            kept.clear()
+        with torch.no_grad():
+            model(**packed, prefix_layout=layout)
+        blank = plain_read[0, 0]
+        values = F.normalize(written[0][3] - model.program.centre, dim=-1) if not WITH_BOOK else F.normalize(model.program.codes.float(), dim=-1)[written[0][2]]
+        whole = [F.rms_norm(sum(values[:, t * SLOTS + k] @ model.program.write[k] for k in range(SLOTS)), (96,)) for t in range(3)]
+        want = {0: blank.expand(len(demos), 96), 1: torch.cat((blank.expand(len(demos) - 1, 96), whole[0][-1:])), **{t: torch.cat((whole[t - 2][:-1], blank[None])) for t in (2, 3)}}
+        assert all(torch.allclose(s, want[t].float().cpu(), atol=1e-4) for s, t in zip(seen[FIRST:], WANT)) and len(seen) == FIRST + LAYERS
+        print(f"23. task {n}: a program put together from two readings has all {SLOTS} codes of the operation's iteration 1 in iteration 1 and the task's codes one iteration later")
     if EACH:                                                # 13.
         write_step, base = model.program.write_step, run("split", demos, target)[0]["code_raw"]
         for t in range(3):
@@ -618,6 +821,8 @@ for n, (demos, target) in enumerate(TASKS):
         out["output_loss"].backward(retain_graph=WITH_BOOK)     # through the answer alone: the codes get none of it, the vectors do
         grads = {k: getattr(model.program, k).grad for k in ("read", "write", "blank") + (("past",) if PAST else ()) + (("codes",) if WITH_BOOK else ())}
         assert all(grads[k] is not None and float(grads[k].abs().sum()) > 0 for k in grads if k != "codes"), kind
+        if SLOTS > 1:                                       # every slot of every iteration hears from the answer
+            assert grads["read"].shape[0] == CODES and bool((grads["read"].abs().sum((1, 2)) > 0).all()) and grads["write"].shape[0] == SLOTS and bool((grads["write"].abs().sum((1, 2)) > 0).all()), kind
         if WITH_BOOK:
             assert grads["codes"] is None or float(grads["codes"].abs().sum()) == 0
             out["code_loss"].backward()
@@ -625,7 +830,7 @@ for n, (demos, target) in enumerate(TASKS):
             assert rows[out["code_chosen"].unique()].all() and int(rows.sum()) == len(out["code_chosen"].unique()), "only the chosen codes are pulled"
         assert bool(torch.isfinite(model.token_embedding.weight.grad.float()).all())
     model.eval()
-    print(f"7. task {n}: the loss is the sum of its parts and reaches the pair's tokens, read, write and blank" + (" and the chosen codes" if WITH_BOOK else ""))
+    print(f"7. task {n}: the loss is the sum of its parts and reaches the pair's tokens, read, write and blank" + (f", at each of the {CODES} places and {SLOTS} slots" if SLOTS > 1 else "") + (" and the chosen codes" if WITH_BOOK else ""))
 watching(False)
 
 # 8. decoding
@@ -649,9 +854,11 @@ for n, (demos, target) in enumerate(TASKS):
     top2 = logits.topk(2, dim=-1).values
     clear = [i for i, g in enumerate((top2[:, 0] - top2[:, 1]).tolist()) if g >= 0.08]
     first = logits.argmax(-1).tolist()
-    assert clear and all(new[i] == first[i] for i in clear), f"task {n}: the decode and the packed forward disagree at a position with a clear best token"
+    assert all(new[i] == first[i] for i in clear), f"task {n}: the decode and the packed forward disagree at a position with a clear best token"
     single[n] = (prompt, new, set(clear))
     print(f"8. task {n}: {len(clear)} of {len(new)} decoded tokens have a clear best token and all agree with the packed forward")
+# An untrained network may end one answer after a token or two, none of them clear; over the three tasks there has to be something to compare.
+assert sum(len(clear) for *_, clear in single.values()) >= 8, "hardly any decoded token has a clear best token, so the decode was not checked"
 together = batched_greedy_generate(model, [single[n][0] for n in single], [0] * len(single), torch.device("cuda"), max_new_tokens=12)
 for n, generated in enumerate(together):
     prompt, new, clear = single[n]
@@ -711,4 +918,4 @@ for backend, bound in (("aot_eager", 0.1), ("inductor", 0.3)):
         assert graphs[-1] == graphs[-3], graphs
         print(f"9. batches of {len(layouts)} other shapes: graphs compiled so far {graphs}, none for the last two")
     torch._dynamo.reset()
-print(f"checks passed under MDLARC_NEO_PROGRAM={PROGRAM}, read {PROGRAM_READ}, written {PROGRAM_WRITE}, fed {PROGRAM_FEED}, {CODES} codes" + (", with the codes before" if PAST else ""))
+print(f"checks passed under MDLARC_NEO_PROGRAM={PROGRAM}, read {PROGRAM_READ}, written {PROGRAM_WRITE}, fed {PROGRAM_FEED}, {CODES} codes" + (f", {SLOTS} an iteration" if SLOTS > 1 else "") + (", with the codes before" if PAST else ""))

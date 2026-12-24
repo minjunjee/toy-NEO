@@ -1,0 +1,57 @@
+{
+ "tasks": 400,
+ "score": {
+  "no codebook, practised": 61.12,
+  "no codebook": 56.56,
+  "practised NEO": 53.12,
+  "practised all six": 54.5
+ },
+ "runs": {
+  "no codebook, practised": [
+   "neo_on_arc_base_spliced_off_vectors_s42"
+  ],
+  "no codebook": [
+   "neo_on_arc_base_vectors_s42",
+   "neo_on_arc_base_vectors_s43"
+  ],
+  "practised NEO": [
+   "neo_on_arc_base_spliced_off_s42",
+   "neo_on_arc_base_spliced_off_s43"
+  ],
+  "practised all six": [
+   "neo_on_arc_base_spliced_off_all6_s42"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "no codebook, practised - no codebook": [
+   4.56,
+   1.62,
+   7.56
+  ],
+  "no codebook, practised - practised NEO": [
+   8.0,
+   4.75,
+   11.38
+  ],
+  "no codebook, practised - practised all six": [
+   6.62,
+   3.12,
+   10.25
+  ],
+  "no codebook - practised NEO": [
+   3.44,
+   0.31,
+   6.5
+  ],
+  "no codebook - practised all six": [
+   2.06,
+   -1.06,
+   5.25
+  ],
+  "practised NEO - practised all six": [
+   -1.38,
+   -4.56,
+   1.88
+  ]
+ }
+}
