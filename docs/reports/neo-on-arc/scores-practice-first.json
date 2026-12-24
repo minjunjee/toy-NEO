@@ -1,0 +1,37 @@
+{
+ "tasks": 400,
+ "score": {
+  "practice first": 50.38,
+  "practised": 53.12,
+  "NEO each": 53.37
+ },
+ "runs": {
+  "practice first": [
+   "neo_on_arc_base_spliced_off_practice_s42"
+  ],
+  "practised": [
+   "neo_on_arc_base_spliced_off_s42",
+   "neo_on_arc_base_spliced_off_s43"
+  ],
+  "NEO each": [
+   "neo_on_arc_base_each_s42"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "practice first - practised": [
+   -2.75,
+   -5.88,
+   0.38
+  ],
+  "practice first - NEO each": [
+   -3.0,
+   -6.62,
+   0.5
+  ],
+  "practised - NEO each": [
+   -0.25,
+   -3.69,
+   3.06
+  ]
+ }
+}
