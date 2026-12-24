@@ -1,0 +1,11 @@
+--- /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/design/attribute/code/train.py	2026-12-24 07:27:08.043947909 +0000
++++ /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/design/attribute/check/wide/code/train.py	2026-12-24 19:27:55.776205472 +0000
+@@ -131,7 +131,7 @@
+ def main() -> None:
+     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     parser.add_argument("--arm", choices=ARMS, required=True)
+-    parser.add_argument("--split", choices=("acts", "selections", "thin"), required=True)
++    parser.add_argument("--split", choices=("acts", "selections", "thin", "wide", "more"), required=True)
+     parser.add_argument("--seed", type=int, required=True)
+     parser.add_argument("--reader", choices=("look", "plain"), default="look")
+     parser.add_argument("--steps", type=int, default=20000)

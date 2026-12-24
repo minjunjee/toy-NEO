@@ -1,0 +1,11 @@
+--- /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/design/attribute/code/model.py	2026-12-24 05:49:45.161651632 +0000
++++ /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/design/attribute/check/wide/code/model.py	2026-12-24 21:30:16.608539015 +0000
+@@ -143,7 +143,7 @@
+ 
+ 
+ class Learner(nn.Module):
+-    def __init__(self, arm: str, rules: int, reader: str = "look", where_most: int = 32, what_most: int = 64, act_most: int = 32, attribute_most: int = 32) -> None:
++    def __init__(self, arm: str, rules: int, reader: str = "look", where_most: int = 32, what_most: int = 96, act_most: int = 32, attribute_most: int = 32) -> None:
+         super().__init__()
+         self.arm, self.rules, self.tied = arm, rules, arm in ("E", "E0")
+         if self.tied:                                                    # uses 0..R-1 of the attributes are the WHAT halves, R..2R-1 the WHERE halves
