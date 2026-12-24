@@ -1,0 +1,114 @@
+[
+ {
+  "phase": "before any sleep",
+  "step": "start",
+  "old": 80.65,
+  "met": 6.666666666666667,
+  "new": 12.0
+ },
+ {
+  "phase": "after three sleeps",
+  "step": "004000",
+  "old": 77.05000000000001,
+  "met": 22.666666666666664,
+  "new": 13.5
+ },
+ {
+  "phase": "refresher 1",
+  "step": "000250",
+  "old": 74.05,
+  "met": 17.0,
+  "new": 10.5
+ },
+ {
+  "phase": "refresher 1",
+  "step": "000500",
+  "old": 76.85,
+  "met": 15.166666666666668,
+  "new": 12.5
+ },
+ {
+  "phase": "refresher 1",
+  "step": "000750",
+  "old": 78.7,
+  "met": 16.666666666666664,
+  "new": 10.5
+ },
+ {
+  "phase": "refresher 1",
+  "step": "001000",
+  "old": 79.05,
+  "met": 16.0,
+  "new": 13.5
+ },
+ {
+  "phase": "sleep again 1",
+  "step": "001000",
+  "old": 77.85,
+  "met": 21.0,
+  "new": 11.5
+ },
+ {
+  "phase": "refresher 2",
+  "step": "000250",
+  "old": 75.15,
+  "met": 17.833333333333336,
+  "new": 12.5
+ },
+ {
+  "phase": "refresher 2",
+  "step": "000500",
+  "old": 77.75,
+  "met": 16.833333333333332,
+  "new": 13.5
+ },
+ {
+  "phase": "refresher 2",
+  "step": "000750",
+  "old": 78.65,
+  "met": 17.166666666666668,
+  "new": 11.5
+ },
+ {
+  "phase": "refresher 2",
+  "step": "001000",
+  "old": 80.0,
+  "met": 16.166666666666664,
+  "new": 12.5
+ },
+ {
+  "phase": "sleep again 2",
+  "step": "001000",
+  "old": 78.0,
+  "met": 22.5,
+  "new": 11.5
+ },
+ {
+  "phase": "refresher 3",
+  "step": "000250",
+  "old": 75.0,
+  "met": 18.833333333333332,
+  "new": 10.5
+ },
+ {
+  "phase": "refresher 3",
+  "step": "000500",
+  "old": 77.55,
+  "met": 17.333333333333336,
+  "new": 11.5
+ },
+ {
+  "phase": "refresher 3",
+  "step": "000750",
+  "old": 78.55,
+  "met": 17.833333333333336,
+  "new": 11.5
+ },
+ {
+  "phase": "refresher 3",
+  "step": "001000",
+  "old": 79.65,
+  "met": 17.5,
+  "new": 11.5
+ }
+]

@@ -1,0 +1,39 @@
+{
+ "tasks": 400,
+ "models": [
+  "/data/minjun_dev/toy-NEO/arc/external/mdl_work/repro_rearc/runs/loopR-d384-exit-mid6-rearc-e330-b16/evals/final",
+  "/data/minjun_dev/toy-NEO/arc/external/mdl_work/rearc_s43/runs/loopR-d384-exit-mid6-rearc-e330-s43-b16/evals/final",
+  "/data/minjun_dev/toy-NEO/arc/external/mdl_work/rearc_s44/runs/loopR-d384-exit-mid6-rearc-e330-s44-b16/evals/final",
+  "/data/minjun_dev/toy-NEO/arc/external/mdl_work/rearc_s45/runs/loopR-d384-exit-mid6-rearc-e330-s45-b16/evals/final"
+ ],
+ "each model, plain votes after its filters": [
+  {
+   "run": "/data/minjun_dev/toy-NEO/arc/external/mdl_work/repro_rearc/runs/loopR-d384-exit-mid6-rearc-e330-b16/evals/final",
+   "top-2 %": 79.0,
+   "tasks fully solved": 315
+  },
+  {
+   "run": "/data/minjun_dev/toy-NEO/arc/external/mdl_work/rearc_s43/runs/loopR-d384-exit-mid6-rearc-e330-s43-b16/evals/final",
+   "top-2 %": 78.75,
+   "tasks fully solved": 314
+  },
+  {
+   "run": "/data/minjun_dev/toy-NEO/arc/external/mdl_work/rearc_s44/runs/loopR-d384-exit-mid6-rearc-e330-s44-b16/evals/final",
+   "top-2 %": 81.5,
+   "tasks fully solved": 325
+  },
+  {
+   "run": "/data/minjun_dev/toy-NEO/arc/external/mdl_work/rearc_s45/runs/loopR-d384-exit-mid6-rearc-e330-s45-b16/evals/final",
+   "top-2 %": 79.5,
+   "tasks fully solved": 317
+  }
+ ],
+ "pooled votes": {
+  "top-2 %": 82.5,
+  "tasks fully solved": 329
+ },
+ "answer among the pooled candidates": {
+  "%": 92.5,
+  "tasks": 370
+ }
+}

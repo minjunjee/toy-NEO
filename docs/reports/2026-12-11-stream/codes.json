@@ -1,0 +1,332 @@
+{
+ "one free vector": {
+  "last_step": 20000,
+  "train_exact": 48.2421875,
+  "heldout_zero": {
+   "4000": 9.556650246305418,
+   "8000": 16.05911330049261,
+   "12000": 31.92118226600985,
+   "16000": 44.039408866995075,
+   "20000": 48.57142857142857
+  },
+  "evaluation_zero": {
+   "4000": 0.9523809523809524,
+   "8000": 1.4285714285714286,
+   "12000": 1.9047619047619049,
+   "16000": 2.857142857142857,
+   "20000": 3.8095238095238098
+  },
+  "final_evaluation_step020000": {
+   "verify_pairs": 4.4,
+   "verify_tasks": 1.9,
+   "fit_demo_tasks": 11.0,
+   "zero": 3.8,
+   "zero_vote1": 5.7,
+   "zero_vote2": 5.7,
+   "fit10": 7.4,
+   "fit10_vote1": 9.0,
+   "fit10_vote2": 9.8,
+   "fit30": 8.6,
+   "fit30_vote1": 11.2,
+   "fit30_vote2": 11.2
+  },
+  "final_heldout_step020000": {
+   "verify_pairs": 46.5,
+   "verify_tasks": 35.0,
+   "fit_demo_tasks": 55.7,
+   "zero": 48.6,
+   "zero_vote1": 53.3,
+   "zero_vote2": 55.7,
+   "fit10": 49.5,
+   "fit10_vote1": 53.5,
+   "fit10_vote2": 56.8,
+   "fit30": 47.2,
+   "fit30_vote1": 52.8,
+   "fit30_vote2": 56.0
+  },
+  "final_training_step020000": {
+   "verify_pairs": 19.8,
+   "verify_tasks": 12.4,
+   "fit_demo_tasks": 34.6,
+   "zero": 20.3,
+   "zero_vote1": 20.8,
+   "zero_vote2": 23.0,
+   "fit10": 28.2,
+   "fit10_vote1": 29.9,
+   "fit10_vote2": 31.0,
+   "fit30": 32.0,
+   "fit30_vote1": 33.5,
+   "fit30_vote2": 36.5
+  }
+ },
+ "three free vectors": {
+  "last_step": 20000,
+  "train_exact": 47.59765625000001,
+  "heldout_zero": {
+   "4000": 8.866995073891626,
+   "8000": 16.65024630541872,
+   "12000": 29.16256157635468,
+   "16000": 40.09852216748769,
+   "20000": 47.192118226600996
+  },
+  "evaluation_zero": {
+   "4000": 0.9523809523809524,
+   "8000": 1.4285714285714286,
+   "12000": 0.9523809523809524,
+   "16000": 1.9047619047619049,
+   "20000": 4.0476190476190474
+  },
+  "final_evaluation_step020000": {
+   "verify_pairs": 4.3,
+   "verify_tasks": 1.4,
+   "fit_demo_tasks": 12.9,
+   "zero": 4.0,
+   "zero_vote1": 5.2,
+   "zero_vote2": 5.2,
+   "fit10": 6.7,
+   "fit10_vote1": 8.8,
+   "fit10_vote2": 8.8,
+   "fit30": 9.3,
+   "fit30_vote1": 10.7,
+   "fit30_vote2": 11.7
+  },
+  "final_heldout_step020000": {
+   "verify_pairs": 45.6,
+   "verify_tasks": 29.1,
+   "fit_demo_tasks": 69.0,
+   "zero": 47.2,
+   "zero_vote1": 52.7,
+   "zero_vote2": 56.7,
+   "fit10": 47.6,
+   "fit10_vote1": 53.8,
+   "fit10_vote2": 58.4,
+   "fit30": 45.3,
+   "fit30_vote1": 52.8,
+   "fit30_vote2": 56.5
+  },
+  "final_training_step020000": {
+   "verify_pairs": 21.6,
+   "verify_tasks": 13.4,
+   "fit_demo_tasks": 45.9,
+   "zero": 21.7,
+   "zero_vote1": 24.5,
+   "zero_vote2": 25.9,
+   "fit10": 29.9,
+   "fit10_vote1": 32.3,
+   "fit10_vote2": 34.2,
+   "fit30": 31.9,
+   "fit30_vote1": 36.5,
+   "fit30_vote2": 38.6
+  }
+ },
+ "one codebook code": {
+  "last_step": 20000,
+  "train_exact": 32.4609375,
+  "heldout_zero": {
+   "4000": 8.275862068965518,
+   "8000": 13.399014778325121,
+   "12000": 16.551724137931036,
+   "16000": 25.517241379310345,
+   "20000": 30.541871921182267
+  },
+  "evaluation_zero": {
+   "4000": 0.9523809523809524,
+   "8000": 0.9523809523809524,
+   "12000": 2.380952380952381,
+   "16000": 1.9047619047619049,
+   "20000": 1.9047619047619049
+  },
+  "final_evaluation_step020000": {
+   "verify_pairs": 2.9,
+   "verify_tasks": 1.9,
+   "fit_demo_tasks": 1.9,
+   "zero": 1.9,
+   "zero_vote1": 2.4,
+   "zero_vote2": 3.3,
+   "fit10": 2.9,
+   "fit10_vote1": 3.8,
+   "fit10_vote2": 3.8,
+   "fit30": 1.9,
+   "fit30_vote1": 2.9,
+   "fit30_vote2": 2.9
+  },
+  "final_heldout_step020000": {
+   "verify_pairs": 26.6,
+   "verify_tasks": 14.3,
+   "fit_demo_tasks": 13.8,
+   "zero": 30.5,
+   "zero_vote1": 33.7,
+   "zero_vote2": 36.4,
+   "fit10": 26.9,
+   "fit10_vote1": 31.8,
+   "fit10_vote2": 35.4,
+   "fit30": 24.0,
+   "fit30_vote1": 30.0,
+   "fit30_vote2": 33.3
+  },
+  "final_training_step020000": {
+   "verify_pairs": 13.7,
+   "verify_tasks": 9.9,
+   "fit_demo_tasks": 11.0,
+   "zero": 12.5,
+   "zero_vote1": 14.7,
+   "zero_vote2": 15.7,
+   "fit10": 14.6,
+   "fit10_vote1": 16.5,
+   "fit10_vote2": 17.6,
+   "fit30": 13.5,
+   "fit30_vote1": 15.5,
+   "fit30_vote2": 16.4
+  },
+  "codebook": {
+   "step": 20000,
+   "codes": 512,
+   "codes_in_use": 472,
+   "perplexity": 335.5607604980469,
+   "median_tasks_per_code": 1.0,
+   "task_variants_seen": 3434,
+   "programs": 472,
+   "alpha": 0.0
+  }
+ },
+ "three codebook codes": {
+  "last_step": 20000,
+  "train_exact": 27.421875000000007,
+  "heldout_zero": {
+   "4000": 7.48768472906404,
+   "8000": 13.399014778325121,
+   "12000": 9.655172413793105,
+   "16000": 20.295566502463057,
+   "20000": 24.236453201970445
+  },
+  "evaluation_zero": {
+   "4000": 0.9523809523809524,
+   "8000": 1.9047619047619049,
+   "12000": 1.4285714285714286,
+   "16000": 1.4285714285714286,
+   "20000": 1.9047619047619049
+  },
+  "final_evaluation_step020000": {
+   "verify_pairs": 2.5,
+   "verify_tasks": 0.5,
+   "fit_demo_tasks": 1.4,
+   "zero": 1.9,
+   "zero_vote1": 2.4,
+   "zero_vote2": 2.4,
+   "fit10": 1.9,
+   "fit10_vote1": 1.9,
+   "fit10_vote2": 1.9,
+   "fit30": 1.4,
+   "fit30_vote1": 2.4,
+   "fit30_vote2": 2.6
+  },
+  "final_heldout_step020000": {
+   "verify_pairs": 20.7,
+   "verify_tasks": 11.3,
+   "fit_demo_tasks": 14.3,
+   "zero": 24.2,
+   "zero_vote1": 27.7,
+   "zero_vote2": 30.4,
+   "fit10": 22.6,
+   "fit10_vote1": 27.0,
+   "fit10_vote2": 30.5,
+   "fit30": 20.6,
+   "fit30_vote1": 26.1,
+   "fit30_vote2": 29.9
+  },
+  "final_training_step020000": {
+   "verify_pairs": 12.1,
+   "verify_tasks": 6.7,
+   "fit_demo_tasks": 11.3,
+   "zero": 10.1,
+   "zero_vote1": 12.5,
+   "zero_vote2": 13.8,
+   "fit10": 11.5,
+   "fit10_vote1": 13.3,
+   "fit10_vote2": 14.5,
+   "fit30": 12.1,
+   "fit30_vote1": 13.4,
+   "fit30_vote2": 15.0
+  },
+  "codebook": {
+   "step": 20000,
+   "codes": 512,
+   "codes_in_use": 503,
+   "perplexity": 364.6514587402344,
+   "median_tasks_per_code": 3.0,
+   "task_variants_seen": 3434,
+   "programs": 627,
+   "alpha": 0.0
+  }
+ },
+ "three codes + free quarter": {
+  "last_step": 20000,
+  "train_exact": 37.63671875,
+  "heldout_zero": {
+   "4000": 7.586206896551725,
+   "8000": 13.891625615763548,
+   "12000": 22.167487684729064,
+   "16000": 31.03448275862069,
+   "20000": 37.93103448275862
+  },
+  "evaluation_zero": {
+   "4000": 0.4761904761904762,
+   "8000": 1.1904761904761905,
+   "12000": 1.9047619047619049,
+   "16000": 2.380952380952381,
+   "20000": 2.380952380952381
+  },
+  "final_evaluation_step020000": {
+   "verify_pairs": 3.0,
+   "verify_tasks": 2.4,
+   "fit_demo_tasks": 6.2,
+   "zero": 2.4,
+   "zero_vote1": 3.8,
+   "zero_vote2": 3.8,
+   "fit10": 3.6,
+   "fit10_vote1": 6.0,
+   "fit10_vote2": 6.0,
+   "fit30": 5.2,
+   "fit30_vote1": 7.9,
+   "fit30_vote2": 8.6
+  },
+  "final_heldout_step020000": {
+   "verify_pairs": 36.5,
+   "verify_tasks": 22.2,
+   "fit_demo_tasks": 44.3,
+   "zero": 37.9,
+   "zero_vote1": 43.0,
+   "zero_vote2": 46.5,
+   "fit10": 34.9,
+   "fit10_vote1": 42.3,
+   "fit10_vote2": 45.6,
+   "fit30": 33.6,
+   "fit30_vote1": 42.2,
+   "fit30_vote2": 45.2
+  },
+  "final_training_step020000": {
+   "verify_pairs": 18.9,
+   "verify_tasks": 13.4,
+   "fit_demo_tasks": 32.2,
+   "zero": 17.8,
+   "zero_vote1": 20.8,
+   "zero_vote2": 22.8,
+   "fit10": 23.3,
+   "fit10_vote1": 28.0,
+   "fit10_vote2": 29.9,
+   "fit30": 26.1,
+   "fit30_vote1": 28.9,
+   "fit30_vote2": 30.1
+  },
+  "codebook": {
+   "step": 20000,
+   "codes": 512,
+   "codes_in_use": 509,
+   "perplexity": 439.0313720703125,
+   "median_tasks_per_code": 2.0,
+   "task_variants_seen": 3434,
+   "programs": 643,
+   "alpha": 0.25
+  }
+ }
+}

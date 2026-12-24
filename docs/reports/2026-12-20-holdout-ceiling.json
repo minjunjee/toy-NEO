@@ -1,0 +1,179 @@
+{
+ "folds": 7,
+ "held-out tasks": 400,
+ "encodable": 133,
+ "only known operations": {
+  "never seen, as it is": {
+   "tasks": 76,
+   "demonstrations and test": 38,
+   "test": 47
+  },
+  "seen in training (reference)": {
+   "tasks": 76,
+   "demonstrations and test": 57,
+   "test": 66
+  }
+ },
+ "with new operations": {
+  "seen in training (reference)": {
+   "tasks": 57,
+   "demonstrations and test": 23,
+   "test": 26
+  },
+  "demo, reuse": {
+   "tasks": 57,
+   "demonstrations and test": 7,
+   "test": 7,
+   "new operations, late examples exact %": 31.66,
+   "new operations measured": 85
+  },
+  "demo, row": {
+   "tasks": 57,
+   "demonstrations and test": 8,
+   "test": 9,
+   "new operations, late examples exact %": 36.79,
+   "new operations measured": 85
+  },
+  "demo, tune": {
+   "tasks": 57,
+   "demonstrations and test": 8,
+   "test": 10,
+   "new operations, late examples exact %": 39.2,
+   "new operations measured": 85
+  },
+  "k3, reuse": {
+   "tasks": 57,
+   "demonstrations and test": 7,
+   "test": 7,
+   "new operations, late examples exact %": 33.98,
+   "new operations measured": 85
+  },
+  "k3, row": {
+   "tasks": 57,
+   "demonstrations and test": 5,
+   "test": 8,
+   "new operations, late examples exact %": 41.05,
+   "new operations measured": 85
+  },
+  "k10, reuse": {
+   "tasks": 57,
+   "demonstrations and test": 6,
+   "test": 8,
+   "new operations, late examples exact %": 35.31,
+   "new operations measured": 85
+  },
+  "k10, row": {
+   "tasks": 57,
+   "demonstrations and test": 5,
+   "test": 8,
+   "new operations, late examples exact %": 50.11,
+   "new operations measured": 85
+  },
+  "k30, reuse": {
+   "tasks": 57,
+   "demonstrations and test": 6,
+   "test": 7,
+   "new operations, late examples exact %": 34.69,
+   "new operations measured": 85
+  },
+  "k30, row": {
+   "tasks": 57,
+   "demonstrations and test": 6,
+   "test": 8,
+   "new operations, late examples exact %": 53.58,
+   "new operations measured": 85
+  },
+  "k30, tune": {
+   "tasks": 57,
+   "demonstrations and test": 13,
+   "test": 15,
+   "new operations, late examples exact %": 65.13,
+   "new operations measured": 85
+  },
+  "k100, reuse": {
+   "tasks": 57,
+   "demonstrations and test": 6,
+   "test": 7,
+   "new operations, late examples exact %": 33.61,
+   "new operations measured": 85
+  },
+  "k100, row": {
+   "tasks": 57,
+   "demonstrations and test": 7,
+   "test": 9,
+   "new operations, late examples exact %": 55.3,
+   "new operations measured": 85
+  },
+  "all, reuse": {
+   "tasks": 57,
+   "demonstrations and test": 6,
+   "test": 8,
+   "new operations, late examples exact %": 34.37,
+   "new operations measured": 85
+  },
+  "all, row": {
+   "tasks": 57,
+   "demonstrations and test": 9,
+   "test": 10,
+   "new operations, late examples exact %": 57.14,
+   "new operations measured": 85
+  },
+  "all, tune": {
+   "tasks": 57,
+   "demonstrations and test": 15,
+   "test": 17,
+   "new operations, late examples exact %": 75.82,
+   "new operations measured": 85
+  }
+ },
+ "control: operations of one training task, code row fitted again": {
+  "operations": 280,
+  "trained %": 77.52,
+  "demo, reuse %": 36.07,
+  "demo, operations": 242,
+  "demo, row %": 46.46,
+  "k3, reuse %": 39.09,
+  "k3, operations": 274,
+  "k3, row %": 51.48,
+  "k10, reuse %": 37.9,
+  "k10, operations": 275,
+  "k10, row %": 61.89,
+  "k30, reuse %": 38.34,
+  "k30, operations": 275,
+  "k30, row %": 68.72,
+  "k100, reuse %": 38.96,
+  "k100, operations": 275,
+  "k100, row %": 72.71,
+  "all, reuse %": 38.8,
+  "all, operations": 275,
+  "all, row %": 73.89
+ },
+ "transfer of known operations": {
+  "select": {
+   "operations": 238,
+   "mean over operations, held-out tasks %": 82.11,
+   "mean over operations, training tasks %": 93.36
+  },
+  "query": {
+   "operations": 590,
+   "mean over operations, held-out tasks %": 93.1,
+   "mean over operations, training tasks %": 97.74
+  },
+  "transform": {
+   "operations": 229,
+   "mean over operations, held-out tasks %": 79.35,
+   "mean over operations, training tasks %": 94.91
+  },
+  "next object": {
+   "operations": 71,
+   "mean over operations, held-out tasks %": 84.1,
+   "mean over operations, training tasks %": 89.45
+  }
+ },
+ "ceiling from the demonstrations alone": {
+  "test right": 57,
+  "of encodable": 133,
+  "of all": 400,
+  "reference, trained on every task": 92
+ }
+}

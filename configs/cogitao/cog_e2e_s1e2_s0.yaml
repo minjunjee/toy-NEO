@@ -1,0 +1,56 @@
+# COGITAO compositional study, setting 1 experiment 2: the end-to-end baseline (MODELS[cog_e2e]) with NEO's parameter count, the input and the names in, the final grid out in one pass; same data, steps and batch as cog_named_s1e2_s0.
+data:
+  type: named_programs
+  train: data/cogitao/s1e2_train.npz
+  evals: {}
+  seed: 0
+model:
+  type: cog_e2e
+  encoder:
+    type: token_embed
+    vocab: 11
+    d_model: 128
+  decoder:
+    type: linear_head
+    d_model: 128
+    vocab: 11
+    layer_norm_eps: 1.0e-06
+    spatial:
+    - 15
+    - 15
+  executor:
+    type: adaln_transformer
+    state_dim: 128
+    cond_dim: 96
+    grid_dim: 15
+    d_model: 256
+    num_heads: 8
+    d_ff: 960
+    num_layers: 7
+    dropout: 0.0
+  names: 18
+  slots: 3
+  name_dim: 32
+method:
+  type: neo_arc
+  lr: 0.0003
+  weight_decay: 0.01
+  warmup_ratio: 0.02
+  min_lr_ratio: 0.1
+  grad_clip: 1.0
+  total_steps: 24000
+  tie_weight: 0.0
+  pad_weight: 1.0
+evals: []
+train:
+  steps: 24000
+  batch_size: 512
+  seed: 0
+  precision: bf16
+  ckpt_every: 8000
+  log_every: 50
+  num_workers: 4
+  wandb_project: toy-neo
+  wandb_mode: disabled
+  compile: parts
+  init_from: null

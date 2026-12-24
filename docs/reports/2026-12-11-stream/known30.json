@@ -1,0 +1,50 @@
+{
+ "100": {
+  "zero_vote2": {
+   "after": 12.0,
+   "before": 2.4,
+   "evaluation": 3.5
+  },
+  "fit30_vote2": {
+   "after": 14.0,
+   "before": 5.6,
+   "evaluation": 7.0
+  }
+ },
+ "200": {
+  "zero_vote2": {
+   "after": 15.6,
+   "before": 4.4,
+   "evaluation": 2.25
+  },
+  "fit30_vote2": {
+   "after": 18.4,
+   "before": 8.4,
+   "evaluation": 5.75
+  }
+ },
+ "300": {
+  "zero_vote2": {
+   "after": 17.6,
+   "before": 6.4,
+   "evaluation": 1.25
+  },
+  "fit30_vote2": {
+   "after": 23.2,
+   "before": 9.6,
+   "evaluation": 8.25
+  }
+ },
+ "350": {
+  "zero_vote2": {
+   "after": 16.8,
+   "before": 5.6,
+   "evaluation": 4.25
+  },
+  "fit30_vote2": {
+   "after": 23.6,
+   "before": 9.6,
+   "evaluation": 8.25
+  }
+ }
+}

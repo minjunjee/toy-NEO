@@ -1,0 +1,183 @@
+{
+ "new": {
+  "0_1": {
+   "stacked": 78,
+   "before": 10.125,
+   "slept": 10.625,
+   "control": 10.25,
+   "minus_control": 0.375,
+   "ci": [
+    -1.0,
+    1.875
+   ],
+   "won": 5,
+   "lost": 4,
+   "minus_before": 0.5,
+   "ci_before": [
+    -1.25,
+    2.25
+   ]
+  },
+  "0_2": {
+   "stacked": 156,
+   "before": 10.125,
+   "slept": 10.625,
+   "control": 10.0,
+   "minus_control": 0.625,
+   "ci": [
+    -0.6281249999999989,
+    2.0
+   ],
+   "won": 5,
+   "lost": 3,
+   "minus_before": 0.5,
+   "ci_before": [
+    -1.0,
+    2.0
+   ]
+  },
+  "0_3": {
+   "stacked": 233,
+   "before": 10.125,
+   "slept": 8.875,
+   "control": 10.375,
+   "minus_control": -1.5,
+   "ci": [
+    -3.0,
+    0.0
+   ],
+   "won": 2,
+   "lost": 8,
+   "minus_before": -1.25,
+   "ci_before": [
+    -3.0,
+    0.5
+   ]
+  },
+  "25_1": {
+   "stacked": 78,
+   "before": 29.375,
+   "slept": 29.5,
+   "control": 28.625,
+   "minus_control": 0.875,
+   "ci": [
+    -1.375,
+    3.125
+   ],
+   "won": 13,
+   "lost": 10,
+   "minus_before": 0.125,
+   "ci_before": [
+    -2.25,
+    2.375
+   ]
+  },
+  "25_2": {
+   "stacked": 156,
+   "before": 29.375,
+   "slept": 29.25,
+   "control": 28.625,
+   "minus_control": 0.625,
+   "ci": [
+    -2.25,
+    3.5
+   ],
+   "won": 18,
+   "lost": 16,
+   "minus_before": -0.125,
+   "ci_before": [
+    -2.5,
+    2.5
+   ]
+  },
+  "25_3": {
+   "stacked": 233,
+   "before": 29.375,
+   "slept": 29.75,
+   "control": 30.125,
+   "minus_control": -0.375,
+   "ci": [
+    -2.875,
+    2.125
+   ],
+   "won": 12,
+   "lost": 14,
+   "minus_before": 0.375,
+   "ci_before": [
+    -2.0,
+    2.875
+   ]
+  },
+  "100_1": {
+   "stacked": 78,
+   "before": 39.25,
+   "slept": 39.0,
+   "control": 38.875,
+   "minus_control": 0.125,
+   "ci": [
+    -2.125,
+    2.5
+   ],
+   "won": 13,
+   "lost": 12,
+   "minus_before": -0.25,
+   "ci_before": [
+    -2.625,
+    2.1281250000000114
+   ]
+  },
+  "100_2": {
+   "stacked": 156,
+   "before": 39.25,
+   "slept": 36.875,
+   "control": 39.0,
+   "minus_control": -2.125,
+   "ci": [
+    -4.625,
+    0.5
+   ],
+   "won": 10,
+   "lost": 18,
+   "minus_before": -2.375,
+   "ci_before": [
+    -5.25,
+    0.25
+   ]
+  },
+  "100_3": {
+   "stacked": 233,
+   "before": 39.25,
+   "slept": 36.375,
+   "control": 38.625,
+   "minus_control": -2.25,
+   "ci": [
+    -4.75,
+    0.25
+   ],
+   "won": 10,
+   "lost": 19,
+   "minus_before": -2.875,
+   "ci_before": [
+    -5.75,
+    -0.125
+   ]
+  }
+ },
+ "met": {
+  "0": [
+   1.282051282051282,
+   6.837606837606837,
+   8.11965811965812,
+   13.247863247863245
+  ],
+  "1": [
+   0.0,
+   10.256410256410255,
+   7.051282051282051
+  ],
+  "2": [
+   1.948051948051948,
+   8.441558441558442
+  ]
+ }
+}

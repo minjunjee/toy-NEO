@@ -1,0 +1,194 @@
+{
+ "no replay": [
+  {
+   "seed": 0,
+   "phase 4 test": 0.0,
+   "phase 4 decision": "accepted",
+   "final test": 0.0,
+   "phase 4 kinds": "{'grow': 0, 'mirror': 0, 'rotation': 0, 'translation': 0}",
+   "final chain, rules with codes": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "seed": 1,
+   "phase 4 test": 0.0,
+   "phase 4 decision": "accepted",
+   "final test": 0.0,
+   "phase 4 kinds": "{'grow': 0, 'mirror': 0, 'rotation': 0, 'translation': 0}",
+   "final chain, rules with codes": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "seed": 2,
+   "phase 4 test": 0.0,
+   "phase 4 decision": "accepted",
+   "final test": 0.0,
+   "phase 4 kinds": "{'grow': 0, 'mirror': 0, 'rotation': 0, 'translation': 0}",
+   "final chain, rules with codes": [
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "replay only": [
+  {
+   "seed": 0,
+   "phase 4 test": 85.7,
+   "phase 4 decision": "accepted",
+   "final test": 85.7,
+   "phase 4 kinds": "{'grow': 90, 'mirror': 84, 'rotation': 94, 'translation': 89}",
+   "final chain, rules with codes": [
+    0.933,
+    0.503
+   ]
+  },
+  {
+   "seed": 1,
+   "phase 4 test": 51.4,
+   "phase 4 decision": "accepted",
+   "final test": 51.4,
+   "phase 4 kinds": "{'grow': 61, 'mirror': 89, 'rotation': 94, 'translation': 95}",
+   "final chain, rules with codes": [
+    0.822,
+    0.324
+   ]
+  },
+  {
+   "seed": 2,
+   "phase 4 test": 88.7,
+   "phase 4 decision": "accepted",
+   "final test": 88.7,
+   "phase 4 kinds": "{'grow': 89, 'mirror': 85, 'rotation': 95, 'translation': 86}",
+   "final chain, rules with codes": [
+    0.962,
+    0.501
+   ]
+  }
+ ],
+ "replay + gate": [
+  {
+   "seed": 0,
+   "phase 4 test": 97.3,
+   "phase 4 decision": "accepted",
+   "final test": 97.3,
+   "phase 4 kinds": "{'grow': 100, 'mirror': 99, 'rotation': 99, 'translation': 100}",
+   "final chain, rules with codes": [
+    0.966,
+    0.967
+   ]
+  },
+  {
+   "seed": 1,
+   "phase 4 test": 94.3,
+   "phase 4 decision": "rejected",
+   "final test": 98.7,
+   "phase 4 kinds": "{'grow': 93, 'mirror': 88, 'rotation': 98, 'translation': 93}",
+   "final chain, rules with codes": [
+    0.996,
+    0.999
+   ]
+  },
+  {
+   "seed": 2,
+   "phase 4 test": 89.0,
+   "phase 4 decision": "rejected",
+   "final test": 97.5,
+   "phase 4 kinds": "{'grow': 88, 'mirror': 83, 'rotation': 94, 'translation': 87}",
+   "final chain, rules with codes": [
+    0.966,
+    0.996
+   ]
+  }
+ ],
+ "replay + gate + mask keep": [
+  {
+   "seed": 0,
+   "phase 4 test": 98.1,
+   "phase 4 decision": "accepted",
+   "final test": 98.1,
+   "phase 4 kinds": "{'grow': 100, 'mirror': 99, 'rotation': 99, 'translation': 100}",
+   "final chain, rules with codes": [
+    0.991,
+    0.972
+   ]
+  },
+  {
+   "seed": 1,
+   "phase 4 test": 98.2,
+   "phase 4 decision": "accepted",
+   "final test": 98.2,
+   "phase 4 kinds": "{'grow': 98, 'mirror': 98, 'rotation': 99, 'translation': 99}",
+   "final chain, rules with codes": [
+    0.991,
+    0.933
+   ]
+  },
+  {
+   "seed": 2,
+   "phase 4 test": 96.8,
+   "phase 4 decision": "accepted",
+   "final test": 96.8,
+   "phase 4 kinds": "{'grow': 96, 'mirror': 96, 'rotation': 97, 'translation': 99}",
+   "final chain, rules with codes": [
+    0.983,
+    0.851
+   ]
+  }
+ ],
+ "replay + code protection + gate": [
+  {
+   "seed": 0,
+   "phase 4 test": 84.8,
+   "phase 4 decision": "rejected",
+   "final test": 98.4,
+   "phase 4 kinds": "{'grow': 88, 'mirror': 83, 'rotation': 94, 'translation': 85}",
+   "final chain, rules with codes": null
+  },
+  {
+   "seed": 1,
+   "phase 4 test": 96.7,
+   "phase 4 decision": "rejected",
+   "final test": 98.1,
+   "phase 4 kinds": "{'grow': 96, 'mirror': 94, 'rotation': 99, 'translation': 96}",
+   "final chain, rules with codes": null
+  },
+  {
+   "seed": 2,
+   "phase 4 test": 92.4,
+   "phase 4 decision": "rejected",
+   "final test": 98.4,
+   "phase 4 kinds": "{'grow': 92, 'mirror': 89, 'rotation': 95, 'translation': 92}",
+   "final chain, rules with codes": null
+  }
+ ],
+ "replay + code protection + gate + mask keep": [
+  {
+   "seed": 0,
+   "phase 4 test": 98.3,
+   "phase 4 decision": "accepted",
+   "final test": 98.3,
+   "phase 4 kinds": "{'grow': 99, 'mirror': 99, 'rotation': 99, 'translation': 100}",
+   "final chain, rules with codes": null
+  },
+  {
+   "seed": 1,
+   "phase 4 test": 97.7,
+   "phase 4 decision": "accepted",
+   "final test": 97.7,
+   "phase 4 kinds": "{'grow': 98, 'mirror': 97, 'rotation': 99, 'translation': 99}",
+   "final chain, rules with codes": null
+  },
+  {
+   "seed": 2,
+   "phase 4 test": 97.0,
+   "phase 4 decision": "accepted",
+   "final test": 97.0,
+   "phase 4 kinds": "{'grow': 96, 'mirror': 96, 'rotation': 97, 'translation': 99}",
+   "final chain, rules with codes": null
+  }
+ ]
+}

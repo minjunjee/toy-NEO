@@ -1,0 +1,44 @@
+{
+ "three_book": {
+  "label": "3 codes, 512",
+  "tasks_per_code": 3.0,
+  "heldout": 24.2,
+  "free": false
+ },
+ "one_book": {
+  "label": "1 code, 512",
+  "tasks_per_code": 1.0,
+  "heldout": 30.5,
+  "free": false
+ },
+ "three_book_fine": {
+  "label": "3x4 small, 512 each",
+  "tasks_per_code": 4.0,
+  "heldout": 36.6,
+  "free": false
+ },
+ "three_book_4096": {
+  "label": "3 codes, 4096",
+  "tasks_per_code": 1.0,
+  "heldout": 32.1,
+  "free": false
+ },
+ "three_book_32": {
+  "label": "3 codes, 32",
+  "tasks_per_code": 40.0,
+  "heldout": 4.7,
+  "free": false
+ },
+ "three_book_fine16": {
+  "label": "3x4 small, 16 each",
+  "tasks_per_code": 59.5,
+  "heldout": 27.3,
+  "free": false
+ },
+ "three_book_fine64": {
+  "label": "3x4 small, 64 each",
+  "tasks_per_code": 23.5,
+  "heldout": 33.8,
+  "free": false
+ }
+}

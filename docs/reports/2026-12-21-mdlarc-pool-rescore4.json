@@ -1,0 +1,21 @@
+{
+ "members": [
+  "repro_rearc",
+  "rearc_s43",
+  "rearc_s44",
+  "rearc_s45"
+ ],
+ "top k": 20,
+ "pooled votes, top-2 %": 82.5,
+ "pooled votes, tasks fully solved": 329,
+ "pooled likelihood, top-2 %": 82.62,
+ "pooled likelihood, tasks fully solved": 329,
+ "answer among the pooled top k %": 90.0,
+ "each member's own likelihood on the pooled candidates %": {
+  "repro_rearc": 80.375,
+  "rearc_s43": 80.25,
+  "rearc_s44": 82.375,
+  "rearc_s45": 82.625
+ },
+ "seconds": 9392
+}

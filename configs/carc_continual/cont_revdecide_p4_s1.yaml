@@ -1,0 +1,100 @@
+# Track 1, the main method in the reversed order with a cost on weights between 0 and 1 (decide 0.1, rising from step 1000 over 2000 steps): weights are pushed to 0 or 1, so small weights cannot carry colour (cont_revmaskkeep: the selector emptied while learning set_color alone); phase 4, seed 1.
+data:
+  type: carc_groups_phased
+  train: data/carc/carc1860_train_episodes.npz
+  phase: data/carc/contgroups1860rev_p4.npz
+  evals: {}
+  supports: 5
+  seed: 1
+  memory_share: 0.5
+evals: []
+method:
+  grad_clip: 1.0
+  lr: 0.0003
+  min_lr_ratio: 0.1
+  pad_weight: 1.0
+  programmer_lr_scale: 0.25
+  tie_weight: 1.0
+  total_steps: 6000
+  type: neo_arc_em
+  warmup_ratio: 0.02
+  weight_decay: 0.01
+model:
+  candidates: 0
+  code_dim: 32
+  codebook: 16
+  context_zero: true
+  dead_share: 0.1
+  decoder:
+    d_model: 128
+    layer_norm_eps: 1.0e-06
+    spatial:
+    - 10
+    - 10
+    type: linear_head
+    vocab: 11
+  dream_from: 8000
+  dream_share: 0.0
+  e_pairs: 2
+  e_screen: 0
+  em_price: 2.0
+  encoder:
+    d_model: 128
+    type: token_embed
+    vocab: 11
+  executor:
+    cond_dim: 32
+    d_ff: 1024
+    d_model: 256
+    dropout: 0.0
+    grid_dim: 10
+    num_heads: 8
+    num_layers: 4
+    state_dim: 128
+    type: adaln_transformer
+  grounding: 0.0
+  one_step_sources: []
+  price: 0.0
+  price_hold: 750
+  price_off: 2000
+  programmer:
+    action_dim: 32
+    d_ff: 1024
+    d_model: 256
+    dropout: 0.0
+    grid_dim: 10
+    layer_norm_eps: 1.0e-06
+    num_heads: 8
+    num_layers: 4
+    state_dim: 128
+    type: token_pair_transformer
+  programmer_scale: 10.0
+  rows: 16384
+  sparsity: 0.02
+  decide: 0.1
+  decide_from: 1000
+  decide_over: 2000
+  steps: 3
+  table_share: 0.5
+  tasks: 0
+  type: neo_carc_masked
+  variants: 1
+  whole_beam: 0
+  whole_branch: 4
+  whole_random: 2
+  protect_sources:
+  - 1
+  reuse_nats: 2.0
+  keep_masks: 1.0
+train:
+  batch_size: 64
+  ckpt_every: 6000
+  compile: parts
+  init_from: runs/cont_revdecide_accepted_s1.pt
+  log_every: 50
+  num_workers: 4
+  precision: bf16
+  seed: 1
+  steps: 6000
+  wandb_mode: disabled
+  wandb_project: toy-neo

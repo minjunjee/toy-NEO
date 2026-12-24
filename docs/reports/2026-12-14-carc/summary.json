@@ -1,0 +1,372 @@
+{
+ "paper, split 1860": {
+  "GPT-4o": 0.99,
+  "Gemini 2.0 Flash": 2.66,
+  "o3-mini (low)": 0.53,
+  "Llama-3.2-3B-ReARC, test-time training": 73.7,
+  "Mistral-NeMO-Minitron-8B, test-time training": 78.2,
+  "MLC transformer, 5.7M": 78.26
+ },
+ "paper, mean of four splits, MLC transformer": 86.73,
+ "splits, codebook 16": {
+  "1860": {
+   "whole theory": 97.98,
+   "prior": 97.94,
+   "episodes": 8546
+  },
+  "1870": {
+   "whole theory": 99.83,
+   "prior": 99.75,
+   "episodes": 8260
+  },
+  "1880": {
+   "whole theory": 99.35,
+   "prior": 99.39,
+   "episodes": 9983
+  },
+  "1890": {
+   "whole theory": 97.73,
+   "prior": 97.7,
+   "episodes": 9722
+  }
+ },
+ "mean of four splits": {
+  "whole theory": {
+   "mean": 98.72,
+   "sd": 1.03,
+   "splits": 4
+  },
+  "prior": {
+   "mean": 98.69,
+   "sd": 1.03,
+   "splits": 4
+  }
+ },
+ "split 1860": {
+  "codebook 16, seeds 0 1 2": [
+   97.98,
+   98.24,
+   98.06
+  ],
+  "codebook 16, seeds 0 1, prior": [
+   97.94,
+   98.22
+  ],
+  "codebook 32, seeds 0 1 2": [
+   96.77,
+   97.31,
+   95.43
+  ],
+  "codebook 64": 95.91,
+  "3.45M model": 97.75,
+  "3.45M model, prior": 97.73,
+  "one-transformation pairs only": 96.67,
+  "one-transformation pairs only, prior": 96.63,
+  "whole grids, no attention": 78.09,
+  "no pair marked as one transformation, seeds 0 1 2": [
+   0.45,
+   0.7,
+   0.48
+  ]
+ },
+ "study pairs left out, split 1860": {
+  "prior": {
+   "one transformation": 99.0,
+   "codes run": 1.01,
+   "two transformations": 97.2,
+   "codes run on two": 1.99
+  },
+  "whole theory": {
+   "one transformation": 1.0,
+   "codes run": 2.99,
+   "two transformations": 2.7,
+   "codes run on two": 2.99
+  }
+ },
+ "no pair marked, codes chosen by the episode": {
+  "6,000 steps, validation": [
+   68.93,
+   84.11,
+   62.76
+  ],
+  "6,000 steps, test": [
+   69.98,
+   84.4,
+   62.22
+  ],
+  "24,000 steps, validation": [
+   60.37,
+   36.06,
+   79.58
+  ],
+  "24,000 steps, test": [
+   61.34,
+   35.46,
+   80.2
+  ]
+ },
+ "selector on whole grids": {
+  "whole grids, no selector": {
+   "validation": 77.35,
+   "test": 78.09
+  },
+  "cost 0.02 on selected cells": {
+   "validation": 89.95,
+   "test": 90.13
+  },
+  "cost 0.005": {
+   "validation": 85.13,
+   "test": 85.31
+  },
+  "cost 0.02, undecided weights cost 0.2 from step 8,000": {
+   "validation": 70.56,
+   "test": 70.79
+  },
+  "cost 0.01, the same": {
+   "validation": 45.82,
+   "test": 45.26
+  }
+ },
+ "met in phases, split 1860, 3,000 test episodes": {
+  "replay": [
+   {
+    "has a code for": {
+     "grow": 100,
+     "mirror": 0,
+     "rotation": 0,
+     "translation": 100
+    },
+    "test": 0.0,
+    "by kinds": {
+     "grow + mirror + translation": 0.1,
+     "grow + rotation + translation": 0.0
+    }
+   },
+   {
+    "has a code for": {
+     "grow": 100,
+     "mirror": 100,
+     "rotation": 0,
+     "translation": 100
+    },
+    "test": 50.3,
+    "by kinds": {
+     "grow + mirror + translation": 97.5,
+     "grow + rotation + translation": 0.0
+    }
+   },
+   {
+    "has a code for": {
+     "grow": 100,
+     "mirror": 100,
+     "rotation": 100,
+     "translation": 100
+    },
+    "test": 97.6,
+    "by kinds": {
+     "grow + mirror + translation": 97.4,
+     "grow + rotation + translation": 97.7
+    }
+   },
+   {
+    "has a code for": {
+     "grow": 48,
+     "mirror": 100,
+     "rotation": 100,
+     "translation": 100
+    },
+    "test": 24.8,
+    "by kinds": {
+     "grow + mirror + translation": 16.2,
+     "grow + rotation + translation": 33.8
+    }
+   }
+  ],
+  "none": [
+   {
+    "has a code for": {
+     "grow": 100,
+     "mirror": 0,
+     "rotation": 0,
+     "translation": 100
+    },
+    "test": 0.0,
+    "by kinds": {
+     "grow + mirror + translation": 0.1,
+     "grow + rotation + translation": 0.0
+    }
+   },
+   {
+    "has a code for": {
+     "grow": 0,
+     "mirror": 100,
+     "rotation": 0,
+     "translation": 0
+    },
+    "test": 0.0,
+    "by kinds": {
+     "grow + mirror + translation": 0.0,
+     "grow + rotation + translation": 0.0
+    }
+   },
+   {
+    "has a code for": {
+     "grow": 0,
+     "mirror": 0,
+     "rotation": 100,
+     "translation": 0
+    },
+    "test": 0.0,
+    "by kinds": {
+     "grow + mirror + translation": 0.0,
+     "grow + rotation + translation": 0.0
+    }
+   },
+   {
+    "has a code for": {
+     "grow": 0,
+     "mirror": 0,
+     "rotation": 0,
+     "translation": 0
+    },
+    "test": 0.0,
+    "by kinds": {
+     "grow + mirror + translation": 0.0,
+     "grow + rotation + translation": 0.0
+    }
+   }
+  ]
+ },
+ "COGITAO": {
+  "a step sees only its own grid, 8,000 steps, setting 1": {
+   "experiments": {
+    "1": {
+     "in distribution": 96.5,
+     "unseen": 95.1,
+     "unseen rows": 1000
+    },
+    "2": {
+     "in distribution": 100.0,
+     "unseen": 99.5,
+     "unseen rows": 1000
+    },
+    "3": {
+     "in distribution": 94.3,
+     "unseen": 85.3,
+     "unseen rows": 1000
+    },
+    "4": {
+     "in distribution": 98.0,
+     "unseen": 30.0,
+     "unseen rows": 100
+    },
+    "5": {
+     "in distribution": 97.0,
+     "unseen": 97.6,
+     "unseen rows": 1000
+    }
+   },
+   "mean in distribution": 97.2,
+   "mean unseen": 81.5
+  },
+  "a step sees only its own grid, 8,000 steps, setting 2": {
+   "experiments": {
+    "1": {
+     "in distribution": 88.5,
+     "unseen": 0.0,
+     "unseen rows": 1000
+    },
+    "2": {
+     "in distribution": 82.7,
+     "unseen": 0.0,
+     "unseen rows": 1000
+    },
+    "3": {
+     "in distribution": 96.5,
+     "unseen": 0.0,
+     "unseen rows": 1000
+    },
+    "4": {
+     "in distribution": 94.0,
+     "unseen": 0.0,
+     "unseen rows": 100
+    },
+    "5": {
+     "in distribution": 98.3,
+     "unseen": 0.0,
+     "unseen rows": 1000
+    }
+   },
+   "mean in distribution": 92.0,
+   "mean unseen": 0.0
+  },
+  "a step sees only its own grid, 8,000 steps, setting 3": {
+   "experiments": {
+    "1": {
+     "in distribution": 83.8,
+     "unseen": 74.1,
+     "unseen rows": 1000
+    },
+    "2": {
+     "in distribution": 99.9,
+     "unseen": 94.0,
+     "unseen rows": 1000
+    },
+    "3": {
+     "in distribution": 64.9,
+     "unseen": 23.8,
+     "unseen rows": 1000
+    },
+    "4": {
+     "in distribution": 99.0,
+     "unseen": 81.0,
+     "unseen rows": 100
+    },
+    "5": {
+     "in distribution": 96.3,
+     "unseen": 79.1,
+     "unseen rows": 1000
+    }
+   },
+   "mean in distribution": 88.8,
+   "mean unseen": 70.4
+  },
+  "the first input visible at every step, 24,000 steps, setting 1": {
+   "experiments": {
+    "1": {
+     "in distribution": 99.0,
+     "unseen": 1.6,
+     "unseen rows": 1000
+    },
+    "2": {
+     "in distribution": 100.0,
+     "unseen": 75.2,
+     "unseen rows": 1000
+    },
+    "3": {
+     "in distribution": 99.5,
+     "unseen": 6.1,
+     "unseen rows": 1000
+    },
+    "4": {
+     "in distribution": 100.0,
+     "unseen": 0.0,
+     "unseen rows": 100
+    },
+    "5": {
+     "in distribution": 100.0,
+     "unseen": 0.0,
+     "unseen rows": 1000
+    }
+   },
+   "mean in distribution": 99.7,
+   "mean unseen": 16.6
+  }
+ },
+ "COGITAO, paper (arXiv 2509.05249 Table 1), unseen": {
+  "setting 1": "0.0 to 0.1",
+  "setting 2": "0.0 to 0.1",
+  "setting 3": "4.0 to 8.3",
+  "setting 1 in distribution": "16.5 to 81.0"
+ }
+}

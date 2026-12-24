@@ -1,0 +1,52 @@
+{
+ "headline": [
+  [
+   "49.1%",
+   "of the 400 ARC-AGI-1 evaluation tasks, two guesses: pooled vote of NEO models, each trained on a task's demonstrations before answering. Best single model: 40.2%."
+  ]
+ ],
+ "rows": [
+  [
+   "NEO, one code per task, single model",
+   "38.9%",
+   "",
+   false
+  ],
+  [
+   "The same after three sleeps on the pairs of 300 evaluation tasks",
+   "40.2%",
+   "",
+   false
+  ],
+  [
+   "Pooled vote of 20 runs",
+   "47.0%",
+   "",
+   false
+  ],
+  [
+   "Pooled vote with the four slept models added, 24 runs",
+   "49.1%",
+   "",
+   true
+  ]
+ ],
+ "caption": "Demonstration pairs of an evaluation task are used to train on that task; the slept models had also consolidated the demonstration pairs of 300 evaluation tasks in sleep. Test answers are used only for scoring. The ARC-AGI-2 tasks that repeat ARC-AGI-1 evaluation tasks were excluded from training.",
+ "context": "Where this stands. Published results as their papers report them; CHARM is the value of its arXiv table (its conference abstract gives 80.5). Light gray methods put the evaluation demonstrations into pretraining; dark gray ones, like ours, train on each task only at test time. Compute is training plus per-task training in GPU-hours; ours is estimated from logged step times.",
+ "steps_head": "Per-task training, 210 evaluation tasks that fit 16 by 16, two guesses",
+ "steps": [
+  [
+   "One code per task",
+   "32.9%"
+  ],
+  [
+   "Programs of up to four codes, codebook",
+   "32.1%"
+  ],
+  [
+   "Programs of up to four codes, continuous codes",
+   "34.0%"
+  ]
+ ],
+ "rows_head": "All 400 tasks; 100 steps of per-task training, 64 views voted"
+}

@@ -1,0 +1,182 @@
+{
+ "zero_vote2 k4 new re-ARC tasks": {
+  "value": 5.6,
+  "control": 6.8,
+  "minus_control": -1.2,
+  "ci": [
+   -2.604999999999998,
+   0.0
+  ]
+ },
+ "zero_vote2 k4 stacked tasks": {
+  "value": 18.8,
+  "control": 6.8,
+  "minus_control": 12.0,
+  "ci": [
+   7.8,
+   16.8
+  ]
+ },
+ "zero_vote2 k4 first 300": {
+  "value": 51.8,
+  "control": 55.2,
+  "minus_control": -3.4,
+  "ci": [
+   -4.366666666666666,
+   -2.4
+  ]
+ },
+ "zero_vote2 k4 ARC evaluation, fold a": {
+  "value": 2.25,
+  "control": 2.125,
+  "minus_control": 0.125,
+  "ci": [
+   -0.75,
+   1.0
+  ]
+ },
+ "zero_vote2 k4 ARC evaluation, fold b": {
+  "value": 1.875,
+  "control": 2.125,
+  "minus_control": -0.25,
+  "ci": [
+   -1.5,
+   0.875
+  ]
+ },
+ "zero_vote2 all new re-ARC tasks": {
+  "value": 6.0,
+  "control": 6.8,
+  "minus_control": -0.8,
+  "ci": [
+   -2.6,
+   0.8
+  ]
+ },
+ "zero_vote2 all stacked tasks": {
+  "value": 54.2,
+  "control": 6.8,
+  "minus_control": 47.4,
+  "ci": [
+   39.2,
+   55.8
+  ]
+ },
+ "zero_vote2 all first 300": {
+  "value": 51.4,
+  "control": 55.2,
+  "minus_control": -3.8,
+  "ci": [
+   -4.933333333333334,
+   -2.66583333333333
+  ]
+ },
+ "zero_vote2 all ARC evaluation, fold a": {
+  "value": 3.625,
+  "control": 2.125,
+  "minus_control": 1.5,
+  "ci": [
+   0.5,
+   2.75
+  ]
+ },
+ "zero_vote2 all ARC evaluation, fold b": {
+  "value": 2.5,
+  "control": 2.125,
+  "minus_control": 0.375,
+  "ci": [
+   -1.0,
+   1.75
+  ]
+ },
+ "fit30_vote2 k4 new re-ARC tasks": {
+  "value": 14.0,
+  "control": 15.8,
+  "minus_control": -1.8,
+  "ci": [
+   -4.4,
+   0.6
+  ]
+ },
+ "fit30_vote2 k4 stacked tasks": {
+  "value": 27.2,
+  "control": 15.8,
+  "minus_control": 11.4,
+  "ci": [
+   7.0,
+   16.4
+  ]
+ },
+ "fit30_vote2 k4 first 300": {
+  "value": 50.2,
+  "control": 52.8,
+  "minus_control": -2.6,
+  "ci": [
+   -3.6333333333333333,
+   -1.5666666666666667
+  ]
+ },
+ "fit30_vote2 k4 ARC evaluation, fold a": {
+  "value": 8.125,
+  "control": 8.375,
+  "minus_control": -0.25,
+  "ci": [
+   -1.875,
+   1.375
+  ]
+ },
+ "fit30_vote2 k4 ARC evaluation, fold b": {
+  "value": 8.125,
+  "control": 8.375,
+  "minus_control": -0.25,
+  "ci": [
+   -1.875,
+   1.25
+  ]
+ },
+ "fit30_vote2 all new re-ARC tasks": {
+  "value": 14.0,
+  "control": 15.8,
+  "minus_control": -1.8,
+  "ci": [
+   -3.8,
+   0.2
+  ]
+ },
+ "fit30_vote2 all stacked tasks": {
+  "value": 49.2,
+  "control": 15.8,
+  "minus_control": 33.4,
+  "ci": [
+   26.6,
+   40.60500000000002
+  ]
+ },
+ "fit30_vote2 all first 300": {
+  "value": 49.53333333333333,
+  "control": 52.8,
+  "minus_control": -3.2666666666666666,
+  "ci": [
+   -4.3675,
+   -2.1333333333333333
+  ]
+ },
+ "fit30_vote2 all ARC evaluation, fold a": {
+  "value": 9.125,
+  "control": 8.375,
+  "minus_control": 0.75,
+  "ci": [
+   -1.0,
+   2.625
+  ]
+ },
+ "fit30_vote2 all ARC evaluation, fold b": {
+  "value": 9.75,
+  "control": 8.375,
+  "minus_control": 1.375,
+  "ci": [
+   -0.375,
+   3.25
+  ]
+ }
+}

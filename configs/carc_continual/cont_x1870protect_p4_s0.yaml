@@ -1,0 +1,105 @@
+# Compositional-ARC met in phases (cont1870), memory-held codes, phase 4, seed 0.
+data:
+  type: arc_tasks_context
+  train:
+  - data/carc/cont1870_p4_new.npz
+  - data/carc/cont1870_p4_replay.npz
+  evals: {}
+  pairs: 4
+  color_perms: 1
+  symmetries: 1
+  seed: 0
+  shares:
+  - 0.5
+  - 0.5
+  named:
+  - false
+  - false
+  shift: false
+model:
+  type: neo_arc_em
+  encoder:
+    type: token_embed
+    vocab: 11
+    d_model: 128
+  decoder:
+    type: linear_head
+    d_model: 128
+    vocab: 11
+    layer_norm_eps: 1.0e-06
+    spatial:
+    - 10
+    - 10
+  programmer:
+    type: token_pair_transformer
+    state_dim: 128
+    action_dim: 32
+    grid_dim: 10
+    layer_norm_eps: 1.0e-06
+    d_model: 256
+    num_heads: 8
+    d_ff: 1024
+    num_layers: 4
+    dropout: 0.0
+  executor:
+    type: adaln_transformer
+    state_dim: 128
+    cond_dim: 32
+    grid_dim: 10
+    d_model: 256
+    num_heads: 8
+    d_ff: 1024
+    num_layers: 4
+    dropout: 0.0
+  code_dim: 32
+  tasks: 0
+  variants: 1
+  table_share: 0.5
+  steps: 3
+  codebook: 16
+  price: 0.0
+  one_step_sources:
+  - 0
+  - 1
+  grounding: 0.0
+  candidates: 0
+  programmer_scale: 10.0
+  em_price: 2.0
+  price_hold: 750
+  price_off: 2000
+  dead_share: 0.1
+  rows: 16384
+  dream_share: 0.0
+  dream_from: 8000
+  e_pairs: 2
+  e_screen: 0
+  whole_beam: 0
+  whole_branch: 4
+  whole_random: 2
+  protect_sources:
+  - 1
+  reuse_nats: 2.0
+method:
+  type: neo_arc_em
+  lr: 0.0003
+  programmer_lr_scale: 0.25
+  weight_decay: 0.01
+  warmup_ratio: 0.02
+  min_lr_ratio: 0.1
+  grad_clip: 1.0
+  total_steps: 6000
+  tie_weight: 1.0
+  pad_weight: 1.0
+evals: []
+train:
+  steps: 6000
+  batch_size: 64
+  seed: 0
+  precision: bf16
+  ckpt_every: 6000
+  log_every: 50
+  num_workers: 4
+  wandb_project: toy-neo
+  wandb_mode: disabled
+  compile: parts
+  init_from: runs/cont_x1870protect_accepted_s0.pt
