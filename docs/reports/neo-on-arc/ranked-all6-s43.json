@@ -1,0 +1,374 @@
+{
+ "tasks with a written program": 400,
+ "draws": 400,
+ "all codes": {
+  "neo_on_arc_base_all6_s43": {
+   "first 500": {
+    "times": 1.79,
+    "95%": [
+     1.54,
+     2.17
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.55,
+    "95%": [
+     1.36,
+     1.8
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_all6_s42": {
+   "first 500": {
+    "times": 1.79,
+    "95%": [
+     1.49,
+     2.15
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.51,
+    "95%": [
+     1.33,
+     1.75
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_s43": {
+   "first 500": {
+    "times": 1.58,
+    "95%": [
+     1.33,
+     1.9
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.41,
+    "95%": [
+     1.25,
+     1.62
+    ],
+    "share at least one code": true
+   }
+  }
+ },
+ "code 1 alone": {
+  "neo_on_arc_base_all6_s43": {
+   "first 500": {
+    "times": 1.03,
+    "95%": [
+     0.84,
+     1.21
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.07,
+    "95%": [
+     0.93,
+     1.21
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_all6_s42": {
+   "first 500": {
+    "times": 1.29,
+    "95%": [
+     1.07,
+     1.57
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.29,
+    "95%": [
+     1.16,
+     1.51
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_s43": {
+   "first 500": {
+    "times": 1.6,
+    "95%": [
+     1.34,
+     1.99
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.43,
+    "95%": [
+     1.26,
+     1.63
+    ],
+    "share at least one code": false
+   }
+  }
+ },
+ "codes 2.. under another code 1": {
+  "neo_on_arc_base_all6_s43": {
+   "first 500": {
+    "times": 1.7,
+    "95%": [
+     1.45,
+     2.04
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.5,
+    "95%": [
+     1.34,
+     1.7
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_all6_s42": {
+   "first 500": {
+    "times": 1.44,
+    "95%": [
+     1.22,
+     1.69
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.31,
+    "95%": [
+     1.16,
+     1.49
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_s43": {
+   "first 500": {
+    "times": 1.31,
+    "95%": [
+     1.08,
+     1.58
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.32,
+    "95%": [
+     1.16,
+     1.51
+    ],
+    "share at least one code": true
+   }
+  }
+ },
+ "difference, the run less the other": {
+  "neo_on_arc_base_all6_s43": {
+   "all codes": {
+    "neo_on_arc_base_all6_s42": {
+     "first 500": [
+      0.0,
+      -0.22,
+      0.23
+     ],
+     "first 1000": [
+      0.04,
+      -0.1,
+      0.17
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.21,
+      -0.02,
+      0.43
+     ],
+     "first 1000": [
+      0.14,
+      0.0,
+      0.3
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_all6_s42": {
+     "first 500": [
+      0.26,
+      0.03,
+      0.57
+     ],
+     "first 1000": [
+      0.19,
+      0.03,
+      0.33
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.39,
+      0.08,
+      0.72
+     ],
+     "first 1000": [
+      0.18,
+      -0.01,
+      0.35
+     ]
+    }
+   }
+  },
+  "neo_on_arc_base_all6_s42": {
+   "all codes": {
+    "neo_on_arc_base_all6_s43": {
+     "first 500": [
+      -0.0,
+      -0.23,
+      0.22
+     ],
+     "first 1000": [
+      -0.04,
+      -0.17,
+      0.1
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.21,
+      -0.01,
+      0.43
+     ],
+     "first 1000": [
+      0.1,
+      -0.07,
+      0.26
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_all6_s43": {
+     "first 500": [
+      -0.26,
+      -0.57,
+      -0.03
+     ],
+     "first 1000": [
+      -0.19,
+      -0.33,
+      -0.03
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.13,
+      -0.19,
+      0.36
+     ],
+     "first 1000": [
+      -0.01,
+      -0.19,
+      0.15
+     ]
+    }
+   }
+  },
+  "neo_on_arc_base_s43": {
+   "all codes": {
+    "neo_on_arc_base_all6_s43": {
+     "first 500": [
+      -0.21,
+      -0.43,
+      0.02
+     ],
+     "first 1000": [
+      -0.14,
+      -0.3,
+      -0.0
+     ]
+    },
+    "neo_on_arc_base_all6_s42": {
+     "first 500": [
+      -0.21,
+      -0.43,
+      0.01
+     ],
+     "first 1000": [
+      -0.1,
+      -0.26,
+      0.07
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_all6_s43": {
+     "first 500": [
+      -0.39,
+      -0.72,
+      -0.08
+     ],
+     "first 1000": [
+      -0.18,
+      -0.35,
+      0.01
+     ]
+    },
+    "neo_on_arc_base_all6_s42": {
+     "first 500": [
+      -0.13,
+      -0.36,
+      0.19
+     ],
+     "first 1000": [
+      0.01,
+      -0.15,
+      0.19
+     ]
+    }
+   }
+  }
+ },
+ "difference, all codes less code 1 alone": {
+  "neo_on_arc_base_all6_s43": {
+   "first 500": [
+    0.76,
+    0.45,
+    1.15
+   ],
+   "first 1000": [
+    0.48,
+    0.26,
+    0.72
+   ]
+  },
+  "neo_on_arc_base_all6_s42": {
+   "first 500": [
+    0.5,
+    0.12,
+    0.86
+   ],
+   "first 1000": [
+    0.22,
+    -0.05,
+    0.41
+   ]
+  },
+  "neo_on_arc_base_s43": {
+   "first 500": [
+    -0.02,
+    -0.29,
+    0.24
+   ],
+   "first 1000": [
+    -0.02,
+    -0.17,
+    0.12
+   ]
+  }
+ }
+}
