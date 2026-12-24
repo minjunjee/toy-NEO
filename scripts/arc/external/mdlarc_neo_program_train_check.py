@@ -58,7 +58,7 @@ def watched(model, args=None, **more):
     def after(module, given, got):
         with torch.autocast("cuda", enabled=False):
             p = model.program
-            r = {k: float(got[k].detach()) for k in ("loss", "output_loss", "mtp_loss", "loop_exit_loss", "code_loss") if got.get(k) is not None}
+            r = {k: float(got[k].detach()) for k in ("loss", "output_loss", "mtp_loss", "loop_exit_loss", "code_loss", "practice_loss") if got.get(k) is not None}
             raw = got["code_raw"]
             assert not raw.requires_grad
             vectors = F.normalize(raw.float() - p.centre, dim=-1)
@@ -139,6 +139,7 @@ def go(config):
     return model
 
 
+PRACTICE = getattr(common, "PRACTICE", 0.0)
 model = go(argparse.Namespace(**options))
 runs, updates = seen["forward"], seen["clip"]
 per = len(runs) // EPOCHS
@@ -146,9 +147,10 @@ assert len(runs) == len(seen["backward"]) == len(updates) * accum and per % accu
 for i, (f, b) in enumerate(zip(runs, seen["backward"])):
     epoch, k = divmod(i, per)
     fade = train._mtp_loss_multiplier((epoch + k / per) / EPOCHS, options["mtp_decay"])
-    want = f["output_loss"] + 0.3 * fade * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0)
+    want = f["output_loss"] + 0.3 * fade * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0) + f.get("practice_loss", 0.0)
     assert abs(b * accum - want) < 2e-3 * want, (i, b * accum, want)
-    assert abs(f["loss"] - (f["output_loss"] + 0.3 * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0))) < 2e-3 * want
+    assert abs(f["loss"] - (f["output_loss"] + 0.3 * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0) + f.get("practice_loss", 0.0))) < 2e-3 * want
+    assert not PRACTICE or f["practice_loss"] > 0
 assert max(seen["centre"]) < 1e-6
 assert all(n == (j + 1) * accum and held and all(g is not None and float(g.abs().sum()) > 0 and bool(torch.isfinite(g).all()) for g in grads.values()) for j, (n, grads, held) in enumerate(updates))
 print(f"loss: every part once in {len(runs)} batches; {len(updates)} updates; every parameter of the program has a gradient and is clipped; means follow the batches")

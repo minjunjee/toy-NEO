@@ -1,0 +1,82 @@
+{
+ "tasks": 400,
+ "score": {
+  "practised all six": 54.5,
+  "all six": 55.69,
+  "all six s42": 56.5,
+  "practised NEO": 53.12,
+  "NEO": 50.5
+ },
+ "runs": {
+  "practised all six": [
+   "neo_on_arc_base_spliced_off_all6_s42"
+  ],
+  "all six": [
+   "neo_on_arc_base_all6_s42",
+   "neo_on_arc_base_all6_s43"
+  ],
+  "all six s42": [
+   "neo_on_arc_base_all6_s42"
+  ],
+  "practised NEO": [
+   "neo_on_arc_base_spliced_off_s42",
+   "neo_on_arc_base_spliced_off_s43"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "practised all six - all six": [
+   -1.19,
+   -4.19,
+   1.81
+  ],
+  "practised all six - all six s42": [
+   -2.0,
+   -5.5,
+   1.5
+  ],
+  "practised all six - practised NEO": [
+   1.38,
+   -1.88,
+   4.56
+  ],
+  "practised all six - NEO": [
+   4.0,
+   0.94,
+   7.06
+  ],
+  "all six - all six s42": [
+   -0.81,
+   -2.38,
+   0.75
+  ],
+  "all six - practised NEO": [
+   2.56,
+   -0.19,
+   5.25
+  ],
+  "all six - NEO": [
+   5.19,
+   2.81,
+   7.62
+  ],
+  "all six s42 - practised NEO": [
+   3.38,
+   0.19,
+   6.56
+  ],
+  "all six s42 - NEO": [
+   6.0,
+   3.12,
+   8.94
+  ],
+  "practised NEO - NEO": [
+   2.62,
+   0.0,
+   5.31
+  ]
+ }
+}
