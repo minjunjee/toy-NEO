@@ -1,0 +1,184 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_each_spliced_s42": 54.0,
+  "neo_on_arc_base_spliced_s42": 53.5,
+  "neo_on_arc_base_spliced_off_s42": 52.5,
+  "neo_on_arc_base_each_s42": 53.37,
+  "neo_on_arc_base_each_s43": 50.75,
+  "NEO": 50.5,
+  "each": 52.06,
+  "all six": 55.69
+ },
+ "runs": {
+  "neo_on_arc_base_each_spliced_s42": [
+   "neo_on_arc_base_each_spliced_s42"
+  ],
+  "neo_on_arc_base_spliced_s42": [
+   "neo_on_arc_base_spliced_s42"
+  ],
+  "neo_on_arc_base_spliced_off_s42": [
+   "neo_on_arc_base_spliced_off_s42"
+  ],
+  "neo_on_arc_base_each_s42": [
+   "neo_on_arc_base_each_s42"
+  ],
+  "neo_on_arc_base_each_s43": [
+   "neo_on_arc_base_each_s43"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "each": [
+   "neo_on_arc_base_each_s42",
+   "neo_on_arc_base_each_s43"
+  ],
+  "all six": [
+   "neo_on_arc_base_all6_s42",
+   "neo_on_arc_base_all6_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_each_spliced_s42 - neo_on_arc_base_spliced_s42": [
+   0.5,
+   -2.62,
+   3.62
+  ],
+  "neo_on_arc_base_each_spliced_s42 - neo_on_arc_base_spliced_off_s42": [
+   1.5,
+   -2.38,
+   5.25
+  ],
+  "neo_on_arc_base_each_spliced_s42 - neo_on_arc_base_each_s42": [
+   0.62,
+   -2.75,
+   4.12
+  ],
+  "neo_on_arc_base_each_spliced_s42 - neo_on_arc_base_each_s43": [
+   3.25,
+   0.0,
+   6.5
+  ],
+  "neo_on_arc_base_each_spliced_s42 - NEO": [
+   3.5,
+   0.25,
+   6.75
+  ],
+  "neo_on_arc_base_each_spliced_s42 - each": [
+   1.94,
+   -0.94,
+   4.94
+  ],
+  "neo_on_arc_base_each_spliced_s42 - all six": [
+   -1.69,
+   -4.81,
+   1.44
+  ],
+  "neo_on_arc_base_spliced_s42 - neo_on_arc_base_spliced_off_s42": [
+   1.0,
+   -2.38,
+   4.38
+  ],
+  "neo_on_arc_base_spliced_s42 - neo_on_arc_base_each_s42": [
+   0.12,
+   -3.75,
+   3.88
+  ],
+  "neo_on_arc_base_spliced_s42 - neo_on_arc_base_each_s43": [
+   2.75,
+   -0.75,
+   6.25
+  ],
+  "neo_on_arc_base_spliced_s42 - NEO": [
+   3.0,
+   -0.06,
+   6.12
+  ],
+  "neo_on_arc_base_spliced_s42 - each": [
+   1.44,
+   -1.88,
+   4.75
+  ],
+  "neo_on_arc_base_spliced_s42 - all six": [
+   -2.19,
+   -5.25,
+   0.88
+  ],
+  "neo_on_arc_base_spliced_off_s42 - neo_on_arc_base_each_s42": [
+   -0.88,
+   -4.75,
+   3.0
+  ],
+  "neo_on_arc_base_spliced_off_s42 - neo_on_arc_base_each_s43": [
+   1.75,
+   -2.0,
+   5.5
+  ],
+  "neo_on_arc_base_spliced_off_s42 - NEO": [
+   2.0,
+   -1.12,
+   5.31
+  ],
+  "neo_on_arc_base_spliced_off_s42 - each": [
+   0.44,
+   -2.94,
+   3.88
+  ],
+  "neo_on_arc_base_spliced_off_s42 - all six": [
+   -3.19,
+   -6.5,
+   0.19
+  ],
+  "neo_on_arc_base_each_s42 - neo_on_arc_base_each_s43": [
+   2.62,
+   -0.62,
+   5.88
+  ],
+  "neo_on_arc_base_each_s42 - NEO": [
+   2.88,
+   -0.19,
+   6.0
+  ],
+  "neo_on_arc_base_each_s42 - each": [
+   1.31,
+   -0.31,
+   2.94
+  ],
+  "neo_on_arc_base_each_s42 - all six": [
+   -2.31,
+   -5.44,
+   0.81
+  ],
+  "neo_on_arc_base_each_s43 - NEO": [
+   0.25,
+   -2.75,
+   3.25
+  ],
+  "neo_on_arc_base_each_s43 - each": [
+   -1.31,
+   -2.94,
+   0.31
+  ],
+  "neo_on_arc_base_each_s43 - all six": [
+   -4.94,
+   -7.88,
+   -2.06
+  ],
+  "NEO - each": [
+   -1.56,
+   -4.12,
+   1.0
+  ],
+  "NEO - all six": [
+   -5.19,
+   -7.62,
+   -2.81
+  ],
+  "each - all six": [
+   -3.62,
+   -6.13,
+   -1.19
+  ]
+ }
+}

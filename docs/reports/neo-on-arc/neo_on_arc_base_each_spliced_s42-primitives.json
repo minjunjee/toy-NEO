@@ -1,0 +1,1097 @@
+{
+ "checkpoint": "/data/minjun_dev/toy-NEO/runs_mdlarc/neo-on-arc-base-each-spliced-s42-d384-e330/pretrain/tiny.pt",
+ "epoch": 330,
+ "program": "6 codes out of 512; iteration t reads code t",
+ "trained with": {
+  "output rules": null,
+  "spliced programs": {
+   "share": 0.33,
+   "place": "first",
+   "form": "spliced-v1"
+  }
+ },
+ "never met holds for": "turns and exchanges",
+ "unseen pairs made with the generators": {
+  "tasks": 0,
+  "pairs": 0
+ },
+ "asked in": "one view, upright, the task's own colours",
+ "the operations alone": {
+  "turn": {
+   "asked on a grid of the tasks' own pairs, right %": 56.2,
+   "asked on an unseen grid, right %": 53.1,
+   "questions": 224,
+   "an operation's share on its commonest code 1 %": 48.7,
+   "different commonest codes 1": 4,
+   "operations": 7
+  },
+  "exchange": {
+   "asked on a grid of the tasks' own pairs, right %": 100.0,
+   "asked on an unseen grid, right %": 99.7,
+   "questions": 720,
+   "an operation's share on its commonest code 1 %": 73.2,
+   "different commonest codes 1": 2,
+   "operations": 45
+  }
+ },
+ "put in": {
+  "the plain answer": {
+   "right %": 16.4,
+   "95% over tasks": [
+    14.0,
+    18.7
+   ],
+   "questions": 6080,
+   "tasks": 380
+  },
+  "the plain answer, where it is right, with its codes one iteration later": {
+   "right %": 12.1,
+   "95% over tasks": [
+    7.2,
+    17.6
+   ],
+   "questions": 996,
+   "tasks": 235
+  },
+  "left out, without a code or too long": 0,
+  "the other operation has the very same code 1, % of the questions": {
+   "turn": 27.6,
+   "exchange": 63.5
+  },
+  "never met": {
+   "turn": {
+    "another operation's code first": {
+     "right %": 2.1,
+     "95% over tasks": [
+      1.2,
+      3.1
+     ],
+     "questions": 850,
+     "tasks": 204
+    },
+    "another operation's code first, where it is another code": {
+     "right %": 1.1,
+     "95% over tasks": [
+      0.3,
+      2.1
+     ],
+     "questions": 642,
+     "tasks": 179
+    },
+    "another operation's codes beside": {
+     "right %": 0.1,
+     "95% over tasks": [
+      0.0,
+      0.4
+     ],
+     "questions": 850,
+     "tasks": 204
+    },
+    "code 1 of one pair that shows it, first": {
+     "right %": 11.6,
+     "95% over tasks": [
+      8.4,
+      15.0
+     ],
+     "questions": 867,
+     "tasks": 208
+    },
+    "its code first": {
+     "right %": 13.5,
+     "95% over tasks": [
+      9.6,
+      17.3
+     ],
+     "questions": 867,
+     "tasks": 208
+    },
+    "its code first, by a pair that shows it": {
+     "right %": 13.8,
+     "95% over tasks": [
+      9.9,
+      17.9
+     ],
+     "questions": 867,
+     "tasks": 208
+    },
+    "its codes beside": {
+     "right %": 0.5,
+     "95% over tasks": [
+      0.1,
+      0.9
+     ],
+     "questions": 867,
+     "tasks": 208
+    },
+    "its last 2 codes last": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 867,
+     "tasks": 208
+    },
+    "its last code last": {
+     "right %": 0.1,
+     "95% over tasks": [
+      0.0,
+      0.4
+     ],
+     "questions": 867,
+     "tasks": 208
+    },
+    "no code": {
+     "right %": 2.5,
+     "95% over tasks": [
+      1.2,
+      4.1
+     ],
+     "questions": 867,
+     "tasks": 208
+    },
+    "the changed task's own program": {
+     "right %": 3.5,
+     "95% over tasks": [
+      0.5,
+      7.6
+     ],
+     "questions": 867,
+     "tasks": 208
+    },
+    "the codes of one pair that shows it, beside": {
+     "right %": 0.3,
+     "95% over tasks": [
+      0.0,
+      0.8
+     ],
+     "questions": 867,
+     "tasks": 208
+    }
+   },
+   "exchange": {
+    "another operation's code first": {
+     "right %": 5.0,
+     "95% over tasks": [
+      2.2,
+      8.5
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "another operation's code first, where it is another code": {
+     "right %": 1.6,
+     "95% over tasks": [
+      0.0,
+      5.0
+     ],
+     "questions": 127,
+     "tasks": 36
+    },
+    "another operation's codes beside": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "code 1 of one pair that shows it, first": {
+     "right %": 5.6,
+     "95% over tasks": [
+      2.5,
+      9.2
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "its code first": {
+     "right %": 5.3,
+     "95% over tasks": [
+      2.2,
+      8.8
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "its code first, by a pair that shows it": {
+     "right %": 5.0,
+     "95% over tasks": [
+      2.1,
+      8.6
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "its codes beside": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "its last 2 codes last": {
+     "right %": 8.2,
+     "95% over tasks": [
+      2.2,
+      15.1
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "its last code last": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "no code": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "the changed task's own program": {
+     "right %": 4.1,
+     "95% over tasks": [
+      1.4,
+      7.2
+     ],
+     "questions": 340,
+     "tasks": 44
+    },
+    "the codes of one pair that shows it, beside": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 340,
+     "tasks": 44
+    }
+   }
+  },
+  "never met, strictly": {
+   "turn": {
+    "another operation's code first": {
+     "right %": 1.7,
+     "95% over tasks": [
+      0.7,
+      3.0
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "another operation's code first, where it is another code": {
+     "right %": 0.9,
+     "95% over tasks": [
+      0.2,
+      1.9
+     ],
+     "questions": 432,
+     "tasks": 123
+    },
+    "another operation's codes beside": {
+     "right %": 0.2,
+     "95% over tasks": [
+      0.0,
+      0.6
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "code 1 of one pair that shows it, first": {
+     "right %": 9.7,
+     "95% over tasks": [
+      5.9,
+      13.9
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "its code first": {
+     "right %": 11.8,
+     "95% over tasks": [
+      7.3,
+      16.4
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "its code first, by a pair that shows it": {
+     "right %": 12.7,
+     "95% over tasks": [
+      7.8,
+      17.6
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "its codes beside": {
+     "right %": 0.5,
+     "95% over tasks": [
+      0.0,
+      1.2
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "its last 2 codes last": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "its last code last": {
+     "right %": 0.2,
+     "95% over tasks": [
+      0.0,
+      0.6
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "no code": {
+     "right %": 0.5,
+     "95% over tasks": [
+      0.0,
+      1.2
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "the changed task's own program": {
+     "right %": 0.9,
+     "95% over tasks": [
+      0.2,
+      1.7
+     ],
+     "questions": 576,
+     "tasks": 137
+    },
+    "the codes of one pair that shows it, beside": {
+     "right %": 0.5,
+     "95% over tasks": [
+      0.0,
+      1.2
+     ],
+     "questions": 576,
+     "tasks": 137
+    }
+   },
+   "exchange": {
+    "another operation's code first": {
+     "right %": 4.5,
+     "95% over tasks": [
+      1.5,
+      8.1
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "another operation's code first, where it is another code": {
+     "right %": 1.6,
+     "95% over tasks": [
+      0.0,
+      5.1
+     ],
+     "questions": 126,
+     "tasks": 36
+    },
+    "another operation's codes beside": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "code 1 of one pair that shows it, first": {
+     "right %": 5.2,
+     "95% over tasks": [
+      2.1,
+      8.8
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "its code first": {
+     "right %": 4.8,
+     "95% over tasks": [
+      1.8,
+      8.5
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "its code first, by a pair that shows it": {
+     "right %": 4.8,
+     "95% over tasks": [
+      1.9,
+      8.4
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "its codes beside": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "its last 2 codes last": {
+     "right %": 8.5,
+     "95% over tasks": [
+      2.1,
+      14.9
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "its last code last": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "no code": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "the changed task's own program": {
+     "right %": 4.2,
+     "95% over tasks": [
+      1.5,
+      7.7
+     ],
+     "questions": 330,
+     "tasks": 43
+    },
+    "the codes of one pair that shows it, beside": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 330,
+     "tasks": 43
+    }
+   }
+  },
+  "met": {
+   "turn": {
+    "another operation's code first": {
+     "right %": 2.8,
+     "95% over tasks": [
+      1.7,
+      4.1
+     ],
+     "questions": 850,
+     "tasks": 204
+    },
+    "another operation's code first, where it is another code": {
+     "right %": 1.0,
+     "95% over tasks": [
+      0.2,
+      2.1
+     ],
+     "questions": 589,
+     "tasks": 181
+    },
+    "another operation's codes beside": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 850,
+     "tasks": 204
+    },
+    "code 1 of one pair that shows it, first": {
+     "right %": 8.9,
+     "95% over tasks": [
+      6.6,
+      11.3
+     ],
+     "questions": 877,
+     "tasks": 214
+    },
+    "its code first": {
+     "right %": 11.7,
+     "95% over tasks": [
+      9.0,
+      14.6
+     ],
+     "questions": 877,
+     "tasks": 214
+    },
+    "its code first, by a pair that shows it": {
+     "right %": 11.3,
+     "95% over tasks": [
+      8.7,
+      14.4
+     ],
+     "questions": 877,
+     "tasks": 214
+    },
+    "its codes beside": {
+     "right %": 0.3,
+     "95% over tasks": [
+      0.0,
+      0.7
+     ],
+     "questions": 877,
+     "tasks": 214
+    },
+    "its last 2 codes last": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 877,
+     "tasks": 214
+    },
+    "its last code last": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 877,
+     "tasks": 214
+    },
+    "no code": {
+     "right %": 1.8,
+     "95% over tasks": [
+      0.8,
+      3.0
+     ],
+     "questions": 877,
+     "tasks": 214
+    },
+    "the changed task's own program": {
+     "right %": 3.4,
+     "95% over tasks": [
+      0.9,
+      6.7
+     ],
+     "questions": 877,
+     "tasks": 214
+    },
+    "the codes of one pair that shows it, beside": {
+     "right %": 0.3,
+     "95% over tasks": [
+      0.0,
+      0.7
+     ],
+     "questions": 877,
+     "tasks": 214
+    }
+   },
+   "exchange": {
+    "another operation's code first": {
+     "right %": 2.2,
+     "95% over tasks": [
+      1.2,
+      3.2
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "another operation's code first, where it is another code": {
+     "right %": 3.7,
+     "95% over tasks": [
+      1.7,
+      6.1
+     ],
+     "questions": 267,
+     "tasks": 133
+    },
+    "another operation's codes beside": {
+     "right %": 0.3,
+     "95% over tasks": [
+      0.0,
+      0.7
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "code 1 of one pair that shows it, first": {
+     "right %": 2.6,
+     "95% over tasks": [
+      1.4,
+      3.8
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "its code first": {
+     "right %": 2.2,
+     "95% over tasks": [
+      1.2,
+      3.2
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "its code first, by a pair that shows it": {
+     "right %": 2.0,
+     "95% over tasks": [
+      1.1,
+      3.0
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "its codes beside": {
+     "right %": 0.3,
+     "95% over tasks": [
+      0.0,
+      0.7
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "its last 2 codes last": {
+     "right %": 6.5,
+     "95% over tasks": [
+      3.9,
+      9.6
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "its last code last": {
+     "right %": 0.7,
+     "95% over tasks": [
+      0.1,
+      1.3
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "no code": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "the changed task's own program": {
+     "right %": 4.2,
+     "95% over tasks": [
+      2.4,
+      6.5
+     ],
+     "questions": 740,
+     "tasks": 180
+    },
+    "the codes of one pair that shows it, beside": {
+     "right %": 0.4,
+     "95% over tasks": [
+      0.0,
+      0.9
+     ],
+     "questions": 740,
+     "tasks": 180
+    }
+   }
+  }
+ },
+ "edit": {
+  "the tasks' own pairs, the asked one taken out": {
+   "the plain answer": {
+    "right %": 68.1,
+    "95% over tasks": [
+     55.8,
+     79.9
+    ],
+    "questions": 144,
+    "tasks": 35
+   },
+   "ends in it": {
+    "added behind it": {
+     "right %": 4.4,
+     "95% over tasks": [
+      0.0,
+      10.0
+     ],
+     "questions": 114,
+     "tasks": 23
+    },
+    "its last step changed": {
+     "right %": 0.9,
+     "95% over tasks": [
+      0.0,
+      2.7
+     ],
+     "questions": 114,
+     "tasks": 23
+    },
+    "wrong code, last step changed": {
+     "right %": 0.9,
+     "95% over tasks": [
+      0.0,
+      2.8
+     ],
+     "questions": 108,
+     "tasks": 21
+    },
+    "wrong code, last step changed, never right by two steps": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 75,
+     "tasks": 18
+    }
+   },
+   "ends in it, strictly": {
+    "added behind it": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 43,
+     "tasks": 14
+    },
+    "its last step changed": {
+     "right %": 2.3,
+     "95% over tasks": [
+      0.0,
+      9.1
+     ],
+     "questions": 43,
+     "tasks": 14
+    },
+    "wrong code, last step changed": {
+     "right %": 2.7,
+     "95% over tasks": [
+      0.0,
+      11.8
+     ],
+     "questions": 37,
+     "tasks": 12
+    },
+    "wrong code, last step changed, never right by two steps": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 33,
+     "tasks": 11
+    }
+   },
+   "the last step is the whole task": {
+    "added behind it": {
+     "right %": 1.5,
+     "95% over tasks": [
+      0.0,
+      5.0
+     ],
+     "questions": 68,
+     "tasks": 10
+    },
+    "its last step changed": {
+     "right %": 8.8,
+     "95% over tasks": [
+      1.3,
+      18.4
+     ],
+     "questions": 68,
+     "tasks": 10
+    },
+    "wrong code, last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 64,
+     "tasks": 9
+    },
+    "wrong code, last step changed, never right by two steps": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 51,
+     "tasks": 8
+    }
+   },
+   "the last step is the whole task, strictly": {
+    "added behind it": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 23,
+     "tasks": 5
+    },
+    "its last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 23,
+     "tasks": 5
+    },
+    "wrong code, last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 19,
+     "tasks": 4
+    },
+    "wrong code, last step changed, never right by two steps": {
+     "right %": null,
+     "95% over tasks": null,
+     "questions": 0,
+     "tasks": 0
+    }
+   }
+  },
+  "unseen grids": {
+   "the plain answer": {
+    "right %": 26.7,
+    "95% over tasks": [
+     13.6,
+     41.8
+    ],
+    "questions": 445,
+    "tasks": 34
+   },
+   "ends in it": {
+    "added behind it": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 21,
+     "tasks": 6
+    },
+    "its last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 21,
+     "tasks": 6
+    },
+    "wrong code, last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 18,
+     "tasks": 5
+    },
+    "wrong code, last step changed, never right by two steps": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 14,
+     "tasks": 4
+    }
+   },
+   "ends in it, strictly": {
+    "added behind it": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 9,
+     "tasks": 4
+    },
+    "its last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 9,
+     "tasks": 4
+    },
+    "wrong code, last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 6,
+     "tasks": 3
+    },
+    "wrong code, last step changed, never right by two steps": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 6,
+     "tasks": 3
+    }
+   },
+   "the last step is the whole task": {
+    "added behind it": {
+     "right %": 0.5,
+     "95% over tasks": [
+      0.0,
+      1.5
+     ],
+     "questions": 211,
+     "tasks": 10
+    },
+    "its last step changed": {
+     "right %": 12.8,
+     "95% over tasks": [
+      3.4,
+      22.7
+     ],
+     "questions": 211,
+     "tasks": 10
+    },
+    "wrong code, last step changed": {
+     "right %": 0.5,
+     "95% over tasks": [
+      0.0,
+      1.6
+     ],
+     "questions": 208,
+     "tasks": 10
+    },
+    "wrong code, last step changed, never right by two steps": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 162,
+     "tasks": 10
+    }
+   },
+   "the last step is the whole task, strictly": {
+    "added behind it": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 81,
+     "tasks": 5
+    },
+    "its last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 81,
+     "tasks": 5
+    },
+    "wrong code, last step changed": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 78,
+     "tasks": 5
+    },
+    "wrong code, last step changed, never right by two steps": {
+     "right %": 0.0,
+     "95% over tasks": [
+      0.0,
+      0.0
+     ],
+     "questions": 70,
+     "tasks": 5
+    }
+   }
+  },
+  "by place, all tasks and grids, right %": {
+   "its last step changed": {
+    "code 1, place 1": 9.4,
+    "code 1, place 2": 1.4,
+    "code 1, place 3": 1.0,
+    "code 1, place 4": 0.5,
+    "code 1, place 5": 0.2,
+    "code 1, place 6": 0.0,
+    "code of the same place, place 2": 0.5,
+    "code of the same place, place 3": 0.7,
+    "code of the same place, place 4": 0.2,
+    "code of the same place, place 5": 9.7,
+    "code of the same place, place 6": 0.0
+   },
+   "added behind it": {
+    "code 1, place 1": 4.3,
+    "code 1, place 2": 1.4,
+    "code 1, place 3": 2.4,
+    "code 1, place 4": 2.4,
+    "code 1, place 5": 1.7,
+    "code 1, place 6": 1.4,
+    "code of the same place, place 2": 1.2,
+    "code of the same place, place 3": 1.9,
+    "code of the same place, place 4": 1.4,
+    "code of the same place, place 5": 1.9,
+    "code of the same place, place 6": 1.4
+   },
+   "wrong code, last step changed": {
+    "code 1, place 1": 1.5,
+    "code 1, place 2": 0.8,
+    "code 1, place 3": 0.8,
+    "code 1, place 4": 0.8,
+    "code 1, place 5": 0.3,
+    "code 1, place 6": 0.8,
+    "code of the same place, place 2": 0.3,
+    "code of the same place, place 3": 0.0,
+    "code of the same place, place 4": 0.3,
+    "code of the same place, place 5": 1.0,
+    "code of the same place, place 6": 0.0
+   }
+  }
+ },
+ "asked twice as a check": 1176,
+ "seconds": 995,
+ "GiB of the GPU at most": 4.2
+}
