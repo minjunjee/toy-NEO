@@ -1,0 +1,40 @@
+## neo_on_arc_base_s42
+   exchange longer | changed 0/22 in 5 tasks | wrong code 0/12 | {}
+   exchange one step | changed 0/25 in 3 tasks | wrong code 0/22 | {}
+   turn longer | changed 0/18 in 7 tasks | wrong code 0/18 | {}
+   turn one step | changed 0/4 in 3 tasks | wrong code 0/4 | {}
+## neo_on_arc_base_each_s42
+   exchange longer | changed 0/41 in 7 tasks | wrong code 0/30 | {}
+   exchange one step | changed 0/22 in 3 tasks | wrong code 0/18 | {}
+   turn longer | changed 0/16 in 9 tasks | wrong code 0/16 | {}
+   turn one step | changed 0/6 in 3 tasks | wrong code 0/6 | {}
+## neo_on_arc_base_all6_s42
+   exchange longer | changed 0/40 in 7 tasks | wrong code 0/30 | {}
+   exchange one step | changed 0/24 in 3 tasks | wrong code 0/20 | {}
+   turn longer | changed 0/22 in 10 tasks | wrong code 0/22 | {}
+   turn one step | changed 0/5 in 2 tasks | wrong code 0/5 | {}
+## neo_on_arc_base_rules25_s42
+   exchange longer | changed 6/33 in 6 tasks | wrong code 0/22 | {'a740d043': '1/10', 'e179c5f4': '3/6', 'f8c80d96': '1/5', '7b6016b9': '1/2'}
+   exchange one step | changed 4/34 in 3 tasks | wrong code 1/30 | {'d511f180': '4/22'}
+   turn longer | changed 1/15 in 7 tasks | wrong code 0/15 | {'1e0a9b12': '1/2'}
+   turn one step | changed 0/16 in 2 tasks | wrong code 0/16 | {}
+## neo_on_arc_base_each_rules25_s42
+   exchange longer | changed 0/36 in 7 tasks | wrong code 0/26 | {}
+   exchange one step | changed 0/42 in 3 tasks | wrong code 0/38 | {}
+   turn longer | changed 0/20 in 9 tasks | wrong code 0/20 | {}
+   turn one step | changed 0/16 in 2 tasks | wrong code 0/16 | {}
+## neo_on_arc_base_spliced_s42
+   exchange longer | changed 1/47 in 8 tasks | wrong code 0/36 | {'e179c5f4': '1/6'}
+   exchange one step | changed 26/85 in 3 tasks | wrong code 4/78 | {'c8f0f002': '14/37', 'd511f180': '9/40', 'b1948b0a': '3/8'}
+   turn longer | changed 0/16 in 8 tasks | wrong code 0/16 | {}
+   turn one step | changed 0/19 in 2 tasks | wrong code 0/19 | {}
+## neo_on_arc_base_spliced_off_s42
+   exchange longer | changed 3/36 in 5 tasks | wrong code 0/26 | {'e179c5f4': '1/6', 'b230c067': '1/8', '7b6016b9': '1/10'}
+   exchange one step | changed 73/85 in 3 tasks | wrong code 0/78 | {'c8f0f002': '28/37', 'd511f180': '37/40', 'b1948b0a': '8/8'}
+   turn longer | changed 1/14 in 8 tasks | wrong code 0/14 | {'1e0a9b12': '1/1'}
+   turn one step | changed 0/19 in 2 tasks | wrong code 0/19 | {}
+## best setting
+   exchange longer | changed 0/27 in 6 tasks | wrong code 0/22 | {}
+   exchange one step | changed 0/12 in 3 tasks | wrong code 0/8 | {}
+   turn longer | changed 0/9 in 5 tasks | wrong code 0/9 | {}
+   turn one step | changed 0/9 in 2 tasks | wrong code 0/9 | {}
