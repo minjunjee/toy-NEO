@@ -526,6 +526,294 @@
       }
      }
     }
+   },
+   "one kind of code": {
+    "the other's code of the place, wherever its own stands": {
+     "place 1": {
+      "its own answer": {
+       "right %": 5.7,
+       "95% over tasks": [
+        3.5,
+        8.1
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 1.9,
+       "95% over tasks": [
+        0.9,
+        3.1
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 2": {
+      "its own answer": {
+       "right %": 4.7,
+       "95% over tasks": [
+        2.7,
+        7.1
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 1.9,
+       "95% over tasks": [
+        0.9,
+        3.1
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 3": {
+      "its own answer": {
+       "right %": 3.8,
+       "95% over tasks": [
+        2.0,
+        5.8
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 1.9,
+       "95% over tasks": [
+        0.9,
+        3.1
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 4": {
+      "its own answer": {
+       "right %": 4.7,
+       "95% over tasks": [
+        2.9,
+        6.7
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 2.3,
+       "95% over tasks": [
+        1.1,
+        3.6
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 5": {
+      "its own answer": {
+       "right %": 7.9,
+       "95% over tasks": [
+        5.1,
+        11.2
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 1.5,
+       "95% over tasks": [
+        0.6,
+        2.6
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 6": {
+      "its own answer": {
+       "right %": 13.6,
+       "95% over tasks": [
+        8.5,
+        19.7
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 1.1,
+       "95% over tasks": [
+        0.4,
+        2.1
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     }
+    },
+    "all the other's, but its own code of the place there": {
+     "place 1": {
+      "its own answer": {
+       "right %": 0.6,
+       "95% over tasks": [
+        0.0,
+        1.2
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 13.2,
+       "95% over tasks": [
+        9.9,
+        16.7
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 2": {
+      "its own answer": {
+       "right %": 0.6,
+       "95% over tasks": [
+        0.0,
+        1.2
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 7.2,
+       "95% over tasks": [
+        5.2,
+        9.3
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 3": {
+      "its own answer": {
+       "right %": 0.8,
+       "95% over tasks": [
+        0.2,
+        1.6
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 6.8,
+       "95% over tasks": [
+        4.9,
+        8.9
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 4": {
+      "its own answer": {
+       "right %": 1.3,
+       "95% over tasks": [
+        0.4,
+        2.3
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 7.9,
+       "95% over tasks": [
+        5.5,
+        10.2
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 5": {
+      "its own answer": {
+       "right %": 1.3,
+       "95% over tasks": [
+        0.5,
+        2.3
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 11.7,
+       "95% over tasks": [
+        8.6,
+        14.6
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     },
+     "place 6": {
+      "its own answer": {
+       "right %": 0.6,
+       "95% over tasks": [
+        0.0,
+        1.2
+       ],
+       "questions": 529,
+       "tasks": 133
+      },
+      "the other's answer": {
+       "right %": 15.5,
+       "95% over tasks": [
+        11.6,
+        19.4
+       ],
+       "questions": 529,
+       "tasks": 133
+      }
+     }
+    },
+    "place chosen on the other half": {
+     "False": 4,
+     "True": 1
+    },
+    "chosen": {
+     "the other's code of the place, wherever its own stands: its own answer": {
+      "right %": 6.4,
+      "95% over tasks": [
+       4.2,
+       8.9
+      ],
+      "questions": 529,
+      "tasks": 133
+     },
+     "the other's code of the place, wherever its own stands: the other's answer": {
+      "right %": 1.7,
+      "95% over tasks": [
+       0.8,
+       2.8
+      ],
+      "questions": 529,
+      "tasks": 133
+     },
+     "all the other's, but its own code of the place there: its own answer": {
+      "right %": 0.8,
+      "95% over tasks": [
+       0.2,
+       1.6
+      ],
+      "questions": 529,
+      "tasks": 133
+     },
+     "all the other's, but its own code of the place there: the other's answer": {
+      "right %": 10.6,
+      "95% over tasks": [
+       7.7,
+       13.9
+      ],
+      "questions": 529,
+      "tasks": 133
+     }
+    }
    }
   },
   "never met, strictly, exchange": {
@@ -788,10 +1076,10 @@
        "tasks": 37
       },
       "the other's answer": {
-       "right %": 70.7,
+       "right %": 70.1,
        "95% over tasks": [
-        61.4,
-        78.6
+        60.6,
+        78.3
        ],
        "questions": 335,
        "tasks": 37
@@ -936,6 +1224,294 @@
        "questions": 335,
        "tasks": 37
       }
+     }
+    }
+   },
+   "one kind of code": {
+    "the other's code of the place, wherever its own stands": {
+     "place 1": {
+      "its own answer": {
+       "right %": 62.1,
+       "95% over tasks": [
+        51.0,
+        72.9
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 0.3,
+       "95% over tasks": [
+        0.0,
+        1.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 2": {
+      "its own answer": {
+       "right %": 62.1,
+       "95% over tasks": [
+        51.0,
+        72.7
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 0.3,
+       "95% over tasks": [
+        0.0,
+        1.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 3": {
+      "its own answer": {
+       "right %": 63.0,
+       "95% over tasks": [
+        52.3,
+        74.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 0.3,
+       "95% over tasks": [
+        0.0,
+        1.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 4": {
+      "its own answer": {
+       "right %": 63.9,
+       "95% over tasks": [
+        53.1,
+        74.8
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 0.3,
+       "95% over tasks": [
+        0.0,
+        1.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 5": {
+      "its own answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 70.7,
+       "95% over tasks": [
+        60.9,
+        78.9
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 6": {
+      "its own answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 70.7,
+       "95% over tasks": [
+        60.9,
+        78.9
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     }
+    },
+    "all the other's, but its own code of the place there": {
+     "place 1": {
+      "its own answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 70.4,
+       "95% over tasks": [
+        59.6,
+        78.9
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 2": {
+      "its own answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 69.6,
+       "95% over tasks": [
+        59.0,
+        78.3
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 3": {
+      "its own answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 69.0,
+       "95% over tasks": [
+        58.2,
+        77.8
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 4": {
+      "its own answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 69.3,
+       "95% over tasks": [
+        58.7,
+        78.1
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 5": {
+      "its own answer": {
+       "right %": 63.9,
+       "95% over tasks": [
+        52.9,
+        74.2
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 0.3,
+       "95% over tasks": [
+        0.0,
+        1.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     },
+     "place 6": {
+      "its own answer": {
+       "right %": 63.9,
+       "95% over tasks": [
+        52.9,
+        74.2
+       ],
+       "questions": 335,
+       "tasks": 37
+      },
+      "the other's answer": {
+       "right %": 0.3,
+       "95% over tasks": [
+        0.0,
+        1.0
+       ],
+       "questions": 335,
+       "tasks": 37
+      }
+     }
+    },
+    "place chosen on the other half": {
+     "False": 5,
+     "True": 5
+    },
+    "chosen": {
+     "the other's code of the place, wherever its own stands: its own answer": {
+      "right %": 0.0,
+      "95% over tasks": [
+       0.0,
+       0.0
+      ],
+      "questions": 335,
+      "tasks": 37
+     },
+     "the other's code of the place, wherever its own stands: the other's answer": {
+      "right %": 70.7,
+      "95% over tasks": [
+       59.9,
+       78.0
+      ],
+      "questions": 335,
+      "tasks": 37
+     },
+     "all the other's, but its own code of the place there: its own answer": {
+      "right %": 63.9,
+      "95% over tasks": [
+       51.6,
+       74.2
+      ],
+      "questions": 335,
+      "tasks": 37
+     },
+     "all the other's, but its own code of the place there: the other's answer": {
+      "right %": 0.3,
+      "95% over tasks": [
+       0.0,
+       1.1
+      ],
+      "questions": 335,
+      "tasks": 37
      }
     }
    }
@@ -1109,10 +1685,10 @@
      },
      "5": {
       "its own answer": {
-       "right %": 15.5,
+       "right %": 15.4,
        "95% over tasks": [
-        12.2,
-        19.1
+        12.1,
+        18.9
        ],
        "questions": 804,
        "tasks": 194
@@ -1200,7 +1776,7 @@
        "tasks": 194
       },
       "the other's answer": {
-       "right %": 16.7,
+       "right %": 16.8,
        "95% over tasks": [
         13.4,
         20.6
@@ -1340,14 +1916,302 @@
        "tasks": 194
       },
       "the other's answer": {
-       "right %": 13.7,
+       "right %": 13.6,
        "95% over tasks": [
-        10.7,
-        17.5
+        10.5,
+        17.4
        ],
        "questions": 804,
        "tasks": 194
       }
+     }
+    }
+   },
+   "one kind of code": {
+    "the other's code of the place, wherever its own stands": {
+     "place 1": {
+      "its own answer": {
+       "right %": 8.0,
+       "95% over tasks": [
+        5.6,
+        10.4
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 1.4,
+       "95% over tasks": [
+        0.6,
+        2.2
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 2": {
+      "its own answer": {
+       "right %": 7.3,
+       "95% over tasks": [
+        5.3,
+        9.6
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 1.7,
+       "95% over tasks": [
+        0.9,
+        2.8
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 3": {
+      "its own answer": {
+       "right %": 6.3,
+       "95% over tasks": [
+        4.4,
+        8.5
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 2.2,
+       "95% over tasks": [
+        1.2,
+        3.3
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 4": {
+      "its own answer": {
+       "right %": 7.5,
+       "95% over tasks": [
+        5.5,
+        9.6
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 2.2,
+       "95% over tasks": [
+        1.3,
+        3.4
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 5": {
+      "its own answer": {
+       "right %": 10.4,
+       "95% over tasks": [
+        7.7,
+        13.2
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 1.5,
+       "95% over tasks": [
+        0.7,
+        2.5
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 6": {
+      "its own answer": {
+       "right %": 17.8,
+       "95% over tasks": [
+        14.2,
+        21.8
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 0.9,
+       "95% over tasks": [
+        0.3,
+        1.6
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     }
+    },
+    "all the other's, but its own code of the place there": {
+     "place 1": {
+      "its own answer": {
+       "right %": 2.2,
+       "95% over tasks": [
+        1.3,
+        3.3
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 14.4,
+       "95% over tasks": [
+        11.3,
+        17.8
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 2": {
+      "its own answer": {
+       "right %": 2.4,
+       "95% over tasks": [
+        1.3,
+        3.4
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 8.0,
+       "95% over tasks": [
+        5.6,
+        10.4
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 3": {
+      "its own answer": {
+       "right %": 2.7,
+       "95% over tasks": [
+        1.6,
+        3.9
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 7.2,
+       "95% over tasks": [
+        5.1,
+        9.7
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 4": {
+      "its own answer": {
+       "right %": 3.0,
+       "95% over tasks": [
+        1.7,
+        4.3
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 9.5,
+       "95% over tasks": [
+        7.1,
+        12.3
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 5": {
+      "its own answer": {
+       "right %": 2.7,
+       "95% over tasks": [
+        1.5,
+        4.0
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 13.8,
+       "95% over tasks": [
+        10.5,
+        17.6
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     },
+     "place 6": {
+      "its own answer": {
+       "right %": 1.9,
+       "95% over tasks": [
+        0.9,
+        2.9
+       ],
+       "questions": 804,
+       "tasks": 194
+      },
+      "the other's answer": {
+       "right %": 16.8,
+       "95% over tasks": [
+        13.4,
+        20.9
+       ],
+       "questions": 804,
+       "tasks": 194
+      }
+     }
+    },
+    "place chosen on the other half": {
+     "False": 3,
+     "True": 1
+    },
+    "chosen": {
+     "the other's code of the place, wherever its own stands: its own answer": {
+      "right %": 7.6,
+      "95% over tasks": [
+       5.5,
+       10.1
+      ],
+      "questions": 804,
+      "tasks": 194
+     },
+     "the other's code of the place, wherever its own stands: the other's answer": {
+      "right %": 1.4,
+      "95% over tasks": [
+       0.7,
+       2.2
+      ],
+      "questions": 804,
+      "tasks": 194
+     },
+     "all the other's, but its own code of the place there: its own answer": {
+      "right %": 2.2,
+      "95% over tasks": [
+       1.3,
+       3.4
+      ],
+      "questions": 804,
+      "tasks": 194
+     },
+     "all the other's, but its own code of the place there: the other's answer": {
+      "right %": 11.8,
+      "95% over tasks": [
+       9.0,
+       15.2
+      ],
+      "questions": 804,
+      "tasks": 194
      }
     }
    }
@@ -1419,10 +2283,10 @@
      "tasks": 178
     },
     "its own codes only at these: its own answer": {
-     "right %": 62.8,
+     "right %": 62.6,
      "95% over tasks": [
-      55.6,
-      69.0
+      55.5,
+      68.8
      ],
      "questions": 688,
      "tasks": 178
@@ -1561,10 +2425,10 @@
      },
      "2 and 3": {
       "its own answer": {
-       "right %": 63.2,
+       "right %": 63.4,
        "95% over tasks": [
-        56.8,
-        69.1
+        57.0,
+        69.3
        ],
        "questions": 688,
        "tasks": 178
@@ -1612,10 +2476,10 @@
        "tasks": 178
       },
       "the other's answer": {
-       "right %": 65.0,
+       "right %": 64.8,
        "95% over tasks": [
-        58.6,
-        71.2
+        58.5,
+        71.0
        ],
        "questions": 688,
        "tasks": 178
@@ -1703,10 +2567,10 @@
      },
      "6": {
       "its own answer": {
-       "right %": 56.2,
+       "right %": 56.0,
        "95% over tasks": [
-        49.6,
-        62.3
+        49.4,
+        61.9
        ],
        "questions": 688,
        "tasks": 178
@@ -1743,6 +2607,90 @@
      },
      "5 and 6": {
       "its own answer": {
+       "right %": 62.6,
+       "95% over tasks": [
+        56.3,
+        68.6
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     }
+    }
+   },
+   "one kind of code": {
+    "the other's code of the place, wherever its own stands": {
+     "place 1": {
+      "its own answer": {
+       "right %": 62.9,
+       "95% over tasks": [
+        56.2,
+        68.9
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 2": {
+      "its own answer": {
+       "right %": 62.9,
+       "95% over tasks": [
+        56.6,
+        68.5
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 3": {
+      "its own answer": {
+       "right %": 63.4,
+       "95% over tasks": [
+        57.0,
+        69.3
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 4": {
+      "its own answer": {
        "right %": 62.8,
        "95% over tasks": [
         56.3,
@@ -1760,6 +2708,210 @@
        "questions": 688,
        "tasks": 178
       }
+     },
+     "place 5": {
+      "its own answer": {
+       "right %": 0.6,
+       "95% over tasks": [
+        0.1,
+        1.3
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 64.1,
+       "95% over tasks": [
+        57.4,
+        70.2
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 6": {
+      "its own answer": {
+       "right %": 0.6,
+       "95% over tasks": [
+        0.1,
+        1.3
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 64.1,
+       "95% over tasks": [
+        57.4,
+        70.2
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     }
+    },
+    "all the other's, but its own code of the place there": {
+     "place 1": {
+      "its own answer": {
+       "right %": 0.7,
+       "95% over tasks": [
+        0.1,
+        1.5
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 64.4,
+       "95% over tasks": [
+        57.7,
+        70.4
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 2": {
+      "its own answer": {
+       "right %": 0.7,
+       "95% over tasks": [
+        0.1,
+        1.5
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 64.2,
+       "95% over tasks": [
+        57.6,
+        70.3
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 3": {
+      "its own answer": {
+       "right %": 0.7,
+       "95% over tasks": [
+        0.1,
+        1.5
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 64.2,
+       "95% over tasks": [
+        57.6,
+        70.4
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 4": {
+      "its own answer": {
+       "right %": 0.6,
+       "95% over tasks": [
+        0.1,
+        1.3
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 64.2,
+       "95% over tasks": [
+        57.6,
+        70.4
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 5": {
+      "its own answer": {
+       "right %": 62.8,
+       "95% over tasks": [
+        56.3,
+        68.9
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     },
+     "place 6": {
+      "its own answer": {
+       "right %": 62.8,
+       "95% over tasks": [
+        56.3,
+        68.9
+       ],
+       "questions": 688,
+       "tasks": 178
+      },
+      "the other's answer": {
+       "right %": 0.0,
+       "95% over tasks": [
+        0.0,
+        0.0
+       ],
+       "questions": 688,
+       "tasks": 178
+      }
+     }
+    },
+    "place chosen on the other half": {
+     "False": 5,
+     "True": 5
+    },
+    "chosen": {
+     "the other's code of the place, wherever its own stands: its own answer": {
+      "right %": 0.6,
+      "95% over tasks": [
+       0.1,
+       1.2
+      ],
+      "questions": 688,
+      "tasks": 178
+     },
+     "the other's code of the place, wherever its own stands: the other's answer": {
+      "right %": 64.1,
+      "95% over tasks": [
+       57.5,
+       70.3
+      ],
+      "questions": 688,
+      "tasks": 178
+     },
+     "all the other's, but its own code of the place there: its own answer": {
+      "right %": 62.8,
+      "95% over tasks": [
+       55.6,
+       69.0
+      ],
+      "questions": 688,
+      "tasks": 178
+     },
+     "all the other's, but its own code of the place there: the other's answer": {
+      "right %": 0.0,
+      "95% over tasks": [
+       0.0,
+       0.0
+      ],
+      "questions": 688,
+      "tasks": 178
      }
     }
    }
@@ -2246,5 +3398,5 @@
    206
   ]
  },
- "seconds": 1002
+ "seconds": 1600
 }

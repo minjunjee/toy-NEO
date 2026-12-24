@@ -8,7 +8,8 @@ An operation is one of the 7 turns and 45 exchanges of two colours, its program 
   put in           As "its codes beside" in mdl_primitives.py: the operation's program beside those of a task, on grids training did not hold, where the plain
                    answer is right. Then some places are given the codes of ANOTHER operation of the kind, and both answers are asked for: the operation's own and the
                    other one's. The places are one, or two neighbours where most operations have one and the same code. "chosen" takes the places at which
-                   the other's answer comes most often on one half of the tasks and counts on the other half.
+                   the other's answer comes most often on one half of the tasks and counts on the other half. "one kind of code": the code of ONE place is changed for
+                   the other's code of that place, at every place of the operation's program where it stands.
   ordinary tasks   The programs ARC training tasks write for their own pairs, which show no operation. Where such a pair has the code of an exchange: are the
                    exchange's two colours those its output puts on the grid? "dealt": the same codes given to other tasks that write one, 300 times.
 
@@ -89,6 +90,10 @@ def put_in(net, alone, sets: list, own: dict, unseen: dict, tasks: list, rules, 
                 todo.append(net.question(more, x, zz, key=(task, number, o, name, places, "the other's answer"), program=program))     # noqa: B023
             ask("all its own", None, code)
             ask("all the other's", None, wrong)
+            for t in range(net.steps if net.book else 0):                    # one KIND of code: wherever the code of place t + 1 stands in the operation's program
+                there = [i for i in range(net.steps) if bool((code[i] == code[t]).all())]
+                ask("the other's code of the place, wherever its own stands", (t,), P.replaced(code[None], there, [wrong[t]] * len(there))[0])
+                ask("all the other's, but its own code of the place there", (t,), P.replaced(wrong[None], there, [code[t]] * len(there))[0])
             for places in sets:
                 ask("the other's codes at", places, P.replaced(code[None], list(places), wrong[list(places)])[0])
                 ask("its own codes only at", places, P.replaced(wrong[None], list(places), code[list(places)])[0])
@@ -101,9 +106,23 @@ def put_in(net, alone, sets: list, own: dict, unseen: dict, tasks: list, rules, 
         for kind in P.KINDS:
             of = lambda name, places, whose: answers.get((group, kind, name, places, whose), {})  # noqa: E731, B023
             row = {f"{name}: {whose}": P.share_right(of(name, None, whose)) for name in ("all its own", "all the other's") for whose in ("its own answer", "the other's answer")}
+            chosen, chosen_kind = collections.defaultdict(dict), collections.defaultdict(dict)
             by_place = {name: {" and ".join(str(p + 1) for p in places): {whose: P.share_right(of(name, places, whose)) for whose in ("its own answer", "the other's answer")} for places in sets}
                         for name in ("the other's codes at", "its own codes only at")}
-            chosen, picked = collections.defaultdict(dict), {}
+            kinds = {name: {f"place {t + 1}": {whose: P.share_right(of(name, (t,), whose)) for whose in ("its own answer", "the other's answer")} for t in range(net.steps)}
+                     for name in ("the other's code of the place, wherever its own stands", "all the other's, but its own code of the place there")} if net.book else {}
+            for side in (False, True):
+                on = lambda t, half: [r for (task, *_), r in of("the other's code of the place, wherever its own stands", (t,), "the other's answer").items() if P.half(task) == half]  # noqa: E731, B023
+                there = [t for t in range(net.steps) if on(t, not side)]
+                if there:
+                    best = max(there, key=lambda t: np.mean(on(t, not side)))
+                    kinds.setdefault("place chosen on the other half", {})[str(side)] = best + 1
+                    for name in ("the other's code of the place, wherever its own stands", "all the other's, but its own code of the place there"):
+                        for whose in ("its own answer", "the other's answer"):
+                            chosen_kind[name, whose] |= {k: r for k, r in of(name, (best,), whose).items() if P.half(k[0]) == side}
+            if kinds:
+                kinds["chosen"] = {f"{name}: {whose}": P.share_right(v) for (name, whose), v in chosen_kind.items()}
+            picked = {}
             for side in (False, True):                                           # the places, picked on the other half of the tasks
                 on = lambda places, half: [r for (task, *_), r in of("the other's codes at", places, "the other's answer").items() if P.half(task) == half]  # noqa: E731, B023
                 there = [s for s in sets if on(s, not side)]
@@ -113,7 +132,7 @@ def put_in(net, alone, sets: list, own: dict, unseen: dict, tasks: list, rules, 
                     for name in by_place:
                         for whose in ("its own answer", "the other's answer"):
                             chosen[name, whose] |= {k: r for k, r in of(name, best, whose).items() if P.half(k[0]) == side}
-            out[f"{group}, {kind}"] = row | {"places chosen on the other half": picked, "chosen": {f"{name} these: {whose}": P.share_right(v) for (name, whose), v in chosen.items()}, "by place": by_place}
+            out[f"{group}, {kind}"] = row | {"places chosen on the other half": picked, "chosen": {f"{name} these: {whose}": P.share_right(v) for (name, whose), v in chosen.items()}, "by place": by_place, "one kind of code": kinds}
     return {"the plain answer": P.share_right({q["key"]: right for q, right, _ in plain})} | out
 
 
