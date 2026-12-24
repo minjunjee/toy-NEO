@@ -1,0 +1,144 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_spliced_s42": 53.5,
+  "neo_on_arc_base_s42": 51.62,
+  "neo_on_arc_base_s43": 49.38,
+  "neo_on_arc_base_rules25_s42": 48.5,
+  "neo_on_arc_base_all6_s42": 56.5,
+  "NEO": 50.5,
+  "all six": 55.69
+ },
+ "runs": {
+  "neo_on_arc_base_spliced_s42": [
+   "neo_on_arc_base_spliced_s42"
+  ],
+  "neo_on_arc_base_s42": [
+   "neo_on_arc_base_s42"
+  ],
+  "neo_on_arc_base_s43": [
+   "neo_on_arc_base_s43"
+  ],
+  "neo_on_arc_base_rules25_s42": [
+   "neo_on_arc_base_rules25_s42"
+  ],
+  "neo_on_arc_base_all6_s42": [
+   "neo_on_arc_base_all6_s42"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "all six": [
+   "neo_on_arc_base_all6_s42",
+   "neo_on_arc_base_all6_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_spliced_s42 - neo_on_arc_base_s42": [
+   1.88,
+   -1.5,
+   5.38
+  ],
+  "neo_on_arc_base_spliced_s42 - neo_on_arc_base_s43": [
+   4.12,
+   0.62,
+   7.62
+  ],
+  "neo_on_arc_base_spliced_s42 - neo_on_arc_base_rules25_s42": [
+   5.0,
+   1.5,
+   8.62
+  ],
+  "neo_on_arc_base_spliced_s42 - neo_on_arc_base_all6_s42": [
+   -3.0,
+   -6.5,
+   0.5
+  ],
+  "neo_on_arc_base_spliced_s42 - NEO": [
+   3.0,
+   -0.06,
+   6.12
+  ],
+  "neo_on_arc_base_spliced_s42 - all six": [
+   -2.19,
+   -5.25,
+   0.88
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_s43": [
+   2.25,
+   -1.12,
+   5.62
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_rules25_s42": [
+   3.12,
+   -0.75,
+   7.0
+  ],
+  "neo_on_arc_base_s42 - neo_on_arc_base_all6_s42": [
+   -4.88,
+   -8.38,
+   -1.5
+  ],
+  "neo_on_arc_base_s42 - NEO": [
+   1.12,
+   -0.56,
+   2.81
+  ],
+  "neo_on_arc_base_s42 - all six": [
+   -4.06,
+   -7.0,
+   -1.12
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_rules25_s42": [
+   0.88,
+   -3.12,
+   4.88
+  ],
+  "neo_on_arc_base_s43 - neo_on_arc_base_all6_s42": [
+   -7.12,
+   -10.5,
+   -3.75
+  ],
+  "neo_on_arc_base_s43 - NEO": [
+   -1.12,
+   -2.81,
+   0.56
+  ],
+  "neo_on_arc_base_s43 - all six": [
+   -6.31,
+   -9.25,
+   -3.38
+  ],
+  "neo_on_arc_base_rules25_s42 - neo_on_arc_base_all6_s42": [
+   -8.0,
+   -12.0,
+   -3.88
+  ],
+  "neo_on_arc_base_rules25_s42 - NEO": [
+   -2.0,
+   -5.56,
+   1.56
+  ],
+  "neo_on_arc_base_rules25_s42 - all six": [
+   -7.19,
+   -10.88,
+   -3.44
+  ],
+  "neo_on_arc_base_all6_s42 - NEO": [
+   6.0,
+   3.12,
+   8.94
+  ],
+  "neo_on_arc_base_all6_s42 - all six": [
+   0.81,
+   -0.75,
+   2.38
+  ],
+  "NEO - all six": [
+   -5.19,
+   -7.62,
+   -2.81
+  ]
+ }
+}
