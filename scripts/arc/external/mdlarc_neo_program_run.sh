@@ -24,6 +24,10 @@
 #   PROGRAM_WRITE=executed              the codes so far are run on the pair itself, and the next one reads the output tokens they do not give yet
 #   PROGRAM_WRITE=executed PROGRAM_LEFT=random   the control: as many output tokens, drawn at random and without the run's own answer
 #   PROGRAM_SLOTS=16 and PROGRAM_WRITE_LOOPS=6   how many of those tokens a code reads, and how many iterations each run on the pair has
+# and with SOURCE=mdlARC_neo_added, together with SPLICED:
+#   SPLICED_ADD=1                       the changed sequences stand beside the ordinary ones and no longer in their places, so that no question of a task is lost; about 16% (rearc) and
+#                                       25% (base) more tokens. The name has to contain _added
+#   SPLICED_ADD_WEIGHT=0.5              what a token of theirs weighs in the loss against an ordinary one; 1 unless set
 # and with SOURCE=mdlARC_neo_slots:
 #   PROGRAM_CODES=2                     every iteration reads 2 codes of the one codebook, each written by the matrix of its slot, added up. The name has to contain
 #                                       slots2 (and with PROGRAM_CODES unset it must not contain "slots"). Not to be mixed up with PROGRAM_SLOTS above.
@@ -48,6 +52,11 @@ if [[ $1 == *_bank* ]]; then [[ ${BANK:-0} =~ ^[1-9][0-9]*$ ]] || { echo "$1 is 
 else [ -z "$BANK" ] || { echo "BANK is set, but the name $1 does not say bank"; exit 1; }; fi
 if [[ $1 == *_practice* ]]; then [[ ${PRACTICE:-0} =~ [1-9] ]] || { echo "$1 is named for practice, but PRACTICE is not set"; exit 1; }
 else [ -z "$PRACTICE$PRACTICE_WEIGHT$SPLICED_FROM$SPLICED_KINDS" ] || { echo "PRACTICE, PRACTICE_WEIGHT, SPLICED_FROM or SPLICED_KINDS is set, but the name $1 does not say practice"; exit 1; }; fi
+if [[ $1 == *_added* ]]; then [ "$SPLICED_ADD" = 1 ] || { echo "$1 is named for added sequences, but SPLICED_ADD is not 1"; exit 1; }
+else [ -z "$SPLICED_ADD$SPLICED_ADD_WEIGHT" ] || { echo "SPLICED_ADD or SPLICED_ADD_WEIGHT is set, but the name $1 does not say _added"; exit 1; }; fi
+if [ -n "$SPLICED_ADD" ]; then
+  [[ ${SPLICED:-0} =~ [1-9] ]] && [ "${PROGRAM_WRITE:-end}" = end ] || { echo "SPLICED_ADD=1 needs SPLICED and PROGRAM_WRITE=end"; exit 1; }
+fi
 if [ -n "$PROGRAM_CODES" ]; then
   [[ $PROGRAM_CODES =~ ^[1-9][0-9]*$ ]] || { echo "PROGRAM_CODES is a number of codes an iteration, not '$PROGRAM_CODES'"; exit 1; }
   [[ $1 =~ slots([0-9]+) && ${BASH_REMATCH[1]} = "$PROGRAM_CODES" && ${1/slots$PROGRAM_CODES/} != *slots* ]] || { echo "PROGRAM_CODES=$PROGRAM_CODES is set, but the name $1 does not say slots$PROGRAM_CODES"; exit 1; }
@@ -61,7 +70,7 @@ if [[ $RULES =~ [1-9] ]]; then
   [ -f $C/src/output_rules.py ] || { echo "$C has no src/output_rules.py; OUTPUT_RULES=$RULES would do nothing"; exit 1; }
   [ "$3" = base ] || { echo "OUTPUT_RULES with rearc is not ready: grids enlarged more one way than the other distort quarter turns and diagonal flips"; exit 1; }
 fi
-for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS; do
+for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS SPLICED_ADD SPLICED_ADD_WEIGHT; do
   [ -z "${!V}" ] || grep -q "MDLARC_NEO_$V\"" $C/src/common.py || { echo "$C does not know $V; it would do nothing"; exit 1; }
 done
 [ "$PROGRAM_WRITE" != executed ] || grep -q '"executed"' $C/src/common.py || { echo "$C does not know PROGRAM_WRITE=executed"; exit 1; }
@@ -69,6 +78,7 @@ done
 if [ "$3" = base ]; then NEED=$((55 * ${10:-32} / 32)); else NEED=$((44 * ${10:-16} / 16)); fi
 [ "$PROGRAM_WRITE" != executed ] || NEED=$((NEED * 5 / 4)); [ $NEED -lt 14 ] && NEED=14
 [ -z "$PRACTICE" ] || NEED=$((NEED * 9 / 8))
+[ -z "$SPLICED_ADD" ] || NEED=$((NEED * 5 / 4))
 [ "${9:-0}" = 0 ] && [ "${VIEWS:-80}" = 80 ] && [ $NEED -lt 57 ] && NEED=57
 FREE=$(($(nvidia-smi --id=${U[$2]} --query-gpu=memory.free --format=csv,noheader,nounits) / 1024))
 [ $FREE -ge $NEED ] || { echo "GPU $2 has $FREE GiB free, this run needs $NEED"; exit 1; }
@@ -99,7 +109,7 @@ d["evals"] = {} if skip else {"final": {"checkpoint": "pretrain.final", "mode": 
 PY
 cd $W
 export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=${7:-1} MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$4 MDLARC_NEO_BOOK_ENTRIES=${5:-512} MDLARC_NEO_BOOK_SIZE=${6:-32} MDLARC_NEO_OUTPUT_RULES=$RULES
-for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
+for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS SPLICED_ADD SPLICED_ADD_WEIGHT; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
 $E/venv_mdl211/bin/python -c 'import json, os, sys; json.dump({k: v for k, v in sorted(os.environ.items()) if k.startswith("MDLARC_NEO_")}, open(sys.argv[1], "w"), indent=1)' specs/neo/$1.environment.json; echo >> specs/neo/$1.environment.json
 MDLARC_RUNS_DIR=$R CUDA_VISIBLE_DEVICES=${U[$2]} nohup $E/venv_mdl211/bin/python launch_run.py --config specs/neo/$1.json > $R/$1.log 2>&1 &
-echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} program$([ "${7:-1}" = 1 ] || echo s) a pair; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}${PROGRAM_LEFT:+, left $PROGRAM_LEFT}${PROGRAM_SLOTS:+, slots $PROGRAM_SLOTS}${PROGRAM_WRITE_LOOPS:+, write loops $PROGRAM_WRITE_LOOPS}${PROGRAM_PAST:+, past $PROGRAM_PAST}${PROGRAM_CODES:+, codes an iteration $PROGRAM_CODES}${SPLICED:+, spliced $SPLICED placed ${SPLICED_PLACE:-first}}${BANK:+, bank $BANK}${PRACTICE:+, practice $PRACTICE of weight ${PRACTICE_WEIGHT:-4}, joined from epoch ${SPLICED_FROM:-0}}) on GPU $2 pid $!"
+echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} program$([ "${7:-1}" = 1 ] || echo s) a pair; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}${PROGRAM_LEFT:+, left $PROGRAM_LEFT}${PROGRAM_SLOTS:+, slots $PROGRAM_SLOTS}${PROGRAM_WRITE_LOOPS:+, write loops $PROGRAM_WRITE_LOOPS}${PROGRAM_PAST:+, past $PROGRAM_PAST}${PROGRAM_CODES:+, codes an iteration $PROGRAM_CODES}${SPLICED:+, spliced $SPLICED placed ${SPLICED_PLACE:-first}}${BANK:+, bank $BANK}${PRACTICE:+, practice $PRACTICE of weight ${PRACTICE_WEIGHT:-4}, joined from epoch ${SPLICED_FROM:-0}}${SPLICED_ADD:+, added beside the ordinary ones with weight ${SPLICED_ADD_WEIGHT:-1}}) on GPU $2 pid $!"
