@@ -1,0 +1,13 @@
+907 tasks in the training file; of the evaluation set: 400 | keys: {('test', 'train'), ('train',)}
+Bank: 8 questions about one operation, on 14044 grids, are added to every training batch, a token of theirs weighs 0.5 (bank_practice.py).
+Scale augmentation: up to 12 block-upscale specs per sequence (identity included), anisotropic=True; regular ARC tasks only (ReARC/NVARC unscaled).
+Depth loop: layers [2, 6) x 6; 8 physical blocks, 28 logical applications / independent KV caches.
+Loop extensions: loop_dense_mixing=False, loop_iteration_embedding=False, loop_gate=none, loop_gate_init=1.0, loop_ffn=all, loop_iteration_norms=False, loop_streams=0, loop_stream_gate=dynamic
+tasks of the loader: 1307 of the evaluation set: 400 | bank 8 | spliced 0.0
+epoch 40: {'batches': 483, 'sequences': 11591, 'pairs': 41544} owners {'known': 9547, 'evaluation': 2044} | evaluation pairs met: 946 of 1363 demonstrations, 2 of 419 tests (88 s)
+   they came in sequences of: [('evaluation task', 1916), ('db695cfb = 55783887, cells 360', 3), ('db695cfb = 55783887, cells 176', 3), ('db695cfb = 55783887, cells 216', 3), ('db695cfb = 55783887, cells 480', 3), ('db695cfb = 55783887, cells 162', 1), ('SameDifferent10 = a59b95c0, cells 45', 1)]
+   single grids of 25 cells or more that also stand in an evaluation task: 29 of 3944 in all; tests' outputs among them: 2
+
+real	3m11.937s
+user	4m26.789s
+sys	0m3.564s

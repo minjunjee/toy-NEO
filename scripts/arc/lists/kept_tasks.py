@@ -7,7 +7,8 @@ each of the 400 training tasks that no run was trained on, upright and in the ta
   same codes       how many of the six codes it writes for such a pair are the same numbers as before; and how far the codes themselves have turned, the median angle in degrees over the codes used
 And of a run that practised operations beside its tasks:
   practised        the program that the network BEFORE wrote for one pair of a practised operation, on pairs of the same operation from four other training tasks: is it right there before, and is the same program, with
-                   the codes as they were, still right after? measure_operations.py asks more questions, but lets every network write its programs anew"""
+                   the codes as they were, still right after? These are grids of the bank, which the practice itself asks about, every operation as often as any other. The mark of the plan is about
+                   new grids and the kinds alike: run.sh <run>_learned_replayed <GPU> measure_operations.py 40 <run>, compared with operations-<run>.json, so read `practised` beside it, not in its place"""
 from trained import *
 
 GRIDS, OTHERS = 8, 4

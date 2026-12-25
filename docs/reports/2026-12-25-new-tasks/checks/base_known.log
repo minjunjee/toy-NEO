@@ -1,0 +1,17 @@
+Fri Dec 25 10:36:53 PM KST 2026
+907 tasks in the training file; of the evaluation set: 0 | keys: {('train',)}
+Bank: 12 questions about one operation are added to every training batch (bank_practice.py).
+Spliced programs: 0.33 of the known tasks' training sequences, the operation's code NOT put in: the control (spliced_programs.py).
+Depth loop: layers [2, 6) x 6; 8 physical blocks, 28 logical applications / independent KV caches.
+Loop extensions: loop_dense_mixing=False, loop_iteration_embedding=False, loop_gate=none, loop_gate_init=1.0, loop_ffn=all, loop_iteration_norms=False, loop_streams=0, loop_stream_gate=dynamic
+tasks of the loader: 907 of the evaluation set: 0 | bank 12 | spliced 0.33
+epoch 40: {'batches': 128, 'sequences': 5618, 'pairs': 22567} owners {'known': 5618} | evaluation pairs met: 10 of 1363 demonstrations, 2 of 419 tests (90 s)
+   they came in sequences of: [('db695cfb = 55783887, cells 360', 4), ('db695cfb = 55783887, cells 176', 4), ('db695cfb = 55783887, cells 216', 4), ('caa06a1f = 50a16a69, cells 128', 3), ('caa06a1f = 50a16a69, cells 72', 3), ('db695cfb = 55783887, cells 480', 3), ('40853293 = 070dd51e, cells 400', 2), ('40853293 = 070dd51e, cells 800', 2), ('40853293 = 070dd51e, cells 1200', 2), ('f8cc533f = ccd554ac, cells 20', 1), ('b5ca7ac4 = a59b95c0, cells 45', 1), ('7b80bb43 = a59b95c0, cells 45', 1)]
+   single grids of 25 cells or more that also stand in an evaluation task: 85 of 446 in all; tests' outputs among them: 5
+epoch 41: {'batches': 128, 'sequences': 5618, 'pairs': 22553} owners {'known': 5618} | evaluation pairs met: 11 of 1363 demonstrations, 2 of 419 tests (5 s)
+   they came in sequences of: [('db695cfb = 55783887, cells 360', 5), ('db695cfb = 55783887, cells 176', 5), ('db695cfb = 55783887, cells 216', 3), ('db695cfb = 55783887, cells 162', 3), ('caa06a1f = 50a16a69, cells 72', 2), ('caa06a1f = 50a16a69, cells 128', 2), ('40853293 = 070dd51e, cells 1200', 2), ('40853293 = 070dd51e, cells 400', 2), ('40853293 = 070dd51e, cells 800', 2), ('db695cfb = 55783887, cells 480', 2), ('1a244afd 409aa875 = ccd554ac, cells 20', 1), ('195c6913 7ed72f31 = ccd554ac, cells 20', 1)]
+   single grids of 25 cells or more that also stand in an evaluation task: 82 of 458 in all; tests' outputs among them: 5
+
+real	2m1.291s
+user	3m1.113s
+sys	0m1.541s

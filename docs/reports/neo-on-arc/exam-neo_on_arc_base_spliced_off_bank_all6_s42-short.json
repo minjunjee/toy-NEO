@@ -1,0 +1,1898 @@
+{
+ "run": "neo_on_arc_base_spliced_off_bank_all6_s42",
+ "never met": "barc",
+ "results": {
+  "alone": {
+   "evaluation | 22 kinds | own program | up to 200 cells": {
+    "right": 90.4,
+    "ci": [
+     88.0,
+     92.7
+    ],
+    "n": 770,
+    "tasks": 238
+   },
+   "evaluation | 22 kinds | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 770,
+    "tasks": 238
+   },
+   "evaluation | exchange | own program | up to 200 cells": {
+    "right": 100.0,
+    "ci": [
+     100.0,
+     100.0
+    ],
+    "n": 40,
+    "tasks": 36
+   },
+   "evaluation | exchange | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 40,
+    "tasks": 36
+   },
+   "evaluation | half turn and flips | own program | up to 200 cells": {
+    "right": 100.0,
+    "ci": [
+     100.0,
+     100.0
+    ],
+    "n": 80,
+    "tasks": 73
+   },
+   "evaluation | half turn and flips | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 79,
+    "tasks": 72
+   },
+   "evaluation | quarter turn and diagonal flips | own program | up to 200 cells": {
+    "right": 57.5,
+    "ci": [
+     46.2,
+     68.4
+    ],
+    "n": 80,
+    "tasks": 72
+   },
+   "evaluation | quarter turn and diagonal flips | other program | up to 200 cells": {
+    "right": 10.1,
+    "ci": [
+     2.7,
+     19.3
+    ],
+    "n": 79,
+    "tasks": 71
+   },
+   "evaluation | 22 kinds | own program | 4 to 50 cells": {
+    "right": 95.0,
+    "ci": [
+     92.2,
+     97.6
+    ],
+    "n": 220,
+    "tasks": 81
+   },
+   "evaluation | 22 kinds | own program | 51 to 100 cells": {
+    "right": 92.4,
+    "ci": [
+     88.2,
+     96.2
+    ],
+    "n": 210,
+    "tasks": 89
+   },
+   "evaluation | 22 kinds | own program | 101 to 150 cells": {
+    "right": 90.0,
+    "ci": [
+     84.0,
+     95.2
+    ],
+    "n": 170,
+    "tasks": 66
+   },
+   "evaluation | 22 kinds | own program | 151 to 200 cells": {
+    "right": 82.4,
+    "ci": [
+     75.8,
+     88.0
+    ],
+    "n": 170,
+    "tasks": 59
+   },
+   "evaluation | 22 kinds | own program | 201 to 400 cells": {
+    "right": 60.6,
+    "ci": [
+     52.5,
+     69.7
+    ],
+    "n": 160,
+    "tasks": 93
+   },
+   "barc | 22 kinds | own program | up to 200 cells": {
+    "right": 86.8,
+    "ci": [
+     84.4,
+     89.1
+    ],
+    "n": 770,
+    "tasks": 726
+   },
+   "barc | 22 kinds | other program | up to 200 cells": {
+    "right": 0.1,
+    "ci": [
+     0.0,
+     0.4
+    ],
+    "n": 770,
+    "tasks": 726
+   },
+   "barc | exchange | own program | up to 200 cells": {
+    "right": 100.0,
+    "ci": [
+     100.0,
+     100.0
+    ],
+    "n": 40,
+    "tasks": 40
+   },
+   "barc | exchange | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 40,
+    "tasks": 40
+   },
+   "barc | half turn and flips | own program | up to 200 cells": {
+    "right": 98.8,
+    "ci": [
+     96.2,
+     100.0
+    ],
+    "n": 80,
+    "tasks": 80
+   },
+   "barc | half turn and flips | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 80,
+    "tasks": 80
+   },
+   "barc | quarter turn and diagonal flips | own program | up to 200 cells": {
+    "right": 47.5,
+    "ci": [
+     36.2,
+     58.8
+    ],
+    "n": 80,
+    "tasks": 80
+   },
+   "barc | quarter turn and diagonal flips | other program | up to 200 cells": {
+    "right": 11.4,
+    "ci": [
+     5.1,
+     19.0
+    ],
+    "n": 79,
+    "tasks": 79
+   },
+   "barc | 22 kinds | own program | 4 to 50 cells": {
+    "right": 92.3,
+    "ci": [
+     88.5,
+     95.5
+    ],
+    "n": 220,
+    "tasks": 210
+   },
+   "barc | 22 kinds | own program | 51 to 100 cells": {
+    "right": 90.5,
+    "ci": [
+     86.3,
+     94.2
+    ],
+    "n": 210,
+    "tasks": 204
+   },
+   "barc | 22 kinds | own program | 101 to 150 cells": {
+    "right": 82.4,
+    "ci": [
+     76.0,
+     87.6
+    ],
+    "n": 170,
+    "tasks": 161
+   },
+   "barc | 22 kinds | own program | 151 to 200 cells": {
+    "right": 79.4,
+    "ci": [
+     73.2,
+     85.1
+    ],
+    "n": 170,
+    "tasks": 164
+   },
+   "barc | 22 kinds | own program | 201 to 400 cells": {
+    "right": 72.5,
+    "ci": [
+     65.4,
+     79.8
+    ],
+    "n": 160,
+    "tasks": 157
+   },
+   "known new | 22 kinds | own program | up to 200 cells": {
+    "right": 84.5,
+    "ci": [
+     81.2,
+     87.4
+    ],
+    "n": 760,
+    "tasks": 266
+   },
+   "known new | 22 kinds | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 760,
+    "tasks": 266
+   },
+   "known new | exchange | own program | up to 200 cells": {
+    "right": 100.0,
+    "ci": [
+     100.0,
+     100.0
+    ],
+    "n": 40,
+    "tasks": 31
+   },
+   "known new | exchange | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 40,
+    "tasks": 31
+   },
+   "known new | half turn and flips | own program | up to 200 cells": {
+    "right": 100.0,
+    "ci": [
+     100.0,
+     100.0
+    ],
+    "n": 80,
+    "tasks": 67
+   },
+   "known new | half turn and flips | other program | up to 200 cells": {
+    "right": 2.5,
+    "ci": [
+     0.0,
+     6.3
+    ],
+    "n": 80,
+    "tasks": 67
+   },
+   "known new | quarter turn and diagonal flips | own program | up to 200 cells": {
+    "right": 47.5,
+    "ci": [
+     36.6,
+     58.0
+    ],
+    "n": 80,
+    "tasks": 68
+   },
+   "known new | quarter turn and diagonal flips | other program | up to 200 cells": {
+    "right": 3.8,
+    "ci": [
+     0.0,
+     8.4
+    ],
+    "n": 79,
+    "tasks": 67
+   },
+   "known new | 22 kinds | own program | 4 to 50 cells": {
+    "right": 96.2,
+    "ci": [
+     93.7,
+     98.4
+    ],
+    "n": 210,
+    "tasks": 94
+   },
+   "known new | 22 kinds | own program | 51 to 100 cells": {
+    "right": 88.1,
+    "ci": [
+     83.2,
+     92.9
+    ],
+    "n": 210,
+    "tasks": 117
+   },
+   "known new | 22 kinds | own program | 101 to 150 cells": {
+    "right": 74.7,
+    "ci": [
+     68.2,
+     81.6
+    ],
+    "n": 170,
+    "tasks": 121
+   },
+   "known new | 22 kinds | own program | 151 to 200 cells": {
+    "right": 75.3,
+    "ci": [
+     68.3,
+     81.5
+    ],
+    "n": 170,
+    "tasks": 119
+   },
+   "known new | 22 kinds | own program | 201 to 400 cells": {
+    "right": 63.7,
+    "ci": [
+     55.6,
+     71.3
+    ],
+    "n": 160,
+    "tasks": 119
+   },
+   "known own | 22 kinds | own program | up to 200 cells": {
+    "right": 92.6,
+    "ci": [
+     90.2,
+     94.8
+    ],
+    "n": 739,
+    "tasks": 265
+   },
+   "known own | 22 kinds | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 739,
+    "tasks": 265
+   },
+   "known own | exchange | own program | up to 200 cells": {
+    "right": 100.0,
+    "ci": [
+     100.0,
+     100.0
+    ],
+    "n": 40,
+    "tasks": 31
+   },
+   "known own | exchange | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 40,
+    "tasks": 31
+   },
+   "known own | half turn and flips | own program | up to 200 cells": {
+    "right": 98.8,
+    "ci": [
+     95.9,
+     100.0
+    ],
+    "n": 80,
+    "tasks": 66
+   },
+   "known own | half turn and flips | other program | up to 200 cells": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 80,
+    "tasks": 66
+   },
+   "known own | quarter turn and diagonal flips | own program | up to 200 cells": {
+    "right": 55.0,
+    "ci": [
+     44.2,
+     66.2
+    ],
+    "n": 80,
+    "tasks": 70
+   },
+   "known own | quarter turn and diagonal flips | other program | up to 200 cells": {
+    "right": 5.0,
+    "ci": [
+     1.1,
+     10.4
+    ],
+    "n": 80,
+    "tasks": 70
+   },
+   "known own | 22 kinds | own program | 4 to 50 cells": {
+    "right": 94.8,
+    "ci": [
+     90.9,
+     98.0
+    ],
+    "n": 213,
+    "tasks": 91
+   },
+   "known own | 22 kinds | own program | 51 to 100 cells": {
+    "right": 94.8,
+    "ci": [
+     91.4,
+     97.7
+    ],
+    "n": 210,
+    "tasks": 104
+   },
+   "known own | 22 kinds | own program | 101 to 150 cells": {
+    "right": 89.9,
+    "ci": [
+     84.6,
+     95.0
+    ],
+    "n": 159,
+    "tasks": 60
+   },
+   "known own | 22 kinds | own program | 151 to 200 cells": {
+    "right": 89.2,
+    "ci": [
+     82.9,
+     94.9
+    ],
+    "n": 157,
+    "tasks": 58
+   },
+   "known own | 22 kinds | own program | 201 to 400 cells": {
+    "right": 71.1,
+    "ci": [
+     63.2,
+     78.9
+    ],
+    "n": 152,
+    "tasks": 75
+   },
+   "by kind, own program, right % and questions: evaluation, barc, known new, known own": {
+    "('crop', 'cells|*|figure')": [
+     [
+      95.0,
+      40
+     ],
+     [
+      92.5,
+      40
+     ],
+     [
+      90.0,
+      40
+     ],
+     [
+      97.5,
+      40
+     ]
+    ],
+    "('paint', 'cells|*|figure', 'holes', 'over', '#')": [
+     [
+      90.0,
+      40
+     ],
+     [
+      85.0,
+      40
+     ],
+     [
+      74.4,
+      39
+     ],
+     [
+      96.6,
+      29
+     ]
+    ],
+    "('paint', 'cells|*|figure', 'self', 'over', '#')": [
+     [
+      100.0,
+      40
+     ],
+     [
+      95.0,
+      40
+     ],
+     [
+      92.5,
+      40
+     ],
+     [
+      95.0,
+      40
+     ]
+    ],
+    "('shrink', 'repeated lines')": [
+     [
+      95.0,
+      40
+     ],
+     [
+      97.5,
+      40
+     ],
+     [
+      87.5,
+      40
+     ],
+     [
+      100.0,
+      40
+     ]
+    ],
+    "('paint', 'cells|*|=#', 'out4', 'over', '#')": [
+     [
+      97.5,
+      40
+     ],
+     [
+      95.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      92.5,
+      40
+     ]
+    ],
+    "('paint', 'cells|*|=#', 'self', 'over', '#')": [
+     [
+      95.0,
+      40
+     ],
+     [
+      95.0,
+      40
+     ],
+     [
+      95.0,
+      40
+     ],
+     [
+      87.5,
+      40
+     ]
+    ],
+    "('paint', 'cells|*|figure', 'between:hv', 'under', '#')": [
+     [
+      97.5,
+      40
+     ],
+     [
+      87.5,
+      40
+     ],
+     [
+      70.0,
+      40
+     ],
+     [
+      95.0,
+      40
+     ]
+    ],
+    "('paint', 'cells|*|figure', 'out8', 'over', '#')": [
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      97.5,
+      40
+     ],
+     [
+      100.0,
+      40
+     ]
+    ],
+    "('paint', 'cells|*|not solid 2x2', 'self', 'over', '#')": [
+     [
+      95.0,
+      40
+     ],
+     [
+      92.5,
+      40
+     ],
+     [
+      90.0,
+      40
+     ],
+     [
+      95.0,
+      40
+     ]
+    ],
+    "('enlarge', 'colours')": [
+     [
+      85.0,
+      20
+     ],
+     [
+      80.0,
+      20
+     ],
+     [
+      95.0,
+      20
+     ],
+     [
+      85.0,
+      20
+     ]
+    ],
+    "('enlarge', 2)": [
+     [
+      100.0,
+      20
+     ],
+     [
+      100.0,
+      20
+     ],
+     [
+      100.0,
+      20
+     ],
+     [
+      100.0,
+      20
+     ]
+    ],
+    "('half',)": [
+     [
+      80.0,
+      40
+     ],
+     [
+      82.5,
+      40
+     ],
+     [
+      75.0,
+      40
+     ],
+     [
+      87.5,
+      40
+     ]
+    ],
+    "('join four', 'quarters')": [
+     [
+      100.0,
+      20
+     ],
+     [
+      95.0,
+      20
+     ],
+     [
+      100.0,
+      20
+     ],
+     [
+      100.0,
+      20
+     ]
+    ],
+    "('move', 'm8|*|any', 'one way', 1)": [
+     [
+      95.0,
+      40
+     ],
+     [
+      97.5,
+      40
+     ],
+     [
+      95.0,
+      40
+     ],
+     [
+      97.5,
+      40
+     ]
+    ],
+    "('paint', 'cells|*|=#', 'out8', 'over', '#')": [
+     [
+      100.0,
+      40
+     ],
+     [
+      90.0,
+      40
+     ],
+     [
+      95.0,
+      40
+     ],
+     [
+      92.5,
+      40
+     ]
+    ],
+    "('paint', 'cells|*|figure', 'between:hv', 'under', 'own')": [
+     [
+      85.0,
+      40
+     ],
+     [
+      70.0,
+      40
+     ],
+     [
+      65.0,
+      40
+     ],
+     [
+      90.0,
+      40
+     ]
+    ],
+    "('paint', 'm8|*|any', 'rest', 'over', '#')": [
+     [
+      85.0,
+      40
+     ],
+     [
+      80.0,
+      40
+     ],
+     [
+      67.5,
+      40
+     ],
+     [
+      92.5,
+      40
+     ]
+    ],
+    "('paint', 'o4|*|with hole', 'self', 'over', '#')": [
+     [
+      65.0,
+      40
+     ],
+     [
+      52.5,
+      40
+     ],
+     [
+      41.9,
+      31
+     ],
+     [
+      69.6,
+      23
+     ]
+    ],
+    "('panels to cells', 'lines', 'fullest')": [
+     [
+      47.5,
+      40
+     ],
+     [
+      45.0,
+      40
+     ],
+     [
+      62.5,
+      40
+     ],
+     [
+      67.6,
+      37
+     ]
+    ],
+    "('repeat', 1, 2)": [
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ]
+    ],
+    "('repeat', 2, 2)": [
+     [
+      100.0,
+      20
+     ],
+     [
+      100.0,
+      20
+     ],
+     [
+      95.0,
+      20
+     ],
+     [
+      100.0,
+      20
+     ]
+    ],
+    "('tile itself', 'common')": [
+     [
+      100.0,
+      10
+     ],
+     [
+      100.0,
+      10
+     ],
+     [
+      90.0,
+      10
+     ],
+     [
+      90.0,
+      10
+     ]
+    ],
+    "('turn', 'quarter')": [
+     [
+      60.0,
+      40
+     ],
+     [
+      45.0,
+      40
+     ],
+     [
+      35.0,
+      40
+     ],
+     [
+      60.0,
+      40
+     ]
+    ],
+    "('turn', 'half turn')": [
+     [
+      100.0,
+      40
+     ],
+     [
+      97.5,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      97.5,
+      40
+     ]
+    ],
+    "('turn', 'flip')": [
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ]
+    ],
+    "('turn', 'diagonal flip')": [
+     [
+      55.0,
+      40
+     ],
+     [
+      50.0,
+      40
+     ],
+     [
+      60.0,
+      40
+     ],
+     [
+      50.0,
+      40
+     ]
+    ],
+    "('exchange', '#', '#')": [
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ],
+     [
+      100.0,
+      40
+     ]
+    ]
+   },
+   "evaluation less known new, 22 kinds, up to 200 cells": {
+    "points": 5.9,
+    "ci": [
+     2.8,
+     9.1
+    ]
+   },
+   "barc less known new, 22 kinds, up to 200 cells": {
+    "points": 2.4,
+    "ci": [
+     -0.1,
+     5.6
+    ]
+   },
+   "known own less known new, 22 kinds, up to 200 cells": {
+    "points": 6.9,
+    "ci": [
+     3.5,
+     10.1
+    ]
+   }
+  },
+  "row": {
+   "evaluation | two in a row": {
+    "right": 85.3,
+    "ci": [
+     79.7,
+     90.8
+    ],
+    "n": 150,
+    "tasks": 105
+   },
+   "evaluation | two in a row, one exchanged for another operation's": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 150,
+    "tasks": 105
+   },
+   "evaluation | two in a row, step 1 alone on the true grid": {
+    "right": 94.0,
+    "ci": [
+     89.9,
+     97.4
+    ],
+    "n": 150,
+    "tasks": 105
+   },
+   "evaluation | two in a row, step 2 alone on the true grid": {
+    "right": 90.7,
+    "ci": [
+     86.2,
+     95.1
+    ],
+    "n": 150,
+    "tasks": 105
+   },
+   "evaluation | two in a row, every step right on the true grid": {
+    "right": 84.7,
+    "ci": [
+     78.9,
+     90.3
+    ],
+    "n": 150,
+    "tasks": 105
+   },
+   "evaluation | three in a row": {
+    "right": 86.7,
+    "ci": [
+     81.8,
+     91.6
+    ],
+    "n": 150,
+    "tasks": 107
+   },
+   "evaluation | three in a row, one exchanged for another operation's": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 150,
+    "tasks": 107
+   },
+   "evaluation | three in a row, step 1 alone on the true grid": {
+    "right": 96.7,
+    "ci": [
+     93.5,
+     99.3
+    ],
+    "n": 150,
+    "tasks": 107
+   },
+   "evaluation | three in a row, step 2 alone on the true grid": {
+    "right": 96.0,
+    "ci": [
+     92.6,
+     98.7
+    ],
+    "n": 150,
+    "tasks": 107
+   },
+   "evaluation | three in a row, step 3 alone on the true grid": {
+    "right": 92.7,
+    "ci": [
+     89.0,
+     96.2
+    ],
+    "n": 150,
+    "tasks": 107
+   },
+   "evaluation | three in a row, every step right on the true grid": {
+    "right": 86.7,
+    "ci": [
+     81.8,
+     91.6
+    ],
+    "n": 150,
+    "tasks": 107
+   },
+   "barc | two in a row": {
+    "right": 87.3,
+    "ci": [
+     81.9,
+     92.7
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | two in a row, one exchanged for another operation's": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | two in a row, step 1 alone on the true grid": {
+    "right": 93.3,
+    "ci": [
+     89.3,
+     96.7
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | two in a row, step 2 alone on the true grid": {
+    "right": 94.0,
+    "ci": [
+     89.9,
+     97.3
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | two in a row, every step right on the true grid": {
+    "right": 88.0,
+    "ci": [
+     82.5,
+     92.8
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | three in a row": {
+    "right": 82.0,
+    "ci": [
+     75.5,
+     87.9
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | three in a row, one exchanged for another operation's": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | three in a row, step 1 alone on the true grid": {
+    "right": 93.3,
+    "ci": [
+     89.3,
+     97.3
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | three in a row, step 2 alone on the true grid": {
+    "right": 92.7,
+    "ci": [
+     88.6,
+     96.6
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | three in a row, step 3 alone on the true grid": {
+    "right": 93.3,
+    "ci": [
+     88.7,
+     96.7
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "barc | three in a row, every step right on the true grid": {
+    "right": 82.0,
+    "ci": [
+     75.2,
+     87.4
+    ],
+    "n": 150,
+    "tasks": 149
+   },
+   "known new | two in a row": {
+    "right": 78.7,
+    "ci": [
+     71.9,
+     84.7
+    ],
+    "n": 150,
+    "tasks": 121
+   },
+   "known new | two in a row, one exchanged for another operation's": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 150,
+    "tasks": 121
+   },
+   "known new | two in a row, step 1 alone on the true grid": {
+    "right": 89.3,
+    "ci": [
+     84.2,
+     94.2
+    ],
+    "n": 150,
+    "tasks": 121
+   },
+   "known new | two in a row, step 2 alone on the true grid": {
+    "right": 89.3,
+    "ci": [
+     84.5,
+     94.2
+    ],
+    "n": 150,
+    "tasks": 121
+   },
+   "known new | two in a row, every step right on the true grid": {
+    "right": 78.7,
+    "ci": [
+     71.9,
+     84.7
+    ],
+    "n": 150,
+    "tasks": 121
+   },
+   "known new | three in a row": {
+    "right": 78.0,
+    "ci": [
+     70.7,
+     84.4
+    ],
+    "n": 150,
+    "tasks": 122
+   },
+   "known new | three in a row, one exchanged for another operation's": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 150,
+    "tasks": 122
+   },
+   "known new | three in a row, step 1 alone on the true grid": {
+    "right": 90.7,
+    "ci": [
+     85.9,
+     94.9
+    ],
+    "n": 150,
+    "tasks": 122
+   },
+   "known new | three in a row, step 2 alone on the true grid": {
+    "right": 92.0,
+    "ci": [
+     87.4,
+     95.9
+    ],
+    "n": 150,
+    "tasks": 122
+   },
+   "known new | three in a row, step 3 alone on the true grid": {
+    "right": 88.0,
+    "ci": [
+     82.6,
+     92.9
+    ],
+    "n": 150,
+    "tasks": 122
+   },
+   "known new | three in a row, every step right on the true grid": {
+    "right": 78.0,
+    "ci": [
+     70.7,
+     84.4
+    ],
+    "n": 150,
+    "tasks": 122
+   }
+  },
+  "found": {
+   "barc | one | found": {
+    "right": 90.0,
+    "ci": [
+     81.7,
+     96.7
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | one | told": {
+    "right": 90.0,
+    "ci": [
+     81.7,
+     96.7
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | one | found where told is right": {
+    "right": 98.1,
+    "ci": [
+     94.4,
+     100.0
+    ],
+    "n": 54,
+    "tasks": 54
+   },
+   "barc | one | found where told is wrong": {
+    "right": 16.7,
+    "ci": [
+     0.0,
+     50.0
+    ],
+    "n": 6,
+    "tasks": 6
+   },
+   "barc | one | read at once": {
+    "right": 81.7,
+    "ci": [
+     71.6,
+     90.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | one | some list gives every shown pair": {
+    "right": 95.0,
+    "ci": [
+     90.0,
+     100.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | two | found": {
+    "right": 71.7,
+    "ci": [
+     58.3,
+     81.7
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | two | told": {
+    "right": 73.3,
+    "ci": [
+     61.7,
+     83.3
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | two | found where told is right": {
+    "right": 86.4,
+    "ci": [
+     77.2,
+     95.5
+    ],
+    "n": 44,
+    "tasks": 44
+   },
+   "barc | two | found where told is wrong": {
+    "right": 31.2,
+    "ci": [
+     12.5,
+     50.0
+    ],
+    "n": 16,
+    "tasks": 16
+   },
+   "barc | two | read at once": {
+    "right": 1.7,
+    "ci": [
+     0.0,
+     5.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | two | some list gives every shown pair": {
+    "right": 83.3,
+    "ci": [
+     73.3,
+     91.7
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | three | found": {
+    "right": 58.3,
+    "ci": [
+     45.0,
+     70.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | three | told": {
+    "right": 66.7,
+    "ci": [
+     53.3,
+     76.7
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | three | found where told is right": {
+    "right": 77.5,
+    "ci": [
+     64.9,
+     90.0
+    ],
+    "n": 40,
+    "tasks": 40
+   },
+   "barc | three | found where told is wrong": {
+    "right": 20.0,
+    "ci": [
+     5.0,
+     40.0
+    ],
+    "n": 20,
+    "tasks": 20
+   },
+   "barc | three | read at once": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | three | some list gives every shown pair": {
+    "right": 61.7,
+    "ci": [
+     50.0,
+     73.3
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | all | of questions with a list that gives every shown pair, right": {
+    "right": 91.7,
+    "ci": [
+     86.5,
+     95.8
+    ],
+    "n": 144,
+    "tasks": 59
+   },
+   "evaluation | one | found": {
+    "right": 88.9,
+    "ci": [
+     82.2,
+     95.6
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | one | told": {
+    "right": 85.6,
+    "ci": [
+     77.8,
+     92.2
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | one | found where told is right": {
+    "right": 100.0,
+    "ci": [
+     100.0,
+     100.0
+    ],
+    "n": 77,
+    "tasks": 77
+   },
+   "evaluation | one | found where told is wrong": {
+    "right": 23.1,
+    "ci": [
+     7.7,
+     46.2
+    ],
+    "n": 13,
+    "tasks": 13
+   },
+   "evaluation | one | read at once": {
+    "right": 87.8,
+    "ci": [
+     81.1,
+     94.4
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | one | some list gives every shown pair": {
+    "right": 94.4,
+    "ci": [
+     88.9,
+     98.9
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | two | found": {
+    "right": 78.9,
+    "ci": [
+     70.0,
+     86.7
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | two | told": {
+    "right": 81.1,
+    "ci": [
+     73.3,
+     88.9
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | two | found where told is right": {
+    "right": 89.0,
+    "ci": [
+     80.8,
+     94.6
+    ],
+    "n": 73,
+    "tasks": 73
+   },
+   "evaluation | two | found where told is wrong": {
+    "right": 35.3,
+    "ci": [
+     17.6,
+     58.8
+    ],
+    "n": 17,
+    "tasks": 17
+   },
+   "evaluation | two | read at once": {
+    "right": 1.1,
+    "ci": [
+     0.0,
+     3.3
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | two | some list gives every shown pair": {
+    "right": 90.0,
+    "ci": [
+     83.3,
+     95.6
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | three | found": {
+    "right": 62.2,
+    "ci": [
+     52.2,
+     72.2
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | three | told": {
+    "right": 80.0,
+    "ci": [
+     71.1,
+     87.8
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | three | found where told is right": {
+    "right": 70.8,
+    "ci": [
+     59.7,
+     80.6
+    ],
+    "n": 72,
+    "tasks": 72
+   },
+   "evaluation | three | found where told is wrong": {
+    "right": 27.8,
+    "ci": [
+     11.1,
+     50.0
+    ],
+    "n": 18,
+    "tasks": 18
+   },
+   "evaluation | three | read at once": {
+    "right": 1.1,
+    "ci": [
+     0.0,
+     3.3
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | three | some list gives every shown pair": {
+    "right": 64.4,
+    "ci": [
+     54.4,
+     74.4
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | all | of questions with a list that gives every shown pair, right": {
+    "right": 92.4,
+    "ci": [
+     89.1,
+     95.6
+    ],
+    "n": 224,
+    "tasks": 90
+   }
+  },
+  "without": {
+   "programs taken out": 159,
+   "of": 365,
+   "kinds": [
+    "('crop', 'cells|*|figure')",
+    "('enlarge', 2)",
+    "('half',)",
+    "('paint', 'cells|*|=#', 'out4', 'over', '#')",
+    "('paint', 'cells|*|=#', 'out8', 'over', '#')",
+    "('paint', 'cells|*|figure', 'between:hv', 'under', 'own')",
+    "('paint', 'cells|*|not solid 2x2', 'self', 'over', '#')",
+    "('paint', 'm8|*|any', 'rest', 'over', '#')",
+    "('paint', 'o4|*|with hole', 'self', 'over', '#')",
+    "('panels to cells', 'lines', 'fullest')",
+    "('repeat', 1, 2)",
+    "('repeat', 2, 2)",
+    "('turn', 'half turn')"
+   ],
+   "the needed programs are missing | right": {
+    "right": 18.3,
+    "ci": [
+     8.3,
+     28.3
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "the needed programs are missing | some list gives every shown pair": {
+    "right": 20.0,
+    "ci": [
+     10.0,
+     30.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "the same questions with the whole library | right": {
+    "right": 78.3,
+    "ci": [
+     66.7,
+     88.3
+    ],
+    "n": 60,
+    "tasks": 60
+   }
+  },
+  "verdict": {
+   "place": "barc",
+   "alone, 22 kinds, grids up to 200 cells": [
+    86.8,
+    "pass"
+   ],
+   "alone, less new grids of known tasks, points": [
+    2.4,
+    "pass"
+   ],
+   "alone, another operation's program (pass up to, fail above)": [
+    0.1,
+    "pass"
+   ],
+   "two in a row, told": [
+    87.3,
+    "pass"
+   ],
+   "three in a row, told": [
+    82.0,
+    "pass"
+   ],
+   "one, found": [
+    90.0,
+    "pass"
+   ],
+   "two, found": [
+    71.7,
+    "pass"
+   ],
+   "three, found": [
+    58.3,
+    "pass"
+   ],
+   "of questions with a list that gives every shown pair, right": [
+    91.7,
+    "pass"
+   ],
+   "real rules of one": [
+    75.7,
+    "pass"
+   ],
+   "real rules of two": [
+    62.9,
+    "pass"
+   ],
+   "real rules of three": [
+    44.3,
+    "pass"
+   ]
+  },
+  "real": {
+   "barc | one | found": {
+    "right": 75.7,
+    "ci": [
+     65.7,
+     85.7
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | one | told": {
+    "right": 77.1,
+    "ci": [
+     67.1,
+     87.1
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | one | found where told is right": {
+    "right": 92.6,
+    "ci": [
+     85.2,
+     98.1
+    ],
+    "n": 54,
+    "tasks": 54
+   },
+   "barc | one | found where told is wrong": {
+    "right": 18.8,
+    "ci": [
+     0.0,
+     43.8
+    ],
+    "n": 16,
+    "tasks": 16
+   },
+   "barc | one | read at once": {
+    "right": 61.4,
+    "ci": [
+     50.0,
+     72.9
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | one | some list gives every shown pair": {
+    "right": 94.3,
+    "ci": [
+     88.6,
+     98.6
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | two | found": {
+    "right": 62.9,
+    "ci": [
+     50.0,
+     74.3
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | two | told": {
+    "right": 61.4,
+    "ci": [
+     48.6,
+     72.9
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | two | found where told is right": {
+    "right": 90.7,
+    "ci": [
+     81.4,
+     97.7
+    ],
+    "n": 43,
+    "tasks": 43
+   },
+   "barc | two | found where told is wrong": {
+    "right": 18.5,
+    "ci": [
+     3.7,
+     33.3
+    ],
+    "n": 27,
+    "tasks": 27
+   },
+   "barc | two | read at once": {
+    "right": 4.3,
+    "ci": [
+     0.0,
+     10.0
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | two | some list gives every shown pair": {
+    "right": 87.1,
+    "ci": [
+     78.6,
+     94.3
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | three | found": {
+    "right": 44.3,
+    "ci": [
+     31.4,
+     55.7
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | three | told": {
+    "right": 63.8,
+    "ci": [
+     50.7,
+     73.9
+    ],
+    "n": 69,
+    "tasks": 69
+   },
+   "barc | three | found where told is right": {
+    "right": 61.4,
+    "ci": [
+     47.7,
+     75.0
+    ],
+    "n": 44,
+    "tasks": 44
+   },
+   "barc | three | found where told is wrong": {
+    "right": 16.0,
+    "ci": [
+     4.0,
+     32.0
+    ],
+    "n": 25,
+    "tasks": 25
+   },
+   "barc | three | read at once": {
+    "right": 2.9,
+    "ci": [
+     0.0,
+     7.1
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | three | some list gives every shown pair": {
+    "right": 64.3,
+    "ci": [
+     52.9,
+     75.7
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | all | of questions with a list that gives every shown pair, right": {
+    "right": 74.4,
+    "ci": [
+     66.9,
+     80.8
+    ],
+    "n": 172,
+    "tasks": 172
+   }
+  }
+ }
+}

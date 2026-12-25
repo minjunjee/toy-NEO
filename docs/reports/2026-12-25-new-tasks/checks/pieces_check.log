@@ -1,0 +1,38 @@
+choice {'general 54': 'ABC', 'general 53': 'AC', 'general 87': 'BC', 'general 64': 'AC', 'general 85': 'ABC', 'general 76': 'AC', 'general 111': 'AC', 'general 74': 'ABC', 'general 83': 'AC', 'short 83': 'BC', 'general 108': 'AC', 'general 115': 'AC', 'short 93': 'BC'}
+act {'general 2': 'AC', 'general 4': 'AC', 'general 5': 'AC', 'general 14': 'AC', 'general 12': '', 'general 18': 'BC', 'general 35': '', 'general 49': 'BC', 'general 22': '-', 'short 15': 'BC', 'short 38': 'C'}
+choice general 54 ABC {'A2': (80, 85), 'B2': (80, 92)} start (0, 0)
+choice general 53 AC {'A2': (100, 100)} start (0, 2)
+choice general 87 BC {'B2': (95, 95)} start (0, 0)
+choice general 64 AC {'A2': (100, 100)} start (0, 0)
+choice general 85 ABC {'A2': (55, 32), 'B2': (78, 70)} start (0, 2)
+choice general 76 AC {'A2': (100, 100)} start (12, 5)
+choice general 111 AC {'A2': (88, 55)} start (7, 8)
+choice general 74 ABC {'A2': (77, 78), 'B2': (85, 88)} start (0, 0)
+choice general 83 AC {'A2': (53, 45)} start (0, 0)
+choice short 83 BC {'B2': (52, 60)} start (0, 0)
+choice general 108 AC {'A2': (78, 75)} start (0, 0)
+choice general 115 AC {'A2': (68, 57)} start (0, 0)
+choice short 93 BC {'B2': (95, 92)} start (0, 0)
+act general 2 AC {'A2': (97, 98)} start (0, 0)
+act general 4 AC {'A2': (100, 98)} start (0, 0)
+act general 5 AC {'A2': (100, 95)} start (0, 2)
+act general 14 AC {'A2': (95, 92)} start (0, 0)
+act general 12 nobody {} start (28, 60)
+act general 18 BC {'B2': (88, 82)} start (0, 0)
+act general 35 nobody {} start (0, 0)
+act general 49 BC {'B2': (93, 98)} start (0, 0)
+act general 22 - {} start (15, 23)
+act short 15 BC {'B2': (52, 52)} start (0, 1)
+act short 38 C {} start (0, 0)
+practised in A or B: 20 | one fixed program right on 80%: 13 Counter({'with fixed >=80, A2 first': 12})
+A2 choice 10 80.0
+A2 act 4 97.9
+A2 all 13 choices 70.3 all acts 56.5
+B2 choice 6 80.8
+B2 act 3 77.8
+B2 all 13 choices 60.4 all acts 44.7
+{'base': 41, 'one': 14, 'two': 26, 'newA': 18}
+evaluation: old 12 new 11 ['9a4bb226', 'cd3c21df', 'd56f2372', 'e0fb7511', '1a2e2828', '1a6449f1', '2c0b0aff', '642d658d', '73ccf9c2', 'bf699163', 'd37a1ef5']
+neo_on_arc_rearc_s42 score 67.5 of the new 11 of the old 10 12
+neo_on_arc_rearc_all6_s42 score 67.5 of the new 11 of the old 10 12
+neo_on_arc_base_spliced_off_bank_all6_s42 score 56.12 of the new 8 of the old 10 12

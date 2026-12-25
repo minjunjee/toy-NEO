@@ -1,0 +1,12 @@
+907 tasks in the training file; of the evaluation set: 0 | keys: {('train',)}
+Spliced programs: 0.33 of the known tasks' training sequences, the operation's code NOT put in: the control (spliced_programs.py).
+Depth loop: layers [2, 6) x 6; 8 physical blocks, 28 logical applications / independent KV caches.
+Loop extensions: loop_dense_mixing=False, loop_iteration_embedding=False, loop_gate=none, loop_gate_init=1.0, loop_ffn=all, loop_iteration_norms=False, loop_streams=0, loop_stream_gate=dynamic
+tasks of the loader: 907 of the evaluation set: 0 | bank 0 | spliced 0.33
+epoch 40: {'batches': 128, 'sequences': 4082, 'pairs': 18197} owners {'known': 4082} | evaluation pairs met: 8 of 1363 demonstrations, 2 of 419 tests (87 s)
+   they came in sequences of: [('db695cfb = 55783887, cells 360', 4), ('db695cfb = 55783887, cells 176', 4), ('db695cfb = 55783887, cells 216', 4), ('caa06a1f = 50a16a69, cells 128', 3), ('caa06a1f = 50a16a69, cells 72', 3), ('db695cfb = 55783887, cells 480', 3), ('40853293 = 070dd51e, cells 400', 2), ('40853293 = 070dd51e, cells 800', 2), ('40853293 = 070dd51e, cells 1200', 2), ('db695cfb = 55783887, cells 162', 1)]
+   single grids of 25 cells or more that also stand in an evaluation task: 80 of 399 in all; tests' outputs among them: 5
+
+real	1m52.489s
+user	2m41.177s
+sys	0m1.171s

@@ -1,8 +1,10 @@
-"""Does ONE FIXED program of an operation do that operation on new grids of tasks that never met it?       run.sh <run> <GPU> measure_operations.py [questions a kind] [--out folder]     (CKPT=tiny.epoch100.pt before it: one in the middle)
+"""Does ONE FIXED program of an operation do that operation on new grids of tasks that never met it?       run.sh <run> <GPU> measure_operations.py [questions a kind] [earlier run] [--out folder]     (CKPT=tiny.epoch100.pt before it: one in the middle)
 Asked on RE-ARC grids no run was trained on. A fixed program: one whole program written by one of up to 8 pairs on grids of the OTHER half of the tasks, the one that does the job on most of those 8 when it is run. Beside it: the program of
-another operation of the same group whose answer differs, and the program read fresh from one pair. Names of operations are used here for measuring only. 2 to 8 minutes, 2 GiB. Writes operations-<run>.json."""
+another operation of the same group whose answer differs, and the program read fresh from one pair. Names of operations are used here for measuring only. 2 to 8 minutes, 2 GiB. Writes operations-<run>.json.
+With the name of an earlier run behind the number, <run> writes no fixed programs but is handed those the earlier one had here, with the codes as they were then (its fixed_programs-<earlier run>.json and its last
+checkpoint): the same programs on the same new grids before and after more training, so what is lost is lost by the programs that had the meaning. Writes operations-<run>-with-programs-of-<earlier run>.json."""
 from trained import *
-a = arguments(__doc__, many=(40, "questions a kind")); MANY = a.many; e = Run(a.run, 20000)
+a = arguments(__doc__, many=(40, "questions a kind"), earlier=("", "a run whose fixed programs are used")); MANY = a.many; e = Run(a.run, 20000)
 import kinds, ops, bank as B, bank_practice as BP
 p = BP.practice(); b = p.bank; print(e.tag, " | ".join(f"{k} {v}" for k, v in e.trained.items()), flush=True)
 parts = lambda x: {("act", x[0])} | ({("thing", x[1].split("|")[0]), ("which", x[1].split("|")[2])} if len(x) > 1 and isinstance(x[1], str) and "|" in x[1] else {("how", *x[1:])}) | ({("place", x[2]), ("colour", x[4])} if x[0] == "paint" else {("how", *x[2:])} if len(x) > 2 and "|" in str(x[1]) else set())
@@ -53,7 +55,15 @@ for name, ks in sets.items():
                 if y is None or y.tolist() == g: continue
                 if name in ("new combinations of practised parts", "kinds held out") and any((z := do(int(i), g)) is not None and z.tolist() == y.tolist() for i in np.concatenate([practised, p.simple])): continue
                 asked[name, k].append((t, g, op, y.tolist())); used[t] += 1; break
-need = sorted({(op, not P.half(t)) for v in asked.values() for t, _, op, _ in v}); table, same = fixed(need)
+need = sorted({(op, not P.half(t)) for v in asked.values() for t, _, op, _ in v}); handed = a.out / f"fixed_programs-{a.earlier or e.tag}.json"
+if a.earlier:
+    got = json.loads(handed.read_text()); table, same = {(op, bool(s)): tuple(d) for op, s, d in got["programs"]}, got["same"]; before = e.torch.load(folder(a.earlier)[0] / "pretrain/tiny.pt", map_location="cpu", weights_only=False)["model_state"]
+    if lacking := set(need) - set(table): raise SystemExit(f"{handed} lacks {len(lacking)} of the {len(need)} programs asked here; was it made with the same number of questions?")
+    vectors = e.torch.nn.functional.normalize(before[next(k for k in before if k.endswith("program.codes"))].float(), dim=-1)
+    print(f"programs of {a.earlier}; the largest difference between its codes and those of {e.tag}:", round(float((vectors - e.codes).abs().max()), 6), flush=True)
+else:
+    table, same = fixed(need); vectors = e.codes; handed.write_text(json.dumps({"same": same, "programs": [[int(op), int(s), [int(c) for c in table[op, s]]] for op, s in need if (op, s) in table]}))
+give = lambda op, s: vectors[list(table[op, s])].numpy() if a.earlier else table[op, s]
 print("operations asked", len({o for o, _ in need}), "| pairs that write exactly the fixed program of their operation", round(100 * same, 1), "%", flush=True)
 qs, fresh = [], []
 for (name, k), v in asked.items():
@@ -61,14 +71,14 @@ for (name, k), v in asked.items():
     for n, (t, g, op, y) in enumerate(v):
         s = not P.half(t)
         if (op, s) not in table: continue
-        qs.append(e.question(None, g, y, table[op, s], key=(t, n, name, k, "its own fixed program")))
+        qs.append(e.question(None, g, y, give(op, s), key=(t, n, name, k, "its own fixed program")))
         rng = random.Random(f"other {k} {n}"); other = [o for o in rng.sample(ops_here, min(20, len(ops_here))) if (o, s) in table and o != op and (z := do(o, g)) is not None and z.tolist() != y]
-        if other: qs.append(e.question(None, g, y, table[other[0], s], key=(t, n, name, k, "another operation's program")))
+        if other: qs.append(e.question(None, g, y, give(other[0], s), key=(t, n, name, k, "another operation's program")))
         one = shows(op, s, 1, random.Random(f"fresh {k} {n}"))
         if one: fresh.append(e.question([p.pair(one[0], op)], g, y, key=(t, n, name, k, "read fresh from one pair")))
 res = collections.defaultdict(dict)
 for q, ok, _ in e.answers(qs) + e.answers(fresh): t, n, name, k, how = q["key"]; res[name, how][t, k, n] = bool(ok); res[name, k, how][t, n] = bool(ok)
-out = {"run": e.tag, "epoch": e.trained["epoch"], "pairs that write exactly the fixed program %": round(100 * same, 1)}
+out = {"run": e.tag, **({"fixed programs of": a.earlier} if a.earlier else {}), "epoch": e.trained["epoch"], "pairs that write exactly the fixed program %": round(100 * same, 1)}
 for name in sets:
     out[name] = {how: share(res[name, how]) for how in ("its own fixed program", "another operation's program", "read fresh from one pair") if res[name, how]}
     d = collections.Counter(table[op, s] for op, s in need if any(op in m for m in sets[name].values()) and s); out[name]["different programs / operations"] = [len(d), sum(d.values())]
@@ -76,4 +86,4 @@ for name in sets:
     if len(sets[name]) > 4:
         out[name]["by kind"] = {str(k): [share(res[name, k, h]).get("right") for h in ("its own fixed program", "read fresh from one pair")] + [len(res[name, k, "its own fixed program"])] for k in sets[name] if res[name, k, "its own fixed program"]}
         for k, v in out[name]["by kind"].items(): print("     ", v, k)
-(a.out / f"operations-{e.tag}.json").write_text(json.dumps(out, indent=1)); print("GiB", round(e.torch.cuda.max_memory_reserved() / 2 ** 30, 1))
+(a.out / f"operations-{e.tag}{f'-with-programs-of-{a.earlier}' if a.earlier else ''}.json").write_text(json.dumps(out, indent=1)); print("GiB", round(e.torch.cuda.max_memory_reserved() / 2 ** 30, 1))

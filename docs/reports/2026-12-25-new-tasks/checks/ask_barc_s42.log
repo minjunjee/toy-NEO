@@ -1,0 +1,16 @@
+training grids 959 BARC grids 2024 none of them in the exam's paper nor a grid of a training task
+Speculative decoding: MTP; 3 draft tokens per verification; greedy main-head verification.
+operations 61 different programs 61
+crop figure              100.0  40
+fill holes                80.0  40
+paint figure              90.0  40
+drop repeated lines       97.5  40
+ring of figure           100.0  40
+recolour one colour      100.0  40
+ring4 of a colour         97.5  40
+ring8 of a colour        100.0  40
+enlarge 2                100.0  40
+move one step             95.0  40
+repeat once               95.0  40
+repeat 2x2               100.0  40
+neo_on_arc_base_spliced_off_bank_all6_s42 mean of the kinds 96.2 | with the program of another kind 0.0 | GiB 4.4

@@ -2,7 +2,7 @@
 # run.sh <run> <GPU 0-3> <script.py> [arguments]     a script of this folder, or of another one if its name has a slash, on a trained run and under the switches the run was trained with
 #   run.sh neo_on_arc_base_spliced_off_s42 2 measure_operations.py 40                      results in docs/reports/neo-on-arc, or in the folder after --out
 # check.py               does this folder read, run and write the run's programs as the run itself does? Ask it first of a new kind of run
-# measure_operations.py  one fixed program an operation, on new grids of tasks that never met it       early_gate.py  the same in a minute, turns and exchanges only
+# measure_operations.py  one fixed program an operation, on new grids of tasks that never met it; with "40 <earlier run>" the programs that run had            early_gate.py  the same in a minute, turns and exchanges only
 # library.py             a library of unnamed programs, found by running them                         library_bank.py  the same for a run that practised the bank      ordinary_use.py  which tasks one of them explains
 # chain_greedy.py        lists of operations, every grid in between really written                     built.py  one unseen step: a rule and an operation shown as one pair (split.py: the search)
 # one_new_step.py        the same with the library in place of the 52 known operations, also when the second step was never practised: what is left of a task when one step is new?

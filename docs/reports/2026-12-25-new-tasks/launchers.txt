@@ -1,0 +1,75 @@
+Training (1) of the plan, "learning new tasks": its launchers and measuring tools
+25 December 2026, 21:45 KST. Folder: /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/new_tasks/launcher (called L below)
+
+CONCLUSION
+The training can be started once its condition is met. No evaluation task reaches the first training, its settings are those of neo_on_arc_rearc_bank_all6_s42 except for what follows from leaving the evaluation
+tasks out, the codebook stays bit for bit the same in the second training, and the practice goes on there. The whole chain ran to its end in a small trial.
+Four things were wrong or missing and are repaired in the worktree (not committed, L/launcher.patch): stopping by pattern, no memory held, no check of the start condition, and a measurement of "what is lost of the
+practised operations" that asked on the grids the practice itself uses.
+Real chain: about 17 hours (estimate) when the GPU is shared as it was until 21:00 today.
+
+(a) DOES AN EVALUATION TASK REACH THE FIRST TRAINING? No. (counted, L/leaks/leaks.log)
+- 0 of the 400 evaluation tasks are among the 507 other tasks, 0 among the 400 RE-ARC tasks, 0 among the owners of the 14,044 pool grids. The pool holds grids of 397 training tasks, and each really is a grid of the
+  task it names. The known tasks have only a "train" key. The file of the evaluation tasks has no test output. The solutions are read for the score after decoding and by nothing before it (read in the code).
+- Same rule under another name. By whole pairs: 55783887 = db695cfb of ARC-AGI-2 (5 of 5 demonstrations), 070dd51e = 40853293 (2 of 2), 50a16a69 shares 1 pair with caa06a1f after a turn or recolouring.
+  All three are among the nine twins the plan names. Of the nine only two have their twin among the 507: 55783887, and aa18de87 (ConceptARC FilledNotFilled9). The other seven have it among the 400 training tasks.
+- A near twin the plan does not name: d017b73f has the pictures of training task 234bbc79 without its grey marks. A related rule, not the same one. Report the count with and without it.
+- Single grids that also occur in the known material up to a turn or recolouring (16 cells or more, two colours or more): of 13 evaluation tasks in the 507, 43 in RE-ARC, 19 in the pool. Mostly small simple pictures.
+  Test INPUTS among them: 0, 7 and 3 tasks. No test output was compared or used.
+- Not checked: twins by rule that share no pair and no grid. There is no tool for it here; the plan's nine come from reading.
+
+(b) THE SAME AS neo_on_arc_rearc_bank_all6_s42 OTHERWISE? Yes. (compared file by file; a dry run with the real sizes printed "settings that differ: none")
+- Same code (every file of src), pool, switches, RE-ARC pairs, seed, epochs, batches of 16 with 8 practised questions, evaluation of 80 views without likelihood in batches of 96.
+- Two names differ without effect: dataset.style is finetune (it makes the evaluation read the file with the evaluation tasks), and the evaluation is called read_only instead of final.
+- What cannot be the same: 6,364 sequences an epoch instead of 7,727, so 398 updates instead of 483 and 17.6% fewer practised questions, and another shuffle.
+- For the last mark (accuracy): the second training shows the evaluation demonstrations 180 times, the run it is compared with 330 times. That is the plan's design, but it belongs beside the number.
+
+(c) DOES FREEZING DO WHAT IS SAID? Yes. (measured on the two networks of the trial, L/book_check.txt)
+- codes, write, blank and the running mean: largest change 0. Moved codes: 0 (in the first training 192 and 132 an epoch). What reads the pair into a code (program.read) changed, as it should, and so did 104 of 117
+  other tensors. Only the counters of use go on, which steer nothing while the codebook is kept (read in the code).
+- The practice goes on: 4,124 questions in the second trial training, of all 27 kinds.
+- Consequence to know: the codes cannot move but the choice of codes can. In the trial 1.6 of 6 codes a pair stayed the same. The meaning of a kept program can also change, because the executor learns on. So "codes
+  turned by 0" proves only that the codebook was kept.
+
+(d) DO THE TOOLS ASK WHAT THE MARKS SAY?
+- known_lists.py: yes. It searches and chooses on demonstrations only; test outputs are used once, to count. The 11 named tasks: choosing by demonstrations alone gives the same 11 as with the tests, so nothing was
+  selected by test outputs. 6 need two or three operations, 4 of these have a rule no known task has.
+- "Drop of the practised operations": was not asked as the plan means it. kept_tasks.py asks on the bank's own grids, which the second training practises on, every operation alike, with the program of one arbitrary
+  pair. measure_operations.py has the right grids (new ones, kinds alike) but let every network write new programs, which would hide a changed meaning.
+  Repaired: measure_operations.py now keeps the fixed programs it used and can hand them, with the codes as they were, to the later network: same programs, same new grids, before and after.
+  Tried on finished runs with 8 questions a kind: handed its own programs neo_on_arc_base_spliced_off_bank_all6_s42 has the same 84.7% as before; seed 43 handed the programs of seed 42 has 0.6% (its own fresh ones 69.9%).
+  Proposed now, before any result: the mark "at most 5 points, failed above 10" is read from this number; the number of kept_tasks.py stands beside it.
+- kept_tasks.py "reads itself" (known tasks' new grids, 8 a task) and mdl_paired.py (accuracy, 400 tasks, difference with interval): as the marks say. For the first run add --evaluation read_only.
+- With an empty library known_lists.py stops with an unclear numpy message. That cannot happen in a run that meets the condition of the plan; left as it is.
+
+(e) LAUNCHERS, WHAT CHANGED (L/launcher.patch: 5 files changed, 2 new)
+- mdlarc_neo_held.sh (new): the functions both launchers share. They print the pid of the training itself and the exact way to stop it, and keep both pids in runs_mdlarc/<run>.pids. Tested: kill <that pid>, and the
+  parent, the shell above it and the holder were gone within 12 seconds.
+- mdlarc_neo_hold.py (new): holds 46 GiB (HOLD=) from the moment the card is free until the training has them. Tested with 8 GiB three times and with no training coming. NOT tested with 46.
+- start_held.sh cannot start these launchers (it only calls mdlarc_neo_program_run.sh). It is not needed: the launchers do the same themselves. With WAIT=1 EVERY=5 they look every 5 seconds.
+- mdlarc_neo_known_run.sh starts only when operations-neo_on_arc_rearc_bank_all6_s42.json shows the 22 kinds at 75% or more (tested with made-up files: 74.9 refuses, 75.0 goes on, no file waits or refuses).
+- TRY=1 for a small trial (12 GiB, name must begin with try_). BESIDE=1 allows other runs on the GPU. Waiting prints a reason only when it changes.
+- Remaining gap: between the end of a training and its evaluation the memory is free for under a minute and nothing holds it. The network is saved by then, and the evaluation (53 GiB measured for this size) splits its
+  batches when memory is short, so it gets slower and normally does not die.
+- The plan's appendix still says pkill -f. I did not change the plan. Use the printed pid instead.
+- Do not edit the two launcher files while one of them waits: bash reads them as it goes.
+
+(f) TESTS AND TRIAL
+- Tests of the branch for these files: 29 of 29 passed, before and after the edits. All 22 files of tests/, on the CPU: 20 ran to their end; 5 tests fail in test_mdl_programs and test_mdl_primitives, and the same 5 fail in the repository
+  without the branch. test_arc and test_babytheorist I stopped after 29 minutes at 44% and 27%; test_arc showed 4 failures until then. The branch changes neither them nor the code they test.
+- Trial on GPU 3: first training 2 epochs, evaluation, second training started by itself, 1 epoch, evaluation, final/score.json there. 35 minutes; 11.8 GiB at most for a training, 5.5 for the evaluation. Its accuracy
+  is 0 of 400 and means nothing. After that kept_tasks, measure_operations before and after, library_bank, known_lists (11 named tasks, a made-up library of 12 programs) and mdl_paired ran through.
+- A first attempt with batches of 4 died at my own limit of 14.7 GiB, so TRY=1 uses batches of 2.
+- All try_ things of mine are deleted. mdl_work/try_spliced and runs_mdlarc/try-spliced* are not mine and still there. L/trial keeps the logs. scripts/arc/lists/cache in the worktree is mine too (ignored by git).
+
+HOW LONG THE REAL CHAIN TAKES (estimates from measured epochs)
+                       updates an epoch   as shared until 21:00 (150 s an epoch of the running training)   alone (from 94 s an epoch of neo_on_arc_rearc_s42)
+first, 330 epochs      398                11.3 h                                                             about 7 h
+second, 180 epochs     333                5.2 h                                                              about 3.3 h
+two evaluations                           about 0.5 h                                                        less
+known_lists.py for all 400 tasks: about 3 hours by the plan's 30 s a task; not measured. Disk: about 2 GB for both; /data has 56 GB.
+
+URGENT: GPU 1
+neo_on_arc_rearc_bank_all6_s42, which everything waits for, needed 435 to 463 seconds for each of the epochs 97 to 100 instead of about 150 (measured). At 21:38 seven measuring jobs ran beside it on GPU 1, none of
+them mine. Four had started after the note of 21:09 that asked for no more jobs there: pids 1399729, 1440776, 1446956, 1448159. With 230 epochs left it ends about 07:30 KST on the 26th at 150 seconds, and not before
+02:30 on the 27th at 450.
