@@ -4,7 +4,7 @@
 
 Claude Code가 클라우드 세션에서 썼다. 먼저 `docs/reports/2026-12-25-new-tasks-plan.md`를 읽는다. 서버에서 도는 학습은 연구 로그의 25일 항목에 있다.
 
-- 된 것. 계획서, 학습 없이 code만으로 새 과제를 푸는지 보는 시험 `scripts/arc/lists/new_tasks.py`, 답을 미리 아는 규칙 400개 `scripts/arc/lists/joined_rules.json.gz`, 새 과제를 배운 뒤 아는 과제를 보는 `scripts/arc/lists/kept_tasks.py`, 두 단계 학습의 실행 스크립트 `scripts/arc/external/mdlarc_neo_known_run.sh`와 codebook을 고정하는 패치 `mdlarc_neo_kept.patch`. CPU에서 작은 신경망으로만 돌려 봤다. GPU에서는 짧은 시험부터 한다.
+- 된 것. 계획서, 학습 없이 code만으로 새 과제를 푸는지 보는 시험 `scripts/arc/lists/new_tasks.py`, 학습 과제 둘의 조각을 이어 만든 규칙 400개 `scripts/arc/lists/joined_rules.json.gz`, 새 과제를 배운 뒤 아는 과제를 보는 `scripts/arc/lists/kept_tasks.py`, 두 단계 학습의 실행 스크립트 `scripts/arc/external/mdlarc_neo_known_run.sh`와 codebook을 고정하는 패치 `mdlarc_neo_kept.patch`. CPU에서 작은 신경망으로만 돌려 봤다. GPU에서는 짧은 시험부터 한다.
 - 도는 것. 이 세션이 건 것은 없다.
 - 사용자가 정할 것. 계획서 1절의 네 가지. 승인되면 `docs/decisions.md`에 적고 계획서 10절의 순서로 돌린다.
 - 먼저 볼 것. 빠른 시험의 결과 `docs/reports/neo-on-arc/new_tasks-recoloured-*.json`과 `new_tasks-joined-*.json`이다. 다음 구조를 정하는 값이 여기서 나온다.
