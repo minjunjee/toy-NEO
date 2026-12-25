@@ -1,0 +1,480 @@
+{
+ "known tasks": [
+  25,
+  50,
+  100,
+  200,
+  300,
+  399
+ ],
+ "values kept": [
+  "one",
+  "two",
+  "three",
+  "all"
+ ],
+ "general": {
+  "tasks": 400,
+  "right on all pictures of the task": 391,
+  "median lines": 18,
+  "halves": {
+   "1": {
+    "25": 1.8,
+    "50": 3.4,
+    "100": 5.7,
+    "200": 7.8,
+    "300": 10.2,
+    "399": 11.8
+   }
+  },
+  "pieces of at most 5 lines": {
+   "1": {
+    "25": 2.9,
+    "50": 4.9,
+    "100": 7.5,
+    "200": 10.2,
+    "300": 12.8,
+    "399": 14.2
+   },
+   "2": {
+    "25": 3.9,
+    "50": 8.1,
+    "100": 12.7,
+    "200": 17.9,
+    "300": 22.5,
+    "399": 24.0
+   },
+   "3": {
+    "25": 4.0,
+    "50": 8.9,
+    "100": 13.8,
+    "200": 20.6,
+    "300": 25.9,
+    "399": 27.8
+   },
+   "all": {
+    "25": 4.0,
+    "50": 9.0,
+    "100": 13.8,
+    "200": 21.1,
+    "300": 26.4,
+    "399": 28.2
+   }
+  },
+  "the whole solution stands in another task": 23,
+  "written by joining, all other tasks known": {
+   "halves": 24,
+   "small, 1 kept": 37,
+   "small, 2 kept": 76,
+   "small, 3 kept": 91,
+   "small, all kept": 93
+  },
+  "written with shared pieces, every value kept": {
+   "tasks": 113,
+   "different pieces in all": 299,
+   "steps, median": 3,
+   "steps, nine in ten at most": 9,
+   "in one step": 23,
+   "tasks by the number of pieces": {
+    "25": 31,
+    "50": 46,
+    "100": 67,
+    "200": 97
+   }
+  },
+  "pieces used by most of these tasks": [
+   [
+    " | v0 = objects(I, T, F, T)",
+    7
+   ],
+   [
+    " | v0 = mostcolor(I)",
+    7
+   ],
+   [
+    " | v0 = fgpartition(I) ; v1 = merge(v0)",
+    6
+   ],
+   [
+    " | v0 = leastcolor(I) ; v1 = ofcolor(I, v0)",
+    6
+   ],
+   [
+    " | v0 = height(I)",
+    6
+   ],
+   [
+    " | v0 = ofcolor(I, N)",
+    5
+   ],
+   [
+    " | v0 = leastcolor(I)",
+    5
+   ],
+   [
+    " | v0 = frontiers(I) ; v1 = sfilter(v0, hline) ; v2 = size(v1)",
+    5
+   ],
+   [
+    " | v0 = hmirror(I) ; v1 = hconcat(I, v0)",
+    4
+   ],
+   [
+    " | v0 = fgpartition(I)",
+    4
+   ],
+   [
+    "object | v1 = paint(I, v0)",
+    4
+   ],
+   [
+    "object | v1 = subgrid(v0, I)",
+    4
+   ],
+   [
+    "number cells | v2 = fill(I, v0, v1)",
+    4
+   ],
+   [
+    " | v0 = hmirror(I) ; v1 = hconcat(I, v0) ; v2 = hmirror(v1) ; v3 = hconcat(v1, v2)",
+    3
+   ],
+   [
+    " | v0 = rot180(I)",
+    3
+   ],
+   [
+    " | v0 = hmirror(I)",
+    3
+   ],
+   [
+    " | v0 = objects(I, T, F, F) ; v1 = mostcolor(I) ; v2 = colorfilter(v0, v1)",
+    3
+   ],
+   [
+    "cells | v1 = underfill(I, N, v0)",
+    3
+   ],
+   [
+    " | v0 = frontiers(I) ; v1 = merge(v0)",
+    3
+   ],
+   [
+    "object | v1 = fill(I, N, v0)",
+    3
+   ],
+   [
+    "number | v1 = shape(I) ; v2 = canvas(v0, v1) ; v3 = hconcat(I, v2) ; v4 = objects(v3, F, F, T)",
+    3
+   ],
+   [
+    "objects | v1 = merge(v0)",
+    3
+   ],
+   [
+    "cells | v1 = mapply(ineighbors, v0)",
+    3
+   ],
+   [
+    " | v0 = palette(I) ; v1 = other(v0, N)",
+    3
+   ],
+   [
+    " | v0 = partition(I)",
+    3
+   ],
+   [
+    "object | v1 = mostcolor(I) ; v2 = fill(I, v1, v0)",
+    3
+   ],
+   [
+    "cells | v1 = inbox(v0)",
+    3
+   ],
+   [
+    "cells | v1 = shift(v0, N)",
+    3
+   ],
+   [
+    "cells | v1 = recolor(N, v0)",
+    3
+   ],
+   [
+    "object | v1 = normalize(v0)",
+    3
+   ],
+   [
+    "cells | v1 = toobject(v0, I) ; v2 = numcolors(v1) ; v3 = equality(v2, N) ; v4 = branch(v3, tophalf, tophalf) ; v5 = v4(I)",
+    3
+   ],
+   [
+    "number number | v2 = halve(v0) ; v3 = tojvec(v2) ; v4 = decrement(v1) ; v5 = astuple(v4, v2) ; v6 = connect(v3, v5)",
+    3
+   ],
+   [
+    "number | v1 = positive(v0) ; v2 = branch(v1, hsplit, hsplit) ; v3 = v2(I, N) ; v4 = first(v3)",
+    3
+   ],
+   [
+    "number | v1 = positive(v0) ; v2 = branch(v1, hsplit, hsplit) ; v3 = v2(I, N) ; v4 = last(v3)",
+    3
+   ],
+   [
+    "grid grid | v2 = palette(v0) ; v3 = palette(v1) ; v4 = intersection(v2, v3) ; v5 = first(v4)",
+    3
+   ],
+   [
+    " | v0 = hmirror(I) ; v1 = hconcat(v0, I)",
+    2
+   ],
+   [
+    " | v0 = upscale(I, N)",
+    2
+   ],
+   [
+    " | v0 = hconcat(I, I)",
+    2
+   ],
+   [
+    " | v0 = replace(I, N, N)",
+    2
+   ],
+   [
+    "objects | v1 = rbind(bordering, I) ; v2 = compose(flip, v1) ; v3 = mfilter(v0, v2) ; v4 = fill(I, N, v3)",
+    2
+   ]
+  ]
+ },
+ "short": {
+  "tasks": 400,
+  "right on all pictures of the task": 399,
+  "median lines": 9,
+  "halves": {
+   "1": {
+    "25": 2.9,
+    "50": 5.4,
+    "100": 9.7,
+    "200": 11.9,
+    "300": 15.6,
+    "399": 17.8
+   }
+  },
+  "pieces of at most 5 lines": {
+   "1": {
+    "25": 4.5,
+    "50": 8.6,
+    "100": 13.4,
+    "200": 18.3,
+    "300": 21.4,
+    "399": 24.8
+   },
+   "2": {
+    "25": 5.8,
+    "50": 13.7,
+    "100": 21.9,
+    "200": 31.5,
+    "300": 36.0,
+    "399": 41.2
+   },
+   "3": {
+    "25": 5.8,
+    "50": 13.9,
+    "100": 22.4,
+    "200": 33.4,
+    "300": 37.8,
+    "399": 43.0
+   },
+   "all": {
+    "25": 5.8,
+    "50": 13.9,
+    "100": 22.4,
+    "200": 33.6,
+    "300": 37.9,
+    "399": 43.5
+   }
+  },
+  "the whole solution stands in another task": 25,
+  "written by joining, all other tasks known": {
+   "halves": 46,
+   "small, 1 kept": 76,
+   "small, 2 kept": 140,
+   "small, 3 kept": 147,
+   "small, all kept": 149
+  },
+  "written with shared pieces, every value kept": {
+   "tasks": 174,
+   "different pieces in all": 334,
+   "steps, median": 3,
+   "steps, nine in ten at most": 7,
+   "in one step": 34,
+   "tasks by the number of pieces": {
+    "25": 36,
+    "50": 56,
+    "100": 93,
+    "200": 135
+   }
+  },
+  "pieces used by most of these tasks": [
+   [
+    " | v0 = objects(I, T, F, T)",
+    14
+   ],
+   [
+    " | v0 = ofcolor(I, N)",
+    13
+   ],
+   [
+    "grid cells | v2 = fill(v0, N, v1)",
+    12
+   ],
+   [
+    " | v0 = tophalf(I)",
+    9
+   ],
+   [
+    " | v0 = replace(I, N, N)",
+    8
+   ],
+   [
+    "grid | v1 = hmirror(v0)",
+    8
+   ],
+   [
+    "grid object | v2 = paint(v0, v1)",
+    8
+   ],
+   [
+    " | v0 = tophalf(I) ; v1 = tophalf(I) ; v2 = ofcolor(v0, N) ; v3 = ofcolor(v1, N) ; v4 = intersection(v2, v3)",
+    8
+   ],
+   [
+    " | v0 = objects(I, T, T, T)",
+    7
+   ],
+   [
+    "grid | v1 = replace(v0, N, N)",
+    6
+   ],
+   [
+    "cells cells | v2 = fill(I, N, v0) ; v3 = fill(v2, N, v1)",
+    6
+   ],
+   [
+    " | v0 = hmirror(I)",
+    5
+   ],
+   [
+    "object | v1 = fill(I, N, v0)",
+    5
+   ],
+   [
+    "cells | v1 = fill(I, N, v0)",
+    5
+   ],
+   [
+    "objects | v1 = apply(ulcorner, v0)",
+    5
+   ],
+   [
+    " | v0 = objects(I, F, F, T)",
+    5
+   ],
+   [
+    " | v0 = leastcolor(I) ; v1 = ofcolor(I, v0)",
+    5
+   ],
+   [
+    " | v0 = hmirror(I) ; v1 = hconcat(I, v0)",
+    4
+   ],
+   [
+    " | v0 = upscale(I, N)",
+    4
+   ],
+   [
+    " | v0 = rot90(I)",
+    4
+   ],
+   [
+    "cells | v1 = underfill(I, N, v0)",
+    4
+   ],
+   [
+    "number | v1 = canvas(v0, N)",
+    4
+   ],
+   [
+    "cells | v1 = astuple(N, N) ; v2 = canvas(N, v1) ; v3 = fill(v2, N, v0)",
+    4
+   ],
+   [
+    "cells | v1 = subgrid(v0, I)",
+    4
+   ],
+   [
+    " | v0 = objects(I, T, F, T) ; v1 = argmax(v0, size)",
+    4
+   ],
+   [
+    "cells | v1 = shift(v0, N)",
+    4
+   ],
+   [
+    "cells | v1 = first(v0)",
+    4
+   ],
+   [
+    "object cells | v2 = lbind(shift, v0) ; v3 = mapply(v2, v1) ; v4 = paint(I, v3)",
+    4
+   ],
+   [
+    " | v0 = hmirror(I) ; v1 = hconcat(I, v0) ; v2 = hmirror(v1) ; v3 = hconcat(v1, v2)",
+    3
+   ],
+   [
+    " | v0 = rot180(I)",
+    3
+   ],
+   [
+    "grid | v1 = downscale(v0, N)",
+    3
+   ],
+   [
+    "objects | v1 = argmin(v0, size) ; v2 = subgrid(v1, I)",
+    3
+   ],
+   [
+    "objects | v1 = sizefilter(v0, N) ; v2 = merge(v1) ; v3 = cover(I, v2)",
+    3
+   ],
+   [
+    "grid | v1 = tophalf(v0)",
+    3
+   ],
+   [
+    " | v0 = objects(I, T, F, F) ; v1 = colorfilter(v0, N)",
+    3
+   ],
+   [
+    "objects | v1 = argmax(v0, size) ; v2 = subgrid(v1, I)",
+    3
+   ],
+   [
+    "cells | v1 = tophalf(I) ; v2 = shape(v1) ; v3 = canvas(N, v2) ; v4 = fill(v3, N, v0)",
+    3
+   ],
+   [
+    "grid grid | v2 = hconcat(v0, v1)",
+    3
+   ],
+   [
+    " | v0 = objects(I, T, F, F)",
+    3
+   ],
+   [
+    " | v0 = objects(I, T, T, T) ; v1 = merge(v0)",
+    3
+   ]
+  ]
+ }
+}
