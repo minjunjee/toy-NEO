@@ -1081,3 +1081,5 @@
 - 25일 10:50 조작 22종류를 연습하는 학습에서 codebook만 뺀 비교 `neo_on_arc_base_spliced_off_bank_all6_vectors_s42`의 기준을 설계 문서 15절에 적었다. 과제끼리 같은 program을 쓰는 것이 연습 때문인지 codebook 때문인지 가리기 위한 것이다.
 - 25일 11:12 조작을 먼저 연습하는 `neo_on_arc_base_spliced_off_practice_s43`이 정답률 50.25%로 끝났다. 11:23까지 잰 값으로 두 seed의 평균이 설계 문서 16절의 네 기준을 모두 통과했다. 만난 적 없는 과제에서 네 가지 회전과 뒤집기가 35.2%이고 연습을 섞기만 한 모델은 4.1%이다. 정답률은 섞기만 한 모델보다 2.8%포인트 낮고 구간은 -5.6에서 -0.1이다.
 - 25일 11:13 조작 22종류의 연습에서 codebook만 뺀 비교 `neo_on_arc_base_spliced_off_bank_all6_vectors_s42`를 GPU 3에서 시작했다. 2 epoch까지 손실이 정상이고 메모리가 49 GiB이다.
+- 25일 12:42 최고 성능 설정에서 여섯 code를 한꺼번에 읽는 비교 모델 `neo_on_arc_rearc_all6_s42`가 정답률 67.50%로 끝났다. NEO와 같고 차이의 구간은 -3.0에서 3.1이다. 색을 두 개 이상 지정하는 과제 63개의 새 격자에서는 NEO 30.6%, 이 모델 38.5%, codebook 없는 vector 하나 65.5%이다. codebook이 잃는 것의 대부분이 색에 있다. 설계 문서 12절.
+- 25일 12:42 규칙을 고르기와 하기로 나누어 연습하는 `neo_on_arc_base_spliced_off_bank_choice_then_act_all6_s42`를 GPU 2에서 시작했다. 12:55에 6 epoch이고 손실이 정상으로 줄며 메모리가 66 GiB이다.
