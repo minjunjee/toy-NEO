@@ -1,0 +1,109 @@
+{
+ "run": "neo_on_arc_base_spliced_off_all6_known_arc_s42",
+ "programs in the library": 84,
+ "named tasks": 11,
+ "NAMED TASKS WRITTEN": 0,
+ "which": [],
+ "of those that take two or three operations": "0 of 6",
+ "of these with a rule that no known task has": "0 of 4",
+ "all written without the tasks whose rule a known task has": "0 of 5",
+ "written within 16 cells a side": "0 of 9",
+ "named tasks with a list that gives every demonstration": 1,
+ "other tasks": 0,
+ "other tasks with such a list": 0,
+ "and it is right": 0,
+ "seconds": 67,
+ "tasks": {
+  "68b67ca3": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 1
+  },
+  "ce8d95cc": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 1
+  },
+  "73182012": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 3
+  },
+  "aa18de87": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 1
+  },
+  "7039b2d7": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 2
+  },
+  "be03b35f": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 3
+  },
+  "19bb5feb": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 2
+  },
+  "32e9702f": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 2
+  },
+  "aa4ec2a5": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 3
+  },
+  "60c09cac": {
+   "fit": 11,
+   "of them right": 1,
+   "written": false,
+   "chosen": [
+    [
+     241,
+     91,
+     376,
+     297,
+     461,
+     112
+    ]
+   ],
+   "operations": 1,
+   "known tasks that write such a program themselves": [
+    [
+     "c59eb873"
+    ]
+   ]
+  },
+  "e1baa8a4": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 1
+  }
+ }
+}

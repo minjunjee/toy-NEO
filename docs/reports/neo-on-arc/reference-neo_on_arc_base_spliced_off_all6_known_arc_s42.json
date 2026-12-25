@@ -1,0 +1,27 @@
+{
+ "run": "neo_on_arc_base_spliced_off_all6_known_arc_s42",
+ "tasks": 380,
+ "grids a task": 8,
+ "reads itself": {
+  "right": 16.1,
+  "ci": [
+   13.7,
+   18.7
+  ],
+  "n": 3040,
+  "tasks": 380
+ },
+ "old programs": {
+  "right": 16.0,
+  "ci": [
+   13.6,
+   18.5
+  ],
+  "n": 3040,
+  "tasks": 380
+ },
+ "same codes of 6": 6.0,
+ "codes turned by": 0.0,
+ "seconds": 44,
+ "GiB": 5.4
+}
