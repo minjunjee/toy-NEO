@@ -1,0 +1,68 @@
+{
+ "tasks": 380,
+ "grids a task": 8,
+ "before": {
+  "reads itself": {
+   "right": 21.5,
+   "ci": [
+    18.7,
+    24.8
+   ],
+   "n": 3040,
+   "tasks": 380
+  },
+  "old programs": {
+   "right": 21.3,
+   "ci": [
+    18.2,
+    24.4
+   ],
+   "n": 3040,
+   "tasks": 380
+  },
+  "practised": {
+   "right": 88.0,
+   "ci": [
+    85.3,
+    90.5
+   ],
+   "n": 1516,
+   "tasks": 379,
+   "operations": 379
+  },
+  "same codes of 6": 6.0,
+  "codes turned by": 0.0
+ },
+ "neo-on-arc-base-spliced-off-bank-all6-known-arc-s42-learned-replayed-d384-e180": {
+  "reads itself": {
+   "right": 22.3,
+   "ci": [
+    19.5,
+    25.7
+   ],
+   "n": 3040,
+   "tasks": 380
+  },
+  "old programs": {
+   "right": 21.1,
+   "ci": [
+    18.1,
+    24.0
+   ],
+   "n": 3040,
+   "tasks": 380
+  },
+  "practised": {
+   "right": 89.1,
+   "ci": [
+    86.3,
+    91.5
+   ],
+   "n": 1516,
+   "tasks": 379,
+   "operations": 379
+  },
+  "same codes of 6": 3.76,
+  "codes turned by": 0.0
+ }
+}
