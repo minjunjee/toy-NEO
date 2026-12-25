@@ -8,7 +8,12 @@
 # Both evaluations are votes over 80 views without likelihood, as in the other runs of NEO. What is known:
 #   arc        907 tasks: ARC-AGI-1 training with RE-ARC, ConceptARC, the other tasks of ARC-AGI-2; 330 epochs. Two stages without codes, by votes: 41.00, then 76.88
 #   arc_barc   the same and 2,721 BARC tasks; 75 epochs with as many updates
-# ONLY=known stops after the first. ONLY=new starts the second alone from the network of <name>, which stays as it is; with KEPT=0 the codebook is free, and the run is called <name>_learned_free.
+# PRACTISED=1 puts the practice of operations of neo_on_arc_rearc_bank_all6_s42 beside both trainings: its code, mdlARC_neo_bank_beside, and its switches, among them that every iteration reads
+# all six codes. The first training then differs from that run in one thing: the demonstrations of the evaluation tasks are left out, and with them 17.5% of the updates and of the practised
+# questions. Only with arc; the name has to contain _bank_all6, else neither bank nor all6:
+#   PRACTISED=1 ONLY=known WAIT=1 nohup scripts/arc/external/mdlarc_neo_known_run.sh neo_on_arc_rearc_bank_all6_known_arc_s42 2 arc > /data/minjun_dev/toy-NEO/runs_mdlarc/wait_practised.log 2>&1 &
+# ONLY=known stops after the first; mdlarc_neo_replay_run.sh can go on from it. ONLY=new starts the second alone from the network of <name>, which stays as it is; with KEPT=0 the codebook is
+# free, and the run is called <name>_learned_free.
 # If a training breaks off: the second starts again with ONLY=new; for the first, move mdl_work/<name> to another name and give the same command. To stop one, use its name, not the printed pid,
 # which is the shell that joins the two: pkill -f "[l]aunch_run.py --config.*<name>"
 # VIEWS=2 decodes 2 views instead of 80, for a short test of the whole chain: VIEWS=2 mdlarc_neo_known_run.sh try_arc_s42 0 arc 2 1
@@ -17,9 +22,36 @@
 set -e
 unset ${!MDLARC_NEO_@}
 [[ $2 =~ ^[0-3]$ ]] || { echo "GPU 0 to 3 only"; exit 1; }
-E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; W=$E/mdl_work/$1; C=$E/mdlARC_neo_kept; PY=$E/venv_mdl211/bin/python; HERE=$(cd "$(dirname "$0")" && pwd)
+E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; W=$E/mdl_work/$1; PY=$E/venv_mdl211/bin/python; HERE=$(cd "$(dirname "$0")" && pwd)
 case "$3" in arc) A=$E/mdl_work/twostage_rearc/assets; SPEC=twostage_rearc_b16; USUAL=330;; arc_barc) A=$E/mdl_work/twostage_rearc_barc/assets; SPEC=twostage_rearc_barc_b16; USUAL=75;; *) echo "known: arc or arc_barc"; exit 1;; esac
 [[ $1 =~ _$3_s[0-9]+$ ]] || { echo "the name $1 does not end in _$3_s<seed>"; exit 1; }
+export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=1 MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=codes MDLARC_NEO_BOOK_ENTRIES=512 MDLARC_NEO_BOOK_SIZE=32 MDLARC_NEO_OUTPUT_RULES=0
+if [ "${PRACTISED:-0}" = 1 ] && [[ $1 == *_bank_all6* ]]; then
+  [ "$3" = arc ] || { echo "PRACTISED=1 goes with arc: no run with BARC tasks practised"; exit 1; }
+  FROM=$E/mdlARC_neo_bank_beside; C=${FROM}_kept; LIKE=$E/mdl_work/neo_on_arc_rearc_bank_all6_s42
+  export MDLARC_NEO_PROGRAM_READ=all MDLARC_NEO_BANK=8 MDLARC_NEO_BANK_WEIGHT=0.5
+  for F in $FROM $FROM/src/bank_pool.py $FROM/src/bank_pool.npz; do [ -e $F ] || { echo "no $F, which the practice of operations needs"; exit 1; }; done
+  if [ -f $LIKE/specs/neo/${LIKE##*/}.environment.json ]; then $PY - $LIKE $A $FROM $C <<'PY'
+import filecmp, json, os, sys
+from pathlib import Path
+like, tasks, *copies = map(Path, sys.argv[1:])
+read = lambda f: json.loads(f.read_text())
+there, here = read(like / f"specs/neo/{like.name}.environment.json"), {k: v for k, v in os.environ.items() if k.startswith("MDLARC_NEO_")}
+other = [f"{k} is {there.get(k, 'not set')} there and {here.get(k, 'not set')} here" for k in sorted({*there, *here} - {"MDLARC_NEO_BOOK_KEPT"}) if there.get(k) != here.get(k)]
+for copy in filter(Path.is_dir, copies):                                         # the tree, and the patched copy of it if an earlier start has made one: that has another neo_program.py
+    for f in (*sorted((like / "src").glob("*.py")), like / "src/bank_pool.npz", like / "launch_run.py"):
+        ours = copy / f.relative_to(like)
+        if (f.name, copy.name[-5:]) != ("neo_program.py", "_kept") and f.is_file() and not (ours.is_file() and ours.read_bytes() == f.read_bytes()):
+            other.append(f"{f.relative_to(like)} of {copy.name} is not the one that run was trained with")
+if other:
+    sys.exit(f"this would not be {like.name} without the evaluation tasks: " + "; ".join(other))
+ours, theirs = {**read(tasks / "challenges.json"), **read(tasks / "priv_challenges.json")}, read(like / "assets/challenges.json")
+apart = [t for t in {**ours, **theirs} if ours.get(t) != theirs.get(t)] + ["the RE-ARC pairs"] * (not filecmp.cmp(tasks / "rearc_challenges.json", like / "assets/rearc_challenges.json"))
+print(f"the switches and the code are those of {like.name}; its training tasks are these and the 400 evaluation tasks:", f"NO, {len(apart)} differ, among them {apart[:3]}" if apart else "yes")
+PY
+  else echo "no $LIKE/specs/neo/${LIKE##*/}.environment.json, so nothing is compared with that run"; fi
+elif [[ ${PRACTISED:-0} == 0 && $1 != *bank* && $1 != *all6* ]]; then FROM=$E/mdlARC_neo_program; C=$E/mdlARC_neo_kept
+else echo "PRACTISED=1 and _bank_all6 in the name belong together: PRACTISED is ${PRACTISED:-not set}, the name $1"; exit 1; fi
 U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31)
 EPOCHS=${4:-$USUAL}; SECOND=${5:-180}; SEED=${6:-42}; ONLY=${ONLY:-both}; KEPT=${KEPT:-1}; NEED=57
 [[ $KEPT == 1 ]] && NEXT=$1_learned || NEXT=$1_learned_free
@@ -44,21 +76,23 @@ ready() {
 # No evaluation task may be among the known ones. Some share a pair with a known task of another name; the runs without codes had the same files, so they stay and are counted apart.
 $PY - $A <<'PY'
 import json, sys
-known, asked = (json.load(open(f"{sys.argv[1]}/{n}.json")) for n in ("challenges", "priv_challenges"))
+known, asked, generated = (json.load(open(f"{sys.argv[1]}/{n}.json")) for n in ("challenges", "priv_challenges", "rearc_challenges"))
 if len(asked) != 400 or set(known) & set(asked):
     sys.exit(f"{len(set(known) & set(asked))} of {len(asked)} evaluation tasks are in the training file")
 if any("output" in p for t in asked.values() for p in t["test"]):
     sys.exit("a test output is in the file of the evaluation tasks")
-have = {json.dumps([p["input"], p["output"]]): name for name, t in known.items() for p in t["train"] + [p for p in t.get("test", []) if "output" in p]}
+wanted = {json.dumps([p["input"], p["output"]]) for t in asked.values() for p in t["train"]}
+have = {k: name for name, t in {**known, **generated}.items() for p in t["train"] + [p for p in t.get("test", []) if "output" in p] if (k := json.dumps([p["input"], p["output"]])) in wanted}
 pairs = {a: [have.get(json.dumps([p["input"], p["output"]])) for p in t["train"]] for a, t in asked.items()}
 print(f"{len(known)} tasks in the training file, none of the 400 evaluation tasks; sharing a pair with one of them:", {a: f"{sum(map(bool, h))} of {len(h)} with {next(filter(None, h))}" for a, h in pairs.items() if any(h)})
 PY
+if [ ! -d $C ]; then                                                             # before the wait, in which the tree may change; under another name until the patch is in, so that no half copy stays
+  T=$(mktemp -d $C.new.XXXXXX); rsync -a --exclude runs --exclude assets --exclude __pycache__ $FROM/ $T/; patch -d $T -p1 --no-backup-if-mismatch < $HERE/mdlarc_neo_kept.patch
+  chmod 755 $T; mv -T $T $C 2> /dev/null || rm -rf "${T:?}"                      # another start was faster: its copy is the same
+fi
+CUDA_VISIBLE_DEVICES= $PY -I $HERE/mdlarc_neo_kept_check.py $C $FROM || exit 1
 until ready "$@"; do [ -n "$WAIT" ] || exit 1; echo "$(TZ=Asia/Seoul date +%H:%M) $1 waits"; sleep ${EVERY:-300}; done
 started && exit 1
-if [ ! -d $C ]; then                                                             # under another name until the patch is in, so that a copy half made is not taken for the whole
-  rm -rf "${E:?}/mdlARC_neo_kept.new"; rsync -a --exclude runs --exclude assets --exclude __pycache__ $E/mdlARC_neo_program/ $C.new/; patch -d $C.new -p1 < $HERE/mdlarc_neo_kept.patch; mv $C.new $C
-fi
-CUDA_VISIBLE_DEVICES= $PY -I $HERE/mdlarc_neo_kept_check.py $C $E/mdlARC_neo_program || exit 1
 if [ "$ONLY" != new ]; then
   rsync -a --exclude runs --exclude assets --exclude __pycache__ $C/ $W/
   ln -sfn $E/mdlARC/assets_tmp $W/assets_tmp
@@ -81,12 +115,14 @@ one.update(enable_finetune=False, evals={"read_only": d["evals"]["read_only"]})
 del one["finetunes"], one["finetune_defaults"]
 two.update(run_name=later.replace("_", "-") + f"-d384-e{second}", finetune_only=True, checkpoint=first, evals={"after_sleep": d["evals"]["after_sleep"]})
 folder = Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work") / name / "specs/neo"
-for n, s in ((name, one), (later, two)):
-    if (n == name and only != "new") or (n == later and only != "known"):
+for n, s in ((name, one), (later, two)):                                         # the second also with ONLY=known: mdlarc_neo_replay_run.sh reads its recipe there
+    if n == later or only != "new":
         (folder / f"{n}.json").write_text(json.dumps(s, indent=2))
+like = folder.parents[2] / "neo_on_arc_rearc_bank_all6_s42/specs/neo/neo_on_arc_rearc_bank_all6_s42.json"
+if "_bank_all6" in name and only != "new" and like.is_file():
+    its = json.loads(like.read_text()); print("settings that differ from neo_on_arc_rearc_bank_all6_s42:", [f"{p}.{k} is {its[p].get(k)} there and {one[p].get(k)} here" for p in ("defaults", "pretrain", "eval_defaults") for k in sorted({*its[p], *one[p]}) if its[p].get(k) != one[p].get(k)] or "none")
 PY
 cd $W
-export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=1 MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=codes MDLARC_NEO_BOOK_ENTRIES=512 MDLARC_NEO_BOOK_SIZE=32 MDLARC_NEO_OUTPUT_RULES=0
 switches() { $PY -c 'import json, os, sys; json.dump({k: v for k, v in sorted(os.environ.items()) if k.startswith("MDLARC_NEO_")}, open(sys.argv[1], "w"), indent=1)' specs/neo/$1.environment.json; echo >> specs/neo/$1.environment.json; }
 [ "$ONLY" = new ] || switches $1
 [ "$ONLY" = known ] || MDLARC_NEO_BOOK_KEPT=$KEPT switches $NEXT

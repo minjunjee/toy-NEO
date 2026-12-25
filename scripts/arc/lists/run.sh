@@ -8,6 +8,7 @@
 # one_new_step.py        the same with the library in place of the 52 known operations, also when the second step was never practised: what is left of a task when one step is new?
 # write_lists.py         writes tasks as lists of library programs, at most one step of a task's own, and says which list is believed; built questions, false libraries and the ceiling (hand_lists.json, made by hand_lists.py)
 # new_tasks.py           tasks the run never learned, answered by the codes it has: read, known programs, programs joined from two, any six codes, free vectors        kept_tasks.py  what learning new tasks did to the known ones
+# known_lists.py         evaluation tasks a run never learned, written with up to three of its known programs, first the eleven that lists of the 27 practised kinds can write; library_bank.py first
 # names.py              for the reader: what each program of an accepted list does
 # test_loader.py         on the CPU and without this file: the training batches with the bank's questions. All of them stand on trained.py, which says how to load, read, run and write
 #   CKPT=tiny.epoch100.pt run.sh neo_on_arc_base_spliced_off_all6_s42 0 measure_operations.py          a checkpoint in the middle of training
