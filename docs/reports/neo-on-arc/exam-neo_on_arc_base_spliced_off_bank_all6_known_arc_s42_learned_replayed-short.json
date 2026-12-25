@@ -1004,32 +1004,32 @@
     "pass"
    ],
    "one, found": [
-    null,
-    null
+    88.3,
+    "pass"
    ],
    "two, found": [
-    null,
-    null
+    71.7,
+    "pass"
    ],
    "three, found": [
-    null,
-    null
+    46.7,
+    "pass"
    ],
    "of questions with a list that gives every shown pair, right": [
-    null,
-    null
+    87.9,
+    "pass"
    ],
    "real rules of one": [
-    null,
-    null
+    75.7,
+    "pass"
    ],
    "real rules of two": [
-    null,
-    null
+    54.3,
+    "pass"
    ],
    "real rules of three": [
-    null,
-    null
+    41.4,
+    "pass"
    ]
   },
   "row": {
@@ -1329,6 +1329,569 @@
     ],
     "n": 150,
     "tasks": 122
+   }
+  },
+  "found": {
+   "barc | one | found": {
+    "right": 88.3,
+    "ci": [
+     80.0,
+     95.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | one | told": {
+    "right": 81.7,
+    "ci": [
+     71.7,
+     91.7
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | one | found where told is right": {
+    "right": 100.0,
+    "ci": [
+     100.0,
+     100.0
+    ],
+    "n": 49,
+    "tasks": 49
+   },
+   "barc | one | found where told is wrong": {
+    "right": 36.4,
+    "ci": [
+     9.1,
+     63.6
+    ],
+    "n": 11,
+    "tasks": 11
+   },
+   "barc | one | read at once": {
+    "right": 80.0,
+    "ci": [
+     68.3,
+     90.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | one | some list gives every shown pair": {
+    "right": 95.0,
+    "ci": [
+     90.0,
+     100.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | two | found": {
+    "right": 71.7,
+    "ci": [
+     60.0,
+     83.3
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | two | told": {
+    "right": 75.0,
+    "ci": [
+     65.0,
+     85.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | two | found where told is right": {
+    "right": 91.1,
+    "ci": [
+     82.2,
+     97.8
+    ],
+    "n": 45,
+    "tasks": 45
+   },
+   "barc | two | found where told is wrong": {
+    "right": 13.3,
+    "ci": [
+     0.0,
+     33.3
+    ],
+    "n": 15,
+    "tasks": 15
+   },
+   "barc | two | read at once": {
+    "right": 1.7,
+    "ci": [
+     0.0,
+     5.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | two | some list gives every shown pair": {
+    "right": 83.3,
+    "ci": [
+     73.3,
+     91.7
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | three | found": {
+    "right": 46.7,
+    "ci": [
+     35.0,
+     58.3
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | three | told": {
+    "right": 75.0,
+    "ci": [
+     63.3,
+     85.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | three | found where told is right": {
+    "right": 60.0,
+    "ci": [
+     44.4,
+     73.3
+    ],
+    "n": 45,
+    "tasks": 45
+   },
+   "barc | three | found where told is wrong": {
+    "right": 6.7,
+    "ci": [
+     0.0,
+     20.0
+    ],
+    "n": 15,
+    "tasks": 15
+   },
+   "barc | three | read at once": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | three | some list gives every shown pair": {
+    "right": 56.7,
+    "ci": [
+     45.0,
+     68.3
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "barc | all | of questions with a list that gives every shown pair, right": {
+    "right": 87.9,
+    "ci": [
+     81.3,
+     93.7
+    ],
+    "n": 141,
+    "tasks": 59
+   },
+   "evaluation | one | found": {
+    "right": 90.0,
+    "ci": [
+     83.3,
+     95.6
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | one | told": {
+    "right": 88.9,
+    "ci": [
+     82.2,
+     95.6
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | one | found where told is right": {
+    "right": 98.8,
+    "ci": [
+     96.2,
+     100.0
+    ],
+    "n": 80,
+    "tasks": 80
+   },
+   "evaluation | one | found where told is wrong": {
+    "right": 20.0,
+    "ci": [
+     0.0,
+     50.0
+    ],
+    "n": 10,
+    "tasks": 10
+   },
+   "evaluation | one | read at once": {
+    "right": 91.1,
+    "ci": [
+     84.4,
+     96.7
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | one | some list gives every shown pair": {
+    "right": 93.3,
+    "ci": [
+     87.8,
+     97.8
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | two | found": {
+    "right": 85.6,
+    "ci": [
+     77.8,
+     92.2
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | two | told": {
+    "right": 83.3,
+    "ci": [
+     75.6,
+     90.0
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | two | found where told is right": {
+    "right": 94.7,
+    "ci": [
+     89.3,
+     98.7
+    ],
+    "n": 75,
+    "tasks": 75
+   },
+   "evaluation | two | found where told is wrong": {
+    "right": 40.0,
+    "ci": [
+     20.0,
+     66.7
+    ],
+    "n": 15,
+    "tasks": 15
+   },
+   "evaluation | two | read at once": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | two | some list gives every shown pair": {
+    "right": 88.9,
+    "ci": [
+     82.2,
+     94.4
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | three | found": {
+    "right": 62.2,
+    "ci": [
+     53.3,
+     72.2
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | three | told": {
+    "right": 78.9,
+    "ci": [
+     71.1,
+     86.7
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | three | found where told is right": {
+    "right": 74.6,
+    "ci": [
+     64.8,
+     84.5
+    ],
+    "n": 71,
+    "tasks": 71
+   },
+   "evaluation | three | found where told is wrong": {
+    "right": 15.8,
+    "ci": [
+     0.0,
+     31.6
+    ],
+    "n": 19,
+    "tasks": 19
+   },
+   "evaluation | three | read at once": {
+    "right": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | three | some list gives every shown pair": {
+    "right": 67.8,
+    "ci": [
+     58.9,
+     77.8
+    ],
+    "n": 90,
+    "tasks": 90
+   },
+   "evaluation | all | of questions with a list that gives every shown pair, right": {
+    "right": 95.1,
+    "ci": [
+     92.3,
+     97.8
+    ],
+    "n": 225,
+    "tasks": 87
+   }
+  },
+  "real": {
+   "barc | one | found": {
+    "right": 75.7,
+    "ci": [
+     64.3,
+     85.7
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | one | told": {
+    "right": 72.9,
+    "ci": [
+     62.8,
+     82.9
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | one | found where told is right": {
+    "right": 96.1,
+    "ci": [
+     90.2,
+     100.0
+    ],
+    "n": 51,
+    "tasks": 51
+   },
+   "barc | one | found where told is wrong": {
+    "right": 21.1,
+    "ci": [
+     5.3,
+     36.8
+    ],
+    "n": 19,
+    "tasks": 19
+   },
+   "barc | one | read at once": {
+    "right": 58.6,
+    "ci": [
+     47.1,
+     70.0
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | one | some list gives every shown pair": {
+    "right": 94.3,
+    "ci": [
+     88.6,
+     98.6
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | two | found": {
+    "right": 54.3,
+    "ci": [
+     42.8,
+     65.7
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | two | told": {
+    "right": 58.6,
+    "ci": [
+     45.7,
+     70.0
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | two | found where told is right": {
+    "right": 78.0,
+    "ci": [
+     65.9,
+     90.2
+    ],
+    "n": 41,
+    "tasks": 41
+   },
+   "barc | two | found where told is wrong": {
+    "right": 20.7,
+    "ci": [
+     6.9,
+     37.9
+    ],
+    "n": 29,
+    "tasks": 29
+   },
+   "barc | two | read at once": {
+    "right": 2.9,
+    "ci": [
+     0.0,
+     7.1
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | two | some list gives every shown pair": {
+    "right": 75.7,
+    "ci": [
+     64.3,
+     84.3
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | three | found": {
+    "right": 41.4,
+    "ci": [
+     30.0,
+     52.9
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | three | told": {
+    "right": 59.4,
+    "ci": [
+     47.8,
+     71.0
+    ],
+    "n": 69,
+    "tasks": 69
+   },
+   "barc | three | found where told is right": {
+    "right": 61.0,
+    "ci": [
+     46.3,
+     75.6
+    ],
+    "n": 41,
+    "tasks": 41
+   },
+   "barc | three | found where told is wrong": {
+    "right": 14.3,
+    "ci": [
+     3.6,
+     28.6
+    ],
+    "n": 28,
+    "tasks": 28
+   },
+   "barc | three | read at once": {
+    "right": 1.4,
+    "ci": [
+     0.0,
+     4.3
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | three | some list gives every shown pair": {
+    "right": 51.4,
+    "ci": [
+     38.6,
+     62.9
+    ],
+    "n": 70,
+    "tasks": 70
+   },
+   "barc | all | of questions with a list that gives every shown pair, right": {
+    "right": 77.4,
+    "ci": [
+     71.0,
+     83.9
+    ],
+    "n": 155,
+    "tasks": 155
+   }
+  },
+  "without": {
+   "programs taken out": 160,
+   "of": 365,
+   "kinds": [
+    "('crop', 'cells|*|figure')",
+    "('enlarge', 2)",
+    "('half',)",
+    "('paint', 'cells|*|=#', 'out4', 'over', '#')",
+    "('paint', 'cells|*|=#', 'out8', 'over', '#')",
+    "('paint', 'cells|*|figure', 'between:hv', 'under', 'own')",
+    "('paint', 'cells|*|not solid 2x2', 'self', 'over', '#')",
+    "('paint', 'm8|*|any', 'rest', 'over', '#')",
+    "('paint', 'o4|*|with hole', 'self', 'over', '#')",
+    "('panels to cells', 'lines', 'fullest')",
+    "('repeat', 1, 2)",
+    "('repeat', 2, 2)",
+    "('turn', 'half turn')"
+   ],
+   "the needed programs are missing | right": {
+    "right": 20.0,
+    "ci": [
+     10.0,
+     30.0
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "the needed programs are missing | some list gives every shown pair": {
+    "right": 21.7,
+    "ci": [
+     11.7,
+     31.7
+    ],
+    "n": 60,
+    "tasks": 60
+   },
+   "the same questions with the whole library | right": {
+    "right": 81.7,
+    "ci": [
+     70.0,
+     90.0
+    ],
+    "n": 60,
+    "tasks": 60
    }
   }
  }
