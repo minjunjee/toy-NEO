@@ -6,10 +6,11 @@ from pathlib import Path
 run, ck = sys.argv[1:3]; W = Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work") / run; os.environ.update(json.loads((W / f"specs/neo/{run}.environment.json").read_text())); sys.path.insert(0, "/home/minjun_dev/toy-NEO/scripts/arc")
 import torch, mdl_model; torch.cuda.set_per_process_memory_fraction(0.1); torch.set_num_threads(4)
 common, model, saved = mdl_model.load(W / "src", ck); import spliced_programs as Z, output_rules as R
-C = json.loads((W / "assets/challenges.json").read_text()); RE = Path("/data/minjun_dev/toy-NEO/arc/re-arc/re_arc/tasks"); cells = lambda g: len(g) * len(g[0]); names = [t.stem for t in sorted(RE.glob("*.json")) if t.stem in C]
+C = json.loads((W / "assets/challenges.json").read_text()); C |= json.loads(f.read_text()) if (f := W / "assets/rearc_challenges.json").exists() else {}; RE = Path("/data/minjun_dev/toy-NEO/arc/re-arc/re_arc/tasks"); cells = lambda g: len(g) * len(g[0]); names = [t.stem for t in sorted(RE.glob("*.json")) if t.stem in C]
 pool = [(t, [g for p in C[t]["train"] for g in (p["input"], p["output"]) if cells(g) <= Z.CELLS]) for t in names]; pool = [(t, g) for t, g in pool if g]; r = random.Random("gate"); fresh = {}
+NEW = json.loads(Path("/data/minjun_dev/toy-NEO/runs_mdlarc/lists/lists-new.json").read_text())["unseen"] if "rearc" in run else {t: json.loads((RE / f"{t}.json").read_text())[:20] for t in names}      # the best setting was trained on the RE-ARC files
 for t in r.sample(names, 150):
-    own = [g for p in C[t]["train"] for g in (p["input"], p["output"])]; fresh[t] = [g for p in json.loads((RE / f"{t}.json").read_text())[:20] for g in (p["input"], p["output"]) if cells(g) <= Z.CELLS and g not in own]
+    own = [g for p in C[t]["train"] for g in (p["input"], p["output"])]; fresh[t] = [g for p in NEW[t] for g in (p["input"], p["output"]) if cells(g) <= Z.CELLS and g not in own]
 fresh = {t: g for t, g in fresh.items() if g}; ask, look = [], []; now = {}
 seq = lambda pair, x, y, k: mdl_model.sequence(common, [pair], dict(input=x, output=y), 10 ** 6, turn=k)
 for k in range(1, 8):

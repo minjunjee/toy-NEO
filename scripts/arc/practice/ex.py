@@ -19,7 +19,7 @@ def start(run, cpu=False, most=20000, memory=0.065, alone=True, many=None):
     import torch
     W, R = Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work"), Path("/data/minjun_dev/toy-NEO/runs_mdlarc")
     code, ck = W / run / "src", R / f"{run.replace('_', '-')}-d384-e330/pretrain" / os.environ.get("CKPT", "tiny.pt")
-    lists = json.loads(Path("/data/minjun_dev/toy-NEO/runs_mdlarc/lists/lists.json").read_text())
+    lists = json.loads((R / "lists" / ("lists-new.json" if "rearc" in run else "lists.json")).read_text())          # the best setting was trained on the grids of lists.json
     if cpu:
         sys.path.insert(0, str(code)); P.without_a_gpu(4)
     else:
