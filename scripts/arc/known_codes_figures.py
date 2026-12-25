@@ -19,9 +19,9 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11, "text.color"
 
 def reach(kinds, out):
     """Tasks in rows by the way they can be joined from known things; the part that networks without codes already solve is filled."""
-    names = [("one operation", "One known operation"), ("two operations", "Two known operations"), ("halves of known solutions", "Halves of training-task solutions, joined"),
-             ("hand-written solver", "Up to three of 142 hand-written functions"), ("none", "None of these")]
-    f, ax = plt.subplots(figsize=(10, 4.3))
+    names = [("one operation", "One known operation"), ("two operations", "Two known operations"), ("halves of known solutions", "Halves of two known\nsolutions, joined"),
+             ("hand-written solver", "Up to three of 142\nhand-written functions"), ("none", "None of these")]
+    f, ax = plt.subplots(figsize=(7.6, 4.4))
     for y, (kind, _) in zip(range(len(names))[::-1], names):
         d = kinds[kind]
         done = d["tasks"] * d["no_codes_mean"] / 100
@@ -29,18 +29,18 @@ def reach(kinds, out):
         ax.barh(y, d["tasks"] - done - 0.9, left=done + 0.9, height=0.52, color=REST, lw=0)
         ax.text(d["tasks"] + 3, y, f"{d['no_codes_mean']:.0f}% solved", va="center", color=INK)
     ax.set_yticks(range(len(names))[::-1], [label for _, label in names])
-    ax.set_xlim(0, 262)
+    ax.set_xlim(0, 290)
     ax.set_xticks(range(0, 251, 50))
-    ax.set_xlabel("ARC-AGI-1 evaluation tasks (400 in all, each in the first row that fits)")
+    ax.set_xlabel("Evaluation tasks (400 in all, each in the first row that fits)")
     ax.xaxis.grid(True, color=GRID, lw=1)
     ax.set_axisbelow(True)
     for s in ("top", "right", "bottom"):
         ax.spines[s].set_visible(False)
     ax.spines["left"].set_color(AXIS)
     ax.tick_params(length=0)
-    ax.legend(handles=[Rectangle((0, 0), 1, 1, color=BLUE), Rectangle((0, 0), 1, 1, color=REST)], labels=["solved by the networks without codes, mean of six runs", "not solved"],
-              loc="lower left", bbox_to_anchor=(-0.02, 1.0), ncol=2, frameon=False, handlelength=1.6)
-    f.suptitle("Tasks that can be joined from known pieces are the ones networks already solve", x=0.02, ha="left", fontsize=13.5, fontweight="bold")
+    ax.legend(handles=[Rectangle((0, 0), 1, 1, color=BLUE), Rectangle((0, 0), 1, 1, color=REST)], labels=["solved by networks without codes, mean of six", "not solved"],
+              loc="lower left", bbox_to_anchor=(-0.42, 1.0), ncol=2, frameon=False, handlelength=1.6)
+    f.suptitle("What can be joined from known pieces, networks already solve", x=0.02, ha="left", fontsize=13.5, fontweight="bold")
     f.tight_layout(rect=(0, 0, 1, 0.99))
     f.savefig(out, dpi=200)
     plt.close(f)
@@ -54,8 +54,8 @@ def grid(ax, g, x, y, size, mark=False):
 
 
 def chip(ax, x, y, text, colour, w):
-    ax.add_patch(FancyBboxPatch((x, y), w, 0.42, boxstyle="round,pad=0.02,rounding_size=0.1", facecolor=colour, edgecolor="none"))
-    ax.text(x + w / 2, y + 0.2, text, color="#ffffff", ha="center", va="center", fontsize=10.5, fontweight="bold")
+    ax.add_patch(FancyBboxPatch((x, y), w, 0.62, boxstyle="round,pad=0.02,rounding_size=0.1", facecolor=colour, edgecolor="none"))
+    ax.text(x + w / 2, y + 0.29, text, color="#ffffff", ha="center", va="center", fontsize=10.5, fontweight="bold")
 
 
 def arrow(ax, a, b):
@@ -99,14 +99,14 @@ def example(data, out):
     assert all((np.where(gaps(x), 1, x) == y).all() for x, y in choice)               # closed gaps, filled with blue
     assert all((between(x, x > 0, 8) == y).all() for x, y in act)                      # lines between the cells, in their colour
     assert all((between(x, gaps(x), 1) == y).all() for x, y in new)                    # lines between the closed gaps, in blue: tests too
-    f, ax = plt.subplots(figsize=(12.6, 6.3))
+    f, ax = plt.subplots(figsize=(9.0, 4.95))
     ax.set_xlim(0, 25.2)
-    ax.set_ylim(0, 12.6)
+    ax.set_ylim(-0.4, 13.46)
     ax.axis("off")
-    ax.text(0.3, 12.1, "What the exam looks for: a task never met, solved with pieces of two known tasks", fontsize=14.5, fontweight="bold")
-    for x0, name, (text, colour, at, w), (x, y), s, step in ((0.3, "Known task a5313dff", ("CHOICE: the closed gaps", BLUE, 5.0, 4.6), choice[0], 0.36, 4.1),
-                                                              (13.3, "Known task ded97339", ("ACT: lines between them", ORANGE, 18.1, 4.7), act[0], 0.30, 4.3)):
-        ax.text(x0, 11.15, name, fontsize=11.5)
+    ax.text(0.3, 12.65, "What the exam looks for: a new task solved with pieces of known ones", fontsize=14, fontweight="bold")
+    for x0, name, (text, colour, at, w), (x, y), s, step in ((0.3, "Known a5313dff", ("CHOICE: closed gaps", BLUE, 6.4, 5.5), choice[0], 0.36, 4.1),
+                                                              (13.3, "Known ded97339", ("ACT: lines between", ORANGE, 19.4, 5.2), act[0], 0.30, 4.3)):
+        ax.text(x0, 11.15, name, fontsize=11)
         chip(ax, at, 10.95, text, colour, w)
         grid(ax, x, x0, 10.6, s)
         grid(ax, y, x0 + step, 10.6, s)
@@ -114,13 +114,13 @@ def example(data, out):
     ax.plot([0.3, 24.9], [6.95, 6.95], color=GRID, lw=1.2)
     ax.text(0.3, 6.25, "New task 60a26a3e, one of the evaluation tasks", fontsize=11.5)
     x, y = new[0]
-    for at, g, mark, text in ((0.3, x, False, "input"), (9.1, np.where(gaps(x), x, -1), True, "the chosen cells (drawn for the reader)"), (17.9, y, False, "output")):
+    for at, g, mark, text in ((0.3, x, False, "input"), (9.1, np.where(gaps(x), x, -1), True, "chosen cells, drawn for the reader"), (17.9, y, False, "output")):
         grid(ax, g, at, 5.3, 0.42, mark)
-        ax.text(at, 0.55, text, color=SOFT, fontsize=10.5)
+        ax.text(at, 0.35, text, color=SOFT, fontsize=10.5)
     arrow(ax, (6.9, 3.2), (8.8, 3.2))
     arrow(ax, (15.7, 3.2), (17.6, 3.2))
-    chip(ax, 7.05, 3.5, "CHOICE", BLUE, 1.6)
-    chip(ax, 16.0, 3.5, "ACT", ORANGE, 1.2)
+    chip(ax, 6.75, 3.55, "CHOICE", BLUE, 2.2)
+    chip(ax, 15.95, 3.55, "ACT", ORANGE, 1.4)
     f.subplots_adjust(0, 0, 1, 1)
     f.savefig(out, dpi=200)
     plt.close(f)

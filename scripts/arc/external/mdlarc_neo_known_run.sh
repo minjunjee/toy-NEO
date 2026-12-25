@@ -9,6 +9,8 @@
 #   arc        907 tasks: ARC-AGI-1 training with RE-ARC, ConceptARC, the other tasks of ARC-AGI-2; 330 epochs. Two stages without codes, by votes: 41.00, then 76.88
 #   arc_barc   the same and 2,721 BARC tasks; 75 epochs with as many updates
 # ONLY=known stops after the first. ONLY=new starts the second alone from the network of <name>, which stays as it is; with KEPT=0 the codebook is free, and the run is called <name>_learned_free.
+# If a training breaks off: the second starts again with ONLY=new; for the first, move mdl_work/<name> to another name and give the same command. To stop one, use its name, not the printed pid,
+# which is the shell that joins the two: pkill -f "[l]aunch_run.py --config.*<name>"
 # VIEWS=2 decodes 2 views instead of 80, for a short test of the whole chain: VIEWS=2 mdlarc_neo_known_run.sh try_arc_s42 0 arc 2 1
 # Refused when a file is missing, or when the GPU is held by another run or has less than the 57 GiB free that decoding needs. With WAIT=1 it looks again every five minutes instead:
 #   WAIT=1 nohup scripts/arc/external/mdlarc_neo_known_run.sh neo_on_arc_rearc_known_arc_s42 2 arc > /data/minjun_dev/toy-NEO/runs_mdlarc/wait_known_arc.log 2>&1 &
@@ -23,7 +25,9 @@ EPOCHS=${4:-$USUAL}; SECOND=${5:-180}; SEED=${6:-42}; ONLY=${ONLY:-both}; KEPT=$
 [[ $KEPT == 1 ]] && NEXT=$1_learned || NEXT=$1_learned_free
 FIRST=$R/${1//_/-}-d384-e$EPOCHS/pretrain/tiny.pt
 started() {                                                                      # has this been started before?
-  if [ "$ONLY" = new ]; then [ -f $FIRST ] || { echo "no first network $FIRST"; return 0; }; [ -f $W/specs/neo/$NEXT.json ] && { echo "$NEXT was started before"; return 0; }
+  if [ "$ONLY" = new ]; then [ -f $FIRST ] || { echo "no first network $FIRST"; return 0; }                    # one that broke off may start again
+    pgrep -u "$(id -u)" -f "launch_run.py --config.*$NEXT[ .]" > /dev/null && { echo "$NEXT runs, or waits for the first training"; return 0; }
+    [ -f $W/runs/${NEXT//_/-}-d384-e$SECOND/evals/after_sleep/score.json ] && { echo "$NEXT is finished"; return 0; }
   else [ -d $W ] && { echo "$W exists"; return 0; }; fi
   return 1
 }
