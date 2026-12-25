@@ -46,6 +46,12 @@
 #   ARGUMENT_WHOLE=1                    with ARGUMENT_CARRY, the control: the question is recoloured as the demonstrations are and nothing is carried over. The name has to contain
 #                                       _recoloured and not _carried
 #   ARGUMENT_PRICE=0.001                what naming a colour costs in the loss; 0.001 unless set
+# and with SOURCE=mdlARC_neo_argument_centred, besides those four:
+#   ARGUMENT_CENTRE=1                   what all pairs share is taken off before a place asks for its colour. Without it every place names none from the fifth epoch on, as in
+#                                       neo_on_arc_rearc_colour_carried_s42. The name has to contain _centred
+#   ARGUMENT_START=<checkpoint>         begins from epoch N of the same run without the colour place and with the same training seed, which is the control from there on (src/argument_start.py); the
+#                                       whole path of a kept checkpoint, tiny.epochN.pt. It needs ARGUMENT_CENTRE=1. The name has to contain _fromN, as in _from100
+# A run that stopped goes on from its last checkpoint with mdlarc_neo_go_on.sh <name> <GPU>.
 set -e
 unset ${!MDLARC_NEO_@}      # a switch left over in the calling shell would pass every check below and train something the name does not say; the switches of a run are set at the end
 [ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
@@ -79,7 +85,12 @@ else [ -z "$PRACTICE$PRACTICE_WEIGHT$SPLICED_FROM$SPLICED_KINDS" ] || { echo "PR
 if [[ $1 == *_added* ]]; then [ "$SPLICED_ADD" = 1 ] || { echo "$1 is named for added sequences, but SPLICED_ADD is not 1"; exit 1; }
 else [ -z "$SPLICED_ADD$SPLICED_ADD_WEIGHT" ] || { echo "SPLICED_ADD or SPLICED_ADD_WEIGHT is set, but the name $1 does not say _added"; exit 1; }; fi
 if [[ $1 == *_colour* ]]; then [ "$ARGUMENT" = colour ] && [[ $ARGUMENT_CARRY =~ ^(0(\.[0-9]+)?|1(\.0+)?)$ ]] || { echo "$1 is named for a colour beside every code, but ARGUMENT is not colour or ARGUMENT_CARRY not a share"; exit 1; }
-else [ -z "$ARGUMENT$ARGUMENT_CARRY$ARGUMENT_PRICE$ARGUMENT_WHOLE" ] || { echo "ARGUMENT, ARGUMENT_CARRY, ARGUMENT_PRICE or ARGUMENT_WHOLE is set, but the name $1 does not say _colour"; exit 1; }; fi
+else [ -z "$ARGUMENT$ARGUMENT_CARRY$ARGUMENT_PRICE$ARGUMENT_WHOLE$ARGUMENT_CENTRE$ARGUMENT_START" ] || { echo "ARGUMENT, ARGUMENT_CARRY, ARGUMENT_PRICE, ARGUMENT_WHOLE, ARGUMENT_CENTRE or ARGUMENT_START is set, but the name $1 does not say _colour"; exit 1; }; fi
+if [[ $1 == *_centred* ]]; then [ "$ARGUMENT_CENTRE" = 1 ] || { echo "$1 is named for taking off what all pairs share, but ARGUMENT_CENTRE is not 1"; exit 1; }
+else [ -z "$ARGUMENT_CENTRE" ] || { echo "ARGUMENT_CENTRE is set, but the name $1 does not say _centred"; exit 1; }; fi
+if [[ $1 =~ _from([0-9]+)(_|$) ]]; then N=${BASH_REMATCH[1]}
+  [[ $ARGUMENT_START =~ ^/.*\.epoch0*$N\.pt$ ]] && [ -f "$ARGUMENT_START" ] && [ "$ARGUMENT_CENTRE" = 1 ] || { echo "$1 is named for a start at epoch $N of another run: ARGUMENT_START has to be the whole path of its tiny.epoch$N.pt, and ARGUMENT_CENTRE 1"; exit 1; }
+else [ -z "$ARGUMENT_START" ] || { echo "ARGUMENT_START is set, but the name $1 does not say _from<epoch>"; exit 1; }; fi
 if [[ $1 == *_recoloured* ]]; then [ "$ARGUMENT_WHOLE" = 1 ] && [[ $ARGUMENT_CARRY =~ [1-9] ]] || { echo "$1 is named for the control, but ARGUMENT_WHOLE is not 1 or ARGUMENT_CARRY not above 0"; exit 1; }
 else [ -z "$ARGUMENT_WHOLE" ] || { echo "ARGUMENT_WHOLE is set, but the name $1 does not say _recoloured"; exit 1; }; fi
 if [[ $1 == *_carried* ]]; then [[ $ARGUMENT_CARRY =~ [1-9] && -z $ARGUMENT_WHOLE ]] || { echo "$1 is named for carried programs, but ARGUMENT_CARRY is 0 or not set, or ARGUMENT_WHOLE is set"; exit 1; }
@@ -100,7 +111,7 @@ if [[ $RULES =~ [1-9] ]]; then
   [ -f $C/src/output_rules.py ] || { echo "$C has no src/output_rules.py; OUTPUT_RULES=$RULES would do nothing"; exit 1; }
   [ "$3" = base ] || { echo "OUTPUT_RULES with rearc is not ready: grids enlarged more one way than the other distort quarter turns and diagonal flips"; exit 1; }
 fi
-for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK BANK_WEIGHT TWO_GRIDS PARTS PARTS_SHARE PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS SPLICED_ADD SPLICED_ADD_WEIGHT ARGUMENT ARGUMENT_CARRY ARGUMENT_WHOLE ARGUMENT_PRICE; do
+for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK BANK_WEIGHT TWO_GRIDS PARTS PARTS_SHARE PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS SPLICED_ADD SPLICED_ADD_WEIGHT ARGUMENT ARGUMENT_CARRY ARGUMENT_WHOLE ARGUMENT_PRICE ARGUMENT_CENTRE ARGUMENT_START; do
   [ -z "${!V}" ] || grep -q "MDLARC_NEO_$V\"" $C/src/common.py || { echo "$C does not know $V; it would do nothing"; exit 1; }
 done
 [ "$PROGRAM_WRITE" != executed ] || grep -q '"executed"' $C/src/common.py || { echo "$C does not know PROGRAM_WRITE=executed"; exit 1; }
@@ -141,7 +152,7 @@ d["evals"] = {} if skip else {"final": {"checkpoint": "pretrain.final", "mode": 
 PY
 cd $W
 export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=${7:-1} MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$4 MDLARC_NEO_BOOK_ENTRIES=${5:-512} MDLARC_NEO_BOOK_SIZE=${6:-32} MDLARC_NEO_OUTPUT_RULES=$RULES
-for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK BANK_WEIGHT TWO_GRIDS PARTS PARTS_SHARE PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS SPLICED_ADD SPLICED_ADD_WEIGHT ARGUMENT ARGUMENT_CARRY ARGUMENT_WHOLE ARGUMENT_PRICE; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
+for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK BANK_WEIGHT TWO_GRIDS PARTS PARTS_SHARE PRACTICE PRACTICE_WEIGHT SPLICED_FROM SPLICED_KINDS SPLICED_ADD SPLICED_ADD_WEIGHT ARGUMENT ARGUMENT_CARRY ARGUMENT_WHOLE ARGUMENT_PRICE ARGUMENT_CENTRE ARGUMENT_START; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
 $E/venv_mdl211/bin/python -c 'import json, os, sys; json.dump({k: v for k, v in sorted(os.environ.items()) if k.startswith("MDLARC_NEO_")}, open(sys.argv[1], "w"), indent=1)' specs/neo/$1.environment.json; echo >> specs/neo/$1.environment.json
 MDLARC_RUNS_DIR=$R CUDA_VISIBLE_DEVICES=${U[$2]} nohup $E/venv_mdl211/bin/python launch_run.py --config specs/neo/$1.json > $R/$1.log 2>&1 &
-echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} program$([ "${7:-1}" = 1 ] || echo s) a pair; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}${PROGRAM_LEFT:+, left $PROGRAM_LEFT}${PROGRAM_SLOTS:+, slots $PROGRAM_SLOTS}${PROGRAM_WRITE_LOOPS:+, write loops $PROGRAM_WRITE_LOOPS}${PROGRAM_PAST:+, past $PROGRAM_PAST}${PROGRAM_CODES:+, codes an iteration $PROGRAM_CODES}${SPLICED:+, spliced $SPLICED placed ${SPLICED_PLACE:-first}}${BANK:+, bank $BANK${BANK_WEIGHT:+ beside the batch with weight $BANK_WEIGHT}}${PARTS:+, halves of ARC rules ($PARTS): $TWO_GRIDS a batch with $PARTS_SHARE of the loss}${PRACTICE:+, practice $PRACTICE of weight ${PRACTICE_WEIGHT:-4}, joined from epoch ${SPLICED_FROM:-0}}${SPLICED_ADD:+, added beside the ordinary ones with weight ${SPLICED_ADD_WEIGHT:-1}}${ARGUMENT:+, a $ARGUMENT beside every code, $([ -z "$ARGUMENT_WHOLE" ] && echo "carried between two recolourings" || echo "whole sequences recoloured") in $ARGUMENT_CARRY, price ${ARGUMENT_PRICE:-0.001}}) on GPU $2 pid $!"
+echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} program$([ "${7:-1}" = 1 ] || echo s) a pair; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}${PROGRAM_LEFT:+, left $PROGRAM_LEFT}${PROGRAM_SLOTS:+, slots $PROGRAM_SLOTS}${PROGRAM_WRITE_LOOPS:+, write loops $PROGRAM_WRITE_LOOPS}${PROGRAM_PAST:+, past $PROGRAM_PAST}${PROGRAM_CODES:+, codes an iteration $PROGRAM_CODES}${SPLICED:+, spliced $SPLICED placed ${SPLICED_PLACE:-first}}${BANK:+, bank $BANK${BANK_WEIGHT:+ beside the batch with weight $BANK_WEIGHT}}${PARTS:+, halves of ARC rules ($PARTS): $TWO_GRIDS a batch with $PARTS_SHARE of the loss}${PRACTICE:+, practice $PRACTICE of weight ${PRACTICE_WEIGHT:-4}, joined from epoch ${SPLICED_FROM:-0}}${SPLICED_ADD:+, added beside the ordinary ones with weight ${SPLICED_ADD_WEIGHT:-1}}${ARGUMENT:+, a $ARGUMENT beside every code, $([ -z "$ARGUMENT_WHOLE" ] && echo "carried between two recolourings" || echo "whole sequences recoloured") in $ARGUMENT_CARRY, price ${ARGUMENT_PRICE:-0.001}}${ARGUMENT_CENTRE:+, what all pairs share taken off}${ARGUMENT_START:+, begun from $ARGUMENT_START}) on GPU $2 pid $!"

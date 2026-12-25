@@ -1,0 +1,382 @@
+--- a/src/argument_start.py
++++ b/src/argument_start.py
+@@ -0,0 +1,147 @@
++"""A run with a colour beside every code that begins from a finished piece of a run without (MDLARC_NEO_ARGUMENT_START, toy-NEO, 2026-12-25).
++
++The run without the colour place goes on as if it had simply been resumed: weights, running means, optimizer averages, learning rate, epoch, order of the data, random state. That run itself, from the same
++epoch on, is then the control. Its data settings and its seed have to be this run's; what can be checked of that is checked here and the rest is said in the log.
++
++New are the program's four tensors for the colours, ask, key, none and lean, and the running mean `usual`. The optimizer averages of the four start at zero, in the group in which a run from the first epoch
++has them. They share the step count of the others, which only enters the correction for a fresh average: with it the old tensors get, to the last digit, the update they would have got, and the new ones
++start with steps of 0.45 of the usual size that are full after about eight updates.
++
++What the new choices say at first (`settled`). Choices drawn at random would flood the trained executor with colours that have nothing to do with the question. So `usual` begins at the mean end state of
++the pairs of the first update and `lean` asks for none: at the first update nearly every place names none, and the network is the old one. What tells a pair from the others asks through the random numbers
++drawn for it, so that the order of the ten colours below none is the pair's own. A trained executor already takes a colour for what it is: with the painted colour put beside codes 5 and 6 by hand its loss
++on recoloured demonstrations falls. So the gradient says from the first update which colour would have helped, although none is picked, and one update can lift a colour over none.
++"""
++from __future__ import annotations
++
++import hashlib
++from pathlib import Path
++from typing import Any
++
++import torch
++import torch.nn.functional as F
++
++from common import ARGUMENT, capture_rng_state, restore_rng_state, sequence_format_for_attention
++
++NEW = ("ask", "key", "none", "lean")
++SILENT = 1.5                                                # how much of what a place asks for is none at first, against the usual length of the pair's own part: a cosine to none of 0.83
++
++
++def _same_file(one: Path, other: Path) -> bool:
++    if one.resolve() == other.resolve():
++        return True
++    if one.stat().st_size != other.stat().st_size:
++        return False
++    return len({hashlib.sha256(p.read_bytes()).hexdigest() for p in (one, other)}) == 1
++
++
++def opened(path: str, args) -> dict[str, Any]:
++    """The checkpoint of the run without colours, dressed as one of this run's; refused where the two runs differ."""
++    from build import get_checkpoint_mode
++    if get_checkpoint_mode(args) == "finetune" or getattr(args, "reset_training_state", False):
++        raise ValueError("MDLARC_NEO_ARGUMENT_START goes on with the optimizer and the epoch of the run it begins from; it excludes checkpoint_mode='finetune' and reset_training_state.")
++    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
++    ours = sequence_format_for_attention(checkpoint["config"].get("attention_pattern", "dense"))
++    if checkpoint.get("argument") is not None or checkpoint.get("sequence_format") != ours.removesuffix(f"_argument_{ARGUMENT}"):
++        raise ValueError(f"MDLARC_NEO_ARGUMENT_START needs a run without a colour beside its codes and otherwise the same: {path} is {checkpoint.get('sequence_format')!r}, "
++                         f"argument {checkpoint.get('argument')}; this run is {ours!r}.")
++    epoch, compared = int(checkpoint["epoch"]), []
++    for key in ("data_path", "rearc_data_path"):
++        theirs, mine = checkpoint.get(key), getattr(args, key, None)
++        if (theirs is None) != (mine is None):
++            raise ValueError(f"The run in {path} had {key}={theirs}, this one has {mine}.")
++        if mine is None:
++            continue
++        if not Path(theirs).exists():
++            compared.append(f"{key} CANNOT be compared, {theirs} is gone")
++        elif not _same_file(Path(theirs), Path(mine)):
++            raise ValueError(f"The data of the run in {path} are not this run's: {theirs} and {mine} differ.")
++        else:
++            compared.append(f"{key} is the same")
++    args.checkpoint_mode = "resume"
++    checkpoint.update(sequence_format=ours, begins_argument=True, argument_started=dict(file=str(path), epoch=epoch, global_step=int(checkpoint["global_step"])))
++    print(f"MDLARC_NEO_ARGUMENT_START: begins from {path}, a run without a colour beside its codes, after {epoch} epochs; {'; '.join(compared)}.")
++    return checkpoint
++
++
++def joined(model, checkpoint: dict[str, Any]) -> None:
++    """Adds the first values of the new tensors to the checkpoint's weights; everything else has to be there, in the same order. The random state is still the one after building."""
++    ours, theirs = model.state_dict(), checkpoint["model_state"]
++    new = [name for name in ours if name not in theirs]
++    if set(new) != {"program.usual"} | {f"program.{name}" for name in NEW} or [name for name in ours if name in theirs] != list(theirs):
++        raise ValueError(f"The network of the run to begin from is another one; missing there: {new}, unknown here: {[name for name in theirs if name not in ours]}.")
++    checkpoint["model_state"] = {**theirs, **{name: ours[name].detach().cpu().clone() for name in new}}
++    at, saved = torch.get_rng_state(), checkpoint["rng_state"]["torch"]                      # a checkpoint does not name its seed; but the training draws next to nothing from this state after building
++    for _ in range(2000):
++        if torch.equal(torch.get_rng_state(), saved):
++            break
++        torch.empty((), dtype=torch.int64).random_()
++    else:
++        raise ValueError("The random state of the run to begin from does not follow from this run's seed: another seed, or other tasks.")
++    torch.set_rng_state(at)
++    print(f"MDLARC_NEO_ARGUMENT_START: the seed is the same; new in the network: {', '.join(f'{name} {tuple(ours[name].shape)}' for name in new)}; the other {len(theirs)} tensors are the old run's.")
++
++
++def counted(checkpoint: dict[str, Any], batches: int, updates: int) -> int:
++    """The number of batches this run counts for the epochs done, which is another one where a batch has another size; the number of updates has to be the same."""
++    done = {int(state["step"]) for state in checkpoint["optimizer_state"]["state"].values() if "step" in state}
++    if done != {updates}:
++        raise ValueError(f"The run to begin from made {sorted(done)} updates in its {checkpoint['epoch']} epochs, this run's data make {updates}: other data or another number of sequences an update.")
++    print(f"MDLARC_NEO_ARGUMENT_START: goes on after {checkpoint['epoch']} epochs and {updates} updates ({checkpoint['global_step']} batches there, {batches} of this run's size).")
++    return batches
++
++
++def widened(saved: dict[str, Any], optimizer: torch.optim.Optimizer, model) -> dict[str, Any]:
++    """The old run's optimizer state with a place for the new tensors: averages of zero, and the step count of their group."""
++    new = {id(getattr(model.program, name)) for name in NEW}
++    state, groups, place = {}, [], 0
++    for ours, theirs in zip(optimizer.param_groups, saved["param_groups"], strict=True):
++        left, numbers = list(theirs["params"]), []
++        if ours["group_name"] != theirs["group_name"] or len(left) != sum(id(p) not in new for p in ours["params"]):
++            raise ValueError(f"The optimizer of the run to begin from has other groups: {theirs['group_name']} with {len(left)} tensors against {ours['group_name']}.")
++        steps = {int(saved["state"][number]["step"]) for number in left if "step" in saved["state"][number]}
++        for p in ours["params"]:
++            if id(p) in new:
++                count, = steps
++                state[place] = dict(exp_avg=torch.zeros_like(p, device="cpu"), exp_avg_sq=torch.zeros_like(p, device="cpu"), step=count)
++            else:
++                state[place] = saved["state"][left.pop(0)]
++                if any(isinstance(v, torch.Tensor) and k != "second_momentum_buffer" and v.shape != p.shape for k, v in state[place].items()):
++                    raise ValueError("The optimizer state of the run to begin from belongs to tensors of another shape.")
++            numbers.append(place)
++            place += 1
++        groups.append({**theirs, "params": numbers})
++    return {"state": state, "param_groups": groups}
++
++
++@torch.no_grad()
++def settled(model, loader, device: torch.device, epoch: int, batches: int) -> None:
++    """The first values of `ask`, `lean` and `usual`, from the end states of the pairs of the first update's `batches`. The random state is left as it was."""
++    before, program, kept = capture_rng_state(device), model.program, []
++    loader.augmentor.set_epoch(epoch)
++    loader.batch_sampler.set_epoch(epoch)
++    hook = program.register_forward_pre_hook(lambda _, given: kept.append(F.rms_norm(given[0].detach().float(), (program.width,))))
++    model.eval()
++    for _, places in zip(range(batches), loader.batch_sampler):
++        batch = loader.collate_fn([loader.dataset[place] for place in places])
++        batch = {key: value.to(device) if isinstance(value, torch.Tensor) else value for key, value in batch.items()}
++        with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
++            model(batch["input_ids"], batch["example_ids"], **{key: batch.get(key) for key in (
++                "dihedral_ids", "pair_identity_ids", "sep_indices", "positions_3d", "cu_seqlens", "max_seqlen", "prefix_layout")})
++    model.train()
++    hook.remove()
++    states = torch.cat(kept)
++    mean = states.mean(dim=0)
++    along = mean / mean.square().sum()                      # a state times this is about 1
++    drawn = program.ask.detach().clone()
++    own = drawn - torch.einsum("w,swc->sc", mean, drawn)[:, None] * along[:, None]                        # nothing of the mean comes through
++    silent = SILENT * torch.einsum("pw,swc->psc", states, own).norm(dim=-1).mean(dim=0)
++    program.ask.copy_(own)
++    program.lean.copy_(silent[:, None] * F.normalize(program.none.detach().float(), dim=-1))
++    program.usual.copy_(mean)
++    _, likely, picked = program.pick(states, F.rms_norm(model.token_embedding.weight[:10].detach().float(), (program.width,)))
++    shares = "/".join(f"{v:.2f}" for v in (picked == 10).float().mean(dim=0).tolist())
++    likeliest = [len(torch.unique(column)) for column in likely[..., :10].argmax(dim=-1).t()]
++    restore_rng_state(before, device)
++    print(f"MDLARC_NEO_ARGUMENT_START: the mean end state of {len(states)} pairs has {float(mean.norm() / states.norm(dim=1).mean()):.2f} of a state's length; at first none={shares}, likelihood of none "
++          f"{float(likely[..., 10].mean()):.2f}, likeliest of the ten colours over the pairs {'/'.join(map(str, likeliest))} different ones.", flush=True)
+--- a/src/build.py
++++ b/src/build.py
+@@ -18,6 +18,8 @@
+ from common import (
+     ARGUMENT,
+     ARGUMENT_CARRY,
++    ARGUMENT_CENTRE,
++    ARGUMENT_START,
+     ARGUMENT_WHOLE,
+     OUTPUT_RULES,
+     PRACTICE,
+@@ -459,6 +461,10 @@
+     if device.type == "cuda" and distributed.active() and not is_eval:
+         device = torch.device("cuda", torch.cuda.current_device())
+     checkpoint = checkpoint if checkpoint is not None else load_checkpoint(args.checkpoint_path)
++    begins = bool(checkpoint is None and ARGUMENT_START and not is_eval)                      # else the run is its own already, or is evaluated
++    if begins:
++        from argument_start import opened
++        checkpoint = opened(ARGUMENT_START, args)
+     if checkpoint is not None:
+         _validate_checkpoint_format(checkpoint)
+     selected_mode = getattr(args, "augmentation_sampling_mode", None)
+@@ -591,11 +597,13 @@
+                     raise ValueError(f"The checkpoint was trained with spliced programs {checkpoint.get('spliced')}, this run asks for {put_together(SPLICED, SPLICED_PLACE)}; set MDLARC_NEO_SPLICED as it was.")
+             if not is_eval and checkpoint is not None and get_checkpoint_mode(args) == "resume":
+                 from carried_programs import recorded as argument
+-                if checkpoint.get("argument") != argument(ARGUMENT_CARRY):
+-                    raise ValueError(f"The checkpoint was trained with an argument {checkpoint.get('argument')}, this run asks for {argument(ARGUMENT_CARRY)}; set MDLARC_NEO_ARGUMENT_CARRY, _WHOLE and _PRICE as they were.")
++                if not begins and checkpoint.get("argument") != argument(ARGUMENT_CARRY):
++                    raise ValueError(f"The checkpoint was trained with an argument {checkpoint.get('argument')}, this run asks for {argument(ARGUMENT_CARRY)}; set MDLARC_NEO_ARGUMENT_CARRY, _WHOLE, _PRICE, _CENTRE and _START as they were.")
+             if not is_eval and ARGUMENT != "off":
+                 dataset.argument_carry = ARGUMENT_CARRY
+                 print(f"Argument: every code has a {ARGUMENT} or none beside it; in {ARGUMENT_CARRY:g} of the training sequences {'demonstrations and question are renamed together' if ARGUMENT_WHOLE else 'the demonstrations are read in another recolouring than the question'} (carried_programs.py).")
++                if ARGUMENT_CENTRE:
++                    print("Argument: what all pairs share is taken off before a place asks for its colour (neo_program.py).")
+             if not is_eval and SPLICED:
+                 dataset.spliced = SPLICED
+                 dataset.iterations = int(getattr(config, "loop_iterations", 0) or getattr(args, "loop_iterations", 6))
+@@ -810,6 +818,9 @@
+     if checkpoint is None and isinstance(dataset, VariationTrainingDataset) and model.config.task_embeddings:
+         dataset.initialize_task_factors(model.task_factor_embedding)
+ 
++    if begins:
++        from argument_start import joined
++        joined(model, checkpoint)
+     if checkpoint:
+         _load_model_state(
+             model, checkpoint, dataset.embedding_task_ids,
+--- a/src/carried_programs.py
++++ b/src/carried_programs.py
+@@ -22,13 +22,14 @@
+ 
+ import torch
+ 
+-from common import ARGUMENT, ARGUMENT_PRICE, ARGUMENT_WHOLE, END_PAIR_TOKEN_ID, VOCAB_SIZE
++from common import ARGUMENT, ARGUMENT_CENTRE, ARGUMENT_PRICE, ARGUMENT_START, ARGUMENT_WHOLE, END_PAIR_TOKEN_ID, VOCAB_SIZE
+ from pair_identity import schedule_seed
+ 
+ 
+ def recorded(carry: float):
+     """What a checkpoint says about it, `carry` being the share its data were made with; None without."""
+-    return {"kind": ARGUMENT, "carry": carry, "whole": ARGUMENT_WHOLE, "price": ARGUMENT_PRICE, "form": "argument-v1"} if ARGUMENT != "off" else None
++    return {"kind": ARGUMENT, "carry": carry, "whole": ARGUMENT_WHOLE, "price": ARGUMENT_PRICE, "form": "argument-v1",
++            **({"centre": True, "start": ARGUMENT_START} if ARGUMENT_CENTRE else {})} if ARGUMENT != "off" else None
+ 
+ 
+ def renamed(tokens: torch.Tensor, sep_index: int, share: float, seed: int, whole: bool = False):
+--- a/src/common.py
++++ b/src/common.py
+@@ -185,6 +185,16 @@
+ if ARGUMENT_WHOLE not in ("0", "1") or (ARGUMENT_WHOLE == "1" and not ARGUMENT_CARRY):
+     raise ValueError("MDLARC_NEO_ARGUMENT_WHOLE is 0 or 1 and needs MDLARC_NEO_ARGUMENT_CARRY.")
+ ARGUMENT_WHOLE = ARGUMENT_WHOLE == "1"
++# Without the next two every place of a program names none for good: seen from nothing (the run of 2026-12-25, from its fifth epoch on) and from a finished run (short trials of the same day).
++# ARGUMENT_CENTRE=1: what all pairs share is taken off before a place asks for its colour, as the codes do with theirs (neo_program.Program.asked_and_keys).
++# ARGUMENT_START=<checkpoint>: begin from a run without the colours as if that run had been resumed; the colours are new in it (argument_start.py). It needs ARGUMENT_CENTRE=1.
++ARGUMENT_CENTRE = os.environ.get("MDLARC_NEO_ARGUMENT_CENTRE", "0").strip()
++ARGUMENT_START = os.environ.get("MDLARC_NEO_ARGUMENT_START", "").strip()
++if ARGUMENT_CENTRE not in ("0", "1") or (ARGUMENT_CENTRE == "1" and ARGUMENT == "off"):
++    raise ValueError("MDLARC_NEO_ARGUMENT_CENTRE is 0 or 1 and needs MDLARC_NEO_ARGUMENT=colour.")
++ARGUMENT_CENTRE = ARGUMENT_CENTRE == "1"
++if ARGUMENT_START and not ARGUMENT_CENTRE:
++    raise ValueError("MDLARC_NEO_ARGUMENT_START needs MDLARC_NEO_ARGUMENT_CENTRE=1; without it every place names none again after two epochs.")
+ IGNORE_INDEX = -100
+ 
+ AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
+--- a/src/neo_program.py
++++ b/src/neo_program.py
+@@ -23,7 +23,8 @@
+ to their squared distance from the nearest code (the seeding of k-means++), so that moved codes do not pile up where codes already are.
+ 
+ With `price` not None every step also names one of eleven, one of the ten colours or none (`pick`), and what an iteration reads is the code and that colour added up
+-(MDLARC_NEO_ARGUMENT, carried_programs.py). A step that names none reads what it reads without the switch.
++(MDLARC_NEO_ARGUMENT, carried_programs.py). A step that names none reads what it reads without the switch. With `apart` (MDLARC_NEO_ARGUMENT_CENTRE) what all pairs share is taken off before a step
++asks for its colour; without it every step ends at none.
+ 
+ train.py calls `count` after every batch and `restart` between updates; both stand outside the compiled forward.
+ """
+@@ -40,7 +41,7 @@
+ 
+ class Program(nn.Module):
+     def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25, at_once: int = 0, past: bool = False,
+-                 price: float | None = None) -> None:
++                 price: float | None = None, apart: bool = False) -> None:
+         super().__init__()
+         self.at_once = at_once                              # the number of iterations that each read all codes, 0: iteration t reads code t
+         self.width, self.steps, self.entries, self.size, self.commitment = width, steps, entries, size, commitment
+@@ -59,6 +60,10 @@
+             self.ask = nn.Parameter(torch.randn(steps, width, size) * width ** -0.5)
+             self.key = nn.Parameter(torch.randn(width, size) * width ** -0.5)            # one for all colours, so that they are treated alike
+             self.none = nn.Parameter(torch.randn(1, size))
++            if apart:
++                self.lean = nn.Parameter(torch.zeros(steps, size))
++        self.register_buffer("usual", torch.zeros(width) if apart else None)                 # the running mean of the pairs' end states; it stands in the checkpoint and is used unchanged in evaluation
++        self.part = 1.0                                     # of an update, what one batch is; train.py sets it
+ 
+     def _apply(self, fn, recurse=True):
+         """Moves between devices as usual but keeps full precision. Evaluation casts the whole model to half precision, and a rounded
+@@ -68,11 +73,28 @@
+             return moved if moved.dtype == tensor.dtype else tensor.to(moved.device)
+         return super()._apply(move, recurse)
+ 
++    def asked_and_keys(self, states: torch.Tensor, colours: torch.Tensor):
++        """What every step asks for (pairs, steps, size) and the eleven keys (11, size), all at length 1.
++
++        `apart`: the end states of all pairs share one large part (0.98 of their length after 100 epochs). An optimizer that divides by the size of the gradient moves what is asked along that shared part
++        about twenty times as fast as along what tells pairs apart: one update is then more than all the difference between two pairs, every pair asks for the same, and a place names one colour for all
++        pairs or none. Three things keep it from that:
++          - the running mean of the states is taken off them. This is the repair;
++          - what a place asks for whatever the pair is a vector of its own, `lean`, which learns at the pace of the rest. It keeps the places silent that have nothing to say;
++          - the mean of the ten colours is taken off them, so that the ten keys add up to zero before they are brought to length 1 and cannot all come to point the same way. That is how the run of
++            2026-12-25 closed its way back: its ten keys had become one direction, opposite to none.
++        """
++        if self.usual is None:
++            asked = torch.einsum("pw,swc->psc", states, self.ask.float())
++        else:
++            asked = torch.einsum("pw,swc->psc", states - self.usual, self.ask.float()) + self.lean.float()
++            colours = colours - colours.mean(dim=0)
++        return F.normalize(asked, dim=-1), F.normalize(torch.cat((colours @ self.key.float(), self.none.float())), dim=-1)
++
+     def pick(self, states: torch.Tensor, colours: torch.Tensor):
+         """What every step names, (pairs, steps, 11): 1 at the one chosen and 0 elsewhere, with the gradient of the softmax; the softmax itself; the choice (pairs, steps).
+         states (pairs, width) and colours (10, width), the input embeddings, both at length 1 a dimension. The choice is the nearest of the ten colours' keys and the key of none."""
+-        asked = F.normalize(torch.einsum("pw,swc->psc", states, self.ask.float()), dim=-1)
+-        keys = F.normalize(torch.cat((colours @ self.key.float(), self.none.float())), dim=-1)
++        asked, keys = self.asked_and_keys(states, colours)
+         likely = (SHARP * (asked @ keys.t())).softmax(dim=-1)
+         picked = likely.argmax(dim=-1)
+         return torch.zeros_like(likely).scatter(-1, picked[..., None], 1.0) + (likely - likely.detach()), likely, picked
+@@ -100,6 +122,9 @@
+                         + self.commitment * (nearest.detach() - vectors).square().mean(dim=(1, 2)))
+                 if self.price is not None:
+                     colours = F.rms_norm(colours.float(), (self.width,))
++                    if self.usual is not None and self.training:
++                        mean, fade = states.detach().mean(dim=0), FADE ** self.part
++                        self.usual.copy_(torch.where(self.usual.any(), fade * self.usual + (1.0 - fade) * mean, mean))
+                     named, likely, picked = self.pick(states, colours)
+                     loss = loss + self.price * (1.0 - likely[..., NONE]).mean(dim=1)
+                 loss = loss.mean() if added is None else torch.stack([(loss * ~added).sum(), (loss * added).sum()]) / (~added).sum().clamp(min=1)
+--- a/src/tinytransformer.py
++++ b/src/tinytransformer.py
+@@ -44,6 +44,7 @@
+ from stable_losses import hard_target_cross_entropy
+ from common import (
+     ARGUMENT,
++    ARGUMENT_CENTRE,
+     ARGUMENT_PRICE,
+     BOOK_ENTRIES,
+     BOOK_SIZE,
+@@ -1447,7 +1448,7 @@
+             with torch.random.fork_rng(devices=[]):
+                 self.program = Program(config.d_model, PROGRAM_LENGTH or config.loop_iterations, BOOK_ENTRIES if PROGRAM == "codes" else 0, BOOK_SIZE,
+                                        at_once=config.loop_iterations if PROGRAM_READ == "all" else 0, past=bool(PROGRAM_PAST),
+-                                       price=None if ARGUMENT == "off" else ARGUMENT_PRICE)
++                                       price=None if ARGUMENT == "off" else ARGUMENT_PRICE, apart=ARGUMENT_CENTRE)
+ 
+         # Without task embeddings the task tables would have no lookup,
+         # gradient or optimizer state, so they are deleted. They are still
+--- a/src/train.py
++++ b/src/train.py
+@@ -2069,6 +2069,9 @@
+     from carried_programs import recorded as argument
+     if argument(0.0) is not None:
+         checkpoint["argument"] = argument(getattr(dataset, "argument_carry", 0.0))
++        source_checkpoint = getattr(state_model, "_loaded_checkpoint", None)
++        if isinstance(source_checkpoint, dict) and "argument_started" in source_checkpoint:             # MDLARC_NEO_ARGUMENT_START
++            checkpoint["argument_started"] = source_checkpoint["argument_started"]
+     if hasattr(dataset, "training_data_metadata"):
+         checkpoint["task_data"] = dataset.training_data_metadata
+     else:
+@@ -2307,7 +2310,8 @@
+     if hasattr(planned_augmentor, "prepare_training_schedule"):
+         planned_augmentor.prepare_training_schedule(batch_sampler)
+ 
+-    if checkpoint and step > 0:
++    begins = bool(checkpoint and checkpoint.get("begins_argument"))                           # MDLARC_NEO_ARGUMENT_START, and not a run of its own that is resumed
++    if checkpoint and step > 0 and not begins:
+         print(f"Resuming training from global_step={step}.")
+     if checkpoint and start_epoch > 0:
+         print(f"Resuming training from epoch {start_epoch + 1}/{args.epochs}.")
+@@ -2357,6 +2361,10 @@
+     total_muon_steps = sum(optimizer_updates(epoch_steps) for epoch_steps in epoch_lengths)
+     completed_muon_steps = sum(optimizer_updates(epoch_steps) for epoch_steps in epoch_lengths[:start_epoch])
+     completed_muon_steps = min(completed_muon_steps, total_muon_steps)
++    if begins:
++        from argument_start import counted, widened
++        step = counted(checkpoint, sum(epoch_lengths[:start_epoch]), completed_muon_steps)
++        checkpoint = dict(checkpoint, optimizer_state=widened(checkpoint["optimizer_state"], optimizer, model))
+     if isinstance(optimizer, SingleDeviceNorMuonWithAuxAdam):
+         optimizer.configure_muon_schedule(
+             total_steps=total_muon_steps,
+@@ -2464,6 +2472,10 @@
+         else:
+             scheduler.step(float(start_epoch))
+ 
++    if begins:
++        from argument_start import settled
++        settled(model, dataloader, device, start_epoch, gradient_accumulation_steps)
++
+     if hasattr(torch, "compile") and device.type == "cuda":
+         training_model, compile_options = compile_training_model(model, args)
+         active = [name if on is True else f"{name}={on}" for name, on in compile_options.items()
+@@ -2486,6 +2498,9 @@
+             set_seed(int(args.seed) + distributed.rank())
+ 
+     augmentor = getattr(dataloader, "augmentor", None)
++    program = getattr(distributed.unwrap(model), "program", None)
++    if program is not None:
++        program.part = 1.0 / gradient_accumulation_steps
+     try:
+         for epoch in range(start_epoch, args.epochs):
+             print(f"Epoch {epoch + 1}/{args.epochs}")
