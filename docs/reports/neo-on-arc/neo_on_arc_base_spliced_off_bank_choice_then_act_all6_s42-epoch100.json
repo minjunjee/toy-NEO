@@ -1,0 +1,284 @@
+{
+ "checkpoint": "/data/minjun_dev/toy-NEO/runs_mdlarc/neo-on-arc-base-spliced-off-bank-choice-then-act-all6-s42-d384-e330/pretrain/tiny.epoch100.pt",
+ "seconds": 744,
+ "rows": {
+  "never met": {
+   "1 choice alone": [
+    114,
+    700,
+    16.3,
+    [
+     12.5,
+     20.6
+    ],
+    96
+   ],
+   "choice, wrong program: the true marks all the same": [
+    16,
+    700,
+    2.3,
+    [
+     1.2,
+     3.4
+    ],
+    96
+   ],
+   "choice, wrong program: that choice's marks": [
+    142,
+    700,
+    20.3,
+    [
+     16.4,
+     24.4
+    ],
+    96
+   ],
+   "2 act alone on true marks": [
+    155,
+    700,
+    22.1,
+    [
+     16.0,
+     29.1
+    ],
+    96
+   ],
+   "3 both in a row, shown by other rules": [
+    33,
+    700,
+    4.7,
+    [
+     3.1,
+     6.7
+    ],
+    96
+   ],
+   "6 both in a row, wrong choice": [
+    19,
+    700,
+    2.7,
+    [
+     1.4,
+     4.1
+    ],
+    96
+   ],
+   "6 both in a row, wrong act": [
+    1,
+    700,
+    0.1,
+    [
+     0.0,
+     0.5
+    ],
+    96
+   ],
+   "one go, told by other rules": [
+    20,
+    700,
+    2.9,
+    [
+     1.4,
+     4.6
+    ],
+    96
+   ],
+   "one go, told, wrong choice": [
+    23,
+    700,
+    3.3,
+    [
+     1.8,
+     5.1
+    ],
+    96
+   ],
+   "one go, told, wrong act": [
+    1,
+    700,
+    0.1,
+    [
+     0.0,
+     0.5
+    ],
+    96
+   ],
+   "2b between, every own pair": [
+    465,
+    2100,
+    22.1,
+    [
+     15.0,
+     30.0
+    ],
+    96
+   ],
+   "2b between, own pairs with one marking possible": [
+    192,
+    859,
+    22.4,
+    [
+     12.6,
+     34.0
+    ],
+    73
+   ],
+   "2b between, own pairs with one marking before the same act": [
+    281,
+    1102,
+    25.5,
+    [
+     15.4,
+     37.4
+    ],
+    81
+   ],
+   "1 choice alone, settled by what is shown": [
+    90,
+    579,
+    15.5,
+    [
+     11.5,
+     20.1
+    ],
+    91
+   ],
+   "2 act alone on true marks, settled by what is shown": [
+    150,
+    644,
+    23.3,
+    [
+     16.6,
+     30.7
+    ],
+    96
+   ],
+   "3 both in a row, shown by other rules, settled": [
+    26,
+    531,
+    4.9,
+    [
+     3.0,
+     7.1
+    ],
+    91
+   ],
+   "one go, told by other rules, settled": [
+    17,
+    531,
+    3.2,
+    [
+     1.4,
+     5.4
+    ],
+    91
+   ],
+   "2 act alone, acts that do more than paint the marked cells": [
+    135,
+    653,
+    20.7,
+    [
+     14.5,
+     27.5
+    ],
+    90
+   ],
+   "3 the same acts": [
+    28,
+    653,
+    4.3,
+    [
+     2.6,
+     6.2
+    ],
+    90
+   ],
+   "5 own pairs, list, the kept reading": [
+    16,
+    250,
+    6.4,
+    [
+     3.3,
+     10.0
+    ],
+    80
+   ],
+   "5 own pairs, list, all three pairs read at once": [
+    13,
+    250,
+    5.2,
+    [
+     2.4,
+     8.2
+    ],
+    80
+   ],
+   "5 own pairs, list, right by shown pairs reproduced": {
+    "0": [
+     7,
+     174
+    ],
+    "1": [
+     4,
+     57
+    ],
+    "2": [
+     5,
+     17
+    ],
+    "3": [
+     0,
+     2
+    ]
+   },
+   "one go, own pairs, the kept reading": [
+    7,
+    250,
+    2.8,
+    [
+     0.4,
+     6.6
+    ],
+    80
+   ],
+   "one go, own pairs, all three pairs read at once": [
+    7,
+    250,
+    2.8,
+    [
+     0.4,
+     6.4
+    ],
+    80
+   ],
+   "one go, own pairs, right by shown pairs reproduced": {
+    "0": [
+     0,
+     180
+    ],
+    "1": [
+     3,
+     55
+    ],
+    "2": [
+     4,
+     14
+    ],
+    "3": [
+     0,
+     1
+    ]
+   },
+   "19 own pairs, list minus one go in the same model": [
+    9,
+    250,
+    3.6,
+    [
+     1.2,
+     6.5
+    ],
+    80
+   ]
+  }
+ }
+}

@@ -1083,3 +1083,5 @@
 - 25일 11:13 조작 22종류의 연습에서 codebook만 뺀 비교 `neo_on_arc_base_spliced_off_bank_all6_vectors_s42`를 GPU 3에서 시작했다. 2 epoch까지 손실이 정상이고 메모리가 49 GiB이다.
 - 25일 12:42 최고 성능 설정에서 여섯 code를 한꺼번에 읽는 비교 모델 `neo_on_arc_rearc_all6_s42`가 정답률 67.50%로 끝났다. NEO와 같고 차이의 구간은 -3.0에서 3.1이다. 색을 두 개 이상 지정하는 과제 63개의 새 격자에서는 NEO 30.6%, 이 모델 38.5%, codebook 없는 vector 하나 65.5%이다. codebook이 잃는 것의 대부분이 색에 있다. 설계 문서 12절.
 - 25일 12:42 규칙을 고르기와 하기로 나누어 연습하는 `neo_on_arc_base_spliced_off_bank_choice_then_act_all6_s42`를 GPU 2에서 시작했다. 12:55에 6 epoch이고 손실이 정상으로 줄며 메모리가 66 GiB이다.
+- 25일 15:11 규칙을 고르기와 하기로 나누어 연습하는 `neo_on_arc_base_spliced_off_bank_choice_then_act_all6_s42`를 122 epoch에서 멈추었다. 100 epoch에 고르기 16.3%, 하기 22.1%로 미리 정한 중단 조건 25%와 30%에 미치지 못했고, 50 epoch과 거의 같은 값이다. 여러 ARC 과제가 쓰는 조각만 잘 익혔다. 설계 문서 21절.
+- 25일 15:12 최고 성능 설정의 NEO 두 번째 seed `neo_on_arc_rearc_s43`을 GPU 2에서 시작했다. 앞으로의 최고 성능 설정 결과를 seed 하나와 비교하지 않기 위한 것이다.
