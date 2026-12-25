@@ -1,0 +1,27 @@
+epoch 50: light practice loo 13.2  few 12.1  new 23.7  unseen 14.1
+    less all6_s42   loo   2.2 [  0.8,   3.7]  few   0.9 [ -0.8,   2.7]  new   2.8 [  0.3,   5.2]  unseen   2.3 [  1.2,   3.5]    (all6_s42 loo 11.1)
+    less all6_s43   loo   2.8 [  1.6,   4.1]  few   0.9 [ -0.9,   2.6]  new   2.7 [  0.2,   5.2]  unseen   2.6 [  1.4,   3.7]    (all6_s43 loo 10.4)
+    less plain_s42  loo   1.9 [  0.5,   3.2]  few  -0.1 [ -1.8,   1.6]  new   0.2 [ -2.2,   2.7]  unseen   3.3 [  2.2,   4.5]    (plain_s42 loo 11.4)
+    less plain_s43  loo   2.5 [  1.1,   4.0]  few   1.2 [ -0.6,   3.0]  new   4.6 [  2.2,   7.1]  unseen   4.4 [  3.2,   5.5]    (plain_s43 loo 10.7)
+    less replaced   loo   4.9 [  3.4,   6.4]  few   3.2 [  1.4,   5.0]  new  10.1 [  7.6,  12.7]  unseen   5.4 [  4.2,   6.6]    (replaced loo 8.4)
+    less added      loo   6.5 [  5.1,   8.1]  few   4.1 [  2.4,   5.9]  new   9.4 [  6.8,  12.1]  unseen   1.5 [  0.3,   2.8]    (added loo 6.7)
+epoch 100: light practice loo 24.3  few 23.4  new 37.1  unseen 14.8
+    less all6_s42   loo   1.5 [ -0.2,   3.4]  few  -0.2 [ -2.2,   1.8]  new   1.5 [ -1.1,   4.2]  unseen   2.6 [  1.4,   3.9]    (all6_s42 loo 22.8)
+    less all6_s43   loo   1.1 [ -0.7,   2.9]  few  -0.3 [ -2.4,   1.8]  new   4.4 [  1.7,   7.2]  unseen   2.2 [  0.9,   3.5]    (all6_s43 loo 23.2)
+    less plain_s42  loo   2.1 [  0.4,   3.8]  few   1.5 [ -0.5,   3.4]  new   3.2 [  0.6,   5.9]  unseen   3.4 [  2.2,   4.7]    (plain_s42 loo 22.2)
+    less plain_s43  loo   3.2 [  1.6,   4.9]  few   2.7 [  0.5,   4.8]  new   3.7 [  1.1,   6.4]  unseen   4.7 [  3.4,   6.0]    (plain_s43 loo 21.0)
+    less replaced   loo   5.7 [  3.9,   7.6]  few   5.4 [  3.3,   7.5]  new   9.2 [  6.7,  11.9]  unseen   4.5 [  3.3,   5.7]    (replaced loo 18.6)
+    less added      loo   8.6 [  6.6,  10.7]  few   7.1 [  5.0,   9.3]  new   7.0 [  4.2,   9.8]  unseen   0.3 [ -0.9,   1.5]    (added loo 15.7)
+epoch 150: light practice loo 31.8  few 29.3  new 45.8  unseen 15.8
+    less all6_s42   loo   1.3 [ -0.6,   3.2]  few  -1.4 [ -3.7,   0.9]  new   4.2 [  1.2,   7.1]  unseen   2.1 [  0.9,   3.4]    (all6_s42 loo 30.6)
+    less all6_s43   loo   2.1 [  0.1,   4.1]  few   0.3 [ -2.2,   2.8]  new   3.2 [  0.2,   6.1]  unseen   2.6 [  1.4,   3.9]    (all6_s43 loo 29.8)
+    less plain_s42  loo   3.3 [  1.4,   5.2]  few   0.4 [ -2.0,   2.9]  new   5.9 [  2.9,   9.0]  unseen   4.1 [  2.9,   5.3]    (plain_s42 loo 28.5)
+    less plain_s43  loo   5.4 [  3.4,   7.5]  few   3.6 [  1.1,   6.0]  new   5.7 [  2.7,   8.7]  unseen   5.0 [  3.8,   6.3]    (plain_s43 loo 26.4)
+    less replaced   loo   7.4 [  5.6,   9.4]  few   6.5 [  4.2,   8.9]  new  10.8 [  7.9,  13.7]  unseen   4.6 [  3.3,   5.8]    (replaced loo 24.4)
+    less added      loo   9.6 [  7.6,  11.6]  few   8.5 [  6.2,  11.0]  new   6.6 [  3.6,   9.6]  unseen   1.3 [  0.0,   2.6]    (added loo 22.3)
+epoch 200: light practice loo 36.6  few 34.2  new 48.7  unseen 17.3
+    less all6_s42   loo   0.8 [ -1.2,   2.8]  few  -1.4 [ -3.8,   1.0]  new   2.2 [ -0.7,   5.1]  unseen   2.6 [  1.4,   3.9]    (all6_s42 loo 35.8)
+    less plain_s42  loo   2.6 [  0.7,   4.4]  few  -0.6 [ -3.1,   1.9]  new   3.3 [  0.5,   6.2]  unseen   5.1 [  3.8,   6.4]    (plain_s42 loo 34.0)
+    less plain_s43  loo   5.9 [  3.8,   7.9]  few   2.6 [  0.1,   5.2]  new   6.2 [  3.2,   9.2]  unseen   5.5 [  4.1,   6.8]    (plain_s43 loo 30.7)
+    less replaced   loo   5.4 [  3.6,   7.3]  few   3.9 [  1.4,   6.5]  new  10.0 [  7.1,  13.0]  unseen   7.5 [  6.1,   8.8]    (replaced loo 31.2)
+    less added      loo  10.0 [  8.0,  12.1]  few   8.3 [  5.8,  10.7]  new   5.2 [  2.2,   8.1]  unseen   2.8 [  1.4,   4.2]    (added loo 26.6)

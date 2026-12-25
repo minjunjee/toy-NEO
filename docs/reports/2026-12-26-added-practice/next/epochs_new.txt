@@ -1,0 +1,14 @@
+unseen-neo_on_arc_base_all6_s42-e330                       right 10.07%  one task 2.60  same word 0.214  any 0.120  word less any 0.094 [0.075, 0.114]  share of what one task has 3.8%  codes used 511
+unseen-neo_on_arc_base_all6_s43-e330                       right  8.93%  one task 2.55  same word 0.215  any 0.111  word less any 0.104 [0.081, 0.131]  share of what one task has 4.2%  codes used 511
+unseen-neo_on_arc_base_k128_s42-e330                       right  6.03%  one task 3.41  same word 0.314  any 0.184  word less any 0.130 [0.103, 0.161]  share of what one task has 4.0%  codes used 128
+unseen-neo_on_arc_base_k2048_s42-e330                      right  8.27%  one task 2.27  same word 0.079  any 0.033  word less any 0.047 [0.035, 0.058]  share of what one task has 2.1%  codes used 1546
+unseen-neo_on_arc_base_rules25_s42-e330                    right  8.67%  one task 2.71  same word 0.116  any 0.053  word less any 0.064 [0.049, 0.083]  share of what one task has 2.4%  codes used 490
+unseen-neo_on_arc_base_s42-e330                            right  6.54%  one task 2.83  same word 0.135  any 0.065  word less any 0.070 [0.054, 0.087]  share of what one task has 2.5%  codes used 492
+unseen-neo_on_arc_base_spliced_off_all6_s42-e330           right 11.06%  one task 2.68  same word 0.214  any 0.106  word less any 0.109 [0.085, 0.136]  share of what one task has 4.2%  codes used 511
+unseen-neo_on_arc_base_spliced_off_bank_all6_s42-e330      right 15.07%  one task 2.74  same word 0.231  any 0.121  word less any 0.110 [0.081, 0.142]  share of what one task has 4.2%  codes used 511
+unseen-neo_on_arc_base_spliced_off_bank_all6_s43-e330      right 15.14%  one task 2.67  same word 0.235  any 0.111  word less any 0.125 [0.095, 0.155]  share of what one task has 4.9%  codes used 512
+unseen-neo_on_arc_base_spliced_off_practice_s42-e330       right 10.44%  one task 2.81  same word 0.158  any 0.056  word less any 0.102 [0.075, 0.131]  share of what one task has 3.7%  codes used 470
+unseen-neo_on_arc_rearc_all6_s42-e150                      right 13.71%  one task 2.43  same word 0.203  any 0.114  word less any 0.088 [0.069, 0.108]  share of what one task has 3.8%  codes used 510
+unseen-neo_on_arc_rearc_all6_s43-e150                      right 13.23%  one task 2.47  same word 0.224  any 0.129  word less any 0.096 [0.076, 0.118]  share of what one task has 4.1%  codes used 512
+unseen-neo_on_arc_rearc_bank_all6_s42-e150                 right 15.77%  one task 2.55  same word 0.219  any 0.127  word less any 0.092 [0.070, 0.115]  share of what one task has 3.8%  codes used 512
+unseen-neo_on_arc_rearc_bank_all6_s42-e200                 right 17.31%  one task 2.44  same word 0.224  any 0.126  word less any 0.098 [0.078, 0.119]  share of what one task has 4.2%  codes used 508
