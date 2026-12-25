@@ -1,0 +1,50 @@
+{
+ "run": "neo_on_arc_rearc_s42",
+ "works": 282,
+ "the same first codes: A's rule, pairs with half or more": {
+  "%": 4.6,
+  "95%": [
+   0.8,
+   9.8
+  ],
+  "n": 130,
+  "tasks": 79
+ },
+ "the same first codes: B's own answer, pairs with half or more": {
+  "%": 78.0,
+  "95%": [
+   69.6,
+   85.7
+  ],
+  "n": 168,
+  "tasks": 84
+ },
+ "other first codes: A's rule, pairs with half or more": {
+  "%": 13.3,
+  "95%": [
+   10.3,
+   16.4
+  ],
+  "n": 458,
+  "tasks": 457
+ },
+ "other first codes: B's own answer, pairs with half or more": {
+  "%": 1.2,
+  "95%": [
+   0.5,
+   2.0
+  ],
+  "n": 600,
+  "tasks": 599
+ },
+ "unrelated grids: A's rule, grids right": {
+  "%": 13.0,
+  "95%": [
+   10.4,
+   15.7
+  ],
+  "n": 2924,
+  "tasks": 268
+ },
+ "seconds": 167
+}

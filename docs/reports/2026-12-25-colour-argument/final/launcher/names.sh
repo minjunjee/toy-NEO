@@ -1,0 +1,88 @@
+#!/bin/bash
+# mdlarc_neo_program_run.sh <name> <GPU 0-3> <setting: base|rearc> <program: codes|vectors> [codebook entries] [code dimensions] [programs a pair] [epochs] [skip evals 0|1] [batch] [accumulation] [training seed]
+# One training and evaluation of NEO on ARC (docs/reports/2026-12-23-neo-on-arc-design.md) in the modified copy mdlARC_neo_program:
+# a demonstration pair is read alone, its end state is written as a program of one code (or of PROGRAM_CODES, below) for each of the six
+# loop iterations, and the test side reads the code of its iteration and nothing else of the demonstrations.
+#   base    the RE-ARC-free author setting (specs/data_squeeze/arc1_d384x6.json): 907 tasks with answers and the demonstrations of
+#           the 400 evaluation tasks; the run it is compared with is neo_once_base
+#   rearc   the best author setting (configs/arc_mdl/repro_rearc_b16.json) on the files of repro_rearc; compared with neo_once_rearc
+# Both comparison runs pass one free vector a pair. The evaluation is votes over 80 views without likelihood re-ranking, as there.
+# With fewer epochs than the setting's 330 the schedule is still that of a whole run of that many epochs. VIEWS=2 in the environment
+# decodes 2 views instead of 80 and BESIDE=1 lets the run start beside another one, both for a short test of the whole chain only; SOURCE names another copy of the code. The run is refused when the GPU has less memory free than it
+# will need: 55 GiB (base) or 44 GiB (rearc) to train, scaled with the batch, and 57 GiB to decode 80 views (the comparison runs peaked at 53.5 and
+# 52.9 GiB there), whichever is more. PROGRAM_WRITE=executed takes a quarter more to train.
+# More than one program a pair: each of the pair's last <programs a pair> tokens writes one, and the run it is compared with is
+# neo_once_tail<programs a pair>_base.
+# OUTPUT_RULES=0.25 in the environment puts one more operation, a turn or an exchange of two colours, on all outputs of that share of the
+# training sequences (src/output_rules.py); 0 unless set, and with base only for now. The switches of the run are written to specs/neo/<name>.environment.json.
+# Other forms of the program, with SOURCE=mdlARC_neo_next and named in the environment (src/common.py says what they mean):
+#   PROGRAM_READ=all                    every iteration reads all codes at once: a model with a codebook and no program
+#   PROGRAM_READ=all PROGRAM_LENGTH=1   one code a pair, as in latent action models
+#   PROGRAM_WRITE=each                  code t is chosen after iteration t of the pair's own pass, which reads the codes before it
+#   PROGRAM_WRITE=each PROGRAM_FEED=blank   the same without reading them
+# and with SOURCE=mdlARC_neo_exec:
+#   PROGRAM_WRITE=executed              the codes so far are run on the pair itself, and the next one reads the output tokens they do not give yet
+#   PROGRAM_WRITE=executed PROGRAM_LEFT=random   the control: as many output tokens, drawn at random and without the run's own answer
+#   PROGRAM_SLOTS=16 and PROGRAM_WRITE_LOOPS=6   how many of those tokens a code reads, and how many iterations each run on the pair has
+# and with SOURCE=mdlARC_neo_added, together with SPLICED:
+#   SPLICED_ADD=1                       the changed sequences stand beside the ordinary ones and no longer in their places, so that no question of a task is lost; about 16% (rearc) and
+#                                       25% (base) more tokens. The name has to contain _added
+#   SPLICED_ADD_WEIGHT=0.5              what a token of theirs weighs in the loss against an ordinary one; 1 unless set
+# and with SOURCE=mdlARC_neo_parts, together with BANK:
+#   PARTS=list TWO_GRIDS=24 PARTS_SHARE=0.14   24 questions about halves of ARC rules beside every batch (a choice alone, an act alone, what stands between), 14% of the answers' loss
+#                                       (src/parts_practice.py); about 37% more tokens. The name has to contain choice_then_act
+#   PARTS=told TWO_GRIDS=18 PARTS_SHARE=0.14   the control: the same rules in one go, told the same. The name has to contain told
+# and with SOURCE=mdlARC_neo_slots:
+#   PROGRAM_CODES=2                     every iteration reads 2 codes of the one codebook, each written by the matrix of its slot, added up. The name has to contain
+#                                       slots2 (and with PROGRAM_CODES unset it must not contain "slots"). Not to be mixed up with PROGRAM_SLOTS above.
+# and with SOURCE=mdlARC_neo_argument:
+#   ARGUMENT=colour ARGUMENT_CARRY=1    besides its code every place of a program names one of the ten colours or none, and iteration t reads both; in that share of the training sequences the
+#                                       demonstrations are read in another recolouring than the question and the colours are carried over (src/carried_programs.py). The name has to
+#                                       contain _colour, and _carried; with ARGUMENT_CARRY=0, which has to be said, it must not contain _carried
+#   ARGUMENT_WHOLE=1                    with ARGUMENT_CARRY, the control: the question is recoloured as the demonstrations are and nothing is carried over. The name has to contain
+#                                       _recoloured and not _carried
+#   ARGUMENT_PRICE=0.001                what naming a colour costs in the loss; 0.001 unless set
+set -e
+unset ${!MDLARC_NEO_@}      # a switch left over in the calling shell would pass every check below and train something the name does not say; the switches of a run are set at the end
+[ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
+[ "$3" = base ] || [ "$3" = rearc ] || { echo "setting base or rearc"; exit 1; }
+[ "$4" = codes ] || [ "$4" = vectors ] || { echo "program codes or vectors"; exit 1; }
+U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31)
+E=/data/minjun_dev/toy-NEO/arc/external; R=/data/minjun_dev/toy-NEO/runs_mdlarc; W=$E/mdl_work/$1; A=$E/mdl_work/repro_rearc/assets
+
+# The memory of a GPU under evaluation swings by tens of GiB, so a single reading says little; ask who holds it as well.
+[ -n "$BESIDE" ] || for P in $(pgrep -u "$(id -u)" -f "launch_run.py --config"); do grep -qz "^CUDA_VISIBLE_DEVICES=${U[$2]}" /proc/$P/environ 2>/dev/null && { echo "GPU $2 is held by pid $P"; exit 1; }; done
+[[ $1 == *rules* && ! ${OUTPUT_RULES:-0} =~ [1-9] ]] && { echo "$1 is named for the output rules, but OUTPUT_RULES is not set"; exit 1; }
+if [[ $1 == *spliced* ]]; then [[ ${SPLICED:-0} =~ [1-9] ]] || { echo "$1 is named for spliced programs, but SPLICED is not set"; exit 1; }
+else [ -z "$SPLICED$SPLICED_PLACE" ] || { echo "SPLICED or SPLICED_PLACE is set, but the name $1 does not say spliced"; exit 1; }; fi
+if [[ $1 == *spliced_off* ]]; then [ "$SPLICED_PLACE" = off ] || { echo "$1 is named for the control, but SPLICED_PLACE is not off"; exit 1; }
+else [ "$SPLICED_PLACE" != off ] || { echo "SPLICED_PLACE=off is the control, but the name $1 does not say spliced_off"; exit 1; }; fi
+if [[ $1 == *_past* ]]; then [ "$PROGRAM_PAST" = 1 ] || { echo "$1 is named for the codes before, but PROGRAM_PAST is not 1"; exit 1; }
+else [ -z "$PROGRAM_PAST" ] || { echo "PROGRAM_PAST is set, but the name $1 does not say past"; exit 1; }; fi
+if [[ $1 == *_bank* ]]; then [[ ${BANK:-0} =~ ^[1-9][0-9]*$ ]] || { echo "$1 is named for the bank, but BANK is not a number of questions a batch"; exit 1; }
+else [ -z "$BANK" ] || { echo "BANK is set, but the name $1 does not say bank"; exit 1; }; fi
+if [[ $1 == *choice_then_act* ]]; then [ "$PARTS" = list ] || { echo "$1 is named for halves asked apart, but PARTS is not list"; exit 1; }
+elif [[ $1 == *_told* ]]; then [ "$PARTS" = told ] || { echo "$1 is named for the control that is told the halves, but PARTS is not told"; exit 1; }
+else [ -z "$PARTS$PARTS_SHARE$TWO_GRIDS" ] || { echo "PARTS, PARTS_SHARE or TWO_GRIDS is set, but the name $1 says neither choice_then_act nor told"; exit 1; }; fi
+if [ -n "$PARTS" ]; then [[ ${TWO_GRIDS:-0} =~ ^[1-9][0-9]*$ && $PARTS_SHARE =~ ^0?\.[0-9]*[1-9][0-9]*$ ]] || { echo "PARTS needs TWO_GRIDS, a number of questions a batch, and PARTS_SHARE between 0 and 1"; exit 1; }; fi
+if [[ $1 == *_practice* ]]; then [[ ${PRACTICE:-0} =~ [1-9] ]] || { echo "$1 is named for practice, but PRACTICE is not set"; exit 1; }
+else [ -z "$PRACTICE$PRACTICE_WEIGHT$SPLICED_FROM$SPLICED_KINDS" ] || { echo "PRACTICE, PRACTICE_WEIGHT, SPLICED_FROM or SPLICED_KINDS is set, but the name $1 does not say practice"; exit 1; }; fi
+if [[ $1 == *_added* ]]; then [ "$SPLICED_ADD" = 1 ] || { echo "$1 is named for added sequences, but SPLICED_ADD is not 1"; exit 1; }
+else [ -z "$SPLICED_ADD$SPLICED_ADD_WEIGHT" ] || { echo "SPLICED_ADD or SPLICED_ADD_WEIGHT is set, but the name $1 does not say _added"; exit 1; }; fi
+if [[ $1 == *_colour* ]]; then [ "$ARGUMENT" = colour ] && [[ $ARGUMENT_CARRY =~ ^(0(\.[0-9]+)?|1(\.0+)?)$ ]] || { echo "$1 is named for a colour beside every code, but ARGUMENT is not colour or ARGUMENT_CARRY not a share"; exit 1; }
+else [ -z "$ARGUMENT$ARGUMENT_CARRY$ARGUMENT_PRICE$ARGUMENT_WHOLE" ] || { echo "ARGUMENT, ARGUMENT_CARRY, ARGUMENT_PRICE or ARGUMENT_WHOLE is set, but the name $1 does not say _colour"; exit 1; }; fi
+if [[ $1 == *_recoloured* ]]; then [ "$ARGUMENT_WHOLE" = 1 ] && [[ $ARGUMENT_CARRY =~ [1-9] ]] || { echo "$1 is named for the control, but ARGUMENT_WHOLE is not 1 or ARGUMENT_CARRY not above 0"; exit 1; }
+else [ -z "$ARGUMENT_WHOLE" ] || { echo "ARGUMENT_WHOLE is set, but the name $1 does not say _recoloured"; exit 1; }; fi
+if [[ $1 == *_carried* ]]; then [[ $ARGUMENT_CARRY =~ [1-9] && -z $ARGUMENT_WHOLE ]] || { echo "$1 is named for carried programs, but ARGUMENT_CARRY is 0 or not set, or ARGUMENT_WHOLE is set"; exit 1; }
+else [[ ! $ARGUMENT_CARRY =~ [1-9] || -n $ARGUMENT_WHOLE ]] || { echo "ARGUMENT_CARRY is set, but the name $1 does not say _carried"; exit 1; }; fi
+if [ -n "$SPLICED_ADD" ]; then
+  [[ ${SPLICED:-0} =~ [1-9] ]] && [ "${PROGRAM_WRITE:-end}" = end ] || { echo "SPLICED_ADD=1 needs SPLICED and PROGRAM_WRITE=end"; exit 1; }
+fi
+if [ -n "$PROGRAM_CODES" ]; then
+  [[ $PROGRAM_CODES =~ ^[1-9][0-9]*$ ]] || { echo "PROGRAM_CODES is a number of codes an iteration, not '$PROGRAM_CODES'"; exit 1; }
+  [[ $1 =~ slots([0-9]+) && ${BASH_REMATCH[1]} = "$PROGRAM_CODES" && ${1/slots$PROGRAM_CODES/} != *slots* ]] || { echo "PROGRAM_CODES=$PROGRAM_CODES is set, but the name $1 does not say slots$PROGRAM_CODES"; exit 1; }
+else [[ $1 != *slots* ]] || { echo "$1 is named for several codes an iteration, but PROGRAM_CODES is not set"; exit 1; }; fi
+if [ "${PROGRAM_CODES:-1}" != 1 ]; then
+  [ "${PROGRAM_READ:-step}" = step ] && [ "${PROGRAM_WRITE:-end}" = end ] && [ -z "$PROGRAM_PAST" ] && [ "${7:-1}" = 1 ] || { echo "PROGRAM_CODES=$PROGRAM_CODES needs PROGRAM_READ=step, PROGRAM_WRITE=end, no PROGRAM_PAST and 1 as <programs a pair>"; exit 1; }
+fi
+echo "accepted"

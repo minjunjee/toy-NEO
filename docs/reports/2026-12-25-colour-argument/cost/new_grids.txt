@@ -1,0 +1,97 @@
+answers a run {'NEO 42': 3200, 'NEO 43': 1600, 'vectors 42': 1600, 'vectors 43': 1600, 'all six 42': 1600, 'NEO best': 1600, 'one vector best': 1600}
+
+(1) share of ALL answers, tasks weighted alike; then as % of the wrong ones; then tasks with at least one, with at least half of the grids
+  NEO 42           right 14.2 [12.2, 16.2] size 59.7 [55.9, 63.5] new 1.0 [0.4, 1.7] painted 1.3 [0.7, 2.0] write 1.4 [0.8, 2.2] all 2.2 [1.3, 3.3] rule 1.9 [1.2, 2.8]
+                   of 2745 wrong: new 1.2  painted 1.5  write 1.7  all 2.6  rule 2.3 | write, all or rule 4.1 | of 1187 wrong where the rule names a colour: new 2.7  painted 2.7  write 3.0  all 4.0  rule 5.2 | tasks write 23  all 34  rule 30
+  NEO 43           right 15.2 [12.7, 17.7] size 58.8 [54.7, 62.6] new 1.0 [0.4, 1.7] painted 1.0 [0.4, 1.8] write 1.1 [0.5, 1.9] all 1.8 [0.9, 2.8] rule 2.2 [1.3, 3.4]
+                   of 1357 wrong: new 1.2  painted 1.2  write 1.3  all 2.1  rule 2.7 | write, all or rule 3.5 | of 576 wrong where the rule names a colour: new 2.8  painted 2.6  write 3.0  all 4.0  rule 6.2 | tasks write 11  all 18  rule 23
+  vectors 42       right 20.4 [17.7, 23.2] size 55.1 [51.2, 58.8] new 0.7 [0.2, 1.4] painted 0.8 [0.3, 1.5] write 0.9 [0.4, 1.6] all 1.6 [0.8, 2.5] rule 1.7 [0.8, 2.6]
+                   of 1274 wrong: new 0.9  painted 1.0  write 1.2  all 2.0  rule 2.1 | write, all or rule 3.3 | of 530 wrong where the rule names a colour: new 2.1  painted 1.9  write 2.3  all 3.4  rule 5.1 | tasks write 10  all 16  rule 16
+  vectors 43       right 22.6 [19.7, 25.4] size 53.1 [49.1, 56.9] new 1.0 [0.4, 1.6] painted 1.4 [0.8, 2.1] write 1.5 [0.8, 2.2] all 2.1 [1.2, 3.0] rule 2.1 [1.2, 2.9]
+                   of 1239 wrong: new 1.3  painted 1.8  write 1.9  all 2.7  rule 2.7 | write, all or rule 4.1 | of 507 wrong where the rule names a colour: new 3.2  painted 3.2  write 3.6  all 4.7  rule 6.5 | tasks write 18  all 23  rule 24
+  all six 42       right 18.1 [15.4, 20.8] size 56.5 [52.6, 60.3] new 1.3 [0.5, 2.3] painted 1.5 [0.7, 2.5] write 1.6 [0.8, 2.6] all 1.9 [0.9, 3.0] rule 2.4 [1.4, 3.5]
+                   of 1310 wrong: new 1.6  painted 1.8  write 1.9  all 2.3  rule 2.9 | write, all or rule 4.0 | of 565 wrong where the rule names a colour: new 3.7  painted 3.5  write 3.7  all 4.2  rule 6.7 | tasks write 14  all 16  rule 21
+  NEO best         right 69.2 [65.2, 72.8] size 24.4 [21.2, 28.0] new 4.4 [2.7, 6.2] painted 4.5 [2.8, 6.4] write 4.6 [2.9, 6.5] all 5.6 [3.8, 7.8] rule 6.7 [4.8, 8.9]
+                   of 493 wrong: new 14.2  painted 14.6  write 15.0  all 18.3  rule 21.7 | write, all or rule 24.5 | of 287 wrong where the rule names a colour: new 24.4  painted 24.7  write 25.4  all 30.0  rule 37.3 | tasks write 28  all 35  rule 47
+  one vector best  right 78.1 [74.9, 81.3] size 16.2 [13.5, 18.9] new 1.1 [0.3, 1.9] painted 1.2 [0.4, 2.1] write 1.3 [0.5, 2.2] all 1.4 [0.6, 2.2] rule 1.8 [0.9, 2.8]
+                   of 350 wrong: new 4.9  painted 5.7  write 6.0  all 6.3  rule 8.3 | write, all or rule 11.1 | of 165 wrong where the rule names a colour: new 10.3  painted 10.9  write 11.5  all 12.7  rule 17.6 | tasks write 11  all 13  rule 19
+
+    chance for `rule`: the wrong answer of another grid of the same task or of another task, of the same size
+  NEO 42           {'another task': '14 of 1080', 'same task': '12 of 86'}
+  NEO 43           {'another task': '4 of 465', 'same task': '3 of 30'}
+  vectors 42       {'another task': '4 of 411', 'same task': '4 of 32'}
+  vectors 43       {'another task': '6 of 400', 'same task': '3 of 26'}
+  all six 42       {'another task': '7 of 451', 'same task': '3 of 27'}
+  NEO best         {'another task': '5 of 156', 'same task': '7 of 27'}
+  one vector best  {'another task': '3 of 68', 'same task': '0 of 14'}
+
+    right if every answer that passes is mended, points:  {'NEO 42': {'new': '+1.0', 'painted': '+1.3', 'write': '+1.4', 'all': '+2.2', 'rule': '+1.9'}, 'NEO 43': {'new': '+1.0', 'painted': '+1.0', 'write': '+1.1', 'all': '+1.8', 'rule': '+2.2'}, 'vectors 42': {'new': '+0.7', 'painted': '+0.8', 'write': '+0.9', 'all': '+1.6', 'rule': '+1.7'}, 'vectors 43': {'new': '+1.0', 'painted': '+1.4', 'write': '+1.5', 'all': '+2.1', 'rule': '+2.1'}, 'all six 42': {'new': '+1.3', 'painted': '+1.5', 'write': '+1.6', 'all': '+1.9', 'rule': '+2.4'}, 'NEO best': {'new': '+4.4', 'painted': '+4.5', 'write': '+4.6', 'all': '+5.6', 'rule': '+6.7'}, 'one vector best': {'new': '+1.1', 'painted': '+1.2', 'write': '+1.3', 'all': '+1.4', 'rule': '+1.8'}}
+
+(2) new grids, right %, by what the rule names (background left out), and by group of the demonstrations
+  NEO 42 against vectors 42
+    names no colour                              232 tasks  15.9  19.8  gap       3.9 [1.5, 6.5]  points  2.25 =   38%
+    names one, new in the output                  81 tasks  14.8  28.1  gap     13.3 [8.6, 18.5]  points  2.69 =   45%
+    names one, already in the input               25 tasks  16.0  17.0  gap      1.0 [-4.0, 6.0]  points  0.06 =    1%
+    names two or more, two or more new            28 tasks   5.4  15.2  gap      9.8 [2.7, 17.9]  points  0.69 =   12%
+    names two or more, one new                    24 tasks  12.5  14.6  gap      2.1 [-4.2, 8.3]  points  0.12 =    2%
+    names two or more, all in the input           10 tasks   2.5   7.5  gap      5.0 [0.0, 15.0]  points  0.12 =    2%
+    everything                                   400 tasks  14.4  20.4  gap       5.9 [3.9, 7.9]  points  5.94 =  100%
+    demonstrations: 0                            217 tasks  15.9  18.7  gap       2.8 [0.2, 5.3]  points  1.50 =   25%
+    demonstrations: 0 told apart                  48 tasks  14.1  21.9  gap      7.8 [2.6, 13.0]  points  0.94 =   16%
+    demonstrations: 1                            102 tasks  14.5  25.5  gap     11.0 [7.1, 15.2]  points  2.81 =   47%
+    demonstrations: 2+                            33 tasks   5.3  13.6  gap      8.3 [2.3, 15.2]  points  0.69 =   12%
+  NEO 43 against vectors 43
+    names no colour                              232 tasks  15.8  21.1  gap       5.3 [2.9, 7.5]  points  3.06 =   42%
+    names one, new in the output                  81 tasks  18.5  29.6  gap     11.1 [6.2, 16.4]  points  2.25 =   31%
+    names one, already in the input               25 tasks  16.0  24.0  gap      8.0 [0.0, 15.0]  points  0.50 =    7%
+    names two or more, two or more new            28 tasks   4.5  17.9  gap     13.4 [5.4, 22.3]  points  0.94 =   13%
+    names two or more, one new                    24 tasks   6.2  16.7  gap     10.4 [3.1, 17.7]  points  0.62 =    8%
+    names two or more, all in the input           10 tasks  22.5  22.5  gap    0.0 [-12.5, 10.0]  points  0.00 =    0%
+    everything                                   400 tasks  15.2  22.6  gap       7.4 [5.4, 9.4]  points  7.38 =  100%
+    demonstrations: 0                            217 tasks  14.6  20.9  gap       6.2 [3.7, 9.0]  points  3.38 =   46%
+    demonstrations: 0 told apart                  48 tasks  20.8  23.4  gap      2.6 [-0.5, 5.7]  points  0.31 =    4%
+    demonstrations: 1                            102 tasks  17.4  27.9  gap     10.5 [5.9, 15.2]  points  2.69 =   36%
+    demonstrations: 2+                            33 tasks   3.8  15.9  gap     12.1 [5.3, 20.5]  points  1.00 =   14%
+  NEO best against one vector best
+    names no colour                              232 tasks  77.8  80.1  gap      2.3 [-0.3, 4.8]  points  1.31 =   15%
+    names one, new in the output                  81 tasks  78.4  86.4  gap      8.0 [2.2, 14.2]  points  1.62 =   18%
+    names one, already in the input               25 tasks  59.0  64.0  gap     5.0 [-4.0, 14.0]  points  0.31 =    3%
+    names two or more, two or more new            28 tasks  17.9  67.9  gap    50.0 [36.6, 63.4]  points  3.50 =   39%
+    names two or more, one new                    24 tasks  37.5  66.7  gap    29.2 [17.7, 42.7]  points  1.75 =   20%
+    names two or more, all in the input           10 tasks  40.0  57.5  gap   17.5 [-10.0, 45.0]  points  0.44 =    5%
+    everything                                   400 tasks  69.2  78.1  gap      8.9 [6.3, 11.9]  points  8.94 =  100%
+    demonstrations: 0                            217 tasks  74.7  77.0  gap      2.3 [-0.5, 5.1]  points  1.25 =   14%
+    demonstrations: 0 told apart                  48 tasks  76.0  84.4  gap      8.3 [1.6, 15.6]  points  1.00 =   11%
+    demonstrations: 1                            102 tasks  71.8  81.6  gap      9.8 [4.7, 15.2]  points  2.50 =   28%
+    demonstrations: 2+                            33 tasks  15.2  65.9  gap    50.8 [38.6, 62.9]  points  4.19 =   47%
+  all six 42 against vectors 42
+    names no colour                              232 tasks  19.7  19.8  gap      0.1 [-1.9, 2.4]  points  0.06 =    3%
+    names one, new in the output                  81 tasks  22.8  28.1  gap       5.2 [2.2, 9.0]  points  1.06 =   47%
+    names one, already in the input               25 tasks  13.0  17.0  gap     4.0 [-3.0, 11.0]  points  0.25 =   11%
+    names two or more, two or more new            28 tasks   4.5  15.2  gap     10.7 [4.5, 17.9]  points  0.75 =   33%
+    names two or more, one new                    24 tasks  11.5  14.6  gap     3.1 [-4.2, 10.4]  points  0.19 =    8%
+    names two or more, all in the input           10 tasks  10.0   7.5  gap     -2.5 [-7.5, 0.0]  points -0.06 =   -3%
+    everything                                   400 tasks  18.1  20.4  gap       2.2 [0.6, 3.9]  points  2.25 =  100%
+    demonstrations: 0                            217 tasks  18.4  18.7  gap      0.2 [-2.1, 2.5]  points  0.12 =    6%
+    demonstrations: 0 told apart                  48 tasks  20.8  21.9  gap      1.0 [-2.6, 5.2]  points  0.12 =    6%
+    demonstrations: 1                            102 tasks  20.6  25.5  gap       4.9 [1.7, 8.1]  points  1.25 =   56%
+    demonstrations: 2+                            33 tasks   4.5  13.6  gap      9.1 [3.8, 15.2]  points  0.75 =   33%
+
+  mean of two seeds, NEO base against six vectors, the same grids
+    names no colour                              232 tasks  15.9  20.5  gap       4.6 [2.8, 6.5]  points  2.66 =   40%
+    names one, new in the output                  81 tasks  16.7  28.9  gap     12.2 [8.2, 16.5]  points  2.47 =   37%
+    names one, already in the input               25 tasks  16.0  20.5  gap      4.5 [-0.5, 9.0]  points  0.28 =    4%
+    names two or more, any new                    52 tasks   7.0  16.1  gap      9.1 [4.6, 14.2]  points  1.19 =   18%
+    names two or more, all in the input           10 tasks  12.5  15.0  gap     2.5 [-6.2, 11.2]  points  0.06 =    1%
+    everything                                   400 tasks  14.8  21.5  gap       6.7 [5.0, 8.3]  points  6.66 =  100%
+    demonstrations: 0                            217 tasks  15.3  19.8  gap       4.5 [2.5, 6.6]  points  2.44 =   37%
+    demonstrations: 0 told apart                  48 tasks  17.4  22.7  gap       5.2 [1.8, 8.6]  points  0.62 =    9%
+    demonstrations: 1                            102 tasks  15.9  26.7  gap     10.8 [7.2, 14.3]  points  2.75 =   41%
+    demonstrations: 2+                            33 tasks   4.5  14.8  gap     10.2 [4.5, 17.8]  points  0.84 =   13%
+    points of the gap, 95% over tasks: names a colour 4.00 [2.84, 5.28] | names none 2.66 [1.47, 3.81] | demonstrations show a new colour 3.59 [2.50, 4.84]
+    mended by new: NEO +0.97 [0.38, 1.66], six vectors +0.84 [0.34, 1.47], difference 0.12 [-0.41, 0.69]
+    mended by painted: NEO +1.16 [0.53, 1.88], six vectors +1.09 [0.56, 1.72], difference 0.06 [-0.56, 0.69]
+    mended by write: NEO +1.25 [0.59, 2.00], six vectors +1.22 [0.66, 1.91], difference 0.03 [-0.59, 0.62]
+    mended by all: NEO +1.84 [1.00, 2.78], six vectors +1.81 [1.06, 2.69], difference 0.03 [-0.66, 0.72]
+    mended by rule: NEO +2.06 [1.22, 2.97], six vectors +1.88 [1.09, 2.69], difference 0.19 [-0.41, 0.75]
+    mended by any of write, all, rule: NEO +3.09 [2.03, 4.25], six vectors +2.91 [1.94, 3.94], difference 0.19 [-0.59, 1.00]

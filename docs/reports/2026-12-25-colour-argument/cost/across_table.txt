@@ -1,0 +1,41 @@
+neo_on_arc_base_all6_s42-end
+  one colour, the background         5 tasks; own pairs right in p1 and p2   5: colour with another name in p1 (5): right across 80, in the colours of p1 40
+  one colour, new in every output   75 tasks; own pairs right in p1 and p2  72: colour with another name in p1 (65): right across 2, in the colours of p1 92
+  one colour, in every input        21 tasks; own pairs right in p1 and p2  21: colour with another name in p1 (20): right across 85, in the colours of p1 18
+  one colour, in some inputs         5 tasks; own pairs right in p1 and p2   5: colour with another name in p1 (5): right across 20, in the colours of p1 80
+neo_on_arc_base_s42-end
+  one colour, the background         5 tasks; own pairs right in p1 and p2   5: colour with another name in p1 (5): right across 80, in the colours of p1 40
+  one colour, new in every output   75 tasks; own pairs right in p1 and p2  71: colour with another name in p1 (64): right across 2, in the colours of p1 95
+  one colour, in every input        21 tasks; own pairs right in p1 and p2  19: colour with another name in p1 (18): right across 89, in the colours of p1 22
+  one colour, in some inputs         5 tasks; own pairs right in p1 and p2   5: colour with another name in p1 (5): right across 20, in the colours of p1 80
+neo_on_arc_base_s42-epoch050
+  one colour, the background         5 tasks; own pairs right in p1 and p2   2: colour with another name in p1 (2): right across 100, in the colours of p1 50
+  one colour, new in every output   75 tasks; own pairs right in p1 and p2  15: colour with another name in p1 (14): right across 0, in the colours of p1 86
+  one colour, in every input        21 tasks; own pairs right in p1 and p2   0: colour with another name in p1 (0): right across -, in the colours of p1 -
+  one colour, in some inputs         5 tasks; own pairs right in p1 and p2   1: colour with another name in p1 (1): right across 0, in the colours of p1 100
+neo_on_arc_base_s42-epoch100
+  one colour, the background         5 tasks; own pairs right in p1 and p2   1: colour with another name in p1 (1): right across 100, in the colours of p1 0
+  one colour, new in every output   75 tasks; own pairs right in p1 and p2  29: colour with another name in p1 (26): right across 0, in the colours of p1 88
+  one colour, in every input        21 tasks; own pairs right in p1 and p2   7: colour with another name in p1 (7): right across 71, in the colours of p1 0
+  one colour, in some inputs         5 tasks; own pairs right in p1 and p2   3: colour with another name in p1 (3): right across 33, in the colours of p1 67
+neo_on_arc_base_s43-end
+  one colour, the background         5 tasks; own pairs right in p1 and p2   5: colour with another name in p1 (5): right across 80, in the colours of p1 40
+  one colour, new in every output   75 tasks; own pairs right in p1 and p2  72: colour with another name in p1 (65): right across 0, in the colours of p1 92
+  one colour, in every input        21 tasks; own pairs right in p1 and p2  19: colour with another name in p1 (18): right across 89, in the colours of p1 18
+  one colour, in some inputs         5 tasks; own pairs right in p1 and p2   5: colour with another name in p1 (5): right across 20, in the colours of p1 80
+neo_on_arc_base_vectors_s42-end
+  one colour, the background         5 tasks; own pairs right in p1 and p2   5: colour with another name in p1 (5): right across 80, in the colours of p1 40
+  one colour, new in every output   75 tasks; own pairs right in p1 and p2  71: colour with another name in p1 (64): right across 0, in the colours of p1 91
+  one colour, in every input        21 tasks; own pairs right in p1 and p2  21: colour with another name in p1 (20): right across 75, in the colours of p1 27
+  one colour, in some inputs         5 tasks; own pairs right in p1 and p2   5: colour with another name in p1 (5): right across 20, in the colours of p1 80
+neo_on_arc_rearc_s42-end
+  one colour, the background         5 tasks; own pairs right in p1 and p2   4: colour with another name in p1 (4): right across 75, in the colours of p1 50
+  one colour, new in every output   75 tasks; own pairs right in p1 and p2  53: colour with another name in p1 (48): right across 0, in the colours of p1 96
+  one colour, in every input        21 tasks; own pairs right in p1 and p2  10: colour with another name in p1 (10): right across 80, in the colours of p1 20
+  one colour, in some inputs         5 tasks; own pairs right in p1 and p2   2: colour with another name in p1 (2): right across 0, in the colours of p1 100
+neo_on_arc_base_all6_s42-end | different codes at a place, 64 recolourings: [124, 134, 142, 120, 170, 107] all places 510 | tasks that name no colour 485 | tasks that name one 496 | own colours only 478 | codes that change when the named colour does (rules that name one): 3.39
+neo_on_arc_base_s42-end | different codes at a place, 64 recolourings: [305, 303, 298, 297, 227, 138] all places 447 | tasks that name no colour 322 | tasks that name one 312 | own colours only 363 | codes that change when the named colour does (rules that name one): 4.0
+neo_on_arc_base_s42-epoch050 | different codes at a place, 64 recolourings: [242, 305, 382, 428, 392, 289] all places 512 | tasks that name no colour 508 | tasks that name one 506 | own colours only 422 | codes that change when the named colour does (rules that name one): 4.06
+neo_on_arc_base_s42-epoch100 | different codes at a place, 64 recolourings: [278, 299, 337, 359, 306, 182] all places 507 | tasks that name no colour 449 | tasks that name one 448 | own colours only 403 | codes that change when the named colour does (rules that name one): 3.24
+neo_on_arc_base_s43-end | different codes at a place, 64 recolourings: [320, 321, 312, 302, 298, 148] all places 451 | tasks that name no colour 326 | tasks that name one 278 | own colours only 361 | codes that change when the named colour does (rules that name one): 3.87
+neo_on_arc_rearc_s42-end | different codes at a place, 64 recolourings: [290, 298, 302, 336, 169, 107] all places 459 | tasks that name no colour 284 | tasks that name one 284 | own colours only 397 | codes that change when the named colour does (rules that name one): 1.96
