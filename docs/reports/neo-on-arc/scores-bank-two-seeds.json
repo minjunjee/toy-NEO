@@ -1,0 +1,111 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": 56.12,
+  "neo_on_arc_base_spliced_off_bank_all6_s43": 56.88,
+  "22 kinds practised": 56.5,
+  "all six": 55.69,
+  "NEO": 50.5,
+  "22 kinds, no codebook": 61.38
+ },
+ "runs": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": [
+   "neo_on_arc_base_spliced_off_bank_all6_s42"
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s43": [
+   "neo_on_arc_base_spliced_off_bank_all6_s43"
+  ],
+  "22 kinds practised": [
+   "neo_on_arc_base_spliced_off_bank_all6_s42",
+   "neo_on_arc_base_spliced_off_bank_all6_s43"
+  ],
+  "all six": [
+   "neo_on_arc_base_all6_s42",
+   "neo_on_arc_base_all6_s43"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "22 kinds, no codebook": [
+   "neo_on_arc_base_spliced_off_bank_all6_vectors_s42"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42 - neo_on_arc_base_spliced_off_bank_all6_s43": [
+   -0.75,
+   -3.88,
+   2.38
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s42 - 22 kinds practised": [
+   -0.38,
+   -1.94,
+   1.19
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s42 - all six": [
+   0.44,
+   -2.62,
+   3.44
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s42 - NEO": [
+   5.62,
+   2.44,
+   8.81
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s42 - 22 kinds, no codebook": [
+   -5.25,
+   -8.75,
+   -1.75
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s43 - 22 kinds practised": [
+   0.38,
+   -1.19,
+   1.94
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s43 - all six": [
+   1.19,
+   -1.81,
+   4.19
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s43 - NEO": [
+   6.38,
+   3.25,
+   9.56
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s43 - 22 kinds, no codebook": [
+   -4.5,
+   -8.0,
+   -1.25
+  ],
+  "22 kinds practised - all six": [
+   0.81,
+   -1.75,
+   3.38
+  ],
+  "22 kinds practised - NEO": [
+   6.0,
+   3.31,
+   8.75
+  ],
+  "22 kinds practised - 22 kinds, no codebook": [
+   -4.88,
+   -8.06,
+   -1.88
+  ],
+  "all six - NEO": [
+   5.19,
+   2.81,
+   7.62
+  ],
+  "all six - 22 kinds, no codebook": [
+   -5.69,
+   -8.94,
+   -2.62
+  ],
+  "NEO - 22 kinds, no codebook": [
+   -10.88,
+   -14.5,
+   -7.5
+  ]
+ }
+}
