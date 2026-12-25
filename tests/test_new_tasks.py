@@ -1,6 +1,7 @@
 """Can new tasks be solved with codes a run already has? (scripts/arc/lists/new_tasks.py, joined_rules.py, mdlarc_neo_kept.patch) The search against a made-up network whose codes mean something by
 construction: codes 1 to 4 name an act, code 6 a colour, code 5 nothing. A task that is a known one is found among the known programs, a known act with another colour only by putting two programs together, an
 unknown act with known codes only by the search over all codes, and what the network cannot do by nobody."""
+import argparse
 import gzip
 import json
 import random
@@ -129,6 +130,14 @@ def test_a_stopped_exam_goes_on_where_it_stood(says, tmp_path):
     assert [(q["best"], q["right"]) for q in again] == [(q["best"], q["right"]) for q in whole]
 
 
+def test_a_finished_exam_is_passed_by_unless_more_is_asked(tmp_path):
+    asked = lambda tasks, sweeps, steps: argparse.Namespace(tasks=tasks, sweeps=sweeps, steps=steps)  # noqa: E731
+    file = tmp_path / "new_tasks-joined-x.json"; assert not N.finished(file, asked(1, 0, 0))
+    file.write_text(json.dumps({"tasks": 195, "asked for": 400, "sweeps": 0, "steps": 0}))              # the quick exam
+    assert N.finished(file, asked(400, 0, 0)) and N.finished(file, asked(20, 0, 0)) and not N.finished(file, asked(400, 2, 150)) and not N.finished(file, asked(400, 0, 150))
+    file.write_text(json.dumps({"tasks": 195, "sweeps": 2, "steps": 150})); assert not N.finished(file, asked(400, 2, 150))     # written before the number was
+
+
 def test_a_task_that_a_known_program_explains_is_not_searched_further(says):
     e = Network(); x, went = N.Exam(e, known_of(e, [3])), []
     x.any_codes = lambda Q, sweeps: went.extend(q["task"] for q in Q)
@@ -147,6 +156,9 @@ def test_two_parts_of_known_acts_are_joined_wherever_the_first_part_ends(says):
     Q = [task(f"new{a}", 1000 + 40 * a + b, b % 10, parents=(f"t{a:02d}", f"t{b:02d}")) for a, b in ((1, 2), (3, 14), (25, 6), (7, 8))] + [task("none", 100, 1, parents=("t01", "t02"))]
     N.ask(x, Q, 2, 0); out = N.report(Q, known, False)["solved by codes put together, by no known program"]
     assert out["by way"]["told"] == 4 == out["by way"]["any codes"] and out["by way"]["joined"] >= 3 and out["PUT TOGETHER"] == 4
+    for q in Q: q["several"] = q["task"] in ("new1", "new3", "none")
+    halves = N.report(Q, known, False); a, b = (halves[k] for k in ("rules of two parts that several tasks have", "rules with a part that only one task has"))
+    assert (a["tasks"], b["tasks"], a["solved by a known program"]) == (3, 2, 0) and a["put together, told"]["right"] == 66.7 and b["put together, told"]["right"] == 100 and a["put together, any codes"]["tasks"] == 3
     one = next(n for n in out["which"] if n["ways"][0] == "joined")
     assert one["made of"][0] in one["stand in"] and one["made of"][1] in one["the others in"] and one["first codes"] == 2       # code 3 is the second task's
     assert not Q[-1]["believed"]["told"] and not any(Q[-1]["right"]["told"])
@@ -172,7 +184,9 @@ def test_joined_rules_need_two_tasks_that_the_run_does(says, tmp_path):
     e.unseen = {f"t{a:02d}": [{"input": grid(a if a != 5 else 105, a % 10, 50 + n), "output": grid(a if a != 5 else 105, a % 10, 20 + n)} for n in range(16)] for a in range(30)}        # the run does not do task 5
     rules = [{"task": f"joined{i:03d}", "front of": f"t{a:02d}", "back of": f"t{b:02d}", "shown": [text(a, n) for n in range(4)], "asked": [text(b, n) for n in range(8)]} for i, (a, b) in enumerate([(1, 2), (5, 3), (4, 5), (6, 7), (8, 9)])]
     (tmp_path / "r.json.gz").write_bytes(gzip.compress(json.dumps(rules).encode()))
-    Q = N.joined_rules(x, 2, tmp_path / "r.json.gz")
+    Q = N.joined_rules(x, 2, tmp_path / "r.json.gz"); assert not any("several" in q for q in Q)
+    for r, n in zip(rules, (2, 3, 1, 1, 5)): r |= {"tasks with the front": 2, "tasks with the back": n}
+    (tmp_path / "s.json.gz").write_bytes(gzip.compress(json.dumps(rules).encode())); assert [q["several"] for q in N.joined_rules(x, 9, tmp_path / "s.json.gz")] == [True, False, True]
     assert [q["task"] for q in Q] == ["joined000", "joined003"] and Q[1]["parents"] == ("t06", "t07") and Q[0]["shown"][1] == (((1, 1),), ((1, 1),)) and len(Q[0]["asked"]) == 8
 
 
@@ -342,6 +356,7 @@ def test_the_kept_codebook_check_says_no_to_a_copy_without_the_patch():
 def test_the_joined_rules_are_new_and_fit(tmp_path):
     rules = json.loads(gzip.decompress((SCRIPTS / "lists/joined_rules.json.gz").read_bytes()))
     assert len(rules) >= 280 and len({r["task"] for r in rules}) == len(rules)
+    assert sum(min(r["tasks with the front"], r["tasks with the back"]) > 1 for r in rules) == 250
     size = lambda p: sum((len(g[0]) + 1) * len(g) + 1 for g in p)  # noqa: E731
     for r in rules:
         assert r["front of"] != r["back of"] and len(r["shown"]) == N.SHOWN and len(r["asked"]) == N.ASKED

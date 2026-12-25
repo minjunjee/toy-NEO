@@ -1,6 +1,6 @@
 """What does learning new tasks do to the known ones, and does a program still do what it did? Nothing is trained; a few minutes, 6 GiB.
 run.sh <run> <GPU> kept_tasks.py [--out folder]          writes kept_tasks-<run>.json
-For a run of mdlarc_neo_known_run.sh: its network before any evaluation task (pretrain/tiny.pt) and the networks after they learned these tasks (<run>_learned, and <run>_learned_free if that was made), on 8 grids of
+For a run of mdlarc_neo_known_run.sh: its network before any evaluation task (pretrain/tiny.pt) and the networks after they learned these tasks (<run>_learned, and <run>_learned_replayed or _free if made), on 8 grids of
 each of the 400 training tasks that no run was trained on, upright and in the task's own colours, by the forced check:
   reads itself     the network reads the task's own demonstrations and answers: does it still know the task? The run neo_on_arc_rearc_s42 had 69% of such grids right (4 a task, 25 December)
   old programs     it is handed the programs that the network BEFORE wrote for the first two demonstrations, with the codes as they were then: does a program still do what it did?
@@ -27,10 +27,10 @@ def measure(e, tasks, then=None):
 
 def main():
     a = arguments(__doc__); e = Run(a.run); tasks = [t for t in e.tasks if len(e.unseen[t]) >= GRIDS]; out = {"tasks": len(tasks), "grids a task": GRIDS}
-    networks = sorted(RUNS.glob(f"{a.run.replace('_', '-')}-learned*-d384-e*/finetunes/sleep/tiny.pt"))
+    networks = {f.relative_to(RUNS).parts[0]: f for where in ("finetunes/sleep", "pretrain") for f in sorted(RUNS.glob(f"{a.run.replace('_', '-')}-learned*-d384-e*/{where}/tiny.pt"))}
     if not networks: raise SystemExit(f"{a.run} has no network that learned the evaluation tasks yet")
     out["before"], then, _ = measure(e, tasks); print("before", out["before"], flush=True)
-    for f in networks: later(e, f); out[f.parents[2].name] = measure(e, tasks, then)[0]; print(f.parents[2].name, out[f.parents[2].name], flush=True)
+    for name, f in networks.items(): later(e, f); out[name] = measure(e, tasks, then)[0]; print(name, out[name], flush=True)
     (a.out / f"kept_tasks-{e.tag}.json").write_text(json.dumps(out, indent=1))
 
 

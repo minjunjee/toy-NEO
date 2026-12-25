@@ -1,10 +1,12 @@
 """Can a run solve tasks it never learned with the codes it already has? Nothing is trained: every weight and every code stays as it is.
 run.sh <run> <GPU> new_tasks.py [set] [tasks] [sweeps] [steps] [--out folder]          writes new_tasks-<set>-<run>.json, and what was found for every task beside it as new_tasks-<set>-<run>-tasks.json
-  set      Three sets whose answer is known before, for any run:
-           recoloured   a training task that always puts in one new colour, and puts in the colour of another task instead. Today's codes are known to do this (colour_codes): with `told` most of them have to be
-                        solved, or this script does not measure what it says. All are known rules in other dress, so none counts as put together
+  set      Three sets made of what the run did learn:
+           recoloured   a training task that always puts in one new colour, and puts in the colour of another task instead. The codes of runs that read one code an iteration are known to do this (colour_codes): with
+                        `told` most of them have to be solved, or this script does not measure what it says. A run that reads all six codes at once did it in 57% of the questions halfway through its training, so a low
+                        number there says nothing against the script. All are known rules in other dress, so none counts as put together
            joined       rules no training task has, the front of one training task's solution and the back of another's (joined_rules.py): which cells, and what is done with them. Only rules whose two tasks the run
-                        does with one program each, so both parts are learned and only the two together solve the task. 4 pairs shown, 8 asked
+                        does with one program each, so both parts are learned and only the two together solve the task. 4 pairs shown, 8 asked. Rules of two parts that two or more training tasks have each are counted
+                        apart from the others: what only one task needs may stand in no code of its own
            trained      training tasks the run did learn, asked as if they were new: their own programs are taken out of the list of known ones, and 4 grids it never met are shown, 8 others asked. How much of
                         what is there does the search find again? What it misses here it misses elsewhere too
            Two sets of tasks as they come:
@@ -14,7 +16,8 @@ run.sh <run> <GPU> new_tasks.py [set] [tasks] [sweeps] [steps] [--out folder]   
   tasks    how many (400)          steps   gradient steps for the free vectors (150; 0 leaves them out)
   sweeps   times that the search over all codes goes through the six places (2). 0 leaves out `joined` and `any codes` too: only reading, known programs and `told`, some 4,000 programs a task instead of up to 60,000
 Up to 19 GiB with free vectors, 6 without. The programs are asked on one or two small pairs. Ask 20 tasks first, into another folder, and look at "seconds a task".
-The same command after a stop goes on where the search stood: until the end, what it found stands in an .unfinished file beside the results
+The same command after a stop goes on where the search stood: until the end, what it found stands in an .unfinished file beside the results. An exam that is finished is passed by when it is asked again with no
+more tasks, sweeps or steps, so a loop of several can be started again as it is; move its file away to ask once more
 
 The ways to answer. All of them see the same demonstrations and are asked the same grids, upright and in the task's own colours, by the forced check (as written in 99 to 100 of 100, check.py):
   read         the network reads the demonstrations itself, as in training: the programs of all of them side by side
@@ -27,7 +30,7 @@ The ways to answer. All of them see the same demonstrations and are asked the sa
   any codes    any six codes of the codebook. From the best so far one place after the other is changed to each of the codes; the next sweeps go on from the three best with the 96 codes that did best at the place
   best codes   of everything above but `told`, the one program under which the demonstrations are most likely: what the free vectors have to beat
   vectors      six free vectors where the codes stood, by gradient steps through the frozen network, from the best program that was searched and from the best that was read (set trained: only from the first). Where
-               they give every demonstration and no codes do, the search over the codes goes on once more from the codes nearest to them, so that what it finds counts under `any codes`
+               they give every demonstration and no codes do, the search over the codes goes on once more, from the codes nearest to them where these are likelier than what it had; what it finds counts under `any codes`
   another's    the program that the search found for the next task of the list: what an answer owes to the grid alone
 From `known` to `any codes` every way also keeps what the searches before it found, and takes the program under which the demonstrations are most likely. `joined` and `any codes` only search on for tasks
 of which no program so far gives every demonstration: a known program that explains a task is not replaced by a new one. The asked grids are read once, at the end, to count.
@@ -158,8 +161,9 @@ def able(x, tasks, share_right=.5):
 def joined_rules(x, many, path=Path(__file__).with_name("joined_rules.json.gz"), share_right=.5):
     """the rules of joined_rules.py whose two tasks the run does with one program each"""
     rules = json.loads(gzip.decompress(path.read_bytes())); mine = {t for r in rules for t in (r["front of"], r["back of"])}; does = able(x, mine, share_right); both = [r for r in rules if {r["front of"], r["back of"]} <= does]; grid = lambda g: tuple(tuple(map(int, row)) for row in g)  # noqa: E731
-    print(f"{len(rules)} joined rules; the run does {len(does)} of their {len(mine)} tasks with one program, both tasks of {len(both)} rules", flush=True)
-    return [{"task": r["task"], "parents": (r["front of"], r["back of"]), **{k: [tuple(map(grid, p)) for p in r[k]] for k in ("shown", "asked")}} for r in both[:many]]
+    several = lambda r: {"several": min(r["tasks with the front"], r["tasks with the back"]) > 1} if "tasks with the front" in r else {}  # noqa: E731       # does more than one task from training have each of its parts?
+    print(f"{len(rules)} joined rules; the run does {len(does)} of their {len(mine)} tasks with one program, both tasks of {len(both)} rules, {sum(several(r).get('several', False) for r in both)} of them of two parts that several tasks have", flush=True)
+    return [{"task": r["task"], "parents": (r["front of"], r["back of"]), **several(r), **{k: [tuple(map(grid, p)) for p in r[k]] for k in ("shown", "asked")}} for r in both[:many]]
 
 
 def known_programs(e, C):
@@ -369,8 +373,14 @@ def e_batches(Q, most):
 
 
 def enough(q, whole_task):
-    """how many of the asked grids have to be right for a task to count as solved: all (evaluation), or half (barc, as elsewhere in this folder)"""
+    """how many of the asked grids have to be right for a task to count as solved: all (evaluation), or half (every other set, as elsewhere in this folder)"""
     return len(q["asked"]) if whole_task else (len(q["asked"]) + 1) // 2
+
+
+def finished(file, a):
+    """was this exam asked to its end before, with as many tasks, sweeps and steps?"""
+    old = json.loads(file.read_text()) if file.exists() else {}
+    return all(old.get(k, -1) >= v for k, v in (("asked for", a.tasks), ("sweeps", a.sweeps), ("steps", a.steps)))
 
 
 def put_together(q, whole_task):
@@ -401,7 +411,12 @@ def report(Q, known, whole_task):
             new.append({"task": q["task"], "ways": ws, "program": p, "a known rule in other dress": q.get("dress", [])[:12], "read too": q["task"] in read, "codes that differ from the nearest known program": sum(a != b for a, b in zip(near, p)),
                         **({"made of": q["parents"]} if "parents" in q else {}), **({"first codes": cut, "stand in": sorted(owners(p, slice(0, cut)))[:12], "the others in": sorted(owners(p, slice(cut, None)))[:12]} if cut else {})})
     pure = [n for n in new if not n["a known rule in other dress"]]
-    out["solved by codes put together, by no known program"] = {"tasks": len(new), "of these a known rule in other dress": len(new) - len(pure), "PUT TOGETHER": len(pure), "by way": {w: sum(w in n["ways"] for n in pure) for w in ("joined", "told", "any codes") if w in ways}, "not read in any direction": sum(not n["read too"] for n in pure), "which": new}
+    by_way = lambda ns: {w: sum(w in n["ways"] for n in ns) for w in ("joined", "told", "any codes") if w in ways}; solving = lambda w, ns: {n["task"] for n in ns if w in n["ways"]}  # noqa: E731
+    out["solved by codes put together, by no known program"] = {"tasks": len(new), "of these a known rule in other dress": len(new) - len(pure), "PUT TOGETHER": len(pure), "by way": by_way(pure), "not read in any direction": sum(not n["read too"] for n in pure), "which": new}
+    if any("several" in q for q in Q):
+        for name, yes in (("rules of two parts that several tasks have", True), ("rules with a part that only one task has", False)):
+            ts = [q["task"] for q in Q if q.get("several", False) == yes]
+            if ts: out[name] = {"tasks": len(ts), "solved by a known program": len(by("known") & set(ts)), **{f"put together, {w}": share({(t, 0): t in solving(w, pure) for t in ts}) for w in ("told", "any codes") if w in ways}}
     return out
 
 
@@ -411,6 +426,7 @@ def main():
     if free < need: raise SystemExit(f"{free:.0f} GiB are free on this GPU and this needs {need}, so that a run beside it does not break off" + ("; with 0 gradient steps it needs 8" if a.steps else ""))
     e = Run(a.run, memory=0.2 if a.steps else 0.06)
     if not e.book: raise SystemExit("this run has no codebook")
+    if finished(done := a.out / f"new_tasks-{a.set}-{e.tag}.json", a): return print(f"finished before: {done}")
     C = known_tasks(e, assets); taken = {looks((p["input"], p["output"])): t for t, ps in C.items() for p in ps}; say = lambda what: print(f"{time.time() - t0:6.0f} s  {what}", flush=True)  # noqa: E731
     Q = {"trained": lambda: trained(e, a.tasks), "evaluation": lambda: evaluation(a.tasks, assets, taken), "barc": lambda: barc(a.tasks, taken)}.get(a.set, list)()
     C = {t: ps for t, ps in C.items() if t not in {q["task"] for q in Q}}; known = known_programs(e, C); x = Exam(e, known); Q = joined_rules(x, a.tasks) if a.set == "joined" else recoloured(x, C, a.tasks) if a.set == "recoloured" else Q
@@ -418,10 +434,10 @@ def main():
     say(f"{len(Q)} tasks; {len(known)} programs of tasks from training"); t1 = time.time(); kept = a.out / f"new_tasks-{a.set}-{e.tag}-{a.tasks}-{a.sweeps}.unfinished"; ask(x, Q, a.sweeps, a.steps, say, kept); whole_task = a.set == "evaluation"; does = {t: parts(as_pairs(ps)) for t, ps in C.items()}
     for q in Q:
         if put_together(q, whole_task): q["dress"] = [q["parents"][0]] if a.set == "recoloured" else x.in_other_dress(q, does, enough(q, whole_task))
-    say("other dress"); out = {"run": e.tag, "set": a.set, "sweeps": a.sweeps, "steps": a.steps, **report(Q, known, whole_task), "programs asked": x.asked, "seconds": round(time.time() - t0), "seconds a task": round((time.time() - t1) / len(Q), 1), "GiB": round(e.torch.cuda.max_memory_reserved() / 2 ** 30, 1)}
-    (a.out / f"new_tasks-{a.set}-{e.tag}.json").write_text(json.dumps(out, indent=1)); plain = lambda p: np.round(np.asarray(p), 3).tolist() if np.asarray(p).ndim > 1 else list(map(int, p))  # noqa: E731
+    say("other dress"); out = {"run": e.tag, "set": a.set, "asked for": a.tasks, "sweeps": a.sweeps, "steps": a.steps, **report(Q, known, whole_task), "programs asked": x.asked, "seconds": round(time.time() - t0), "seconds a task": round((time.time() - t1) / len(Q), 1), "GiB": round(e.torch.cuda.max_memory_reserved() / 2 ** 30, 1)}
+    plain = lambda p: np.round(np.asarray(p), 3).tolist() if np.asarray(p).ndim > 1 else list(map(int, p))  # noqa: E731
     (a.out / f"new_tasks-{a.set}-{e.tag}-tasks.json").write_text(json.dumps([{"task": q["task"], "own": q["own"].tolist(), "best": {w: plain(p) for w, p in q["best"].items() if w != "another's"}, **{k: q[k] for k in ("parents", "dress", "likelihood", "believed", "right") if k in q}} for q in Q]))
-    kept.unlink(missing_ok=True); print(json.dumps({k: v for k, v in out.items() if k != "solved by codes put together, by no known program"} | {"put together": {k: v for k, v in out["solved by codes put together, by no known program"].items() if k != "which"}}, indent=1))
+    done.write_text(json.dumps(out, indent=1)); kept.unlink(missing_ok=True); print(json.dumps({k: v for k, v in out.items() if k != "solved by codes put together, by no known program"} | {"put together": {k: v for k, v in out["solved by codes put together, by no known program"].items() if k != "which"}}, indent=1))
 
 
 if __name__ == "__main__": main()
