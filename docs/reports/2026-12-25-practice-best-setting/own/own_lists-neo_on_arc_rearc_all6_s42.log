@@ -1,0 +1,44 @@
+neo_on_arc_rearc_all6_s42 {'epoch': 330, 'changed sequences': None, 'bank': None} 160 tasks, 322 programs of 336 tasks, real | 4 s
+Speculative decoding: MTP; 3 draft tokens per verification; greedy main-head verification.
+5 are undone by another one | 40 s
+    idle {'checked': 49901, 'written': 4009, 'read': 1677} 61 s
+    one step {'checked': 62654, 'written': 92902, 'read': 1677} 896 s
+    likely {'checked': 136112, 'written': 92902, 'read': 52625} 1118 s
+    one from either end {'checked': 213808, 'written': 92902, 'read': 58704} 1271 s
+    two from the front {'checked': 218591, 'written': 97698, 'read': 61096} 1327 s
+    given {'checked': 226022, 'written': 99688, 'read': 61096, 'lists not tried': 333, 'lists that fit, not judged': 2220} 1370 s
+130 judged {'checked': 232468, 'written': 111890, 'read': 61096, 'lists not tried': 333, 'lists that fit, not judged': 2220} | 1809 s
+    idle {'checked': 240487, 'written': 112370, 'read': 61228, 'lists not tried': 333, 'lists that fit, not judged': 2220} 14 s
+    one step {'checked': 243939, 'written': 132361, 'read': 61228, 'lists not tried': 333, 'lists that fit, not judged': 2220} 152 s
+    likely {'checked': 260552, 'written': 132361, 'read': 72347, 'lists not tried': 333, 'lists that fit, not judged': 2220} 185 s
+    one from either end {'checked': 276934, 'written': 132361, 'read': 73573, 'lists not tried': 333, 'lists that fit, not judged': 2220} 208 s
+    two from the front {'checked': 278040, 'written': 133381, 'read': 74126, 'lists not tried': 333, 'lists that fit, not judged': 2220} 218 s
+    given {'checked': 280202, 'written': 133868, 'read': 74126, 'lists not tried': 333, 'lists that fit, not judged': 2398} 222 s
+160 judged {'checked': 281637, 'written': 135843, 'read': 74126, 'lists not tried': 333, 'lists that fit, not judged': 2398} | 2094 s
+one | accepted 47 | the first list right on 4 of the 8 counting grids 43 | every step does its owner's rule 0 [] | 2206 s
+long | accepted 23 | the first list right on 4 of the 8 counting grids 19 | every step does its owner's rule 13 ['28bf18c6', '3af2c5a8', '3c9b0459', '4c4377d9', '6150a2bd', '62c24649', '67a3c6ac', '67e8384a', '68b16354', '7468f01a', '8be77c9e', 'b94a9452', 'f25fbde4'] | 2206 s
+   28bf18c6 one rule after another (91, 221) choosing 7 without [0, 0] counting 8 | one piece [6, 7] | steps as the owner's rule ['0b148d64 16/16', 'a416b8f3 15/15'] 
+   3af2c5a8 one rule after another (59, 22) choosing 8 without [0, 0] counting 8 | one piece [8, 8] | steps as the owner's rule ['6d0aefbc 16/16', '6fa7a44f 16/16'] 
+   3c9b0459 one rule after another (158, 28) choosing 8 without [0, 0] counting 8 | one piece [8, 7] | steps as the owner's rule ['67a3c6ac 16/16', '68b16354 16/16'] 
+   4c4377d9 one rule after another (28, 22) choosing 8 without [0, 0] counting 8 | one piece [8, 8] | steps as the owner's rule ['68b16354 16/16', '6fa7a44f 16/16'] 
+   5582e5ca one rule after another (270, 169) choosing 6 without [0, 4] counting 6 | one piece [8, 8] | steps as the owner's rule ['a78176bb 0/16', '3345333e 0/7'] 
+   6150a2bd one rule after another (158, 28) choosing 8 without [0, 0] counting 8 | one piece [8, 8] | steps as the owner's rule ['67a3c6ac 16/16', '68b16354 16/16'] 
+   62c24649 one rule after another (22, 59) choosing 8 without [0, 0] counting 8 | one piece [8, 8] | steps as the owner's rule ['6fa7a44f 16/16', '6d0aefbc 16/16'] 
+   67a3c6ac one rule after another (239, 28) choosing 8 without [0, 0] counting 8 | one piece [8, 8] | steps as the owner's rule ['3c9b0459 16/16', '68b16354 16/16'] 
+   67e8384a one rule after another (22, 59) choosing 8 without [0, 0] counting 8 | one piece [8, 8] | steps as the owner's rule ['6fa7a44f 16/16', '6d0aefbc 16/16'] 
+   68b16354 one rule after another (239, 158) choosing 8 without [0, 1] counting 8 | one piece [8, 8] | steps as the owner's rule ['3c9b0459 16/16', '67a3c6ac 15/15'] 
+   8be77c9e one rule after another (28, 27) choosing 8 without [1, 0] counting 8 | one piece [8, 8] | steps as the owner's rule ['68b16354 14/14', '4c4377d9 16/16'] 
+   9f236235 one rule after another (204, 239) choosing 4 without [0, 2] counting 6 | one piece [2, 2] | steps as the owner's rule ['5614dbcf 0/16', '3c9b0459 16/16'] 
+   b94a9452 one rule after another (78, 246) choosing 7 without [0, 0] counting 7 | one piece [8, 8] | steps as the owner's rule ['a740d043 14/16', 'bda2d7a6 16/16'] 
+   b9b7f026 one rule after another (233, 229) choosing 8 without [0, 0] counting 7 | one piece [8, 8] | steps as the owner's rule ['be94b721 5/16', '48d8fb45 0/16'] guessed
+   ce4f8723 one rule after another (250, 247) choosing 4 without [0, 0] counting 5 | one piece [8, 8] | steps as the owner's rule ['94f9d214 16/16', 'f2829549 1/16'] 
+   f25fbde4 one rule after another (91, 215) choosing 8 without [5, 0] counting 8 | one piece [7, 8] | steps as the owner's rule ['0b148d64 16/16', 'c59eb873 16/16'] 
+   694f12f3 operations by hand (243, 146) choosing 5 without [0, 0] counting 1 | one piece [4, 4] | steps as the owner's rule ['bb43febb 16/16', 'aedd82e4 0/16'] 
+   7468f01a operations by hand (78, 239, 28) choosing 8 without [0, 0, 1] counting 5 | one piece [1, 5] | steps as the owner's rule ['a740d043 14/16', '3c9b0459 15/16', '68b16354 14/14'] 
+   aabf363d other (153, 196) choosing 6 without [0, 0] counting 6 | one piece [8, 8] | steps as the owner's rule ['321b1fc6 0/16', 'ddf7fa4f 0/11'] 
+   d89b689b other (203, 291) choosing 7 without [0, 0] counting 2 | one piece [8, 8] | steps as the owner's rule ['1f642eb9 0/16', '42a50994 16/16'] 
+   e50d258f other (222, 235) choosing 5 without [3, 0] counting 2 | one piece [3, 5] | steps as the owner's rule ['1e32b0e9 0/7', 'ce602527 0/16'] 
+   88a62173 other (34, 231) choosing 4 without [2, 0] counting 4 | one piece [7, 8] | steps as the owner's rule ['447fd412 0/15', '1c786137 0/16'] 
+   239be575 other (163, 163) choosing 5 without [0, 0] counting 3 | one piece [5, 5] | steps as the owner's rule ['9ecd008a 0/16', 'ff805c23 9/16'] guessed
+programs in the lists of two tasks with other rules: {'51 416 9 346 201 329': ['28bf18c6', 'f25fbde4'], '20 68 260 82 312 176': ['3af2c5a8', '4c4377d9', '62c24649', '67e8384a'], '212 277 158 107 465 256': ['3c9b0459', '6150a2bd', '68b16354'], '20 307 249 496 372 101': ['3c9b0459', '4c4377d9', '6150a2bd', '67a3c6ac', '7468f01a', '8be77c9e'], '310 217 339 273 372 176': ['67a3c6ac', '68b16354', '7468f01a', '9f236235']} | 2206 s
+GiB 5.7 | 2206 s

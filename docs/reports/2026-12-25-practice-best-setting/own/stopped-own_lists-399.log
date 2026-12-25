@@ -1,0 +1,4 @@
+neo_on_arc_rearc_s42 {'epoch': 330, 'changed sequences': None, 'bank': None} 399 tasks, 283 programs of 318 tasks, real | 5 s
+Speculative decoding: MTP; 3 draft tokens per verification; greedy main-head verification.
+6 are undone by another one | 34 s
+    idle {'checked': 43817, 'written': 3777, 'read': 1553} 81 s

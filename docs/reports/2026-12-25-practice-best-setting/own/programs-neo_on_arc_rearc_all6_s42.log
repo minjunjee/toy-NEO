@@ -1,0 +1,11 @@
+neo_on_arc_rearc_all6_s42 {'epoch': 330, 'changed sequences': None, 'bank': None} | 4 s
+4904 pairs read, 3349 different programs, 55664 checks | 22 s
+works at home (4 of the 8 counting pairs): 307 tasks | right on the counting pairs 74.4 % | 289 s
+tasks asked elsewhere (10 or more grids of other tasks): 386 of them working at home 298 | 606 s
+   all asked        elsewhere       right on a grid, mean over tasks (np.float64(11.8), [9.7, 14.0]) | right on half or more: 25 tasks
+   all asked        best_elsewhere  right on a grid, mean over tasks (np.float64(13.1), [10.9, 15.4]) | right on half or more: 33 tasks
+   all asked        floor           right on a grid, mean over tasks (np.float64(0.2), [0.1, 0.3]) | right on half or more: 0 tasks
+   working at home  elsewhere       right on a grid, mean over tasks (np.float64(13.9), [11.2, 16.5]) | right on half or more: 25 tasks
+   working at home  best_elsewhere  right on a grid, mean over tasks (np.float64(15.0), [12.3, 17.7]) | right on half or more: 32 tasks
+   working at home  floor           right on a grid, mean over tasks (np.float64(0.2), [0.1, 0.3]) | right on half or more: 0 tasks
+carried out elsewhere: 23b5c85d 3af2c5a8 3c9b0459 42a50994 49d1d64f 4c4377d9 5582e5ca 6150a2bd 62c24649 67a3c6ac 67e8384a 68b16354 6d0aefbc 6f8cd79b 6fa7a44f 8be77c9e 9172f3a0 9565186b a416b8f3 aedd82e4 c3e719e8 c59eb873 c9e6f938 eb281b96 f5b8619d | GiB 5.7 | 607 s

@@ -1,0 +1,357 @@
+1 | neo_on_arc_base_all6_s42 | works at home 59 of 399: 14.8 [11.3, 18.5] | carried out elsewhere 0 of 386: 0.0 [0.0, 0.0] | right on a grid elsewhere 3.0 [2.4, 3.6], best of the task's programs 3.6 [2.8, 4.3], another task's 0.0 [0.0, 0.1]
+     
+1 | neo_on_arc_base_spliced_off_bank_all6_s42 | works at home 91 of 399: 22.8 [18.8, 27.1] | carried out elsewhere 17 of 386: 4.4 [2.6, 6.5] | right on a grid elsewhere 7.8 [6.0, 9.6], best of the task's programs 8.9 [7.1, 10.9], another task's 0.1 [0.0, 0.1]
+      00d62c1b 23b5c85d 3c9b0459 5582e5ca 6150a2bd 67a3c6ac 68b16354 74dd1130 7b7f7511 810b9b61 9565186b 963e52fc a416b8f3 b91ae062 c59eb873 c8f0f002 d511f180
+1 | neo_on_arc_rearc_all6_s42 | works at home 307 of 399: 76.9 [72.7, 81.0] | carried out elsewhere 25 of 386: 6.5 [4.1, 9.1] | right on a grid elsewhere 11.8 [9.7, 14.0], best of the task's programs 13.1 [10.9, 15.4], another task's 0.2 [0.1, 0.3]
+      23b5c85d 3af2c5a8 3c9b0459 42a50994 49d1d64f 4c4377d9 5582e5ca 6150a2bd 62c24649 67a3c6ac 67e8384a 68b16354 6d0aefbc 6f8cd79b 6fa7a44f 8be77c9e 9172f3a0 9565186b a416b8f3 aedd82e4 c3e719e8 c59eb873 c9e6f938 eb281b96 f5b8619d
+1 | neo_on_arc_rearc_s42 | works at home 300 of 399: 75.2 [70.9, 79.4] | carried out elsewhere 24 of 386: 6.2 [3.9, 8.8] | right on a grid elsewhere 10.0 [8.3, 11.9], best of the task's programs 10.6 [8.8, 12.6], another task's 0.2 [0.1, 0.3]
+      23b5c85d 3af2c5a8 3c9b0459 42a50994 4c4377d9 5582e5ca 6150a2bd 62c24649 67a3c6ac 67e8384a 6d0aefbc 6fa7a44f 7b6016b9 810b9b61 8be77c9e 9565186b 963e52fc 9dfd6313 a740d043 aedd82e4 c3e719e8 c59eb873 c9e6f938 d5d6de2d
+1 | neo_on_arc_rearc_spliced_off_s42 | works at home 282 of 399: 70.7 [66.4, 75.2] | carried out elsewhere 22 of 386: 5.7 [3.6, 8.0] | right on a grid elsewhere 10.2 [8.2, 12.3], best of the task's programs 10.9 [8.8, 13.1], another task's 0.2 [0.1, 0.3]
+      3af2c5a8 3c9b0459 42a50994 4c4377d9 5582e5ca 6150a2bd 62c24649 67a3c6ac 67e8384a 68b16354 6d0aefbc 6f8cd79b 6fa7a44f 83302e8f 8be77c9e 9565186b a416b8f3 c3e719e8 c59eb873 c8f0f002 c9e6f938 d511f180
+2 | neo_on_arc_base_spliced_off_bank_all6_s42 | 112 programs | 160 tasks
+    two or three | one rule after another   | 26 tasks | accepted 14 | right on the counting grids 10 | and every step does its owner's rule 6 28bf18c6 3c9b0459 6150a2bd 67a3c6ac 68b16354 f25fbde4
+    two or three | operations by hand       | 27 tasks | accepted 2 | right on the counting grids 2 | and every step does its owner's rule 0
+    two or three | other                    | 107 tasks | accepted 0 | right on the counting grids 0 | and every step does its owner's rule 0
+    one program of another task | one rule after another   | 26 tasks | accepted 3 | right on the counting grids 3 | and every step does its owner's rule 0
+    one program of another task | operations by hand       | 27 tasks | accepted 1 | right on the counting grids 1 | and every step does its owner's rule 0
+    one program of another task | other                    | 107 tasks | accepted 10 | right on the counting grids 8 | and every step does its owner's rule 0
+2 | neo_on_arc_rearc_all6_s42-shuffled | 322 programs | 80 tasks
+    two or three | one rule after another   | 26 tasks | accepted 1 | right on the counting grids 1 | and every step does its owner's rule 0
+    two or three | operations by hand       | 27 tasks | accepted 1 | right on the counting grids 0 | and every step does its owner's rule 0
+    two or three | other                    | 27 tasks | accepted 0 | right on the counting grids 0 | and every step does its owner's rule 0
+    one program of another task | one rule after another   | 26 tasks | accepted 3 | right on the counting grids 2 | and every step does its owner's rule 0
+    one program of another task | operations by hand       | 27 tasks | accepted 1 | right on the counting grids 1 | and every step does its owner's rule 0
+    one program of another task | other                    | 27 tasks | accepted 7 | right on the counting grids 4 | and every step does its owner's rule 0
+2 | neo_on_arc_rearc_all6_s42 | 322 programs | 160 tasks
+    two or three | one rule after another   | 26 tasks | accepted 16 | right on the counting grids 16 | and every step does its owner's rule 12 28bf18c6 3af2c5a8 3c9b0459 4c4377d9 6150a2bd 62c24649 67a3c6ac 67e8384a 68b16354 8be77c9e b94a9452 f25fbde4
+    two or three | operations by hand       | 27 tasks | accepted 2 | right on the counting grids 1 | and every step does its owner's rule 1 7468f01a
+    two or three | other                    | 107 tasks | accepted 5 | right on the counting grids 2 | and every step does its owner's rule 0
+    one program of another task | one rule after another   | 26 tasks | accepted 7 | right on the counting grids 5 | and every step does its owner's rule 0
+    one program of another task | operations by hand       | 27 tasks | accepted 3 | right on the counting grids 3 | and every step does its owner's rule 0
+    one program of another task | other                    | 107 tasks | accepted 37 | right on the counting grids 35 | and every step does its owner's rule 0
+2 | neo_on_arc_rearc_s42 | 283 programs | 160 tasks
+    two or three | one rule after another   | 26 tasks | accepted 16 | right on the counting grids 16 | and every step does its owner's rule 12 1cf80156 28bf18c6 3af2c5a8 3c9b0459 4c4377d9 6150a2bd 62c24649 67a3c6ac 67e8384a 68b16354 8be77c9e f25fbde4
+    two or three | operations by hand       | 27 tasks | accepted 2 | right on the counting grids 2 | and every step does its owner's rule 0
+    two or three | other                    | 107 tasks | accepted 5 | right on the counting grids 3 | and every step does its owner's rule 0
+    one program of another task | one rule after another   | 26 tasks | accepted 6 | right on the counting grids 6 | and every step does its owner's rule 0
+    one program of another task | operations by hand       | 27 tasks | accepted 2 | right on the counting grids 2 | and every step does its owner's rule 0
+    one program of another task | other                    | 107 tasks | accepted 31 | right on the counting grids 28 | and every step does its owner's rule 0
+4 | neo_on_arc_base_all6_s42
+    practised, a whole rule of a task {'shown': ('1 of 273 operations', '0.0 of 18 kinds', 10.0), 'tasks': ('0 of 273 operations', '0.0 of 18 kinds', 4.2), 'either': ('1 of 273 operations', '0.0 of 18 kinds', 10.0), 'another': 0.2}
+    practised, only a part {'shown': ('0 of 106 operations', '0.0 of 4 kinds', 1.4), 'tasks': ('0 of 106 operations', '0.0 of 4 kinds', 0.0), 'either': ('0 of 106 operations', '0.0 of 4 kinds', 1.4), 'another': 0.1}
+    held out, a whole rule of a task {'shown': ('0 of 21 operations', '0.0 of 5 kinds', 11.5), 'tasks': ('0 of 21 operations', '0.0 of 5 kinds', 1.7), 'either': ('0 of 21 operations', '0.0 of 5 kinds', 11.5), 'another': 0.0}
+    simple, a whole rule of a task {'shown': ('0 of 52 operations', '0.0 of 5 kinds', 0.8), 'tasks': ('0 of 52 operations', '0.0 of 5 kinds', 0.1), 'either': ('0 of 52 operations', '0.0 of 5 kinds', 0.8), 'another': 0.1}
+4 | neo_on_arc_base_spliced_off_bank_all6_s42
+    practised, a whole rule of a task {'shown': ('235 of 273 operations', '14.0 of 18 kinds', 86.2), 'tasks': ('23 of 273 operations', '6.0 of 18 kinds', 48.7), 'either': ('235 of 273 operations', '14.0 of 18 kinds', 86.2), 'another': 0.0}
+    practised, only a part {'shown': ('99 of 106 operations', '2.0 of 4 kinds', 85.6), 'tasks': ('1 of 106 operations', '0.0 of 4 kinds', 27.3), 'either': ('99 of 106 operations', '2.0 of 4 kinds', 85.6), 'another': 0.1}
+    held out, a whole rule of a task {'shown': ('0 of 21 operations', '0.0 of 5 kinds', 11.3), 'tasks': ('0 of 21 operations', '0.0 of 5 kinds', 15.0), 'either': ('0 of 21 operations', '0.0 of 5 kinds', 18.8), 'another': 0.0}
+    simple, a whole rule of a task {'shown': ('48 of 52 operations', '3.0 of 5 kinds', 83.3), 'tasks': ('7 of 52 operations', '2.0 of 5 kinds', 62.0), 'either': ('48 of 52 operations', '3.0 of 5 kinds', 83.3), 'another': 6.7}
+4 | neo_on_arc_rearc_all6_s42
+    practised, a whole rule of a task {'shown': ('11 of 273 operations', '1.0 of 18 kinds', 30.2), 'tasks': ('3 of 273 operations', '1.0 of 18 kinds', 17.6), 'either': ('12 of 273 operations', '2.0 of 18 kinds', 34.1), 'another': 1.5}
+    practised, only a part {'shown': ('0 of 106 operations', '0.0 of 4 kinds', 22.1), 'tasks': ('0 of 106 operations', '0.0 of 4 kinds', 9.6), 'either': ('0 of 106 operations', '0.0 of 4 kinds', 23.1), 'another': 0.2}
+    held out, a whole rule of a task {'shown': ('8 of 21 operations', '2.0 of 5 kinds', 43.0), 'tasks': ('4 of 21 operations', '1.0 of 5 kinds', 27.3), 'either': ('8 of 21 operations', '2.0 of 5 kinds', 45.0), 'another': 0.8}
+    simple, a whole rule of a task {'shown': ('3 of 52 operations', '2.0 of 5 kinds', 42.2), 'tasks': ('4 of 52 operations', '2.0 of 5 kinds', 40.4), 'either': ('3 of 52 operations', '2.0 of 5 kinds', 42.2), 'another': 0.1}
+4 | neo_on_arc_rearc_spliced_off_s42
+    practised, a whole rule of a task {'shown': ('24 of 273 operations', '1.0 of 18 kinds', 26.5), 'tasks': ('5 of 273 operations', '0.0 of 18 kinds', 12.2), 'either': ('25 of 273 operations', '1.0 of 18 kinds', 27.9), 'another': 0.1}
+    practised, only a part {'shown': ('0 of 106 operations', '0.0 of 4 kinds', 18.8), 'tasks': ('0 of 106 operations', '0.0 of 4 kinds', 0.1), 'either': ('0 of 106 operations', '0.0 of 4 kinds', 18.8), 'another': 0.2}
+    held out, a whole rule of a task {'shown': ('7 of 21 operations', '2.0 of 5 kinds', 37.3), 'tasks': ('4 of 21 operations', '1.0 of 5 kinds', 19.8), 'either': ('7 of 21 operations', '2.0 of 5 kinds', 37.3), 'another': 0.8}
+    simple, a whole rule of a task {'shown': ('43 of 52 operations', '3.0 of 5 kinds', 74.2), 'tasks': ('4 of 52 operations', '2.0 of 5 kinds', 55.7), 'either': ('43 of 52 operations', '3.0 of 5 kinds', 74.2), 'another': 5.3}
+
+lists-neo_on_arc_base_spliced_off_bank_all6_s42.json 160
+  true lists 6 interval [ 2. 11.]
+  one piece fails on the counting grids (under 4 of 8): 121 | the first accepted list of two or more is right there: {'28bf18c6': ([1, 1], 8, 6, True), 'ce22a75a': ([3, 3], 4, 4, False), 'f25fbde4': ([1, 1], 8, 7, False), '7468f01a': ([1, 1], 7, 7, False)} | one program of another task is right there: {}
+  programs in true lists 6 | used by two or more tasks 4 | tasks that share one with another task 6
+  first accepted list of two or more: counting right 80 of 128
+lists-neo_on_arc_rearc_all6_s42-shuffled.json 80
+  true lists 0 interval [0. 0.]
+  one piece fails on the counting grids (under 4 of 8): 17 | the first accepted list of two or more is right there: {} | one program of another task is right there: {}
+  programs in true lists 0 | used by two or more tasks 0 | tasks that share one with another task 0
+  first accepted list of two or more: counting right 7 of 16
+lists-neo_on_arc_rearc_all6_s42.json 160
+  true lists 13 interval [ 7. 20.]
+  one piece fails on the counting grids (under 4 of 8): 37 | the first accepted list of two or more is right there: {'9f236235': ([2, 2], 4, 6, False)} | one program of another task is right there: {}
+  programs in true lists 11 | used by two or more tasks 7 | tasks that share one with another task 13
+  first accepted list of two or more: counting right 143 of 184
+lists-neo_on_arc_rearc_s42.json 160
+  true lists 12 interval [ 6. 19.]
+  one piece fails on the counting grids (under 4 of 8): 45 | the first accepted list of two or more is right there: {} | one program of another task is right there: {}
+  programs in true lists 12 | used by two or more tasks 5 | tasks that share one with another task 9
+  first accepted list of two or more: counting right 140 of 184
+
+{'rearc_s42': 24, 'rearc_all6_s42': 25, 'rearc_spliced_off_s42': 22} in all three 16 in one or more 34
+each: {('rearc_s42', 'rearc_all6_s42'): 18, ('rearc_s42', 'rearc_spliced_off_s42'): 16, ('rearc_all6_s42', 'rearc_spliced_off_s42'): 19}
+   23b5c85d  ["('crop alone', 'cells|*|rare')", "('crop alone', 'o4|*|smallest')", "('crop alone', 'o8|*|smallest')", "('crop', 'cells|*|rare')", "('crop', 'o4|*|smallest')", "('crop', 'o8|*|smallest')"]
+   3af2c5a8 all ["('join four', 'mirrors')"]
+   3c9b0459 all ["('turn in place', 'm8|*|any', 'half turn')", "('turn', 'half turn')"]
+   42a50994 all ["('erase', 'm8|*|size 1')", "('keep', 'm8|*|size over 1')"]
+   49d1d64f  no single operation
+   4c4377d9 all ["('join', 'flip along')"]
+   5582e5ca all ["('erase', 'cells|*|not solid 2x2')", "('erase', 'm8|*|any')", "('erase', 'o4|*|any')", "('erase', 'o8|*|any')", "('paint', 'cells|*|figure', 'box', 'over', 'own')", "('paint', 'm8|*|any', 'box', 'over', 'own')"]
+   6150a2bd all ["('turn in place', 'm8|*|any', 'half turn')", "('turn', 'half turn')"]
+   62c24649 all ["('join four', 'mirrors')"]
+   67a3c6ac all ["('turn in place', 'm8|*|any', 'flip')", "('turn', 'flip')"]
+   67e8384a all ["('join four', 'mirrors')"]
+   68b16354  ["('turn in place', 'm8|*|any', 'flip')", "('turn', 'flip')"]
+   6d0aefbc all ["('join', 'flip along')"]
+   6f8cd79b  ["('paint', 'cells|*|rim', 'self', 'over', '#')"]
+   6fa7a44f all ["('join', 'flip along')"]
+   7b6016b9  no single operation
+   810b9b61  ["('paint', 'o4|*|with hole', 'self', 'over', '#')"]
+   83302e8f  no single operation
+   8be77c9e all ["('join', 'flip along')"]
+   9172f3a0  no single operation
+   9565186b all ["('paint', 'cells|*|figure', 'self', 'over', '#')", "('paint', 'cells|*|not solid 2x2', 'self', 'over', '#')", "('paint', 'm8|*|any', 'self', 'over', '#')", "('paint', 'o4|*|any', 'self', 'over', '#')", "('paint', 'o8|*|any', 'self', 'over', '#')"]
+   963e52fc  no single operation
+   9dfd6313  ["('turn', 'diagonal flip')"]
+   a416b8f3  ["('repeat', 1, 2)"]
+   a740d043  no single operation
+   aedd82e4  no single operation
+   c3e719e8 all ["('tile itself', 'common')"]
+   c59eb873 all ["('enlarge', 2)"]
+   c8f0f002  ["('exchange', '#', '#')", "('paint', 'cells|*|=#', 'self', 'over', '#')", "('paint', 'cells|*|figure', 'out8', 'over', '#')"]
+   c9e6f938 all ["('join', 'flip along')"]
+   d511f180  ["('exchange', '#', '#')"]
+   d5d6de2d  no single operation
+   eb281b96  no single operation
+   f5b8619d  no single operation
+rearc_s42 | whole rule is one operation 81 tasks | carried out elsewhere 19 | mean right elsewhere 26.7 | works at home 71
+rearc_s42 | no single operation 305 tasks | carried out elsewhere 5 | mean right elsewhere 5.6 | works at home 218
+rearc_all6_s42 | whole rule is one operation 81 tasks | carried out elsewhere 20 | mean right elsewhere 32.0 | works at home 74
+rearc_all6_s42 | no single operation 305 tasks | carried out elsewhere 5 | mean right elsewhere 6.5 | works at home 224
+rearc_spliced_off_s42 | whole rule is one operation 81 tasks | carried out elsewhere 21 | mean right elsewhere 30.1 | works at home 71
+rearc_spliced_off_s42 | no single operation 305 tasks | carried out elsewhere 1 | mean right elsewhere 4.9 | works at home 201
+base_all6_s42 | whole rule is one operation 81 tasks | carried out elsewhere 0 | mean right elsewhere 6.8 | works at home 16
+base_all6_s42 | no single operation 305 tasks | carried out elsewhere 0 | mean right elsewhere 2.0 | works at home 39
+base_spliced_off_bank_all6_s42 | whole rule is one operation 81 tasks | carried out elsewhere 16 | mean right elsewhere 26.5 | works at home 39
+base_spliced_off_bank_all6_s42 | no single operation 305 tasks | carried out elsewhere 1 | mean right elsewhere 2.8 | works at home 48
+
+neo_on_arc_base_all6_s42 | tasks that supply an operation that is their whole rule: 0 [] | others: []
+neo_on_arc_base_spliced_off_bank_all6_s42 | tasks that supply an operation that is their whole rule: 20 ['007bbfb7', '00d62c1b', '253bf280', '25ff71a9', '3aa6fb7a', '3c9b0459', '4258a5f9', '46442a0e', '6150a2bd', '67a3c6ac', '68b16354', '746b3537', '9565186b', 'a416b8f3', 'a5313dff', 'c59eb873', 'c8f0f002', 'd511f180', 'dbc1a6ce', 'dc1df850'] | others: [("('crop', 'cells|*|figure')", '80af3007'), ("('paint', 'cells|*|figure', 'holes', 'over', '#')", '44d8ac46'), ("('paint', 'cells|*|figure', 'holes', 'over', '#')", 'e73095fd'), ("('paint', 'cells|*|=#', 'self', 'over', '#')", 'd511f180'), ("('paint', 'cells|*|=#', 'self', 'over', '#')", '776ffc46'), ("('paint', 'cells|*|=#', 'self', 'over', '#')", '23581191'), ("('half',)", '7b7f7511'), ("('repeat', 1, 2)", '963e52fc'), ("('repeat', 1, 2)", 'eb281b96'), ("('turn', 'flip')", '9dfd6313'), ("('exchange', '#', '#')", 'd2abd087'), ("('exchange', '#', '#')", '23581191'), ("('exchange', '#', '#')", 'b2862040')]
+neo_on_arc_rearc_all6_s42 | tasks that supply an operation that is their whole rule: 15 ['3af2c5a8', '3c9b0459', '46442a0e', '4c4377d9', '6150a2bd', '62c24649', '67a3c6ac', '67e8384a', '68b16354', '6d0aefbc', '6fa7a44f', '8be77c9e', '9565186b', 'a416b8f3', 'd511f180'] | others: []
+neo_on_arc_rearc_s42 | tasks that supply an operation that is their whole rule: 7 ['3c9b0459', '4c4377d9', '67a3c6ac', '67e8384a', '6d0aefbc', '9565186b', 'c9e6f938'] | others: [("('join four', 'mirrors')", '8d5021e8')]
+neo_on_arc_rearc_spliced_off_s42 | tasks that supply an operation that is their whole rule: 11 ['3c9b0459', '4c4377d9', '6150a2bd', '67a3c6ac', '67e8384a', '68b16354', '6d0aefbc', '8be77c9e', '9565186b', 'a416b8f3', 'd511f180'] | others: [("('paint', 'cells|*|=#', 'self', 'over', '#')", 'd511f180')]
+
+steps of hand lists | rearc_s42
+the step is, but for colour and direction, the whole rule of another task: 34 steps of 26 tasks, done on half of the true grids or more by a program of a task with another rule: 20 = 59% [42, 74]
+     100% 28bf18c6 ['crop', 'cells|*|figure'] ['23b5c85d']
+     100% 4be741c5 ['shrink', 'repeated lines'] ['5614dbcf']
+     100% 9f236235 ['turn', 4] ['67a3c6ac']
+     100% b548a754 ['paint', 'cells|*|figure', 'between:hv', 'under', 'own'] ['cbded52d']
+     100% c0f76784 ['paint', 'cells|*|figure', 'holes', 'over', 8] ['dbc1a6ce']
+     100% ce22a75a ['paint', 'cells|*|figure', 'out8', 'over', 1] ['4258a5f9']
+     100% f25fbde4 ['crop', 'cells|*|figure'] ['137eaa0f', '2dc579da']
+     100% f25fbde4 ['enlarge', 2] ['c59eb873']
+     94% a79310a0 ['move', 'm8|*|any', 'd', 1] ['25ff71a9']
+     94% b94a9452 ['crop', 'cells|*|figure'] ['6b9890af']
+     93% 90c28cc7 ['shrink', 'repeated lines'] ['eb5a1d5d']
+     81% 28bf18c6 ['repeat', 1, 2] ['a416b8f3']
+     75% 2013d3e2 ['crop', 'cells|*|figure'] ['846bdb03']
+     75% 6773b310 ['paint', 'cells|*|figure', 'self', 'over', 1] ['aedd82e4']
+     75% 7468f01a ['crop', 'cells|*|figure'] ['a740d043']
+     71% 543a7ed5 ['paint', 'cells|*|figure', 'holes', 'over', 4] ['36fdfd69']
+     67% ce22a75a ['paint', 'cells|*|figure', 'self', 'over', 1] ['1a07d186', '4093f84a']
+     62% 913fb3ed ['paint', 'cells|*|=2', 'out8', 'over', 1] ['dc1df850']
+     60% e8593010 ['paint', 'cells|*|figure', 'self', 'over', 2] ['b1948b0a']
+     50% b230c067 ['paint', 'cells|*|figure', 'self', 'over', 1] ['aedd82e4']
+it is only ever a part: 67 steps of 38 tasks, done on half of the true grids or more by a program of a task with another rule: 13 = 19% [10, 30]
+     100% a740d043 ['crop', 'cells|*|figure'] ['846bdb03']
+     100% f76d97a5 ['exchange', 'bg', 'common'] ['bda2d7a6']
+     92% e3497940 ['half', 'l'] ['7b7f7511']
+     87% 31aa019c ['keep', 'cells|*|rare'] ['1a07d186', '4093f84a']
+     75% b94a9452 ['exchange', 'common', 'rare'] ['aabf363d']
+     62% 3de23699 ['crop inner', 'cells|*|figure'] ['5daaa586', 'a61ba2ce']
+     62% 8731374e ['crop', 'cells|*|blank 3x3'] ['137eaa0f', '2dc579da']
+     62% 8731374e ['paint', 'cells|*|common', 'ray:4:through', 'over', 'common'] ['178fcbfb']
+     62% e8593010 ['paint', 'm4|*|size 3', 'self', 'over', 1] ['b230c067']
+     57% 40853293 ['paint', 'o4|*|all smallest', 'between:hv', 'over', 'own'] ['ba97ae07']
+     57% 543a7ed5 ['paint', 'm4|*|any', 'frame', 'over', 3] ['db93a21d']
+     50% 2013d3e2 ['half', 'l'] ['2dee498d']
+     50% 6455b5f5 ['paint', 'b4|*|all largest', 'self', 'over', 1] ['dc1df850']
+out/programs-neo_on_arc_rearc_s42.json | tasks whose program works 300 | with steps found by hand 95
+both rules are the one operation: 22 pairs of 30 tasks share it, 1.21 of 6 codes equal; 1860 pairs that do not, 0.06; more by 1.15 [0.33, 2.61]
+   the same, only pairs that both keep or both change the size of the grid: 22 pairs of 30 tasks share it, 1.21 of 6 codes equal; 935 pairs that do not, 0.10; more by 1.11 [0.28, 2.57]
+       007bbfb7-c3e719e8:4.1 00d62c1b-a5313dff:4.0 50cb2852-bb43febb:3.8 2dee498d-7b7f7511:2.5 22168020-ded97339:2.4 b1948b0a-c8f0f002:2.0 810b9b61-b2862040:1.8 7f4411dc-91714a58:1.5 253bf280-dbc1a6ce:1.5 746b3537-eb5a1d5d:0.9 60b61512-6d75e8bb:0.8 5582e5ca-7f4411dc:0.7 5582e5ca-91714a58:0.3 4c4377d
+one is the operation, the other has it as a step: 30 pairs of 34 tasks share it, 0.56 of 6 codes equal; 2008 pairs that do not, 0.05; more by 0.51 [0.08, 1.12]
+   the same, only pairs that both keep or both change the size of the grid: 27 pairs of 31 tasks share it, 0.62 of 6 codes equal; 971 pairs that do not, 0.07; more by 0.55 [0.07, 1.18]
+       4258a5f9-543a7ed5:3.6 746b3537-90c28cc7:2.0 4258a5f9-ce22a75a:1.7 d4f3cd78-dbc1a6ce:1.6 46f33fce-c59eb873:1.3 c59eb873-f25fbde4:1.2 4be741c5-eb5a1d5d:1.2 90c28cc7-eb5a1d5d:0.9 22168020-b548a754:0.8 1cf80156-90c28cc7:0.5 b548a754-ded97339:0.5 1cf80156-7468f01a:0.4 445eab21-d10ecb37:0.3 1cf8015
+both have it as a step: 27 pairs of 20 tasks share it, 0.39 of 6 codes equal; 501 pairs that do not, 0.06; more by 0.33 [0.01, 0.85]
+steps done on half of their grids or more: 19 of 26 | by a program of any other task that does not have it: 2.01 % | 489 s
+tasks | lists of two or three: 45 tasks | every step done by a program of a task with another rule: 6 ['28bf18c6', '543a7ed5', '8731374e', 'b94a9452', 'ce22a75a', 'f25fbde4'] | 489 s
+rules | lists of two or three: 26 tasks | every step done by a program of a task with another rule: 14 ['1c786137', '28bf18c6', '3af2c5a8', '3c9b0459', '445eab21', '4c4377d9', '6150a2bd', '62c24649', '67a3c6ac', '67e8384a', '8be77c9e', 'b94a9452', 'ce4f8723', 'f25fbde4'] | 489 s
+
+steps of hand lists | rearc_all6_s42
+the step is, but for colour and direction, the whole rule of another task: 34 steps of 26 tasks, done on half of the true grids or more by a program of a task with another rule: 20 = 59% [39, 77]
+     100% 28bf18c6 ['crop', 'cells|*|figure'] ['e50d258f']
+     100% 4be741c5 ['shrink', 'repeated lines'] ['5614dbcf']
+     100% 543a7ed5 ['paint', 'cells|*|figure', 'holes', 'over', 4] ['36fdfd69']
+     100% 9f236235 ['turn', 4] ['67a3c6ac']
+     100% c0f76784 ['paint', 'cells|*|figure', 'holes', 'over', 8] ['dbc1a6ce']
+     100% ce22a75a ['paint', 'cells|*|figure', 'out8', 'over', 1] ['4258a5f9']
+     100% f25fbde4 ['crop', 'cells|*|figure'] ['e50d258f']
+     100% f25fbde4 ['enlarge', 2] ['c59eb873']
+     94% 28bf18c6 ['repeat', 1, 2] ['a416b8f3']
+     94% 7468f01a ['crop', 'cells|*|figure'] ['88a62173']
+     94% b94a9452 ['crop', 'cells|*|figure'] ['e50d258f']
+     93% d5d6de2d ['paint', 'cells|*|figure', 'holes', 'over', 3] ['32597951']
+     90% b548a754 ['paint', 'cells|*|figure', 'between:hv', 'under', 'own'] ['56ff96f3']
+     88% 6773b310 ['paint', 'cells|*|figure', 'self', 'over', 1] ['b230c067']
+     88% a79310a0 ['move', 'm8|*|any', 'd', 1] ['25ff71a9']
+     87% 90c28cc7 ['shrink', 'repeated lines'] ['9f236235']
+     81% 2013d3e2 ['crop', 'cells|*|figure'] ['6b9890af']
+     80% e8593010 ['paint', 'cells|*|figure', 'self', 'over', 2] ['b1948b0a']
+     78% ce22a75a ['paint', 'cells|*|figure', 'self', 'over', 1] ['7e0986d6', '7f4411dc']
+     67% 90c28cc7 ['crop', 'cells|*|figure'] ['0b148d64']
+it is only ever a part: 67 steps of 38 tasks, done on half of the true grids or more by a program of a task with another rule: 10 = 15% [6, 24]
+     100% 47c1f68c ['paint', 'cells|*|background', 'ray:4:through', 'over', 'common'] ['2204b7a8']
+     100% 694f12f3 ['paint', 'cells|*|common', 'inside', 'over', 1] ['3aa6fb7a']
+     100% a740d043 ['crop', 'cells|*|figure'] ['6b9890af']
+     100% b94a9452 ['exchange', 'common', 'rare'] ['aabf363d']
+     100% e3497940 ['half', 'l'] ['2dee498d']
+     81% 3de23699 ['crop inner', 'cells|*|figure'] ['72ca375d']
+     75% 8731374e ['paint', 'cells|*|common', 'ray:4:through', 'over', 'common'] ['178fcbfb']
+     75% a61f2674 ['paint', 'cells|*|rare', 'box', 'over', 2] ['b230c067']
+     71% 40853293 ['paint', 'o4|*|all smallest', 'between:hv', 'over', 'own'] ['ba97ae07']
+     56% 8731374e ['crop', 'cells|*|blank 3x3'] ['0b148d64']
+out/programs-neo_on_arc_rearc_all6_s42.json | tasks whose program works 307 | with steps found by hand 101
+both rules are the one operation: 23 pairs of 32 tasks share it, 1.72 of 6 codes equal; 2048 pairs that do not, 0.09; more by 1.63 [0.97, 2.69]
+   the same, only pairs that both keep or both change the size of the grid: 23 pairs of 32 tasks share it, 1.72 of 6 codes equal; 1034 pairs that do not, 0.14; more by 1.58 [0.93, 2.65]
+       7f4411dc-91714a58:4.9 2dee498d-7b7f7511:3.7 007bbfb7-c3e719e8:3.6 22168020-ded97339:3.0 50cb2852-bb43febb:2.5 6fa7a44f-c9e6f938:2.3 6d0aefbc-6fa7a44f:2.1 8be77c9e-c9e6f938:1.8 a68b268e-e98196ab:1.7 60b61512-6d75e8bb:1.7 6d0aefbc-8be77c9e:1.6 810b9b61-b2862040:1.6 00d62c1b-a5313dff:1.6 4c4377d
+one is the operation, the other has it as a step: 32 pairs of 38 tasks share it, 0.82 of 6 codes equal; 2301 pairs that do not, 0.07; more by 0.75 [0.27, 1.46]
+   the same, only pairs that both keep or both change the size of the grid: 32 pairs of 38 tasks share it, 0.82 of 6 codes equal; 1131 pairs that do not, 0.11; more by 0.71 [0.22, 1.42]
+       46f33fce-c59eb873:3.6 4258a5f9-ce22a75a:2.4 4258a5f9-543a7ed5:2.3 746b3537-90c28cc7:2.2 4258a5f9-913fb3ed:2.2 d4f3cd78-dbc1a6ce:2.1 c59eb873-f25fbde4:2.0 9565186b-b230c067:1.0 25ff71a9-a79310a0:0.9 a5313dff-d5d6de2d:0.8 67e8384a-8d5021e8:0.8 d511f180-f76d97a5:0.8 9565186b-ce22a75a:0.7 b1948b0
+both have it as a step: 29 pairs of 23 tasks share it, 0.56 of 6 codes equal; 601 pairs that do not, 0.08; more by 0.48 [0.16, 0.92]
+steps done on half of their grids or more: 18 of 26 | by a program of any other task that does not have it: 2.15 % | 512 s
+tasks | lists of two or three: 45 tasks | every step done by a program of a task with another rule: 6 ['28bf18c6', '8731374e', '90c28cc7', 'b94a9452', 'ce22a75a', 'f25fbde4'] | 512 s
+rules | lists of two or three: 26 tasks | every step done by a program of a task with another rule: 15 ['1c786137', '1cf80156', '28bf18c6', '3af2c5a8', '3c9b0459', '445eab21', '4c4377d9', '6150a2bd', '62c24649', '67a3c6ac', '67e8384a', '8be77c9e', 'b94a9452', 'ce4f8723', 'f25fbde4'] | 512 s
+
+steps of hand lists | rearc_spliced_off_s42
+the step is, but for colour and direction, the whole rule of another task: 34 steps of 26 tasks, done on half of the true grids or more by a program of a task with another rule: 20 = 59% [40, 77]
+     100% 28bf18c6 ['crop', 'cells|*|figure'] ['6ecd11f4']
+     100% 4be741c5 ['shrink', 'repeated lines'] ['90c28cc7']
+     100% 9f236235 ['turn', 4] ['67a3c6ac']
+     100% ce22a75a ['paint', 'cells|*|figure', 'out8', 'over', 1] ['4258a5f9']
+     100% f25fbde4 ['crop', 'cells|*|figure'] ['6ecd11f4']
+     100% f25fbde4 ['enlarge', 2] ['c59eb873']
+     94% 28bf18c6 ['repeat', 1, 2] ['a416b8f3']
+     94% b230c067 ['paint', 'cells|*|figure', 'self', 'over', 1] ['aedd82e4']
+     94% b94a9452 ['crop', 'cells|*|figure'] ['6b9890af', '9aec4887']
+     94% c0f76784 ['paint', 'cells|*|figure', 'holes', 'over', 8] ['dbc1a6ce']
+     94% d2abd087 ['paint', 'cells|*|figure', 'self', 'over', 1] ['aedd82e4']
+     93% d5d6de2d ['paint', 'cells|*|figure', 'holes', 'over', 3] ['32597951']
+     90% b548a754 ['paint', 'cells|*|figure', 'between:hv', 'under', 'own'] ['5c2c9af4']
+     87% 90c28cc7 ['shrink', 'repeated lines'] ['9f236235']
+     81% 2013d3e2 ['crop', 'cells|*|figure'] ['6b9890af', '9aec4887']
+     81% 7468f01a ['crop', 'cells|*|figure'] ['8efcae92']
+     75% a79310a0 ['move', 'm8|*|any', 'd', 1] ['98cf29f8']
+     62% a79310a0 ['paint', 'cells|*|figure', 'self', 'over', 2] ['a61f2674']
+     56% ce22a75a ['paint', 'cells|*|figure', 'self', 'over', 1] ['7f4411dc', '91714a58']
+     53% 543a7ed5 ['paint', 'cells|*|figure', 'out8', 'over', 3] ['b27ca6d3']
+it is only ever a part: 67 steps of 38 tasks, done on half of the true grids or more by a program of a task with another rule: 10 = 15% [7, 24]
+     100% a740d043 ['crop', 'cells|*|figure'] ['846bdb03']
+     100% e3497940 ['half', 'l'] ['7b7f7511']
+     81% 3de23699 ['crop inner', 'cells|*|figure'] ['5daaa586']
+     80% 31aa019c ['keep', 'cells|*|rare'] ['1a07d186', 'd687bc17']
+     62% 47c1f68c ['paint', 'cells|*|background', 'ray:4:through', 'over', 'common'] ['2204b7a8']
+     56% 694f12f3 ['paint', 'cells|*|common', 'inside', 'over', 1] ['3aa6fb7a']
+     56% f5b8619d ['repeat', 2, 2] ['10fcaaa3']
+     56% f76d97a5 ['exchange', 'bg', 'common'] ['bda2d7a6']
+     50% 2013d3e2 ['half', 'l'] ['2dee498d']
+     50% 543a7ed5 ['paint', 'o4|*|beside 3', 'holes', 'over', 4] ['36fdfd69']
+out/programs-neo_on_arc_rearc_spliced_off_s42.json | tasks whose program works 282 | with steps found by hand 90
+both rules are the one operation: 22 pairs of 30 tasks share it, 1.28 of 6 codes equal; 1860 pairs that do not, 0.04; more by 1.24 [0.37, 2.75]
+   the same, only pairs that both keep or both change the size of the grid: 22 pairs of 30 tasks share it, 1.28 of 6 codes equal; 935 pairs that do not, 0.07; more by 1.21 [0.34, 2.73]
+       7f4411dc-91714a58:5.0 50cb2852-bb43febb:3.6 00d62c1b-a5313dff:3.5 007bbfb7-c3e719e8:3.3 810b9b61-b2862040:2.6 2dee498d-7b7f7511:2.3 253bf280-dbc1a6ce:2.1 22168020-ded97339:1.8 b1948b0a-c8f0f002:1.0 60b61512-6d75e8bb:0.8 746b3537-eb5a1d5d:0.7 4c4377d9-8be77c9e:0.5 4c4377d9-6fa7a44f:0.4 5582e5c
+one is the operation, the other has it as a step: 24 pairs of 29 tasks share it, 0.37 of 6 codes equal; 1705 pairs that do not, 0.04; more by 0.33 [0.05, 0.76]
+   the same, only pairs that both keep or both change the size of the grid: 22 pairs of 26 tasks share it, 0.40 of 6 codes equal; 827 pairs that do not, 0.07; more by 0.33 [0.03, 0.78]
+       746b3537-90c28cc7:1.8 4258a5f9-543a7ed5:1.7 d4f3cd78-dbc1a6ce:1.3 4be741c5-eb5a1d5d:0.7 90c28cc7-eb5a1d5d:0.7 c59eb873-f25fbde4:0.3 4258a5f9-ce22a75a:0.3 445eab21-d10ecb37:0.3 1cf80156-90c28cc7:0.3 22168020-b548a754:0.2 253bf280-d4f3cd78:0.2 00d62c1b-543a7ed5:0.2 46f33fce-c59eb873:0.2 1cf8015
+both have it as a step: 14 pairs of 12 tasks share it, 0.36 of 6 codes equal; 364 pairs that do not, 0.04; more by 0.33 [-0.00, 0.99]
+steps done on half of their grids or more: 18 of 26 | by a program of any other task that does not have it: 2.57 % | 423 s
+tasks | lists of two or three: 45 tasks | every step done by a program of a task with another rule: 5 ['28bf18c6', '543a7ed5', 'a79310a0', 'ce22a75a', 'f25fbde4'] | 423 s
+rules | lists of two or three: 26 tasks | every step done by a program of a task with another rule: 15 ['1c786137', '28bf18c6', '3af2c5a8', '3c9b0459', '445eab21', '4c4377d9', '6150a2bd', '62c24649', '67a3c6ac', '67e8384a', '8be77c9e', '9f236235', 'a79310a0', 'b94a9452', 'f25fbde4'] | 423 s
+
+steps of hand lists | base_all6_s42
+the step is, but for colour and direction, the whole rule of another task: 34 steps of 26 tasks, done on half of the true grids or more by a program of a task with another rule: 8 = 24% [10, 38]
+     89% ce22a75a ['paint', 'cells|*|figure', 'self', 'over', 1] ['91714a58']
+     88% c0f76784 ['paint', 'cells|*|figure', 'holes', 'over', 8] ['50cb2852']
+     88% f25fbde4 ['crop', 'cells|*|figure'] ['0b148d64']
+     79% d5d6de2d ['paint', 'cells|*|figure', 'holes', 'over', 3] ['32597951']
+     75% 28bf18c6 ['crop', 'cells|*|figure'] ['1f85a75f']
+     60% b548a754 ['paint', 'cells|*|figure', 'between:hv', 'under', 'own'] ['40853293']
+     57% 543a7ed5 ['paint', 'cells|*|figure', 'holes', 'over', 4] ['00d62c1b']
+     56% b94a9452 ['crop', 'cells|*|figure'] ['3f7978a0']
+it is only ever a part: 67 steps of 38 tasks, done on half of the true grids or more by a program of a task with another rule: 3 = 4% [0, 10]
+     75% b94a9452 ['exchange', 'common', 'rare'] ['aabf363d']
+     62% e3497940 ['half', 'l'] ['7b7f7511']
+     56% 694f12f3 ['paint', 'cells|*|common', 'inside', 'over', 1] ['3aa6fb7a']
+out/programs-neo_on_arc_base_all6_s42.json | tasks whose program works 59 | with steps found by hand 20
+both rules are the one operation: 2 pairs of 4 tasks share it, 2.14 of 6 codes equal; 102 pairs that do not, 0.12; more by 2.01 [0.45, 3.54]
+   the same, only pairs that both keep or both change the size of the grid: 2 pairs of 4 tasks share it, 2.14 of 6 codes equal; 52 pairs that do not, 0.20; more by 1.94 [0.28, 3.52]
+       5582e5ca-91714a58:3.6 50cb2852-bb43febb:0.7
+one is the operation, the other has it as a step: 3 pairs of 5 tasks share it, 0.28 of 6 codes equal; 71 pairs that do not, 0.17; more by 0.11 [-0.13, 0.35]
+   the same, only pairs that both keep or both change the size of the grid: 3 pairs of 5 tasks share it, 0.28 of 6 codes equal; 36 pairs that do not, 0.28; more by -0.00 [-0.37, 0.30]
+       31aa019c-4258a5f9:0.5 4258a5f9-543a7ed5:0.2 22168020-b548a754:0.1
+both have it as a step: 1 pairs of 2 tasks share it, 0.15 of 6 codes equal; 9 pairs that do not, 0.02; more by 0.13 [0.10, 0.15]
+steps done on half of their grids or more: 8 of 16 | by a program of any other task that does not have it: 2.57 % | 134 s
+tasks | lists of two or three: 45 tasks | every step done by a program of a task with another rule: 1 ['b94a9452'] | 134 s
+rules | lists of two or three: 26 tasks | every step done by a program of a task with another rule: 1 ['1c786137'] | 134 s
+
+steps of hand lists | base_spliced_off_bank_all6_s42
+the step is, but for colour and direction, the whole rule of another task: 34 steps of 26 tasks, done on half of the true grids or more by a program of a task with another rule: 19 = 56% [38, 74]
+     100% 28bf18c6 ['repeat', 1, 2] ['963e52fc', 'a416b8f3']
+     100% 46f33fce ['enlarge', 2] ['c59eb873']
+     100% 543a7ed5 ['paint', 'cells|*|figure', 'holes', 'over', 4] ['00d62c1b', 'e73095fd']
+     100% 9f236235 ['turn', 4] ['67a3c6ac']
+     100% ce22a75a ['paint', 'cells|*|figure', 'out8', 'over', 1] ['4258a5f9']
+     100% d5d6de2d ['paint', 'cells|*|figure', 'holes', 'over', 3] ['32597951']
+     100% f25fbde4 ['crop', 'cells|*|figure'] ['1cf80156']
+     100% f25fbde4 ['enlarge', 2] ['c59eb873']
+     94% a79310a0 ['move', 'm8|*|any', 'd', 1] ['25ff71a9']
+     94% c0f76784 ['paint', 'cells|*|figure', 'holes', 'over', 8] ['50cb2852']
+     90% b548a754 ['paint', 'cells|*|figure', 'between:hv', 'under', 'own'] ['ded97339']
+     89% ce22a75a ['paint', 'cells|*|figure', 'self', 'over', 1] ['91714a58']
+     88% 28bf18c6 ['crop', 'cells|*|figure'] ['1cf80156']
+     88% 7468f01a ['crop', 'cells|*|figure'] ['1cf80156']
+     87% 90c28cc7 ['shrink', 'repeated lines'] ['746b3537']
+     81% b94a9452 ['crop', 'cells|*|figure'] ['1cf80156']
+     75% 2013d3e2 ['crop', 'cells|*|figure'] ['1cf80156']
+     62% 4be741c5 ['shrink', 'repeated lines'] ['eb5a1d5d']
+     56% d4f3cd78 ['paint', 'cells|*|figure', 'between:hv', 'under', 8] ['dbc1a6ce']
+it is only ever a part: 67 steps of 38 tasks, done on half of the true grids or more by a program of a task with another rule: 4 = 6% [1, 12]
+     75% 3de23699 ['crop inner', 'cells|*|figure'] ['8efcae92']
+     69% e3497940 ['half', 'l'] ['2dee498d']
+     56% 2013d3e2 ['half', 'l'] ['2dee498d']
+     50% b94a9452 ['exchange', 'common', 'rare'] ['c9f8e694']
+out/programs-neo_on_arc_base_spliced_off_bank_all6_s42.json | tasks whose program works 91 | with steps found by hand 47
+both rules are the one operation: 10 pairs of 17 tasks share it, 1.86 of 6 codes equal; 689 pairs that do not, 0.08; more by 1.78 [0.45, 2.64]
+   the same, only pairs that both keep or both change the size of the grid: 10 pairs of 17 tasks share it, 1.86 of 6 codes equal; 392 pairs that do not, 0.13; more by 1.73 [0.38, 2.58]
+       7f4411dc-91714a58:3.1 5582e5ca-91714a58:3.0 746b3537-eb5a1d5d:2.5 50cb2852-bb43febb:2.1 253bf280-dbc1a6ce:2.1 5582e5ca-7f4411dc:2.0 22168020-ded97339:2.0 60b61512-6d75e8bb:1.7 b1948b0a-c8f0f002:0.0 67a3c6ac-68b16354:0.0
+one is the operation, the other has it as a step: 7 pairs of 10 tasks share it, 0.62 of 6 codes equal; 331 pairs that do not, 0.06; more by 0.56 [0.03, 1.24]
+   the same, only pairs that both keep or both change the size of the grid: 7 pairs of 10 tasks share it, 0.62 of 6 codes equal; 184 pairs that do not, 0.10; more by 0.52 [-0.01, 1.20]
+       4258a5f9-543a7ed5:1.7 4be741c5-eb5a1d5d:1.0 9565186b-ce22a75a:0.8 4258a5f9-ce22a75a:0.4 22168020-b548a754:0.2 b548a754-ded97339:0.1 31aa019c-4258a5f9:0.0
+both have it as a step: 3 pairs of 3 tasks share it, 0.16 of 6 codes equal; 33 pairs that do not, 0.04; more by 0.12 [0.05, 0.21]
+steps done on half of their grids or more: 25 of 26 | by a program of any other task that does not have it: 1.65 % | 168 s
+tasks | lists of two or three: 45 tasks | every step done by a program of a task with another rule: 4 ['28bf18c6', 'b94a9452', 'ce22a75a', 'f25fbde4'] | 168 s
+rules | lists of two or three: 26 tasks | every step done by a program of a task with another rule: 7 ['1c786137', '28bf18c6', '3c9b0459', '6150a2bd', '67a3c6ac', '74dd1130', 'f25fbde4'] | 168 s
+
+('crop', 'cells|*|figure') | leave out ['0b148d64', '1cf80156', '1f85a75f', '39a8645d', '48d8fb45', '5117e062', '6ecd11f4', '8efcae92', '97a05b5b', 'a740d043', 'ae4f1146', 'be94b721', 'c8cbb738', 'e50d258f'] | a step of ['2013d3e2', '28bf18c6', '7468f01a', '90c28cc7', 'b94a9452', 'f25fbde4']
+('paint', 'cells|*|figure', 'self', 'over', '#') | leave out ['0d3d703e', '9565186b', 'b1948b0a'] | a step of ['6773b310', 'a79310a0', 'b230c067', 'ce22a75a', 'd2abd087', 'e8593010']
+('paint', 'cells|*|figure', 'out8', 'over', '#') | leave out ['4258a5f9', 'c8f0f002'] | a step of ['31aa019c', '543a7ed5', '913fb3ed', 'ce22a75a']
+('crop alone', 'cells|*|figure') | leave out ['0b148d64', '1cf80156', '1f85a75f', '39a8645d', '48d8fb45', '5117e062', '6ecd11f4', '8efcae92', '97a05b5b', 'a740d043', 'ae4f1146', 'be94b721', 'c8cbb738', 'e50d258f'] | a step of ['28bf18c6', 'b94a9452', 'f25fbde4']
+('paint', 'cells|*|figure', 'holes', 'over', '#') | leave out ['00d62c1b', 'a5313dff', 'e73095fd'] | a step of ['543a7ed5', 'c0f76784', 'd5d6de2d']
+('crop alone', 'cells|*|common') | leave out ['0b148d64', '1cf80156', '1f85a75f', '39a8645d', '48d8fb45', '5117e062', '6ecd11f4', '8efcae92', '97a05b5b', 'a740d043', 'ae4f1146', 'be94b721', 'c8cbb738', 'e50d258f'] | a step of ['28bf18c6', 'f25fbde4']
+('enlarge', 2) | leave out ['c59eb873'] | a step of ['46f33fce', 'f25fbde4']
+('shrink', 'repeated lines') | leave out ['4be741c5', '746b3537', 'eb5a1d5d'] | a step of ['90c28cc7']
+('turn', 'flip') | leave out ['67a3c6ac', '68b16354', '7468f01a'] | a step of ['9f236235']
+('repeat', 1, 2) | leave out ['963e52fc', 'a416b8f3'] | a step of ['28bf18c6']
+('crop alone', 'o4|*|any') | leave out ['0b148d64', '1cf80156', '1f85a75f', '39a8645d', '48d8fb45', '5117e062', '6ecd11f4', '8efcae92', '97a05b5b', 'a740d043', 'ae4f1146', 'be94b721', 'c8cbb738', 'e50d258f'] | a step of ['28bf18c6']
+('corner', 2) | leave out ['d10ecb37'] | a step of ['445eab21']
+('shrink', 'one-coloured lines') | leave out ['0b148d64', '1cf80156', '1f85a75f', '39a8645d', '48d8fb45', '5117e062', '6ecd11f4', '8efcae92', '97a05b5b', 'a740d043', 'ae4f1146', 'be94b721', 'c8cbb738', 'e50d258f'] | a step of ['47c1f68c']
+('paint', 'cells|*|not solid 2x2', 'self', 'over', '#') | leave out ['0d3d703e', '7e0986d6', '7f4411dc', '91714a58', '9565186b', 'b1948b0a'] | a step of ['6773b310']
+('join four', 'mirrors') | leave out ['3af2c5a8', '62c24649', '67e8384a'] | a step of ['8d5021e8']
+('paint', 'cells|*|=#', 'out8', 'over', '#') | leave out ['0d3d703e', '4258a5f9', 'b1948b0a', 'dc1df850'] | a step of ['913fb3ed']
+('move', 'm8|*|any', 'one way', 1) | leave out ['25ff71a9'] | a step of ['a79310a0']
+('paint', 'cells|*|figure', 'between:hv', 'under', 'own') | leave out ['06df4c85', '1f876c06', '22168020', '22eb0ac0', '40853293', 'ba97ae07', 'dbc1a6ce', 'ded97339'] | a step of ['b548a754']
+('paint', 'cells|*|figure', 'between:hv', 'under', '#') | leave out ['22eb0ac0', '253bf280', 'ba97ae07', 'dbc1a6ce', 'ded97339'] | a step of ['d4f3cd78']
+('exchange', '#', '#') | leave out ['0d3d703e', 'b1948b0a', 'c8f0f002', 'd511f180'] | a step of ['f76d97a5']
+('paint', 'cells|*|=#', 'self', 'over', '#') | leave out ['0d3d703e', 'b1948b0a', 'c8f0f002'] | a step of ['f76d97a5']
+operations that are only a step, in two tasks or more: [(('paint', 'cells|*|common', 'inside', 'over', '#'), ['0520fde7', '694f12f3']), (('paint', 'cells|*|=#', 'out4', 'over', '#'), ['0ca9ddb6', 'e9614598']), (('repeat', 2, 2), ['10fcaaa3', 'f5b8619d']), (('half',), ['2013d3e2', '8d5021e8', 'e3497940']), (('panel', '2', 'by place'), ['2013d3e2', '8d5021e8']), (('paint', 'cells|*|common', 'out8', 'over', '#'), ['31aa019c', 'ce22a75a']), (('exchange', 'common', 'rare'), ['3de23699', 'b94a9452', 'f76d97a5']), (('panels to cells', 'lines', 'fullest'), ['6773b310', '9f236235']), (('crop', 'm4|*|any'), ['7468f01a', '90c28cc7']), (('crop', 'm4|*|full box'), ['7468f01a', '90c28cc7']), (('paint', 'cells|*|rare', 'self', 'over', '#'), ['a61f2674', 'ce22a75a']), (('crop alone', 'm4|*|any'), ['b94a9452', 'f25fbde4'])]

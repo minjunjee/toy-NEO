@@ -1,0 +1,8 @@
+"""GPU 1. Two epochs of the real network on twenty small tasks with the epoch's log switched off: does training run through?   quiet.py <src>"""
+import argparse, json, os, sys; from pathlib import Path; sys.dont_write_bytecode = True
+RUN, W = "neo_on_arc_rearc_all6_s42", Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work/neo_on_arc_rearc_all6_s42"); O = Path(__file__).resolve().parents[1] / "tmp/quiet"; O.mkdir(parents=True, exist_ok=True)
+os.environ.update(json.loads((W / f"specs/neo/{RUN}.environment.json").read_text()), MDLARC_NEO_BANK="4", MDLARC_NEO_BANK_WEIGHT="0.5"); sys.path.insert(0, sys.argv[1]); import torch, build, train; torch.cuda.set_per_process_memory_fraction(0.07)
+tasks, more = (json.loads((W / f"assets/{f}").resolve().read_text()) for f in ("challenges.json", "rearc_challenges.json")); arc = {f.stem for f in Path("/data/minjun_dev/toy-NEO/arc/ARC-AGI/data/evaluation").glob("*.json")}; few = lambda d: sorted((t for t in d if t not in arc), key=lambda t: len(str(d[t]["train"][:20])))[:10]
+(O / "few.json").write_text(json.dumps({t: tasks[t] for t in few(tasks)})); (O / "more.json").write_text(json.dumps({t: more[t] | {"train": more[t]["train"][:20]} for t in few(more)}))
+o = json.loads((W / f"specs/neo/{RUN}.json").read_text())["defaults"] | dict(epochs=2, batch_size=4, gradient_accumulation_steps=2, num_workers=2, checkpoint_path=None, data_path=O / "few.json", rearc_data_path=O / "more.json", save_path=O / "a.pt", kept_checkpoint_every=0, train_log_mode="never")
+c = argparse.Namespace(**o); model, ds, loader, device, path = build.build_model_and_data(c); train.train_model(c, model=model, dataloader=loader, dataset=ds, device=device, data_path=path); print("ran through; questions counted", int(ds.bank_counts[1].sum()))

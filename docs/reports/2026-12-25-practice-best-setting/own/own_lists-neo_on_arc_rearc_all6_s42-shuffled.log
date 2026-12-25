@@ -1,0 +1,16 @@
+neo_on_arc_rearc_all6_s42 {'epoch': 330, 'changed sequences': None, 'bank': None} 80 tasks, 322 programs of 336 tasks, shuffled | 4 s
+Speculative decoding: MTP; 3 draft tokens per verification; greedy main-head verification.
+2 are undone by another one | 34 s
+    idle {'checked': 39110, 'written': 3183, 'read': 1684} 32 s
+    one step {'checked': 48880, 'written': 52015, 'read': 1684} 373 s
+    likely {'checked': 88434, 'written': 52015, 'read': 29150} 468 s
+    one from either end {'checked': 124578, 'written': 52015, 'read': 29150} 521 s
+    two from the front {'checked': 127244, 'written': 54855, 'read': 30483} 541 s
+    given {'checked': 128496, 'written': 55011, 'read': 30483, 'lists not tried': 0, 'lists that fit, not judged': 76} 547 s
+80 judged {'checked': 130219, 'written': 57935, 'read': 30483, 'lists not tried': 0, 'lists that fit, not judged': 76} | 677 s
+one | accepted 11 | the first list right on 4 of the 8 counting grids 7 | every step does its owner's rule 0 [] | 688 s
+long | accepted 2 | the first list right on 4 of the 8 counting grids 1 | every step does its owner's rule 0 [] | 688 s
+   b94a9452 one rule after another (145, 233) choosing 4 without [0, 0] counting 4 | one piece [8, 8] | steps as the owner's rule ['1cf80156 0/16', 'be94b721 1/16'] 
+   3de23699 operations by hand (313, 233) choosing 6 without [0, 0] counting 3 | one piece [8, 8] | steps as the owner's rule ['d4a91cb9 0/16', 'be94b721 4/16'] 
+programs in the lists of two tasks with other rules: {} | 688 s
+GiB 5.7 | 688 s

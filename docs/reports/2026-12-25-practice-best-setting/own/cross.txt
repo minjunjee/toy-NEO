@@ -1,0 +1,46 @@
+{'rearc_s42': 24, 'rearc_all6_s42': 25, 'rearc_spliced_off_s42': 22} in all three 16 in one or more 34
+each: {('rearc_s42', 'rearc_all6_s42'): 18, ('rearc_s42', 'rearc_spliced_off_s42'): 16, ('rearc_all6_s42', 'rearc_spliced_off_s42'): 19}
+   23b5c85d  ["('crop alone', 'cells|*|rare')", "('crop alone', 'o4|*|smallest')", "('crop alone', 'o8|*|smallest')", "('crop', 'cells|*|rare')", "('crop', 'o4|*|smallest')", "('crop', 'o8|*|smallest')"]
+   3af2c5a8 all ["('join four', 'mirrors')"]
+   3c9b0459 all ["('turn in place', 'm8|*|any', 'half turn')", "('turn', 'half turn')"]
+   42a50994 all ["('erase', 'm8|*|size 1')", "('keep', 'm8|*|size over 1')"]
+   49d1d64f  no single operation
+   4c4377d9 all ["('join', 'flip along')"]
+   5582e5ca all ["('erase', 'cells|*|not solid 2x2')", "('erase', 'm8|*|any')", "('erase', 'o4|*|any')", "('erase', 'o8|*|any')", "('paint', 'cells|*|figure', 'box', 'over', 'own')", "('paint', 'm8|*|any', 'box', 'over', 'own')"]
+   6150a2bd all ["('turn in place', 'm8|*|any', 'half turn')", "('turn', 'half turn')"]
+   62c24649 all ["('join four', 'mirrors')"]
+   67a3c6ac all ["('turn in place', 'm8|*|any', 'flip')", "('turn', 'flip')"]
+   67e8384a all ["('join four', 'mirrors')"]
+   68b16354  ["('turn in place', 'm8|*|any', 'flip')", "('turn', 'flip')"]
+   6d0aefbc all ["('join', 'flip along')"]
+   6f8cd79b  ["('paint', 'cells|*|rim', 'self', 'over', '#')"]
+   6fa7a44f all ["('join', 'flip along')"]
+   7b6016b9  no single operation
+   810b9b61  ["('paint', 'o4|*|with hole', 'self', 'over', '#')"]
+   83302e8f  no single operation
+   8be77c9e all ["('join', 'flip along')"]
+   9172f3a0  no single operation
+   9565186b all ["('paint', 'cells|*|figure', 'self', 'over', '#')", "('paint', 'cells|*|not solid 2x2', 'self', 'over', '#')", "('paint', 'm8|*|any', 'self', 'over', '#')", "('paint', 'o4|*|any', 'self', 'over', '#')", "('paint', 'o8|*|any', 'self', 'over', '#')"]
+   963e52fc  no single operation
+   9dfd6313  ["('turn', 'diagonal flip')"]
+   a416b8f3  ["('repeat', 1, 2)"]
+   a740d043  no single operation
+   aedd82e4  no single operation
+   c3e719e8 all ["('tile itself', 'common')"]
+   c59eb873 all ["('enlarge', 2)"]
+   c8f0f002  ["('exchange', '#', '#')", "('paint', 'cells|*|=#', 'self', 'over', '#')", "('paint', 'cells|*|figure', 'out8', 'over', '#')"]
+   c9e6f938 all ["('join', 'flip along')"]
+   d511f180  ["('exchange', '#', '#')"]
+   d5d6de2d  no single operation
+   eb281b96  no single operation
+   f5b8619d  no single operation
+rearc_s42 | whole rule is one operation 81 tasks | carried out elsewhere 19 | mean right elsewhere 26.7 | works at home 71
+rearc_s42 | no single operation 305 tasks | carried out elsewhere 5 | mean right elsewhere 5.6 | works at home 218
+rearc_all6_s42 | whole rule is one operation 81 tasks | carried out elsewhere 20 | mean right elsewhere 32.0 | works at home 74
+rearc_all6_s42 | no single operation 305 tasks | carried out elsewhere 5 | mean right elsewhere 6.5 | works at home 224
+rearc_spliced_off_s42 | whole rule is one operation 81 tasks | carried out elsewhere 21 | mean right elsewhere 30.1 | works at home 71
+rearc_spliced_off_s42 | no single operation 305 tasks | carried out elsewhere 1 | mean right elsewhere 4.9 | works at home 201
+base_all6_s42 | whole rule is one operation 81 tasks | carried out elsewhere 0 | mean right elsewhere 6.8 | works at home 16
+base_all6_s42 | no single operation 305 tasks | carried out elsewhere 0 | mean right elsewhere 2.0 | works at home 39
+base_spliced_off_bank_all6_s42 | whole rule is one operation 81 tasks | carried out elsewhere 16 | mean right elsewhere 26.5 | works at home 39
+base_spliced_off_bank_all6_s42 | no single operation 305 tasks | carried out elsewhere 1 | mean right elsewhere 2.8 | works at home 48

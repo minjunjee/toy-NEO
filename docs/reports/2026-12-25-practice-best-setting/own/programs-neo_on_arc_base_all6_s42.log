@@ -1,0 +1,11 @@
+neo_on_arc_base_all6_s42 {'epoch': 330, 'changed sequences': None, 'bank': None} | 4 s
+4904 pairs read, 4097 different programs, 67536 checks | 23 s
+works at home (4 of the 8 counting pairs): 59 tasks | right on the counting pairs 17.6 % | 400 s
+tasks asked elsewhere (10 or more grids of other tasks): 386 of them working at home 55 | 885 s
+   all asked        elsewhere       right on a grid, mean over tasks (np.float64(3.0), [2.4, 3.6]) | right on half or more: 0 tasks
+   all asked        best_elsewhere  right on a grid, mean over tasks (np.float64(3.6), [2.8, 4.3]) | right on half or more: 2 tasks
+   all asked        floor           right on a grid, mean over tasks (np.float64(0.0), [0.0, 0.1]) | right on half or more: 0 tasks
+   working at home  elsewhere       right on a grid, mean over tasks (np.float64(6.0), [3.6, 8.6]) | right on half or more: 0 tasks
+   working at home  best_elsewhere  right on a grid, mean over tasks (np.float64(5.8), [3.3, 8.4]) | right on half or more: 0 tasks
+   working at home  floor           right on a grid, mean over tasks (np.float64(0.2), [0.0, 0.4]) | right on half or more: 0 tasks
+carried out elsewhere: | GiB 5.7 | 885 s
