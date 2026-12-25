@@ -1,0 +1,36 @@
+{
+ "tasks": 400,
+ "score": {
+  "practised NEO, best setting": 62.12,
+  "NEO, best setting": 67.5,
+  "one vector, best setting": 73.25
+ },
+ "runs": {
+  "practised NEO, best setting": [
+   "neo_on_arc_rearc_spliced_off_s42"
+  ],
+  "NEO, best setting": [
+   "neo_on_arc_rearc_s42"
+  ],
+  "one vector, best setting": [
+   "neo_once_rearc"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "practised NEO, best setting - NEO, best setting": [
+   -5.38,
+   -9.0,
+   -1.88
+  ],
+  "practised NEO, best setting - one vector, best setting": [
+   -11.12,
+   -14.75,
+   -7.62
+  ],
+  "NEO, best setting - one vector, best setting": [
+   -5.75,
+   -9.12,
+   -2.5
+  ]
+ }
+}

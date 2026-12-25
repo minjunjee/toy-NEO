@@ -1,0 +1,300 @@
+diff -ru '--exclude=__pycache__' '--exclude=assets' '--exclude=assets_tmp' a/src/ablation_validation.py b/src/ablation_validation.py
+--- a/src/ablation_validation.py	2026-12-23 23:30:26.041733639 +0000
++++ b/src/ablation_validation.py	2026-12-24 09:59:31.727484713 +0000
+@@ -9,12 +9,28 @@
+ 
+ import torch
+ 
+-from common import CODE, CODE_PASSES, END_PAIR_TOKEN_ID, PROGRAM, encode_context, compute_positions_3d
++from common import CODE, CODE_PASSES, END_PAIR_TOKEN_ID, PROGRAM, PROGRAM_CODES, encode_context, compute_positions_3d
+ from evaluate import batched_greedy_generate
+ from tinytransformer import TinyTransformer, TinyTransformerConfig
+ from train import _enable_compile_scalar_capture
+ 
+ 
++def clear_codebook(model, batch, margin=.005):
++    """A codebook in which no vector of this batch lies almost halfway between two codes. Such a vector may take either one after the rounding of the
++    compiled graph, and then the forms differ without being wrong (margins of 0.001 to 0.003 did, 2026-12-24). With several codes an iteration there are
++    more vectors and one of them lies there more often. The vectors do not depend on the codebook: the program is written at the end of the pair's pass."""
++    book=model.program
++    with torch.no_grad():
++        near=torch.nn.functional.normalize(model(**batch)['code_raw'].float()-book.centre,dim=-1)
++        rng=torch.Generator('cuda').manual_seed(42)
++        for _ in range(100000):
++            best=(near@torch.nn.functional.normalize(book.codes,dim=-1).t()).topk(2,dim=-1).values
++            if float((best[...,0]-best[...,1]).min())>margin:
++                return
++            book.codes.copy_(torch.nn.functional.normalize(torch.randn(book.codes.shape,device='cuda',generator=rng),dim=-1))
++    raise RuntimeError('no codebook without a near tie for the validation')
++
++
+ def validate(output, version=2):
+     assert torch.cuda.is_available()
+     _enable_compile_scalar_capture()
+@@ -49,6 +65,7 @@
+             z=pos[...,2]
+             ids=torch.where((z>0)&(z<=4),(z+1)//2,0).long()
+             a['pair_identity_ids']=ids;b['pair_identity_ids']=ids[0]
++        if PROGRAM == 'codes' and PROGRAM_CODES > 1 and m.program is not None: clear_codebook(m,a)
+         with torch.no_grad(): expected=m(**a)['logits'][0]
+         compiled=torch.compile(m)
+         actual=compiled(**b)
+diff -ru '--exclude=__pycache__' '--exclude=assets' '--exclude=assets_tmp' a/src/build.py b/src/build.py
+--- a/src/build.py	2026-12-23 23:30:26.060733948 +0000
++++ b/src/build.py	2026-12-24 09:59:31.727484713 +0000
+@@ -17,6 +17,7 @@
+ 
+ from common import (
+     OUTPUT_RULES,
++    PROGRAM_CODES,
+     SPLICED,
+     SPLICED_PLACE,
+     build_augmentor,
+@@ -583,7 +584,7 @@
+             if not is_eval and SPLICED:
+                 dataset.spliced = SPLICED
+                 dataset.iterations = int(getattr(config, "loop_iterations", 0) or getattr(args, "loop_iterations", 6))
+-                print(f"Spliced programs: {SPLICED:g} of the known tasks' training sequences, the operation's code {'in iteration 1' if SPLICED_PLACE == 'first' else 'NOT put in: the control'} (spliced_programs.py).")
++                print(f"Spliced programs: {SPLICED:g} of the known tasks' training sequences, the operation's code{'' if PROGRAM_CODES == 1 else 's'} {'in iteration 1' if SPLICED_PLACE == 'first' else 'NOT put in: the control'} (spliced_programs.py).")
+             if not is_eval and OUTPUT_RULES:
+                 dataset.output_rules = OUTPUT_RULES
+                 print(f"Output rules: in {OUTPUT_RULES:g} of the training sequences every output goes through one more operation (output_rules.py).")
+diff -ru '--exclude=__pycache__' '--exclude=assets' '--exclude=assets_tmp' a/src/common.py b/src/common.py
+--- a/src/common.py	2026-12-23 23:30:26.059733931 +0000
++++ b/src/common.py	2026-12-24 09:59:31.727484713 +0000
+@@ -119,12 +119,20 @@
+ PROGRAM_PAST = int(os.environ.get("MDLARC_NEO_PROGRAM_PAST", "0"))
+ if PROGRAM_PAST not in (0, 1) or (PROGRAM_PAST and (PROGRAM == "off" or PROGRAM_READ != "step")):
+     raise ValueError("MDLARC_NEO_PROGRAM_PAST is 0 or 1 and needs a program that is read step by step.")
++# Codes an iteration (neo_program.py, `slots`). n > 1: iteration t reads n codes of the one codebook, each chosen through a read matrix of its own and written by the matrix of its
++# slot, which is the same in every iteration; the n written vectors are added. Built and checked for a program written at the end and read step by step, and for nothing else.
++PROGRAM_CODES = int(os.environ.get("MDLARC_NEO_PROGRAM_CODES", "1"))
++if PROGRAM_CODES < 1:
++    raise ValueError("MDLARC_NEO_PROGRAM_CODES is a number of codes an iteration, 1 or more.")
++if PROGRAM_CODES > 1 and (PROGRAM == "off" or PROGRAM_READ != "step" or PROGRAM_WRITE != "end" or PROGRAM_PAST or CROSS_TAIL != 1):
++    raise ValueError("MDLARC_NEO_PROGRAM_CODES above 1 needs a program with MDLARC_NEO_PROGRAM_READ=step and MDLARC_NEO_PROGRAM_WRITE=end, and excludes MDLARC_NEO_PROGRAM_PAST and MDLARC_NEO_CROSS_TAIL.")
+ GROUP_SEQUENCE_FORMAT = ("all_demo_pair_group_target_roles_two_lookup_v1" + ("" if CROSS_KEYS == "all" else f"_cross_{CROSS_KEYS}")
+                          + ("" if CROSS_TAIL == 1 else f"_tail{CROSS_TAIL}")
+                          + ("" if DEMO_READS == "pair+target" else "_demo_pair") + ("" if CODE == "layerwise" else "_code_once")
+                          + {"off": "", "vectors": f"_program_vectors{BOOK_SIZE}", "codes": f"_program_codes{BOOK_ENTRIES}x{BOOK_SIZE}"}[PROGRAM]
+                          + ("" if PROGRAM_READ == "step" else f"_read_all{PROGRAM_LENGTH or ''}")
+-                         + ("" if PROGRAM_WRITE == "end" else "_each") + ("" if PROGRAM_FEED == "code" else "_unfed") + ("_past" if PROGRAM_PAST else ""))
++                         + ("" if PROGRAM_WRITE == "end" else "_each") + ("" if PROGRAM_FEED == "code" else "_unfed") + ("_past" if PROGRAM_PAST else "")
++                         + ("" if PROGRAM_CODES == 1 else f"_slots{PROGRAM_CODES}"))
+ # In this share of the training sequences the outputs go through one more operation, a flip or an exchange of two colours
+ # (output_rules.py). It changes which tasks are trained on and nothing about how a sequence is read, so it is not part of the format.
+ OUTPUT_RULES = float(os.environ.get("MDLARC_NEO_OUTPUT_RULES", "0"))
+diff -ru '--exclude=__pycache__' '--exclude=assets' '--exclude=assets_tmp' a/src/evaluate.py b/src/evaluate.py
+--- a/src/evaluate.py	2026-12-23 23:30:26.042733655 +0000
++++ b/src/evaluate.py	2026-12-24 09:59:31.727484713 +0000
+@@ -481,8 +481,9 @@
+ def _split_speculative_decode(model, outputs, cache, initial_state, finished, token_limit, width, shared, use_graphs):
+     """Self-speculative greedy decode over a split cache.
+ 
+-    The target buffers leave ``width`` spare slots, so every block has the full
+-    width (no capacity check); stale keys past a row's length are never read.
++    The target buffers leave ``2 * width`` spare slots, so every block has the full
++    width (no capacity check), those of finished rows too; stale keys past a row's
++    length are never read.
+     """
+     latent_draft = getattr(model.config, "next_latent_prediction", False)
+     if not getattr(model, "_speculative_mode_reported", False):
+@@ -910,8 +911,9 @@
+         width = (model.config.next_latent_horizon + 1 if latent_draft else model.config.n_predict) if use_speculative else 1
+         prompt_kvs = list(outputs.pop("past_key_values"))
+         head_dim = prompt_kvs[0][0].size(-1)
++        # A row can hold up to width - 2 tokens more than its limit when it is done, and goes on writing blocks of `width` behind them until the last row is done.
+         layers, demo_lengths, target_lengths = split_prompt_cache(
+-            prompt_kvs, attention_mask, demo_mask, decode_slots=token_limit + width, cross=prefill.prompt_cross_mask)
++            prompt_kvs, attention_mask, demo_mask, decode_slots=token_limit + (2 * width if use_speculative else 1), cross=prefill.prompt_cross_mask)
+         del prompt_kvs
+         kernel = choose_kv_cache_kernel(device, layers[0][0].dtype, head_dim, getattr(model.config, "FA", 2))
+         cache = (layers, demo_lengths, target_lengths, kernel)
+diff -ru '--exclude=__pycache__' '--exclude=assets' '--exclude=assets_tmp' a/src/neo_program.py b/src/neo_program.py
+--- a/src/neo_program.py	2026-12-23 23:30:26.060733948 +0000
++++ b/src/neo_program.py	2026-12-24 09:59:31.726484705 +0000
+@@ -16,6 +16,12 @@
+ then added up. That is the latent of a model with a codebook but no program, the comparison for NEO, and with one step the single code
+ of a latent action model. The number of codes, the codebook, its loss and its moves are the same.
+ 
++With `slots` = n > 1 (MDLARC_NEO_PROGRAM_CODES=n) a step holds n codes instead of one. The end state gives n vectors a step, each through a matrix
++of its own and each replaced by the nearest code of the one codebook. Every slot has a write matrix, the same in all steps; the n written
++vectors are added and brought to length as the single one is. So iteration t reads the n codes of iteration t and nothing else, and the order of
++the steps is kept. `steps` then counts all codes of a program, n for every iteration, in the order iteration 1 slot 1, iteration 1 slot 2, ..:
++the codebook loss is their mean, and running means, shares and moves treat them one by one.
++
+ The choice and the loss are those of toy-NEO's VQ (src/components/codes.py with stochastic: false and commitment_grad: true, the form
+ its transformer runs use): both sides at length 1, the nearest code, mean over steps and dimensions of (code - vector)^2 pulling the
+ code and 0.25 times the same pulling the vector, straight-through gradient. A code that is hardly used is moved onto a vector of the
+@@ -34,8 +40,10 @@
+ 
+ 
+ class Program(nn.Module):
+-    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25, at_once: int = 0, past: bool = False) -> None:
++    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25, at_once: int = 0, past: bool = False, slots: int = 1) -> None:
+         super().__init__()
++        if slots < 1 or (slots > 1 and (at_once or past)):
++            raise ValueError("several codes a step are for programs read step by step and without the codes before.")
+         self.at_once = at_once                              # the number of iterations that each read all codes, 0: iteration t reads code t
+         self.width, self.steps, self.entries, self.size, self.commitment = width, steps, entries, size, commitment
+         # Plain parameters of a module that is neither Linear nor Embedding: the optimizer builder puts them under AdamW without decay.
+@@ -43,11 +51,20 @@
+         self.write = nn.Parameter(torch.randn(*((steps,) if at_once else ()), size, width))
+         self.blank = nn.Parameter(torch.randn(width))
+         self.past = nn.Parameter(torch.zeros(width, width)) if past else None        # what iteration t reads of the codes before t; zero: nothing
+-        self.register_buffer("centre", torch.zeros(steps, size))
++        self.register_buffer("centre", torch.zeros(steps * slots, size))
+         self.register_buffer("batches_seen", torch.zeros((), dtype=torch.long))
+         if entries:
+             self.codes = nn.Parameter(F.normalize(torch.randn(entries, size), dim=-1))
+             self.register_buffer("usage", torch.full((entries,), 1.0 / entries))
++        self.slots = slots                                  # codes an iteration
++        if slots > 1:
++            # Drawn last, so that at the same seed slot 1, the blank and the codebook start as they do with one code an iteration. Every write
++            # matrix starts at the size of the single one, so each turns as fast under Adam as that one does. The sum is sqrt(slots) times
++            # longer, and the rms_norm behind it takes that off again, so what an iteration reads starts at the size it has today; a factor
++            # 1 / sqrt(slots) on the sum would change nothing.
++            self.steps = steps * slots
++            self.read = nn.Parameter(torch.cat((self.read.data[:, None], torch.randn(steps, slots - 1, width, size) * width ** -0.5), dim=1).flatten(0, 1))
++            self.write = nn.Parameter(torch.cat((self.write.data[None], torch.randn(slots - 1, size, width))))
+ 
+     def _apply(self, fn, recurse=True):
+         """Moves between devices as usual but keeps full precision. Evaluation casts the whole model to half precision, and a rounded
+@@ -62,6 +79,7 @@
+ 
+         Returns what the lookup reads (pairs, 1 + iterations, width), the blank first and then what every iteration reads; the codebook loss and
+         the chosen codes (pairs, steps), None without a codebook; and the vectors before their step's mean is taken off (pairs, steps, size).
++        With several codes an iteration `steps` is iterations * slots here, the slots of an iteration side by side.
+         """
+         with torch.autocast(device_type=states.device.type, enabled=False):
+             states = F.rms_norm(states.float(), (self.width,))
+@@ -78,6 +96,8 @@
+             blank = self.blank.float().expand(states.size(0), 1, self.width)
+             if self.at_once:
+                 step = torch.einsum("psc,scw->pw", values, self.write.float())[:, None].expand(-1, self.at_once, -1)
++            elif self.slots > 1:
++                step = torch.einsum("ptkc,kcw->ptw", values.unflatten(1, (-1, self.slots)), self.write.float())
+             else:
+                 step = values @ self.write.float()
+             read = torch.cat((blank, step), dim=1)
+@@ -98,6 +118,8 @@
+     def write_step(self, states: torch.Tensor, step: int):
+         """One code of every pair, from the end tokens' states after loop iteration step + 1: (pairs, width) -> what a layer reads of it
+         (pairs, width), this step's codebook loss, the chosen codes (pairs,) and the vectors before their mean is taken off (pairs, size)."""
++        if self.slots > 1:
++            raise NotImplementedError("a program written step by step has one code a step")
+         with torch.autocast(device_type=states.device.type, enabled=False):
+             raw = F.rms_norm(states.float(), (self.width,)) @ self.read[step].float()
+             vectors = F.normalize(raw - self.centre[step], dim=-1)
+@@ -154,17 +176,29 @@
+         told    for steps 2 to the last: how often a code is the one that most of the other programs with the same code before it have there.
+                 1: the step before settles this one, so the program is one name written several times
+         agree   for every step: how often two pairs of one sequence, that is of one task in one view, choose the same code
++
++        With several codes a step, told is asked of the same slot in the step before. Both are then means over the slots of a step, and *_by_slot
++        gives them for every slot, means over the steps. Besides:
++        told_inside    for slots 2 to the last: told by the slot before it in the SAME step, the mean over the steps. 1: the slots repeat each other
+         """
+-        told = []
+-        for before, here in zip(chosen.t()[:-1], chosen.t()[1:]):
++        def told_by(before, here):
+             table = torch.bincount(before * self.entries + here, minlength=self.entries ** 2).view(self.entries, self.entries)
+             others = table.index_select(0, before)
+             others.scatter_add_(1, here[:, None], torch.full_like(here[:, None], -1))
+-            told.append(float(((others.argmax(dim=1) == here) & (others.amax(dim=1) > 0)).float().mean()))
++            return float(((others.argmax(dim=1) == here) & (others.amax(dim=1) > 0)).float().mean())
++        slots, columns = self.slots, chosen.t()
++        told = [told_by(before, here) for before, here in zip(columns[:-slots], columns[slots:])]
+         pairs = lambda n: (n * (n - 1)).sum()  # noqa: E731
+         agree = [float(pairs(torch.unique(sequence * self.entries + column, return_counts=True)[1]) / pairs(torch.unique(sequence, return_counts=True)[1]))
+-                 for column in chosen.t()]
+-        return "told=" + "/".join(f"{v:.2f}" for v in told) + " agree=" + "/".join(f"{v:.2f}" for v in agree)
++                 for column in columns]
++        line = lambda values: "/".join(f"{v:.2f}" for v in values)  # noqa: E731
++        if slots == 1:
++            return f"told={line(told)} agree={line(agree)}"
++        mean = lambda values: sum(values) / len(values)  # noqa: E731
++        by_step = lambda values: [mean(values[i:i + slots]) for i in range(0, len(values), slots)]  # noqa: E731
++        by_slot = lambda values: [mean(values[slot::slots]) for slot in range(slots)]  # noqa: E731
++        inside = [mean([told_by(columns[i - 1], columns[i]) for i in range(slot, len(columns), slots)]) for slot in range(1, slots)]
++        return f"told={line(by_step(told))} agree={line(by_step(agree))} told_by_slot={line(by_slot(told))} agree_by_slot={line(by_slot(agree))} told_inside={line(inside)}"
+ 
+     @torch.no_grad()
+     def report(self, counts: torch.Tensor) -> str:
+@@ -175,14 +209,29 @@
+         shared       of the codes in use, that is chosen by some step at least a tenth as often as an even share, how many are in use at
+                      two steps or more
+         nearest      the median, over the codes in use, of the cosine to the nearest other one: near 1 when codes are copies
++
++        With several codes a step the slots of a step are counted together above. So `shared` also counts a code that one slot uses at one step and
++        another slot at another step, which the executor reads as two different vectors: it rises with the slots by itself and is not to be compared
++        with a run of one code. shared_within_slots is: of the pairs of a slot and a code in use at some step, how many are in use at two steps or
++        more, that is read as the same vector there. evenly_by_slot counts the steps of a slot together, and shared_by_slots says how many of the
++        codes in use are in use at two slots or more: 0 when every slot has a part of the codebook to itself.
+         """
+         def evenly(row):
+             share = row / row.sum().clamp(min=1)
+             return float(torch.exp(-(share * share.clamp(min=1e-12).log()).sum()))
+-        holds = counts >= 0.1 * counts.sum(dim=1, keepdim=True) / self.entries
++        in_use = lambda table: table >= 0.1 * table.sum(dim=1, keepdim=True) / self.entries  # noqa: E731
++        by_slot = ""
++        if self.slots > 1:
++            by_place = counts.view(-1, self.slots, self.entries)
++            within = in_use(counts).view_as(by_place).sum(dim=0)                    # (slots, codes): at how many steps
++            counts, slots = by_place.sum(dim=1), by_place.sum(dim=0)
++            at = in_use(slots).sum(dim=0)
++            by_slot = (f" shared_within_slots={int((within > 1).sum())}/{int((within > 0).sum())} evenly_by_slot={'/'.join(f'{evenly(row):.0f}' for row in slots)}"
++                       f" shared_by_slots={int((at > 1).sum())}/{int((at > 0).sum())}")
++        holds = in_use(counts)
+         live = holds.any(dim=0)
+         codes = F.normalize(self.codes.float()[live], dim=-1)
+         near = float((codes @ codes.t()).fill_diagonal_(-1.0).amax(dim=1).median()) if len(codes) > 1 else float("nan")
+         steps = "/".join(f"{evenly(row):.0f}" for row in counts)
+         return (f"used={int((counts.sum(dim=0) > 0).sum())}/{self.entries} evenly={evenly(counts.sum(dim=0)):.0f} evenly_by_step={steps} "
+-                f"shared={int((holds.sum(dim=0) > 1).sum())}/{int(live.sum())} nearest={near:.3f}")
++                f"shared={int((holds.sum(dim=0) > 1).sum())}/{int(live.sum())} nearest={near:.3f}{by_slot}")
+diff -ru '--exclude=__pycache__' '--exclude=assets' '--exclude=assets_tmp' a/src/spliced_programs.py b/src/spliced_programs.py
+--- a/src/spliced_programs.py	2026-12-23 23:30:26.045733704 +0000
++++ b/src/spliced_programs.py	2026-12-24 09:59:31.727484713 +0000
+@@ -12,6 +12,8 @@
+ one code does the operation in the program of a task it was not written for. In `whole` the operation is handed over already, so the task's own codes pay by being the rule without
+ it. The operation comes first because the answer is written cell by cell: a turn has to be known before the rule is worked out at a cell.
+ 
++With several codes an iteration (MDLARC_NEO_PROGRAM_CODES=n) "code t" is all n codes of iteration t: the operation hands over the n codes of its iteration 1.
++
+ MDLARC_NEO_SPLICED_PLACE=off is the control: the same sequences, but every pair hands over its whole program as usual. `alone` is an ordinary sequence in both.
+ 
+ What the model is told in these sequences and was not told before (weak supervision): which pairs show the operation, and that its code stands first. It is not told which
+diff -ru '--exclude=__pycache__' '--exclude=assets' '--exclude=assets_tmp' a/src/tinytransformer.py b/src/tinytransformer.py
+--- a/src/tinytransformer.py	2026-12-23 23:30:26.060733948 +0000
++++ b/src/tinytransformer.py	2026-12-24 09:59:31.727484713 +0000
+@@ -54,6 +54,7 @@
+     IGNORE_INDEX,
+     MAX_SEQ_LEN,
+     PROGRAM,
++    PROGRAM_CODES,
+     PROGRAM_FEED,
+     PROGRAM_LENGTH,
+     PROGRAM_PAST,
+@@ -1439,10 +1440,10 @@
+         self.program = None
+         if PROGRAM != "off" and self._code_once():
+             if config.loop_iterations < 2:
+-                raise ValueError("MDLARC_NEO_PROGRAM gives one code to each iteration of the loop; loop_iterations must exceed 1.")
++                raise ValueError("MDLARC_NEO_PROGRAM gives codes to each iteration of the loop; loop_iterations must exceed 1.")
+             with torch.random.fork_rng(devices=[]):
+                 self.program = Program(config.d_model, PROGRAM_LENGTH or config.loop_iterations, BOOK_ENTRIES if PROGRAM == "codes" else 0, BOOK_SIZE,
+-                                       at_once=config.loop_iterations if PROGRAM_READ == "all" else 0, past=bool(PROGRAM_PAST))
++                                       at_once=config.loop_iterations if PROGRAM_READ == "all" else 0, past=bool(PROGRAM_PAST), slots=PROGRAM_CODES)
+ 
+         # Without task embeddings the task tables would have no lookup,
+         # gradient or optimizer state, so they are deleted. They are still
+@@ -1912,7 +1913,7 @@
+ 
+     def _write_codes(self, end_states: torch.Tensor) -> Tuple[torch.Tensor, dict]:
+         """What code_pin holds, and what training reports of it. Without a program: the one vector of every pair [pairs, width].
+-        With one: [pairs, 1 + iterations, width], the blank and then the code of every iteration, and the codebook's loss and choices."""
++        With one: [pairs, 1 + iterations, width], the blank and then the code (or the sum of the codes) of every iteration, and the codebook's loss and choices."""
+         if self.program is None:
+             return self._codes_from(end_states), {}
+         read, loss, chosen, raw = self.program(end_states)

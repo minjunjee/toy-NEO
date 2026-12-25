@@ -1,0 +1,1131 @@
+diff -ruN a/src/bank_practice.py b/src/bank_practice.py
+--- a/src/bank_practice.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/bank_practice.py	2026-12-24 11:19:57.896335925 +0000
+@@ -0,0 +1,91 @@
++"""Short questions about ONE operation beside every training batch (toy-NEO, 2026-12-24).
++
++MDLARC_NEO_BANK=<n>, 0 unless set: n sequences are added to every training batch. Each shows one operation on one to three grids of other tasks and asks for it on one more grid. It is an
++ordinary sequence: no name, no mark that it is practice, no place for its codes, and nothing says that two sequences share an operation. The sequences of the batch itself stay the same token
++for token, and so do the number of batches and of updates; a run with n = 0 is therefore the control for a run with n > 0.
++
++The operations are ours (bank.py, ops.py). KINDS are the kinds of operation that two or more of the 400 training tasks can use, counted on hand-found lists that are also right on new grids;
++that choice is knowledge the model is given. HELD_OUT are five more such kinds, drawn at random before any run, that are NEVER practised: they are for the test whether what one ARC task teaches
++works in another. Turns and exchanges of two numbered colours come from spliced_programs.py and not from here.
++
++A kind is drawn first and then one of its operations, so every kind gets the same number of questions. One task in four never meets a kind, neither shown nor asked (`never`), so that an operation can
++be asked where it was never seen. A question whose answer a turn or an exchange of two colours would give as well is not asked, so nothing that spliced_programs.py keeps back from a task leaks in.
++"""
++from __future__ import annotations
++
++import random
++
++import numpy as np
++
++import kinds
++from bank import Bank
++from pair_identity import schedule_seed
++
++FORMAT, CELLS_A_SEQUENCE = "bank-practice-v1", 1500
++_figure = "cells|*|figure"
++KINDS = (("crop", _figure), ("paint", _figure, "holes", "over", "#"), ("paint", _figure, "self", "over", "#"), ("shrink", "repeated lines"), ("paint", "cells|*|=#", "out4", "over", "#"),
++         ("paint", "cells|*|=#", "self", "over", "#"), ("paint", _figure, "between:hv", "under", "#"), ("paint", _figure, "out8", "over", "#"), ("paint", "cells|*|not solid 2x2", "self", "over", "#"),
++         ("enlarge", "colours"), ("enlarge", 2), ("half",), ("join four", "quarters"), ("move", "m8|*|any", "one way", 1), ("paint", "cells|*|=#", "out8", "over", "#"),
++         ("paint", _figure, "between:hv", "under", "own"), ("paint", "m8|*|any", "rest", "over", "#"), ("paint", "o4|*|with hole", "self", "over", "#"), ("panels to cells", "lines", "fullest"),
++         ("repeat", 1, 2), ("repeat", 2, 2), ("tile itself", "common"))
++HELD_OUT = (("join", "flip along"), ("crop alone", "o4|*|largest"), ("paint", "o8|*|any", "inner", "over", "#"), ("join four", "mirrors"), ("lay panels", "lines", "on top", "own"))
++
++
++def recorded(many: int):
++    """What a checkpoint says about it; None without."""
++    return {"a batch": int(many), "form": FORMAT} if many else None
++
++
++def never(kind, task: str) -> bool:
++    """Does this task never meet this kind in practice? The same in every run."""
++    return random.Random(f"never {kind} {task} v1").random() < 0.25
++
++
++class Practice:
++    def __init__(self):
++        b = self.bank = Bank(); self.task = b.task; self.cells = np.array([g.size for _, g in b.grids])
++        works = {k: [] for k in KINDS + HELD_OUT}
++        for i, op in enumerate(b.ops):
++            if (k := kinds.general(op)) in works and len({b.task[g] for g in b.where[i]}) >= 4: works[k].append(i)
++        self.members, self.simple = works, np.array([i for i, o in enumerate(b.ops) if o[0] in ("turn", "exchange") and isinstance(o[1], int)])
++        met = {k: np.array([not never(k, t) for t in b.task]) for k in works}
++        self.where = {i: b.where[i][met[k][b.where[i]]] for k in KINDS for i in works[k]}                   # the grids an operation may be practised on
++        self.new = {i: b.where[i][~met[k][b.where[i]]] for k in KINDS for i in works[k]}                    # the grids of tasks that never meet it, for measuring
++
++    def draw(self, seed: int, which=KINDS, where=None) -> dict:
++        """{"kind", "op", "shown": [grid numbers], "asked": grid number}. Every other operation of the bank that explains a shown pair gives the same answer on the asked grid."""
++        rng, b, where = random.Random(seed), self.bank, where or self.where
++        for turn in range(4000):
++            if turn % 400 == 0: kind = rng.choice(which)                                                  # the kind stays while its operations and grids are tried, so that every kind is asked equally often
++            op = rng.choice(self.members[kind])
++            if not len(where[op]): continue
++            asked = int(rng.choice(where[op])); goal = b.table[asked]
++            if (goal[self.simple] == goal[op]).any(): continue
++            many, shown, tasks = rng.choice((1, 2, 3)), [], {self.task[asked]}
++            for g in rng.choices(self.where.get(op, b.where[op]), k=20):
++                r = b.rivals(g, op)
++                if self.task[g] in tasks or not ((goal[r] == goal[op]) | (goal[r] == 0)).all(): continue
++                shown.append(int(g)); tasks.add(self.task[g])
++                if len(shown) == many: break
++            if len(shown) == many and sum(x.size for g in (*shown, asked) for x in b.pair(g, op)) <= CELLS_A_SEQUENCE:
++                return {"kind": kind, "op": op, "shown": shown, "asked": asked}
++        raise RuntimeError("no question in 4000 tries")
++
++    def pair(self, grid: int, op: int) -> dict:
++        x, y = self.bank.pair(grid, op); return {"input": x.tolist(), "output": y.tolist()}
++
++
++_made: list = []
++
++
++def practice() -> Practice:
++    if not _made: _made.append(Practice())                  # build.py calls it once before the loader's processes start, so that they share it
++    return _made[0]
++
++
++def sequence(dataset, example, transform_index, mapping):
++    """(tokens, separator) of one question, in the orientation and the colours of `example`, a sequence of the same batch. From a private seed of (task, pair, visit)."""
++    visit = example.demo_visit_override
++    if visit is None: visit = int(example.augment_epoch_override or 0)
++    p = practice(); q = p.draw(schedule_seed(dataset.seed, example.task_id, example.split, example.pair_index, FORMAT, int(visit)))
++    return dataset.build_context_sequence(example, p.pair(q["asked"], q["op"]), int(transform_index or 0), mapping, visit=visit, demos=[p.pair(g, q["op"]) for g in q["shown"]])
+diff -ruN a/src/bank.py b/src/bank.py
+--- a/src/bank.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/bank.py	2026-12-24 11:16:08.264456363 +0000
+@@ -0,0 +1,215 @@
++"""Single operations to practise alone: grid to grid, drawn on grids of the ARC training tasks (toy-NEO, 2026-12-24).
++
++    bank = Bank()                         reads bank_index.npz beside this file, or makes it (a few minutes, once)
++    bank.draw(seed)                       {"shown": [(input, output), ..], "asked": (input, output)}: one operation, on grids of different tasks. No name anywhere.
++    bank.after(grid, seed)                the same with the asked input given: an operation behind a task's own answer
++    bank.chain(grid, seed, steps)         several operations one after the other, with every grid in between: [{"shown": .., "asked": ..}, ..]
++    bank.draw(seed, kept=True)            only operations that no other call gives: one kind in eight of those that join a selection with something (kept_back). For the test
++                                          whether act, attribute and selection were learned as parts: each of the parts is practised, never this joining of them
++    bank.record(seed)                     which operation draw(seed) used. For measuring only; never hand it to a model
++
++When is a draw kept? Every other operation of the bank that explains a shown pair has to give the same answer on the asked grid (each=True: for each shown pair by itself, because a
++pair is read alone; each=False: for the shown pairs together). So nothing is asked that the pairs do not tell, as far as the bank knows other explanations. Two operations that never
++differ need no special care: they give the same answer. The asked output differs from the asked input.
++
++The background is the commonest colour, so every turn and every recolouring of a draw is a draw of the bank again (test_bank.py). A grid without ONE commonest colour is left out.
++Grids: inputs and outputs of the demonstrations of the 400 ARC-AGI-1 training tasks, no more than CELLS cells. No evaluation task is read. The operations are ours (ops.py); which of
++them are in the bank was chosen by a count over hand-written programs and over lists found for the training tasks (NOTES.md). That choice is knowledge the model is given.
++"""
++from __future__ import annotations
++
++import json
++import os
++import random
++import zlib
++from pathlib import Path
++
++import numpy as np
++
++import kinds
++import ops
++
++HERE, ARC = Path(__file__).resolve().parent, Path("/data/minjun_dev/toy-NEO/arc/ARC-AGI/data/training")
++CELLS, OUT_CELLS, FORMAT = 150, 400, "bank-v1"
++STRAIGHT, COLOURS = ("u", "d", "l", "r"), tuple(range(10))
++
++# --- what is in the bank ------------------------------------------------------------------------------------------------------------------------------
++THINGS = [f"{k}|*|{p}" for k in ("o4", "o8", "m8") for p in ("any", "largest", "smallest", "all but largest", "top", "bottom", "leftmost", "rightmost", "at rim", "off rim", "size 1", "size over 1",
++                                                              "full box", "not full box", "with hole", "no hole", "odd shape", "commonest shape")] + ["o4|*|odd colour", "o8|*|odd colour", "m8|*|most colours"]
++GAPS = [f"b4|*|{p}" for p in ("off rim", "at rim", "largest", "smallest", "full square", "size 1")]
++PLACED = [f"cells|*|{p}" for p in ("rim", "corners", "full lines", "blank lines", "diagonal", "other diagonal", "solid 2x2", "not solid 2x2")]
++BY_COLOUR = [f"cells|*|={c}" for c in COLOURS]
++FIGURE = ["cells|*|figure", "cells|*|common", "cells|*|rare"]
++SOURCES = ["cells|*|figure", *BY_COLOUR, "o8|*|any", "o8|*|largest", "o8|*|smallest", "o8|*|size 1", "o8|*|size over 1", "m8|*|any"]
++AROUND = ["holes", "out4", "out8", "outx", "box", "rest", "inner", "frame", "centre"]
++LINES = [f"between:{a}" for a in ("h", "v", "hv", "x")] + [f"ray:{d}:until" for d in (*STRAIGHT, "h", "v", "4", *ops.DIAG, "x", "8")]
++WAYS = ("lines", "2h", "2v", "3h", "3v")
++
++
++def acts() -> dict:
++    """{act: its operations}. An act is what is drawn first, so that acts with many attributes do not crowd out the others."""
++    under = lambda p: "under" if p[:3] == "ray" or p[:7] == "between" else "over"  # noqa: E731
++    return {
++        "colour a selection": [("paint", s, "self", "over", c) for s in THINGS + GAPS + PLACED + FIGURE + BY_COLOUR for c in COLOURS]
++                              + [("paint", s, "self", "over", c) for s in ("cells|*|figure", "o8|*|largest", "o8|*|smallest", "o8|*|all but largest") for c in ("common", "rare")],
++        "colour a place beside, in or around things": [("paint", s, p, "over", c) for s in SOURCES for p in AROUND for c in ("own", *COLOURS)],
++        "draw a line from or between things": [("paint", s, p, under(p), c) for s in SOURCES for p in LINES for c in ("own", *COLOURS)],
++        "take away a selection": [("erase", s) for s in THINGS + PLACED[:3] + PLACED[-2:] + FIGURE[1:] + BY_COLOUR],
++        "keep only a selection": [("keep", s) for s in THINGS + FIGURE[1:] + BY_COLOUR],
++        "cut out a selection": [(a, s) for a in ("crop", "crop alone", "crop inner", "crop one") for s in THINGS + FIGURE + BY_COLOUR],
++        "move a selection": [("move", s, d, k) for s in ("cells|*|figure", *BY_COLOUR, "o8|*|any", "o8|*|largest", "o8|*|smallest", "m8|*|any", "m8|*|largest", "m8|*|smallest") for d in STRAIGHT for k in (1, 2, "stop", "rim", "own size")
++                             if not (s[:5] == "cells" and k != "stop")],
++        "pull all to one thing": [("pull", s) for s in ("o8|*|largest", "o8|*|smallest", "o4|*|full box", *(f"o8|{c}|any" for c in COLOURS))],
++        "copy a thing": [("copy", s, d, k) for s in ("m8|*|any", "o8|*|any", "o8|*|largest", "m8|*|largest") for d in STRAIGHT for k in ("beside", "on and on")] + [("stamp", s, k) for s in ("m8|*|largest", "m8|*|most colours") for k in ("centre", "colour")],
++        "turn the grid": [("turn", t) for t in range(1, 8)],
++        "turn a thing in place": [("turn in place", s, t) for s in ("m8|*|any", "m8|*|largest") for t in range(1, 8)],
++        "exchange two colours": [("exchange", a, b) for a in COLOURS for b in COLOURS[a + 1:]] + [("exchange", "common", "rare"), ("exchange", "bg", "common")],
++        "make symmetric": [("complete", h, c) for h in ("lr", "ud", "both", "diagonal", "other diagonal", "quarter", "all") for c in ("background", *COLOURS)] + [("complete figure", s, k) for s in ("cells|*|figure", "m8|*|any") for k in ("lr", "ud", "both", "quarter")]
++                          + [("complete about", s, k) for s in ("o8|*|largest", "o8|*|smallest", *(f"o8|{c}|any" for c in COLOURS)) for k in ("lr", "ud", "both", "quarter")],
++        "continue a pattern": [("complete", h, c) for h in ("period", "period h", "period v") for c in ("background", *COLOURS)],
++        "enlarge, repeat, surround": [("enlarge", k) for k in (2, 3, 4, "colours")] + [("repeat", a, b) for a in (1, 2, 3) for b in (1, 2, 3) if a * b > 1] + [("surround", c) for c in ("own", *COLOURS)] + [("tile itself", k) for k in ("figure", "background", "common", "rare")],
++        "join with a turned copy": [("join", d, t) for d in STRAIGHT for t in range(1, 8)] + [("join four", k) for k in ("mirrors", "mirrors, turned in", "mirrors ur", "mirrors dl", "quarters")],
++        "shrink": [("shrink", k) for k in ("blocks", "repeated lines", "blank lines", "one-coloured lines", "rim", "unit")] + [("half", d) for d in STRAIGHT] + [("corner", d, k) for d in ops.DIAG for k in (2, 3)],
++        "take one panel": [("panel", w, k) for w in WAYS for k in (0, "last", *(("upper right", "lower left") if w == "lines" else ()), "fullest", "emptiest", "odd one", "most colours")] + [("panel", w, 1) for w in ("3h", "3v")],
++        "lay panels over each other": [("lay panels", w, h, c) for w in WAYS for h in ("all", "any", "none", "one", "first only", "last only") for c in COLOURS] + [("lay panels", w, h, "own") for w in WAYS for h in ("first on top", "last on top")]
++                                      + [("panels to cells", "lines", k) for k in ("colour", "fullest")],
++    }
++
++
++def kept_back(op) -> bool:
++    """One kind in eight, the same in every run, whole kinds because training shows every sequence turned and recoloured (kinds.py)."""
++    k = kinds.general(op); return len(op) > 2 and "|" in str(op[1]) and random.Random(f"kept back {k}").random() < 0.125
++
++
++# --- making the index -----------------------------------------------------------------------------------------------------------------------------------
++
++def grids() -> list:
++    """(task, grid): the different small grids of the training tasks' demonstrations that have one commonest colour and two colours or more."""
++    out, seen = [], set()
++    for f in sorted(ARC.glob("*.json")):
++        for p in json.loads(f.read_text())["train"]:
++            for g in (np.array(p["input"], np.int8), np.array(p["output"], np.int8)):
++                n = np.bincount(g.ravel(), minlength=10); k = (g.shape, g.tobytes())
++                if 4 <= g.size <= CELLS and (n == n.max()).sum() == 1 and n.max() < g.size and k not in seen: seen.add(k); out.append((f.stem, g))
++    return out
++
++
++def mark(g) -> int:
++    """A grid as one number that is not 0."""
++    return zlib.crc32(g.tobytes(), g.shape[0] * 64 + g.shape[1]) | 1 if g is not None else 0
++
++
++def result(view, op):
++    try: g = ops.do(view, op)
++    except (IndexError, ValueError): return None
++    return None if g is None or g.size == 0 or max(g.shape) > 30 or g.size > OUT_CELLS else g
++
++
++def row(grid, operations) -> np.ndarray:
++    v = ops.View(grid); return np.array([mark(result(v, o)) for o in operations], np.uint32)
++
++
++def _row(job): return row(job, _OPS)
++
++
++_OPS = [o for os_ in acts().values() for o in os_]
++
++
++class Bank:
++    def __init__(self, path=HERE / "bank_index.npz", procs: int = 16):
++        self.acts = list(acts()); self.ops = _OPS; self.act = np.array([i for i, os_ in enumerate(acts().values()) for _ in os_]); self.grids = grids(); self.each = True
++        self.same = np.array([mark(g) for _, g in self.grids], np.uint32); self.task = [t for t, _ in self.grids]
++        stamp = zlib.crc32(json.dumps([FORMAT, [list(o) for o in self.ops], self.same.tolist()]).encode() + Path(ops.__file__).read_bytes())
++        if not (path.exists() and int(np.load(path)["stamp"]) == stamp):
++            from multiprocessing import Pool
++            with Pool(procs) as pool: table = np.stack(pool.map(_row, [g for _, g in self.grids], chunksize=8))
++            np.savez_compressed(path, table=table, stamp=stamp)
++        self.table = np.load(path)["table"]
++        works = (self.table != 0) & (self.table != self.same[:, None])       # defined, and it changes the grid
++        self.where = [np.flatnonzero(works[:, i]) for i in range(len(self.ops))]
++        enough = [len({self.task[g] for g in w}) >= 4 for w in self.where]
++        self.back = back = np.array([kept_back(o) for o in self.ops])
++        self.usable = {k: [[int(i) for i in np.flatnonzero(self.act == a) if enough[i] and back[i] == k] for a in range(len(self.acts))] for k in (False, True)}
++
++    # --- does a pair tell it? ---------------------------------------------------------------------------------------------------------------------------
++
++    def rivals(self, grid: int, op: int) -> np.ndarray:
++        """Every operation that explains this pair."""
++        return np.flatnonzero(self.table[grid] == self.table[grid, op])
++
++    def _pairs(self, op, answers, task, many, rng, each):
++        """`many` grids of different tasks that show the operation and tell the answer, or None. answers(rivals) -> do they all give the asked answer?"""
++        got, tasks, left = [], {task}, None
++        for g in rng.choices(self.where[op], k=40):
++            if self.task[g] in tasks: continue
++            r = self.rivals(g, op)
++            if each:
++                if not answers(r): continue
++            else:
++                left = r if left is None else np.intersect1d(left, r, assume_unique=True)
++            got.append(int(g)); tasks.add(self.task[g])
++            if len(got) == many: return got if each or answers(left) else None
++        return None
++
++    def _draw(self, rng, each, many, kept):
++        usable = self.usable[kept]
++        for _ in range(400):
++            act = rng.randrange(len(self.acts))
++            if not usable[act]: continue
++            for _ in range(12):
++                op = rng.choice(usable[act]); asked = int(rng.choice(self.where[op])); goal = self.table[asked]
++                shown = self._pairs(op, lambda r: bool(((goal[r] == goal[op]) | (goal[r] == 0)).all()), self.task[asked], many or rng.choice((1, 2, 3)), rng, each)
++                if shown and kept:                                         # and no operation that is practised does the same on all of these grids
++                    r = self.rivals(asked, op)
++                    for g in shown: r = np.intersect1d(r, self.rivals(g, op), assume_unique=True)
++                    if not self.back[r].all(): continue
++                if shown: return op, shown, asked
++        raise RuntimeError("no draw in 400 tries")
++
++    def pair(self, grid: int, op: int): g = self.grids[grid][1]; return g, result(ops.View(g), self.ops[op])
++
++    def draw(self, seed: int, each: bool = True, many: int = 0, kept: bool = False) -> dict:
++        """One question about one operation; many: how many pairs show it (0: one to three)."""
++        op, shown, asked = self._draw(random.Random(seed), each, many, kept)
++        return {"shown": [self.pair(g, op) for g in shown], "asked": self.pair(asked, op)}
++
++    def record(self, seed: int, each: bool = True, many: int = 0, kept: bool = False) -> dict:
++        op, shown, asked = self._draw(random.Random(seed), each, many, kept)
++        return {"act": self.acts[self.act[op]], "operation": self.ops[op], "tasks shown": [self.task[g] for g in shown], "task asked": self.task[asked], "rivals": [len(self.rivals(g, op)) for g in shown]}
++
++    # --- on a grid that is not in the pool ---------------------------------------------------------------------------------------------------------------
++
++    def _after(self, grid, rng, each, many, task=None, not_these=()):
++        v = ops.View(np.asarray(grid, np.int8)); known = {}
++        def on(op):
++            if op not in known: known[op] = mark(result(v, self.ops[op]))
++            return known[op]
++        start, done = mark(v.g), {mark(np.asarray(g, np.int8)) for g in not_these}
++        for _ in range(60):
++            act = rng.randrange(len(self.acts))
++            if not self.usable[False][act]: continue
++            for op in rng.sample(self.usable[False][act], min(8, len(self.usable[False][act]))):
++                goal = on(op)
++                if goal in (0, start) or goal in done: continue
++                shown = self._pairs(op, lambda r: all(on(int(x)) in (0, goal) for x in r), task, many or rng.choice((1, 2, 3)), rng, each)
++                if shown: return op, shown, result(v, self.ops[op])
++        return None
++
++    def after(self, grid, seed: int, task: str | None = None, each: bool = True, many: int = 0):
++        """An operation asked on this grid (say, the answer of a task; none of that task's grids show it); None when nothing fits."""
++        got = self._after(grid, random.Random(seed), each, many, task)
++        return got and {"shown": [self.pair(g, got[0]) for g in got[1]], "asked": (np.asarray(grid, np.int8), got[2])}
++
++    def chain(self, grid, seed: int, steps: int, task: str | None = None, each: bool = True, many: int = 0) -> list:
++        """Up to `steps` operations one after the other, never back to an earlier grid; every step with the pairs that show it and the grid it starts from."""
++        rng, out, seen = random.Random(seed), [], [grid]
++        for _ in range(steps):
++            got = self._after(seen[-1], rng, each, many, task, seen)
++            if got is None or got[2].size > CELLS * 2: break
++            out.append({"shown": [self.pair(g, got[0]) for g in got[1]], "asked": (np.asarray(seen[-1], np.int8), got[2])}); seen.append(got[2])
++        return out
++
++
++if __name__ == "__main__":
++    import time
++    t = time.time(); b = Bank(); print(len(b.ops), "operations,", len(b.acts), "acts,", len(b.grids), "grids of", len(set(b.task)), "tasks;", round(time.time() - t, 1), "s to open; table", b.table.nbytes >> 20, "MB")
+diff -ruN a/src/build.py b/src/build.py
+--- a/src/build.py	2026-12-24 11:38:32.396089110 +0000
++++ b/src/build.py	2026-12-24 11:16:39.959575194 +0000
+@@ -17,6 +17,7 @@
+ 
+ from common import (
+     OUTPUT_RULES,
++    BANK,
+     SPLICED,
+     SPLICED_PLACE,
+     build_augmentor,
+@@ -580,6 +581,15 @@
+                 from spliced_programs import recorded as put_together
+                 if checkpoint.get("spliced") != put_together(SPLICED, SPLICED_PLACE):
+                     raise ValueError(f"The checkpoint was trained with spliced programs {checkpoint.get('spliced')}, this run asks for {put_together(SPLICED, SPLICED_PLACE)}; set MDLARC_NEO_SPLICED as it was.")
++            if not is_eval and checkpoint is not None and get_checkpoint_mode(args) == "resume":
++                from bank_practice import recorded as practised
++                if checkpoint.get("bank") != practised(BANK):
++                    raise ValueError(f"The checkpoint was trained with a bank of {checkpoint.get('bank')}, this run asks for {practised(BANK)}; set MDLARC_NEO_BANK as it was.")
++            if not is_eval and BANK:
++                from bank_practice import practice
++                practice()
++                dataset.bank = BANK
++                print(f"Bank: {BANK} questions about one operation are added to every training batch (bank_practice.py).")
+             if not is_eval and SPLICED:
+                 dataset.spliced = SPLICED
+                 dataset.iterations = int(getattr(config, "loop_iterations", 0) or getattr(args, "loop_iterations", 6))
+diff -ruN a/src/common.py b/src/common.py
+--- a/src/common.py	2026-12-24 11:38:32.396089110 +0000
++++ b/src/common.py	2026-12-24 11:16:39.959575194 +0000
+@@ -138,6 +138,10 @@
+     raise ValueError("MDLARC_NEO_SPLICED is a share between 0 and 1, MDLARC_NEO_SPLICED_PLACE first or off.")
+ if SPLICED and (OUTPUT_RULES or PROGRAM == "off" or CROSS_TAIL != 1 or CODE_PASSES != "split" or PROGRAM_LENGTH):
+     raise ValueError("MDLARC_NEO_SPLICED needs a program with one code an iteration, MDLARC_NEO_CROSS_TAIL=1 and MDLARC_NEO_CODE_PASSES=split, and excludes MDLARC_NEO_OUTPUT_RULES.")
++# This many short questions about one operation, shown on grids of other tasks, are added to every training batch (bank_practice.py). The batch itself does not change.
++BANK = int(os.environ.get("MDLARC_NEO_BANK", "0"))
++if BANK < 0 or (BANK and (PROGRAM == "off" or CODE_PASSES != "split")):
++    raise ValueError("MDLARC_NEO_BANK is a number of sequences a batch and needs a program and MDLARC_NEO_CODE_PASSES=split.")
+ IGNORE_INDEX = -100
+ 
+ AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
+@@ -1069,6 +1073,7 @@
+ 
+     spliced = 0.0  # share of the known tasks' training sequences whose program is put together from two readings (spliced_programs.py); build.py sets it for training only
+     iterations = 6  # of the loop, for the places of such a program; set beside it
++    bank = 0  # questions about one operation added to every training batch (bank_practice.py); build.py sets it for training only
+     output_rules = 0.0  # share of the training sequences whose outputs get one more operation; build.py sets it for training only
+ 
+     def __init__(
+@@ -2176,7 +2181,7 @@
+             int,
+         ]
+     ] = []
+-    places, asked_early = [], []
++    places, asked_early, views = [], [], []
+     for example in batch:
+         mapping: Optional[torch.Tensor] = None
+         transform_index = getattr(example, "preselected_dihedral_index", None)
+@@ -2208,6 +2213,17 @@
+         seq_len = int(tokens.size(0))
+         dihedral_id = 0 if transform_index is None else int(transform_index)
+         selected.append((example, tokens, positions, seq_len, sep_index, dihedral_id))
++        views.append((transform_index, mapping))
++
++    if getattr(dataset, "bank", 0):                                                    # each in the colours and orientation of one sequence of the batch
++        from bank_practice import sequence
++        for example, view in zip(batch[: dataset.bank], views):
++            tokens, sep_index = sequence(dataset, example, *view)
++            positions = compute_positions_3d(tokens.unsqueeze(0), torch.ones_like(tokens, dtype=torch.bool).unsqueeze(0)).squeeze(0)
++            selected.append((example, tokens, positions, int(tokens.size(0)), sep_index, int(view[0] or 0)))
++            places.append(None)
++            asked_early.append(True)
++        batch = [item[0] for item in selected]
+ 
+     batch_size = len(selected)
+     seq_lengths = torch.tensor([item[3] for item in selected], dtype=torch.int32)
+diff -ruN a/src/kinds.py b/src/kinds.py
+--- a/src/kinds.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/kinds.py	2026-12-24 11:16:08.264456363 +0000
+@@ -0,0 +1,48 @@
++"""The kind of an operation: the same for every operation that a turn of the grids or a renaming of the colours makes of it. Training shows every sequence in all of these views, so
++what a model is never to meet has to be kept back kind by kind, and a count of operations that takes "paint it 4" and "paint it 7" for two is too strict."""
++import re
++
++PROP = {"top": "outermost", "bottom": "outermost", "leftmost": "outermost", "rightmost": "outermost", "tallest": "longest", "widest": "longest", "shortest": "thinnest", "narrowest": "thinnest",
++        "mirror lr": "mirror", "mirror ud": "mirror", "not mirror lr": "not mirror", "not mirror ud": "not mirror", "line h": "line", "line v": "line", "wide": "oblong", "tall": "oblong",
++        "other diagonal": "diagonal"}
++TURN = {0: "same", 1: "quarter", 3: "quarter", 2: "half turn", 4: "flip", 5: "flip", 6: "diagonal flip", 7: "diagonal flip"}
++WAY = {**{d: "one way" for d in "udlr"}, **{d: "one diagonal way" for d in ("ul", "ur", "dl", "dr")}, "h": "both ways", "v": "both ways"}
++
++
++def selection(n):
++    kind, colour, prop = n.split("|"); prop = PROP.get(prop, prop); prop = re.sub(r"\d$", "#", prop) if prop[:3] in ("=", "has", "bes", "not") and not prop.endswith("2x2") or prop[0] == "=" else prop
++    prop = re.sub(r"^(full|blank|one-coloured|even|odd) (rows|columns)$", r"\1 rows or columns", prop)
++    return f"{kind}|{'#' if colour != '*' else '*'}|{prop}"
++
++
++def place(p):
++    head, *rest = p.split(":")
++    return p if not rest else ":".join([head, WAY.get(rest[0], rest[0]), *rest[1:]])
++
++
++colour = lambda c: "#" if isinstance(c, int) else c  # noqa: E731
++
++
++def general(op):
++    """op as in ops.py -> its kind, a tuple."""
++    act = op[0]
++    if act in ("paint", "paint*"): return act, selection(op[1]), place(op[2]), op[3], colour(op[4])
++    if act in ("keep*", "restore*") or len(op) == 2 and isinstance(op[1], str) and op[1].count("|") == 2: return act, selection(op[1])
++    if act in ("move", "copy"): return act, selection(op[1]), "one way", op[3]
++    if act == "turn in place": return act, selection(op[1]), TURN[op[2]]
++    if act in ("complete figure", "complete about"): return act, selection(op[1]), "one mirror" if op[2] in ("lr", "ud") else op[2]
++    if act == "stamp": return act, selection(op[1]), op[2]
++    if act == "turn": return act, TURN[op[1]]
++    if act == "exchange": return (act, "#", "#") if isinstance(op[1], int) else op
++    if act == "join":
++        d, t = op[1], op[2]; along = (t == 4) == (d in "lr"); return act, TURN[t] + (" along" if t in (4, 5) and along else " across" if t in (4, 5) else "")
++    if act == "join four": return act, "mirrors" if op[1].startswith("mirrors") else op[1]
++    if act == "repeat": return act, *sorted(op[1:])
++    if act == "complete": return act, {"lr": "one mirror", "ud": "one mirror", "diagonal": "one diagonal", "other diagonal": "one diagonal", "period h": "period one way", "period v": "period one way"}.get(op[1], op[1]), colour(op[2])
++    if act == "surround": return act, colour(op[1])
++    if act in ("half", "sort", "corner"): return (act, *op[2:])
++    if act == "panel": return act, op[1].rstrip("hv"), "by place" if op[2] in (0, 1, 2, "last", "upper right", "lower left") else op[2]
++    if act == "panels to cells": return act, op[1].rstrip("hv"), op[2]
++    if act == "lay panels": return act, op[1].rstrip("hv"), {"first on top": "on top", "last on top": "on top", "first only": "one only", "last only": "one only"}.get(op[2], op[2]), colour(op[3])
++    if act == "list colours": return act, op[1]
++    return tuple(op)
+diff -ruN a/src/ops.py b/src/ops.py
+--- a/src/ops.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/ops.py	2026-12-24 11:16:08.264456363 +0000
+@@ -0,0 +1,672 @@
++"""Operations that take a grid and give a grid: an act, its attribute (colour, direction, amount, turn) and a selection.
++
++A selection is WHICH things and WHERE relative to them.   which = "<kind>|<colour or *>|<property>"   where = "self", "holes", "out4", "ray:d:until", ...
++  kinds of things: o4, o8 (one colour, touching by a side / also by a corner), m4, m8 (any colours but the background), b4 (pieces of background),
++                   cells (all cells at once: a colour, the figure, the background, lines, the rim, ..)
++An operation is a tuple, e.g. ("paint", "o4|*|largest", "self", "over", 4). Undefined (two largest objects, nothing selected) gives None.
++The background is told from outside (View(grid, bg)): black, or the commonest colour. Everything is numpy and plain Python."""
++import ctypes
++from pathlib import Path
++
++import numpy as np
++
++STEP = {"u": (-1, 0), "d": (1, 0), "l": (0, -1), "r": (0, 1), "ul": (-1, -1), "ur": (-1, 1), "dl": (1, -1), "dr": (1, 1)}
++FOUR, DIAG = ("u", "d", "l", "r"), ("ul", "ur", "dl", "dr")
++TURNS = [lambda g: g, lambda g: np.rot90(g, -1), lambda g: g[::-1, ::-1], lambda g: np.rot90(g), lambda g: g[:, ::-1], lambda g: g[::-1], lambda g: g.T, lambda g: g[::-1, ::-1].T]
++
++
++_NAMES = {**{d: (d,) for d in STEP}, "h": ("l", "r"), "v": ("u", "d"), "4": FOUR, "x": DIAG, "8": FOUR + DIAG}
++_DIRS = {k: tuple(np.array([STEP[d][i] for d in v], np.int32) for i in (0, 1)) for k, v in _NAMES.items()}
++try:                                                                       # one loop in C (fast.c); without it numpy does the same, slower
++    FAST = ctypes.CDLL(str(Path(__file__).with_name("fast.so"))); _p, _i = ctypes.c_void_p, ctypes.c_int
++    FAST.rays.argtypes = [_p, _p, _p, _i, _i, _p, _p, _i, _i, _p, _p]; FAST.rays.restype = None
++except OSError: FAST = None
++
++
++def commonest(g):
++    n = np.bincount(g.ravel(), minlength=10)
++    top = np.flatnonzero(n == n.max())
++    return int(top[0]) if len(top) == 1 else (0 if 0 in top else int(top[0]))
++
++
++def shifted(m, dy, dx, fill=0):
++    out = np.full_like(m, fill)
++    h, w = m.shape
++    if abs(dy) < h and abs(dx) < w:
++        out[max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)] = m[max(-dy, 0):h + min(-dy, 0), max(-dx, 0):w + min(-dx, 0)]
++    return out
++
++
++class Thing:
++    __slots__ = ("cells", "shape", "r0", "r1", "c0", "c1", "size", "colour", "ncol", "_m", "_h")
++
++    def __init__(self, cells, shape, colour, ncol=1):
++        self.cells, self.shape, self.colour, self.ncol, self.size = cells, shape, colour, ncol, len(cells)
++        r, c = cells // shape[1], cells % shape[1]
++        self.r0, self.r1, self.c0, self.c1, self._m, self._h = int(r.min()), int(r.max()), int(c.min()), int(c.max()), None, None
++
++    @property
++    def mask(self):
++        if self._m is None:
++            self._m = np.zeros(self.shape, bool); self._m.ravel()[self.cells] = True
++        return self._m
++
++    @property
++    def patch(self): return self.mask[self.r0:self.r1 + 1, self.c0:self.c1 + 1]
++
++    @property
++    def holes(self):
++        """Cells of the box that are shut in by the thing (they cannot leave the box by the sides), as a mask of the grid."""
++        if self._h is None:
++            out = np.zeros(self.shape, bool); p = self.patch; h, w = p.shape
++            if h > 2 and w > 2 and self.size >= 4 and self.size < h * w:
++                free = ~p; seen = np.zeros_like(p); seen[0] = free[0]; seen[-1] = free[-1]; seen[:, 0] |= free[:, 0]; seen[:, -1] |= free[:, -1]
++                n = int(seen.sum())
++                while True:
++                    s = seen.copy(); s[1:] |= seen[:-1]; s[:-1] |= seen[1:]; s[:, 1:] |= seen[:, :-1]; s[:, :-1] |= seen[:, 1:]; s &= free
++                    k = int(s.sum()); seen = s
++                    if k == n: break
++                    n = k
++                out[self.r0:self.r1 + 1, self.c0:self.c1 + 1] = free & ~seen
++            self._h = out
++        return self._h
++
++
++def pieces(g, inside, corners, one_colour):
++    """Connected things among the cells `inside`, in reading order."""
++    h, w = g.shape; W = w + 2
++    flat = np.full((h + 2) * W, -1, np.int64); pad = flat.reshape(h + 2, W); pad[1:-1, 1:-1] = np.where(inside, g, -1)
++    lab = flat.tolist(); near = (1, -1, W, -W) + ((W + 1, W - 1, -W + 1, -W - 1) if corners else ()); out = []
++    for s in np.flatnonzero(flat >= 0).tolist():
++        c = lab[s]
++        if c < 0: continue
++        lab[s] = -1; todo = [s]; got = []; cols = {c: 0}
++        while todo:
++            x = todo.pop(); got.append(x)
++            for d in near:
++                y = x + d; k = lab[y]
++                if k >= 0 and (k == c or not one_colour):
++                    lab[y] = -1; todo.append(y)
++        a = np.array(got); a = np.sort((a // W - 1) * w + a % W - 1)
++        if one_colour: out.append(Thing(a, (h, w), c))
++        else:
++            n = np.bincount(g.ravel()[a], minlength=10); out.append(Thing(a, (h, w), int(n.argmax()), int((n > 0).sum())))
++    return out
++
++
++class View:
++    """A grid and what can be read off it, worked out when asked for."""
++
++    def __init__(self, g, bg=None):
++        self.g = np.asarray(g, dtype=np.int8); self.h, self.w = self.g.shape; self.bg = commonest(self.g) if bg is None else bg
++        self._t, self._p, self._w = {}, {}, {}
++        self.fig = self.g != self.bg
++        n = np.bincount(self.g.ravel(), minlength=10); self.counts = n.copy(); n[self.bg] = 0; self.fc = n
++        self.colours = [int(c) for c in np.flatnonzero(n)]
++
++    def role(self, name):
++        """A colour told by its part in the grid; None when it is not one colour."""
++        n = self.fc; have = n[n > 0]
++        if name == "bg": return self.bg
++        if not len(have): return None
++        v = have.max() if name == "common" else have.min(); at = np.flatnonzero(n == v)
++        return int(at[0]) if len(at) == 1 and (len(have) > 1 or name == "common") else None
++
++    def things(self, kind, colour="*"):
++        key = kind, colour
++        if key not in self._t:
++            if colour != "*": self._t[key] = [t for t in self.things(kind) if t.colour == colour]
++            else: self._t[key] = pieces(self.g, ~self.fig if kind == "b4" else self.fig, kind[1] == "8", kind[0] != "m")
++        return self._t[key]
++
++    # --- which --------------------------------------------------------------------------------------------------------------------------------------
++
++    def table(self, kind, colour="*"):
++        """{property: the things that have it}; a property that does not single out what it says is left out."""
++        key = kind, colour
++        if key in self._p: return self._p[key]
++        ts, out = self.things(kind, colour), {}
++        self._p[key] = out
++        if not ts: return out
++        h, w = self.h, self.w
++        out["any"] = ts
++        size = [t.size for t in ts]; many = len(ts) > 1
++
++        def put(name, take):
++            if take: out[name] = take
++        def end(name, v, last):
++            best = max(v) if last else min(v)
++            if v.count(best) == 1: out[name] = [ts[v.index(best)]]
++        rim = [t for t in ts if t.r0 == 0 or t.c0 == 0 or t.r1 == h - 1 or t.c1 == w - 1]
++        put("at rim", rim); put("off rim", [t for t in ts if not (t.r0 == 0 or t.c0 == 0 or t.r1 == h - 1 or t.c1 == w - 1)])
++        for k in range(1, 10): put(f"size {k}", [t for t in ts if t.size == k])
++        for k in (1, 2, 3): put(f"size over {k}", [t for t in ts if t.size > k])
++        H, W = [t.r1 - t.r0 + 1 for t in ts], [t.c1 - t.c0 + 1 for t in ts]
++        full = [t.size == a * b for t, a, b in zip(ts, H, W)]
++        put("full box", [t for t, f in zip(ts, full) if f]); put("not full box", [t for t, f in zip(ts, full) if not f])
++        put("full square", [t for t, f, a, b in zip(ts, full, H, W) if f and a == b]); put("not full square", [t for t, f, a, b in zip(ts, full, H, W) if not (f and a == b)])
++        put("line h", [t for t, a, b in zip(ts, H, W) if a == 1 and b > 1]); put("line v", [t for t, a, b in zip(ts, H, W) if b == 1 and a > 1])
++        put("wide", [t for t, a, b in zip(ts, H, W) if b > a]); put("tall", [t for t, a, b in zip(ts, H, W) if a > b])
++        if len(ts) <= 60:
++            hol = [bool(t.holes.any()) for t in ts]
++            put("with hole", [t for t, f in zip(ts, hol) if f]); put("no hole", [t for t, f in zip(ts, hol) if not f])
++            sym = [bool((t.patch == t.patch[:, ::-1]).all()) for t in ts]; symv = [bool((t.patch == t.patch[::-1]).all()) for t in ts]
++            put("mirror lr", [t for t, f in zip(ts, sym) if f]); put("not mirror lr", [t for t, f in zip(ts, sym) if not f])
++            fr = [a > 2 and b > 2 and t.size == 2 * (a + b) - 4 and t.patch[0].all() and t.patch[-1].all() and t.patch[:, 0].all() and t.patch[:, -1].all() for t, a, b in zip(ts, H, W)]
++            put("frame", [t for t, f in zip(ts, fr) if f]); put("not frame", [t for t, f in zip(ts, fr) if not f])
++            put("mirror ud", [t for t, f in zip(ts, symv) if f]); put("not mirror ud", [t for t, f in zip(ts, symv) if not f])
++        if many:
++            end("largest", size, True); end("smallest", size, False)
++            end("top", [t.r0 for t in ts], False); end("bottom", [t.r1 for t in ts], True); end("leftmost", [t.c0 for t in ts], False); end("rightmost", [t.c1 for t in ts], True)
++            end("biggest box", [a * b for a, b in zip(H, W)], True); end("tallest", H, True); end("widest", W, True); end("shortest", H, False); end("narrowest", W, False)
++            top = max(size); put("all largest", [t for t in ts if t.size == top]); put("all but largest", [t for t in ts if t.size != top])
++            low = min(size); put("all smallest", [t for t in ts if t.size == low]); put("all but smallest", [t for t in ts if t.size != low])
++            if kind[0] == "m": end("most colours", [t.ncol for t in ts], True)
++            if len(ts) <= 60:
++                shp = [(a, b, t.patch.tobytes()) for t, a, b in zip(ts, H, W)]; n = {s: shp.count(s) for s in set(shp)}
++                one = [t for t, s in zip(ts, shp) if n[s] == 1]
++                if len(one) == 1: out["odd shape"] = one
++                put("shape twice", [t for t, s in zip(ts, shp) if n[s] > 1])
++                if len(n) > 1 and list(n.values()).count(max(n.values())) == 1: put("commonest shape", [t for t, s in zip(ts, shp) if n[s] == max(n.values())])
++            if kind[0] == "o" and colour == "*":
++                cs = [t.colour for t in ts]; one = [t for t, c in zip(ts, cs) if cs.count(c) == 1]
++                if len(one) == 1: out["odd colour"] = one
++                if len(set(cs)) > 1:
++                    k = max(cs.count(c) for c in set(cs)); tops = [c for c in set(cs) if cs.count(c) == k]
++                    if len(tops) == 1: out["commonest colour"] = [t for t in ts if t.colour == tops[0]]
++        if kind[0] == "m":
++            f = self.g.ravel()
++            for c in self.colours:
++                a = [t for t in ts if (f[t.cells] == c).any()]; put(f"has {c}", a); put(f"has no {c}", [t for t in ts if t not in a])
++        elif len(ts) <= 60 and colour == "*" or kind == "b4":
++            for c in self.colours:
++                m = self.g == c; near = shifted(m, 1, 0) | shifted(m, -1, 0) | shifted(m, 0, 1) | shifted(m, 0, -1); f = near.ravel()
++                a = [t for t in ts if t.colour != c and f[t.cells].any()]; put(f"beside {c}", a); put(f"not beside {c}", [t for t in ts if t.colour != c and not f[t.cells].any()])
++        return out
++
++    def cells(self, prop):
++        g, h, w = self.g, self.h, self.w
++        if prop == "figure": return self.fig
++        if prop == "background": return ~self.fig
++        if prop[0] == "=": return g == int(prop[1:])
++        if prop in ("common", "rare"):
++            c = self.role(prop); return None if c is None else g == c
++        m = np.zeros((h, w), bool)
++        if prop == "rim": m[0] = m[-1] = True; m[:, 0] = m[:, -1] = True
++        elif prop == "corners": m[0, 0] = m[0, -1] = m[-1, 0] = m[-1, -1] = True
++        elif prop == "even rows": m[::2] = True
++        elif prop == "odd rows": m[1::2] = True
++        elif prop == "even columns": m[:, ::2] = True
++        elif prop == "odd columns": m[:, 1::2] = True
++        elif prop == "diagonal": m[np.arange(min(h, w)), np.arange(min(h, w))] = True
++        elif prop == "other diagonal": m[np.arange(min(h, w)), w - 1 - np.arange(min(h, w))] = True
++        elif prop[:6] in ("blank ", "solid ") and prop[6].isdigit() or prop == "not solid 2x2":
++            k = int(prop[-1])                                              # cells of a k x k square of background; of a one-coloured square of the figure
++            if min(h, w) >= k:
++                win = np.lib.stride_tricks.sliding_window_view(g, (k, k)); one = (win == win[:, :, :1, :1]).all((2, 3)) & ((win[:, :, 0, 0] == self.bg) == (prop[0] == "b"))
++                for y, x in zip(*np.nonzero(one)): m[y:y + k, x:x + k] = True
++            if prop[0] == "n": m = self.fig & ~m
++        elif prop in ("full rows", "full columns", "full lines", "blank rows", "blank columns", "blank lines", "one-coloured rows", "one-coloured columns"):
++            r, c = (g == g[:, :1]).all(1), (g == g[:1]).all(0)
++            if prop[:3] == "ful": r, c = r & self.fig[:, 0], c & self.fig[0]
++            if prop[:3] == "bla": r, c = r & ~self.fig[:, 0], c & ~self.fig[0]
++            if "columns" not in prop: m[r] = True
++            if "rows" not in prop: m[:, c] = True
++        else: raise KeyError(prop)
++        return m
++
++    def which(self, name):
++        """The things a selection names, as a list, [] for none; None when it is undefined."""
++        if name not in self._w:
++            kind, colour, prop = name.split("|")
++            if kind == "cells":
++                m = self.cells(prop); at = None if m is None else np.flatnonzero(m)
++                if at is None: self._w[name] = None
++                elif not len(at): self._w[name] = []
++                else:
++                    n = np.bincount(self.g.ravel()[at], minlength=10); self._w[name] = [Thing(at, (self.h, self.w), int(n.argmax()), int((n > 0).sum()))]
++            else: self._w[name] = self.table(kind, colour if colour == "*" else int(colour)).get(prop, None if prop in SINGLED else [])
++        return self._w[name]
++
++    def names(self, filters=True):
++        """Every selection that names something here."""
++        out = [f"cells|*|={c}" for c in range(10) if self.counts[c]]
++        for p in ("figure", "background", "common", "rare", "rim", "corners", "even rows", "odd rows", "even columns", "odd columns", "diagonal", "other diagonal", "full rows", "full columns",
++                  "full lines", "blank rows", "blank columns", "blank lines", "one-coloured rows", "one-coloured columns",
++                  "blank 2x2", "blank 3x3", "blank 4x4", "solid 2x2", "not solid 2x2"):
++            if self.which(f"cells|*|{p}"): out.append(f"cells|*|{p}")
++        for kind in ("o4", "o8", "m4", "m8", "b4"):
++            if len(self.things(kind)) > 150: continue
++            out += [f"{kind}|*|{p}" for p in self.table(kind)]
++            if filters and kind[0] == "o" and len(self.colours) > 1:
++                for c in self.colours: out += [f"{kind}|{c}|{p}" for p in self.table(kind, c)]
++        return out
++
++    # --- where --------------------------------------------------------------------------------------------------------------------------------------
++
++    def where(self, ts, place, own=False):
++        """(mask, colours of the source at each cell of the mask or None). With "under" only background cells are painted; the caller does that."""
++        g, shape = self.g, (self.h, self.w)
++        union = ts[0].mask if len(ts) == 1 else None
++        if union is None:
++            union = np.zeros(shape, bool)
++            for t in ts: union.ravel()[t.cells] = True
++        if place == "self": return union, (g if own else None)
++        col = np.zeros(shape, np.int8) if own else None
++        if place[:3] == "ray":
++            _, d, how = place.split(":"); dirs = {"h": ("l", "r"), "v": ("u", "d"), "4": FOUR, "x": DIAG, "8": FOUR + DIAG}.get(d, (d,)); m = np.zeros(shape, bool)
++            if FAST is not None:
++                col = np.zeros(shape, np.int8); y, x = _DIRS[d]
++                u8 = np.ascontiguousarray(union); f = np.ascontiguousarray(self.fig); a = np.ascontiguousarray(g)
++                FAST.rays(u8.ctypes.data, f.ctypes.data, a.ctypes.data, *shape, y.ctypes.data, x.ctypes.data, len(y), how == "until", m.ctypes.data, col.ctypes.data)
++                return m, (col if own else None)
++            for d in dirs:
++                dy, dx = STEP[d]; front = union; c = np.where(union, g, 0)
++                for _ in range(max(shape)):
++                    front = shifted(front, dy, dx) & ~union
++                    if own: c = shifted(c, dy, dx)
++                    if how == "until": front = front & ~self.fig
++                    if not front.any(): break
++                    if own: col = np.where(front & ~m, c, col)
++                    m |= front
++            return m, col
++        if place[:4] == "next":
++            dy, dx = STEP[place[5:]]; m = shifted(union, dy, dx) & ~union
++            return m, (np.where(m, shifted(g, dy, dx), 0) if own else None)
++        if place[:7] == "between":
++            m = np.zeros(shape, bool); axes = place[8:]
++            for c in sorted({int(x) for x in g[union]}):
++                u = union & (g == c); add = np.zeros(shape, bool)
++                if u.sum() < 2: continue
++                acc = np.logical_or.accumulate
++                if "h" in axes: add |= acc(u, 1) & acc(u[:, ::-1], 1)[:, ::-1]
++                if "v" in axes: add |= acc(u, 0) & acc(u[::-1], 0)[::-1]
++                if "x" in axes:
++                    for dy, dx in ((1, 1), (1, -1)):
++                        a, b, x, y = u, u, u, u
++                        for _ in range(max(shape)):
++                            x, y = shifted(x, dy, dx), shifted(y, -dy, -dx); a, b = a | x, b | y
++                        add |= a & b
++                add &= ~union
++                if own: col = np.where(add & ~m, c, col)
++                m |= add
++            return m, col
++        if place in ("out4", "out8", "outx"):
++            m = np.zeros(shape, bool)
++            for d in {"out4": FOUR, "out8": FOUR + DIAG, "outx": DIAG}[place]:
++                s = shifted(union, *STEP[d]) & ~union
++                if own: col = np.where(s & ~m, shifted(g, *STEP[d]), col)
++                m |= s
++            return m, col
++        if place == "flood":
++            free = ~self.fig & ~union; m = np.zeros(shape, bool); front = union
++            for _ in range(self.h * self.w):
++                n = (shifted(front, 1, 0) | shifted(front, -1, 0) | shifted(front, 0, 1) | shifted(front, 0, -1)) & free & ~m
++                if not n.any(): break
++                m |= n; front = n
++            return m, (np.where(m, ts[0].colour, 0) if own else None)
++        if place in ("edge", "inside"):
++            i = union & shifted(union, 1, 0) & shifted(union, -1, 0) & shifted(union, 0, 1) & shifted(union, 0, -1)
++            return (union & ~i if place == "edge" else i), None
++        m = np.zeros(shape, bool)
++        for t in ts:
++            r0, r1, c0, c1 = t.r0, t.r1, t.c0, t.c1; p = np.zeros(shape, bool)
++            if place == "holes": p = t.holes
++            elif place == "box": p[r0:r1 + 1, c0:c1 + 1] = True
++            elif place == "rest": p[r0:r1 + 1, c0:c1 + 1] = True; p &= ~t.mask
++            elif place == "inner": p[r0 + 1:r1, c0 + 1:c1] = True
++            elif place == "frame": p[max(r0 - 1, 0):r1 + 2, max(c0 - 1, 0):c1 + 2] = True; p[r0:r1 + 1, c0:c1 + 1] = False
++            elif place == "centre":
++                p[(r0 + r1) // 2:(r0 + r1 + 1) // 2 + 1, (c0 + c1) // 2:(c0 + c1 + 1) // 2 + 1] = True
++            elif place == "box corners": p[r0, c0] = p[r0, c1] = p[r1, c0] = p[r1, c1] = True
++            else: raise KeyError(place)
++            if own: col = np.where(p & ~m, t.colour, col)
++            m |= p
++        return m, col
++
++
++# These single something out: without it the selection is undefined. The others name a set, which may be empty: then nothing happens.
++SINGLED = {"biggest box", "largest", "smallest", "top", "bottom", "leftmost", "rightmost", "tallest", "widest", "shortest", "narrowest", "most colours", "odd shape", "odd colour", "commonest shape",
++           "commonest colour", "common", "rare"}
++PLACES = (["self", "holes", "out4", "out8", "outx", "flood", "edge", "inside", "box", "rest", "inner", "frame", "centre", "box corners"] + [f"next:{d}" for d in FOUR]
++          + [f"between:{a}" for a in ("h", "v", "hv", "x")] + [f"ray:{d}:until" for d in (*FOUR, "h", "v", "4", *DIAG, "x", "8")] + [f"ray:{d}:through" for d in (*FOUR, "h", "v", "4", "x", "8")])
++BOTH_LAYERS = {"box", "rest", "inner", "frame", "out4", "out8", "outx", "holes"} | {p for p in PLACES if p[-7:] == "through" or p[:7] == "between" or p[:4] == "next"}
++
++
++def layers(place):
++    """Is it painted over what is there, or only on the background?"""
++    return ("over", "under") if place in BOTH_LAYERS else ("under",) if place[:3] == "ray" or place == "flood" else ("over",)
++
++
++# --- acts ---------------------------------------------------------------------------------------------------------------------------------------------
++
++def crop(g, r0, r1, c0, c1): return g[r0:r1 + 1, c0:c1 + 1]
++
++
++def box_of(ts): return min(t.r0 for t in ts), max(t.r1 for t in ts), min(t.c0 for t in ts), max(t.c1 for t in ts)
++
++
++def cuts(v, how):
++    """The panels of a grid and their arrangement: cut at one-coloured full lines, or in equal parts. how: "lines", "2h" (two side by side), "3v", ..."""
++    g = v.g
++    if how == "lines":
++        m = {}
++        for c in range(10):
++            r, k = np.flatnonzero((g == c).all(1)), np.flatnonzero((g == c).all(0))
++            if len(r) + len(k): m[c] = (len(r) + len(k), r, k)
++        cand = {c: x for c, x in m.items() if c != v.bg} or m
++        if not cand: return None
++        c = max(cand, key=lambda c: cand[c][0]); _, r, k = cand[c]
++        def runs(at, n):
++            at = [-1, *at.tolist(), n]; return [(a + 1, b) for a, b in zip(at, at[1:]) if b - a > 1]
++        R, K = runs(r, v.h), runs(k, v.w)
++        if len(R) * len(K) < 2: return None
++        ps = [g[a:b, x:y] for a, b in R for x, y in K]
++        return (ps, len(R), len(K)) if len({p.shape for p in ps}) == 1 else None
++    n, along = int(how[:-1]), how[-1]; size = v.w if along == "h" else v.h
++    if size % n or size < 2 * n and size != n * 1: return None
++    ps = np.split(g, n, axis=1 if along == "h" else 0)
++    return ps, (1 if along == "h" else n), (n if along == "h" else 1)
++
++
++def blocks(g):
++    """The largest k of which the grid is an enlargement."""
++    h, w = g.shape
++    for k in range(min(h, w), 1, -1):
++        if h % k == 0 and w % k == 0:
++            s = g[::k, ::k]
++            if (np.kron(s, np.ones((k, k), np.int8)) == g).all(): return k, s
++    return None
++
++
++def period(g, hidden, one=None):
++    """The hidden cells filled in from the smallest steps (down, across) that the other cells repeat with."""
++    h, w = g.shape; best = None
++    rr, cc = np.indices((h, w)); ok = ~hidden
++    for area in sorted((p * q, p, q) for p in range(1, h + 1) for q in range(1, w + 1) if (one != "h" or p == h) and (one != "v" or q == w)):
++        _, p, q = area
++        if p == h and q == w: break
++        k = (rr % p) * q + cc % q; lo = np.full(p * q, 99); hi = np.full(p * q, -1)
++        np.minimum.at(lo, k[ok], g[ok]); np.maximum.at(hi, k[ok], g[ok])
++        if (hi >= 0).all() and (lo == hi).all():
++            best = lo[k].astype(np.int8); break
++    return best
++
++
++def do(v, op):
++    """The grid after the operation, or None."""
++    act, g = op[0], v.g
++    if act == "paint":
++        ts = v.which(op[1])
++        if not ts: return None if ts is None else g.copy()
++        own = op[4] == "own"; m, col = v.where(ts, op[2], own)
++        if op[3] == "under": m = m & ~v.fig
++        c = op[4] if isinstance(op[4], int) else None if own else v.role(op[4])
++        if own:
++            if col is None: return None
++            return np.where(m, col, g).astype(np.int8)
++        return None if c is None else np.where(m, np.int8(c), g)
++    if act == "crop one":                                                  # several things that look the same: one of them
++        ts = v.which(op[1])
++        if not ts or len(ts) < 2: return None
++        ps = [np.where(t.patch, crop(g, t.r0, t.r1, t.c0, t.c1), np.int8(v.bg)) for t in ts]
++        return ps[0] if all(p.shape == ps[0].shape and (p == ps[0]).all() for p in ps) else None
++    if act in ("pull", "stamp", "complete about"):                         # one thing, and what the others do because of it
++        ts = v.which(op[1])
++        if not ts or len(ts) != 1: return None
++        a = ts[0]; w = v.w; out = g.copy(); f = out.ravel()
++        if act == "complete about":
++            rr, cc = np.indices(g.shape); h = v.h; R, K = a.r0 + a.r1, a.c0 + a.c1; q = R - K
++            if op[2] == "quarter" and q % 2: return None
++            to = {"lr": [(rr, K - cc)], "ud": [(R - rr, cc)], "both": [(rr, K - cc), (R - rr, cc), (R - rr, K - cc)],
++                  "quarter": [((R - K) // 2 + cc, (R + K) // 2 - rr), (R - rr, K - cc), ((R + K) // 2 - cc, rr - (R - K) // 2)]}[op[2]]
++            for y, x in to:
++                ok = (y >= 0) & (x >= 0) & (y < h) & (x < w); src = np.full(g.shape, v.bg, np.int8); src[ok] = g[y[ok], x[ok]]; out = np.where(out == v.bg, src, out)
++            return out
++        rest = pieces(np.where(a.mask, np.int8(v.bg), g), v.fig & ~a.mask, True, True)
++        if not rest or len(rest) > 80: return None
++        if act == "pull":
++            for t in sorted(rest, key=lambda t: max(a.r0 - t.r1, t.r0 - a.r1, a.c0 - t.c1, t.c0 - a.c1)):
++                dy = (0 if t.r1 >= a.r0 and t.r0 <= a.r1 else 1 if t.r1 < a.r0 else -1); dx = (0 if t.c1 >= a.c0 and t.c0 <= a.c1 else 1 if t.c1 < a.c0 else -1)
++                if (dy == 0) == (dx == 0): continue
++                r, c = t.cells // w, t.cells % w; f[t.cells] = v.bg; k = 0
++                while True:
++                    y, x = r + dy * (k + 1), c + dx * (k + 1)
++                    if y.min() < 0 or x.min() < 0 or y.max() >= v.h or x.max() >= w or (f[y * w + x] != v.bg).any(): break
++                    k += 1
++                f[(r + dy * k) * w + c + dx * k] = t.colour
++            return out
++        y, x = a.cells // w - a.r0, a.cells % w - a.c0; col = g.ravel()[a.cells]
++        for t in rest:
++            if op[2] == "centre":
++                if (a.r1 - a.r0) % 2 or (a.c1 - a.c0) % 2 or (t.r1 - t.r0) % 2 or (t.c1 - t.c0) % 2: return None
++                r0, c0 = (t.r0 + t.r1 - a.r1 + a.r0) // 2, (t.c0 + t.c1 - a.c1 + a.c0) // 2
++            elif op[2] == "corner": r0, c0 = t.r0, t.c0
++            else:                                                          # the cell of the pattern that has the marker's colour goes onto the marker
++                k = np.flatnonzero(col == t.colour)
++                if len(k) != t.size: continue
++                r0, c0 = t.r0 - int(y[k].min()), t.c0 - int(x[k].min())
++            r, c = r0 + y, c0 + x; ok = (r >= 0) & (c >= 0) & (r < v.h) & (c < w); f[r[ok] * w + c[ok]] = col[ok]
++        return out
++    if act in ("keep", "erase", "crop", "crop alone", "crop inner", "cell"):
++        ts = v.which(op[1])
++        if not ts: return g.copy() if ts is not None and act == "erase" else None
++        m = v.where(ts, "self")[0]
++        if act == "keep": return np.where(m, g, np.int8(v.bg))
++        if act == "erase": return np.where(m, np.int8(v.bg), g)
++        if act == "cell": return np.array([[ts[0].colour]], np.int8) if len({t.colour for t in ts}) == 1 else None
++        b = box_of(ts)
++        if act == "crop inner":
++            return crop(g, b[0] + 1, b[1] - 1, b[2] + 1, b[3] - 1) if b[1] - b[0] > 1 and b[3] - b[2] > 1 else None
++        return crop(g if act == "crop" else np.where(m, g, np.int8(v.bg)), *b)
++    if act == "move":
++        ts = v.which(op[1]); d, amount = op[2], op[3]
++        if not ts: return None if ts is None else g.copy()
++        dy, dx = STEP[d]; out = g.copy(); f = out.ravel(); w = v.w
++        if op[1] == "cells|*|figure" and amount == "stop":                 # every cell by itself, nothing in the way: a stable sort of every line
++            ax = 0 if dy else 1; k = np.argsort(v.fig if dy + dx > 0 else ~v.fig, axis=ax, kind="stable"); return np.take_along_axis(g, k, ax)
++        if op[1].startswith("cells"):                                      # every cell by itself: falling
++            ts = [Thing(np.array([c]), (v.h, v.w), int(g.ravel()[c])) for c in ts[0].cells]
++        ts = sorted(ts, key=lambda t: -(dy * (t.r1 if dy > 0 else t.r0) + dx * (t.c1 if dx > 0 else t.c0)))
++        if amount == "stop":
++            for t in ts:
++                r, c = t.cells // w, t.cells % w; vals = f[t.cells].copy(); f[t.cells] = v.bg; k = 0
++                while True:
++                    a, b = r + dy * (k + 1), c + dx * (k + 1)
++                    if a.min() < 0 or b.min() < 0 or a.max() >= v.h or b.max() >= w or (f[a * w + b] != v.bg).any(): break
++                    k += 1
++                f[(r + dy * k) * w + c + dx * k] = vals
++            return out
++        moved = [(t, f[t.cells].copy()) for t in ts]
++        for t, _ in moved: f[t.cells] = v.bg
++        for t, vals in moved:
++            if amount == "own size": k = (t.r1 - t.r0 + 1) if dy else (t.c1 - t.c0 + 1)
++            elif amount == "rim": k = {"u": t.r0, "d": v.h - 1 - t.r1, "l": t.c0, "r": w - 1 - t.c1}[d]
++            else: k = amount
++            r, c = t.cells // w + dy * k, t.cells % w + dx * k; ok = (r >= 0) & (c >= 0) & (r < v.h) & (c < w)
++            f[r[ok] * w + c[ok]] = vals[ok]
++        return out
++    if act == "copy":                                                      # like move, and the old one stays
++        ts = v.which(op[1]); d, amount = op[2], op[3]
++        if not ts or op[1].startswith("cells"): return None
++        dy, dx = STEP[d]; out = g.copy(); f = out.ravel(); w = v.w
++        for t in ts:
++            s = (t.r1 - t.r0 + 1) if dy else (t.c1 - t.c0 + 1); vals = g.ravel()[t.cells]
++            for k in ([s] if amount == "beside" else [s + 1] if amount == "one apart" else range(s, 31, s)):
++                r, c = t.cells // w + dy * k, t.cells % w + dx * k; ok = (r >= 0) & (c >= 0) & (r < v.h) & (c < w)
++                f[r[ok] * w + c[ok]] = vals[ok]
++        return out
++    if act == "turn in place":
++        ts = v.which(op[1])
++        if not ts or op[1].startswith("cells"): return None
++        out = g.copy()
++        for t in ts:
++            m = t.patch; p = np.where(m, crop(g, t.r0, t.r1, t.c0, t.c1), np.int8(v.bg)); q, qm = TURNS[op[2]](p), TURNS[op[2]](m)
++            if q.shape != p.shape: return None
++            out[t.r0:t.r1 + 1, t.c0:t.c1 + 1][m] = v.bg
++            out[t.r0:t.r1 + 1, t.c0:t.c1 + 1][qm] = q[qm]
++        return out
++    if act == "turn": return TURNS[op[1]](g).copy()
++    if act == "exchange":
++        a, b = (v.role(c) if isinstance(c, str) else c for c in op[1:3])
++        if a is None or b is None or a == b: return None
++        return np.where(g == a, np.int8(b), np.where(g == b, np.int8(a), g))
++    if act == "enlarge":
++        k = op[1] if isinstance(op[1], int) else len(v.colours) if op[1] == "colours" else max(v.h, v.w)
++        return np.kron(g, np.ones((k, k), np.int8)) if k > 1 and max(v.h, v.w) * k <= 30 else None
++    if act == "shrink":
++        if op[1] == "blocks":
++            b = blocks(g); return None if b is None else b[1]
++        r = np.ones(v.h, bool); c = np.ones(v.w, bool)
++        if op[1] == "repeated lines": r[1:] = (g[1:] != g[:-1]).any(1); c[1:] = (g[:, 1:] != g[:, :-1]).any(0)
++        elif op[1] == "blank lines": r = v.fig.any(1); c = v.fig.any(0)
++        elif op[1] == "one-coloured lines": r = (g != g[:, :1]).any(1); c = (g != g[:1]).any(0)
++        elif op[1] == "rim": r[[0, -1]] = False; c[[0, -1]] = False
++        elif op[1] == "unit":
++            for q in range(1, v.w + 1):
++                if v.w % q == 0 and (g == np.tile(g[:, :q], (1, v.w // q))).all(): break
++            for p in range(1, v.h + 1):
++                if v.h % p == 0 and (g == np.tile(g[:p], (v.h // p, 1))).all(): break
++            return g[:p, :q].copy()
++        return g[r][:, c] if r.any() and c.any() else None
++    if act == "repeat":
++        a, b = op[1], op[2]; return np.tile(g, (a, b)) if a * v.h <= 30 and b * v.w <= 30 else None
++    if act == "join":                                                      # the grid and a turned copy of it, side by side
++        d, t = op[1], op[2]; o = TURNS[t](g)
++        if (d in "ud" and o.shape[1] != v.w) or (d in "lr" and o.shape[0] != v.h): return None
++        out = np.concatenate({"r": (g, o), "l": (o, g), "d": (g, o), "u": (o, g)}[d], axis=1 if d in "lr" else 0)
++        return out if max(out.shape) <= 30 else None
++    if act == "join four":
++        if max(v.h, v.w) > 15: return None
++        t = op[1]
++        if t in ("mirrors ur", "mirrors dl"):                             # the grid stands in this corner, its mirror images in the others
++            a = np.concatenate((g, g[:, ::-1]) if t[-1] == "l" else (g[:, ::-1], g), 1); return np.concatenate((a, a[::-1]) if t[-2] == "u" else (a[::-1], a), 0)
++        if t == "mirrors": a = np.concatenate((g, g[:, ::-1]), 1); return np.concatenate((a, a[::-1]), 0)
++        if t == "mirrors, turned in": a = np.concatenate((g[:, ::-1], g), 1); return np.concatenate((a[::-1], a), 0)
++        if v.h != v.w: return None
++        a, b, c = np.rot90(g, -1), g[::-1, ::-1], np.rot90(g)
++        return np.concatenate((np.concatenate((g, a), 1), np.concatenate((c, b), 1)), 0)
++    if act == "tile itself":                                               # a copy of the grid for every cell the rule names, blank elsewhere
++        m = v.fig if op[1] == "figure" else ~v.fig if op[1] == "background" else None if v.role(op[1]) is None else g == v.role(op[1])
++        if m is None or v.h * v.h > 30 or v.w * v.w > 30: return None
++        return np.where(np.kron(m, np.ones((v.h, v.w), bool)), np.tile(g, (v.h, v.w)), np.int8(v.bg))
++    if act == "corner":
++        k = op[2]
++        return None if min(v.h, v.w) <= k else {"ul": g[:k, :k], "ur": g[:k, -k:], "dl": g[-k:, :k], "dr": g[-k:, -k:]}[op[1]].copy()
++    if act == "half":
++        h, w = v.h, v.w; d = op[1]
++        if (h if d in "ud" else w) < 2: return None
++        return {"u": g[:h // 2], "d": g[(h + 1) // 2:], "l": g[:, :w // 2], "r": g[:, (w + 1) // 2:]}[d].copy()
++    if act in ("panel", "lay panels", "panels to cells"):
++        p = cuts(v, op[1])
++        if p is None: return None
++        ps, R, K = p
++        n = [int((x != v.bg).sum()) for x in ps]
++        if act == "panel":
++            how = op[2]
++            if isinstance(how, int): return ps[how].copy() if how < len(ps) else None
++            if how in ("last", "upper right", "lower left"): return ps[{"last": -1, "upper right": K - 1, "lower left": (R - 1) * K}[how]].copy()
++            if how in ("fullest", "emptiest"): k = max(n) if how == "fullest" else min(n); return ps[n.index(k)].copy() if n.count(k) == 1 else None
++            keys = [x.tobytes() for x in ps]
++            if how == "odd one": one = [i for i, x in enumerate(keys) if keys.count(x) == 1]; return ps[one[0]].copy() if len(one) == 1 else None
++            if how == "most colours": s = [len(np.unique(x)) for x in ps]; k = max(s); return ps[s.index(k)].copy() if s.count(k) == 1 else None
++            raise KeyError(how)
++        if act == "panels to cells":
++            if op[2] == "colour":
++                c = [np.unique(x[x != v.bg]) for x in ps]
++                return np.array([int(x[0]) if len(x) else v.bg for x in c], np.int8).reshape(R, K) if all(len(x) < 2 for x in c) else None
++            k = max(n); return np.array([int(np.bincount(x.ravel()[x.ravel() != v.bg], minlength=10).argmax()) if a == k and k else v.bg for x, a in zip(ps, n)], np.int8).reshape(R, K)
++        how, c = op[2], op[3]; f = [x != v.bg for x in ps]
++        if how in ("first on top", "last on top"):
++            out = np.full(ps[0].shape, v.bg, np.int8)
++            for x in (ps[::-1] if how == "first on top" else ps): out = np.where(x != v.bg, x, out)
++            return out
++        s = sum(x.astype(int) for x in f)
++        m = {"all": s == len(ps), "any": s > 0, "none": s == 0, "one": s == 1, "not all": s < len(ps), "first only": f[0] & (s == 1), "last only": f[-1] & (s == 1)}[how]
++        c = v.role("common") if c == "common" else c
++        return None if c is None else np.where(m, np.int8(c), np.int8(v.bg))
++    if act == "complete":
++        how, hid = op[1], op[2]; hidden = ~v.fig if hid == "background" else g == hid
++        if not hidden.any(): return None
++        if how in ("period", "period h", "period v"): return period(g, hidden, how[7:] or None)
++        ts = {"lr": (4,), "ud": (5,), "both": (4, 5, 2), "diagonal": (6,), "other diagonal": (7,), "quarter": (1, 2, 3), "all": (4, 5, 2, 6, 7, 1, 3)}[how]
++        if how not in ("lr", "ud", "both") and v.h != v.w: return None
++        out = np.where(hidden, np.int8(-1), g)
++        for t in ts: o = TURNS[t](np.where(hidden, np.int8(-1), g)); out = np.where(out < 0, o, out)
++        return np.where(out < 0, g, out).astype(np.int8)
++    if act == "complete figure":                                           # the same about the middle of the figure's own box
++        ts = v.which(op[1])
++        if not ts or op[1].startswith("cells") and op[1] != "cells|*|figure": return None
++        out = g.copy()
++        for t in ts:
++            p = np.where(t.patch, crop(g, t.r0, t.r1, t.c0, t.c1), np.int8(v.bg)); q = p.copy()
++            for k in {"lr": (4,), "ud": (5,), "both": (4, 5, 2), "quarter": (1, 2, 3, 4, 5, 6, 7)}[op[2]]:
++                o = TURNS[k](p)
++                if o.shape != p.shape: return None
++                q = np.where(q == v.bg, o, q)
++            a = out[t.r0:t.r1 + 1, t.c0:t.c1 + 1]; a[a == v.bg] = q[a == v.bg]
++        return out
++    if act == "surround":
++        if max(v.h, v.w) > 28: return None
++        c = v.role(op[1]) if isinstance(op[1], str) and op[1] != "own" else op[1]
++        if c is None: return None
++        return np.pad(g, 1, mode="edge") if c == "own" else np.pad(g, 1, constant_values=c)
++    if act == "sort":
++        n = v.fig.sum(1) if op[1] in "ud" else v.fig.sum(0); o = np.argsort(-n if op[1] in "ul" else n, kind="stable")
++        return g[o] if op[1] in "ud" else g[:, o]
++    if act == "list colours":
++        cs = v.colours; n = v.fc
++        if not cs or len({int(n[c]) for c in cs}) != len(cs): return None
++        cs = sorted(cs, key=lambda c: -n[c] if op[1] == "most first" else n[c]); a = np.array([cs], np.int8)
++        return a if op[2] == "row" else a.T.copy()
++    raise KeyError(op)
++
++
++def ops_of(v, colours, others=None):
++    """Every operation worth trying on this grid, painting aside: the acts on things and on the whole grid. colours: those a new cell may have."""
++    out = []
++    for n in v.names():
++        out += [("keep", n), ("erase", n), ("crop", n), ("crop alone", n), ("crop inner", n), ("cell", n)]
++    return out + whole(v, colours)
++
++
++SAME_SIZE = {"paint", "keep", "erase", "move", "copy", "turn in place", "exchange", "complete", "complete figure", "complete about", "pull", "stamp", "sort"}
++
++
++def whole(v, colours, moves=True):
++    out = [("turn", t) for t in range(1, 8)]
++    cs = [c for c in range(10) if v.counts[c] or c in colours]
++    out += [("exchange", a, b) for i, a in enumerate(cs) for b in cs[i + 1:] if v.counts[a] or v.counts[b]] + [("exchange", "common", "rare"), ("exchange", "bg", "common")]
++    out += [("enlarge", k) for k in (2, 3, 4, 5, "colours", "side")] + [("shrink", k) for k in ("blocks", "repeated lines", "blank lines", "one-coloured lines", "rim", "unit")]
++    out += [("repeat", a, b) for a in range(1, 5) for b in range(1, 5) if a * b > 1] + [("join", d, t) for d in FOUR for t in range(8)]
++    out += [("join four", k) for k in ("mirrors", "mirrors, turned in", "mirrors ur", "mirrors dl", "quarters")] + [("tile itself", k) for k in ("figure", "background", "common", "rare")] + [("half", d) for d in FOUR] + [("corner", d, k) for d in DIAG for k in (2, 3)]
++    ways = ["lines"] + [f"{n}{a}" for n in (2, 3, 4) for a in "hv"]
++    for k in ways:
++        p = cuts(v, k)
++        if p is None: continue
++        out += [("panel", k, i) for i in (0, 1, 2, "last", "upper right", "lower left", "fullest", "emptiest", "odd one", "most colours")] + [("panels to cells", k, i) for i in ("colour", "fullest")]
++        if len(p[0]) <= 6:
++            out += [("lay panels", k, "first on top", "own"), ("lay panels", k, "last on top", "own")]
++            out += [("lay panels", k, h, c) for h in ("all", "any", "none", "one", "not all", "first only", "last only") for c in [*colours, "common"]]
++    out += [("complete", h, c) for h in ("lr", "ud", "both", "diagonal", "other diagonal", "quarter", "all", "period", "period h", "period v") for c in ["background", *v.colours]]
++    out += [("surround", c) for c in [*colours, "own", "common"]] + [("sort", d) for d in FOUR] + [("list colours", a, b) for a in ("most first", "fewest first") for b in ("row", "column")]
++    if moves:
++        for n in v.names(filters=False):
++            if n.startswith("cells"):
++                if n.split("|")[2] == "figure" or n.split("|")[2][0] == "=" and n.split("|")[2] != f"={v.bg}": out += [("move", n, d, "stop") for d in FOUR]
++                if n == "cells|*|figure": out += [("complete figure", n, k) for k in ("lr", "ud", "both", "quarter")]
++            elif n[:2] != "b4" and len(v.things(n[:2])) <= 40:
++                out += [("move", n, d, a) for d in FOUR for a in (1, 2, 3, "own size", "rim", "stop")] + [("copy", n, d, a) for d in FOUR for a in ("beside", "one apart", "on and on")]
++                out += [("turn in place", n, t) for t in range(1, 8)] + [("complete figure", n, k) for k in ("lr", "ud", "both", "quarter")]
++                if len(v.which(n) or ()) == 1: out += [("pull", n)] + [("stamp", n, k) for k in ("centre", "corner", "colour")] + [("complete about", n, k) for k in ("lr", "ud", "both", "quarter")]
++    return out
++
++
++def run(grid, program, bg="black"):
++    """The grids after each operation; None when one is undefined. bg: "black" or "commonest", one choice for the whole program."""
++    out = []
++    for op in program:
++        v = View(grid, 0 if bg == "black" else None); grid = do(v, op)
++        if grid is None or grid.size == 0 or max(grid.shape) > 30: return None
++        out.append(grid)
++    return out
+diff -ruN a/src/train.py b/src/train.py
+--- a/src/train.py	2026-12-24 11:38:32.396089110 +0000
++++ b/src/train.py	2026-12-24 11:16:39.960575197 +0000
+@@ -2046,6 +2046,9 @@
+         from common import SPLICED_PLACE
+         from spliced_programs import recorded as put_together
+         checkpoint["spliced"] = put_together(dataset.spliced, SPLICED_PLACE)
++    if getattr(dataset, "bank", 0):
++        from bank_practice import recorded as practised
++        checkpoint["bank"] = practised(dataset.bank)
+     if hasattr(dataset, "training_data_metadata"):
+         checkpoint["task_data"] = dataset.training_data_metadata
+     else:

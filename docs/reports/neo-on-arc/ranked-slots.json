@@ -1,0 +1,1191 @@
+{
+ "tasks with a written program": 400,
+ "draws": 400,
+ "several codes an iteration; code 1 below is all codes of iteration 1": {
+  "neo_on_arc_base_spliced_off_slots3_s42": {
+   "codes an iteration": 3,
+   "places": [
+    "1.1",
+    "1.2",
+    "1.3",
+    "2.1",
+    "2.2",
+    "2.3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "4.1",
+    "4.2",
+    "4.3",
+    "5.1",
+    "5.2",
+    "5.3",
+    "6.1",
+    "6.2",
+    "6.3"
+   ]
+  }
+ },
+ "all codes": {
+  "neo_on_arc_base_s42": {
+   "first 500": {
+    "times": 1.77,
+    "95%": [
+     1.46,
+     2.13
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.51,
+    "95%": [
+     1.34,
+     1.73
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_s43": {
+   "first 500": {
+    "times": 1.58,
+    "95%": [
+     1.33,
+     1.9
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.41,
+    "95%": [
+     1.25,
+     1.62
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_spliced_off_slots3_s42": {
+   "first 500": {
+    "times": 1.64,
+    "95%": [
+     1.36,
+     2.02
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.53,
+    "95%": [
+     1.33,
+     1.79
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_spliced_off_practice_s42": {
+   "first 500": {
+    "times": 1.67,
+    "95%": [
+     1.36,
+     2.03
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.55,
+    "95%": [
+     1.36,
+     1.84
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_spliced_off_s42": {
+   "first 500": {
+    "times": 1.86,
+    "95%": [
+     1.55,
+     2.24
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.66,
+    "95%": [
+     1.46,
+     1.91
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_rearc_s42": {
+   "first 500": {
+    "times": 1.96,
+    "95%": [
+     1.61,
+     2.41
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.57,
+    "95%": [
+     1.37,
+     1.87
+    ],
+    "share at least one code": true
+   }
+  }
+ },
+ "code 1 alone": {
+  "neo_on_arc_base_s42": {
+   "first 500": {
+    "times": 1.55,
+    "95%": [
+     1.28,
+     1.91
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.49,
+    "95%": [
+     1.32,
+     1.71
+    ],
+    "share at least one code": false
+   }
+  },
+  "neo_on_arc_base_s43": {
+   "first 500": {
+    "times": 1.6,
+    "95%": [
+     1.34,
+     1.99
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.43,
+    "95%": [
+     1.26,
+     1.63
+    ],
+    "share at least one code": false
+   }
+  },
+  "neo_on_arc_base_spliced_off_slots3_s42": {
+   "first 500": {
+    "times": 1.81,
+    "95%": [
+     1.45,
+     2.25
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.59,
+    "95%": [
+     1.4,
+     1.86
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_spliced_off_practice_s42": {
+   "first 500": {
+    "times": 1.71,
+    "95%": [
+     1.39,
+     2.05
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.71,
+    "95%": [
+     1.5,
+     1.96
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_spliced_off_s42": {
+   "first 500": {
+    "times": 1.8,
+    "95%": [
+     1.53,
+     2.17
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.67,
+    "95%": [
+     1.46,
+     1.93
+    ],
+    "share at least one code": false
+   }
+  },
+  "neo_on_arc_rearc_s42": {
+   "first 500": {
+    "times": 2.03,
+    "95%": [
+     1.65,
+     2.46
+    ],
+    "share at least one code": false
+   },
+   "first 1000": {
+    "times": 1.52,
+    "95%": [
+     1.33,
+     1.78
+    ],
+    "share at least one code": false
+   }
+  }
+ },
+ "codes 2.. under another code 1": {
+  "neo_on_arc_base_s42": {
+   "first 500": {
+    "times": 1.41,
+    "95%": [
+     1.24,
+     1.65
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.31,
+    "95%": [
+     1.19,
+     1.46
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_s43": {
+   "first 500": {
+    "times": 1.31,
+    "95%": [
+     1.08,
+     1.58
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.32,
+    "95%": [
+     1.16,
+     1.51
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_spliced_off_slots3_s42": {
+   "first 500": {
+    "times": 1.34,
+    "95%": [
+     1.17,
+     1.56
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.36,
+    "95%": [
+     1.19,
+     1.52
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_spliced_off_practice_s42": {
+   "first 500": {
+    "times": 1.36,
+    "95%": [
+     1.17,
+     1.62
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.4,
+    "95%": [
+     1.2,
+     1.61
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_base_spliced_off_s42": {
+   "first 500": {
+    "times": 1.52,
+    "95%": [
+     1.31,
+     1.78
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.37,
+    "95%": [
+     1.21,
+     1.54
+    ],
+    "share at least one code": true
+   }
+  },
+  "neo_on_arc_rearc_s42": {
+   "first 500": {
+    "times": 1.4,
+    "95%": [
+     1.19,
+     1.64
+    ],
+    "share at least one code": true
+   },
+   "first 1000": {
+    "times": 1.35,
+    "95%": [
+     1.16,
+     1.53
+    ],
+    "share at least one code": true
+   }
+  }
+ },
+ "difference, the run less the other": {
+  "neo_on_arc_base_s42": {
+   "all codes": {
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.19,
+      -0.01,
+      0.41
+     ],
+     "first 1000": [
+      0.1,
+      -0.02,
+      0.22
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      0.13,
+      -0.11,
+      0.33
+     ],
+     "first 1000": [
+      -0.02,
+      -0.18,
+      0.12
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      0.1,
+      -0.13,
+      0.31
+     ],
+     "first 1000": [
+      -0.04,
+      -0.22,
+      0.1
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.09,
+      -0.29,
+      0.11
+     ],
+     "first 1000": [
+      -0.15,
+      -0.29,
+      -0.03
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      -0.19,
+      -0.45,
+      0.04
+     ],
+     "first 1000": [
+      -0.06,
+      -0.25,
+      0.07
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.11,
+      -0.15,
+      0.36
+     ],
+     "first 1000": [
+      -0.01,
+      -0.15,
+      0.15
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      0.07,
+      -0.18,
+      0.3
+     ],
+     "first 1000": [
+      -0.05,
+      -0.23,
+      0.13
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      0.05,
+      -0.23,
+      0.28
+     ],
+     "first 1000": [
+      -0.09,
+      -0.27,
+      0.11
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.1,
+      -0.37,
+      0.13
+     ],
+     "first 1000": [
+      -0.06,
+      -0.23,
+      0.11
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      0.01,
+      -0.26,
+      0.3
+     ],
+     "first 1000": [
+      -0.04,
+      -0.2,
+      0.15
+     ]
+    }
+   }
+  },
+  "neo_on_arc_base_s43": {
+   "all codes": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      -0.19,
+      -0.41,
+      0.01
+     ],
+     "first 1000": [
+      -0.1,
+      -0.22,
+      0.02
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      -0.06,
+      -0.29,
+      0.17
+     ],
+     "first 1000": [
+      -0.12,
+      -0.28,
+      0.04
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      -0.09,
+      -0.31,
+      0.15
+     ],
+     "first 1000": [
+      -0.14,
+      -0.3,
+      -0.0
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.27,
+      -0.51,
+      -0.05
+     ],
+     "first 1000": [
+      -0.25,
+      -0.41,
+      -0.11
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      -0.38,
+      -0.64,
+      -0.14
+     ],
+     "first 1000": [
+      -0.16,
+      -0.36,
+      -0.01
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      -0.11,
+      -0.36,
+      0.15
+     ],
+     "first 1000": [
+      0.01,
+      -0.15,
+      0.15
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      -0.04,
+      -0.33,
+      0.22
+     ],
+     "first 1000": [
+      -0.04,
+      -0.2,
+      0.15
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      -0.06,
+      -0.34,
+      0.19
+     ],
+     "first 1000": [
+      -0.08,
+      -0.25,
+      0.07
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.21,
+      -0.47,
+      0.02
+     ],
+     "first 1000": [
+      -0.05,
+      -0.24,
+      0.11
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      -0.1,
+      -0.39,
+      0.17
+     ],
+     "first 1000": [
+      -0.03,
+      -0.2,
+      0.17
+     ]
+    }
+   }
+  },
+  "neo_on_arc_base_spliced_off_slots3_s42": {
+   "all codes": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      -0.13,
+      -0.33,
+      0.11
+     ],
+     "first 1000": [
+      0.02,
+      -0.12,
+      0.18
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.06,
+      -0.17,
+      0.29
+     ],
+     "first 1000": [
+      0.12,
+      -0.04,
+      0.28
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      -0.03,
+      -0.21,
+      0.2
+     ],
+     "first 1000": [
+      -0.02,
+      -0.17,
+      0.13
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.22,
+      -0.4,
+      -0.02
+     ],
+     "first 1000": [
+      -0.13,
+      -0.26,
+      0.02
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      -0.32,
+      -0.56,
+      -0.06
+     ],
+     "first 1000": [
+      -0.04,
+      -0.22,
+      0.14
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      -0.07,
+      -0.3,
+      0.18
+     ],
+     "first 1000": [
+      0.05,
+      -0.13,
+      0.23
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.04,
+      -0.22,
+      0.33
+     ],
+     "first 1000": [
+      0.04,
+      -0.15,
+      0.2
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      -0.02,
+      -0.29,
+      0.24
+     ],
+     "first 1000": [
+      -0.04,
+      -0.23,
+      0.15
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.17,
+      -0.42,
+      0.07
+     ],
+     "first 1000": [
+      -0.01,
+      -0.22,
+      0.16
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      -0.06,
+      -0.31,
+      0.2
+     ],
+     "first 1000": [
+      0.01,
+      -0.18,
+      0.21
+     ]
+    }
+   }
+  },
+  "neo_on_arc_base_spliced_off_practice_s42": {
+   "all codes": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      -0.1,
+      -0.31,
+      0.13
+     ],
+     "first 1000": [
+      0.04,
+      -0.1,
+      0.22
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.09,
+      -0.15,
+      0.31
+     ],
+     "first 1000": [
+      0.14,
+      0.0,
+      0.3
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      0.03,
+      -0.2,
+      0.21
+     ],
+     "first 1000": [
+      0.02,
+      -0.13,
+      0.17
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.19,
+      -0.39,
+      0.0
+     ],
+     "first 1000": [
+      -0.11,
+      -0.28,
+      0.05
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      -0.29,
+      -0.56,
+      -0.04
+     ],
+     "first 1000": [
+      -0.02,
+      -0.22,
+      0.16
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      -0.05,
+      -0.28,
+      0.23
+     ],
+     "first 1000": [
+      0.09,
+      -0.11,
+      0.27
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.06,
+      -0.19,
+      0.34
+     ],
+     "first 1000": [
+      0.08,
+      -0.07,
+      0.25
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      0.02,
+      -0.24,
+      0.29
+     ],
+     "first 1000": [
+      0.04,
+      -0.15,
+      0.23
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.15,
+      -0.38,
+      0.08
+     ],
+     "first 1000": [
+      0.03,
+      -0.17,
+      0.2
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      -0.04,
+      -0.31,
+      0.27
+     ],
+     "first 1000": [
+      0.05,
+      -0.14,
+      0.26
+     ]
+    }
+   }
+  },
+  "neo_on_arc_base_spliced_off_s42": {
+   "all codes": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      0.09,
+      -0.11,
+      0.29
+     ],
+     "first 1000": [
+      0.15,
+      0.03,
+      0.29
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.27,
+      0.05,
+      0.51
+     ],
+     "first 1000": [
+      0.25,
+      0.11,
+      0.41
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      0.22,
+      0.02,
+      0.4
+     ],
+     "first 1000": [
+      0.13,
+      -0.02,
+      0.26
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      0.19,
+      -0.0,
+      0.39
+     ],
+     "first 1000": [
+      0.11,
+      -0.05,
+      0.28
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      -0.1,
+      -0.32,
+      0.12
+     ],
+     "first 1000": [
+      0.09,
+      -0.09,
+      0.24
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      0.1,
+      -0.13,
+      0.37
+     ],
+     "first 1000": [
+      0.06,
+      -0.11,
+      0.23
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.21,
+      -0.02,
+      0.47
+     ],
+     "first 1000": [
+      0.05,
+      -0.11,
+      0.24
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      0.17,
+      -0.07,
+      0.42
+     ],
+     "first 1000": [
+      0.01,
+      -0.16,
+      0.22
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      0.15,
+      -0.08,
+      0.38
+     ],
+     "first 1000": [
+      -0.03,
+      -0.2,
+      0.17
+     ]
+    },
+    "neo_on_arc_rearc_s42": {
+     "first 500": [
+      0.11,
+      -0.17,
+      0.42
+     ],
+     "first 1000": [
+      0.02,
+      -0.14,
+      0.23
+     ]
+    }
+   }
+  },
+  "neo_on_arc_rearc_s42": {
+   "all codes": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      0.19,
+      -0.04,
+      0.45
+     ],
+     "first 1000": [
+      0.06,
+      -0.07,
+      0.25
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.38,
+      0.14,
+      0.64
+     ],
+     "first 1000": [
+      0.16,
+      0.01,
+      0.36
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      0.32,
+      0.06,
+      0.56
+     ],
+     "first 1000": [
+      0.04,
+      -0.14,
+      0.22
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      0.29,
+      0.04,
+      0.56
+     ],
+     "first 1000": [
+      0.02,
+      -0.16,
+      0.22
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      0.1,
+      -0.12,
+      0.32
+     ],
+     "first 1000": [
+      -0.09,
+      -0.24,
+      0.09
+     ]
+    }
+   },
+   "codes 2.. under another code 1": {
+    "neo_on_arc_base_s42": {
+     "first 500": [
+      -0.01,
+      -0.3,
+      0.26
+     ],
+     "first 1000": [
+      0.04,
+      -0.15,
+      0.2
+     ]
+    },
+    "neo_on_arc_base_s43": {
+     "first 500": [
+      0.1,
+      -0.17,
+      0.39
+     ],
+     "first 1000": [
+      0.03,
+      -0.17,
+      0.2
+     ]
+    },
+    "neo_on_arc_base_spliced_off_slots3_s42": {
+     "first 500": [
+      0.06,
+      -0.2,
+      0.31
+     ],
+     "first 1000": [
+      -0.01,
+      -0.21,
+      0.18
+     ]
+    },
+    "neo_on_arc_base_spliced_off_practice_s42": {
+     "first 500": [
+      0.04,
+      -0.27,
+      0.31
+     ],
+     "first 1000": [
+      -0.05,
+      -0.26,
+      0.14
+     ]
+    },
+    "neo_on_arc_base_spliced_off_s42": {
+     "first 500": [
+      -0.11,
+      -0.42,
+      0.17
+     ],
+     "first 1000": [
+      -0.02,
+      -0.23,
+      0.14
+     ]
+    }
+   }
+  }
+ },
+ "difference, all codes less code 1 alone": {
+  "neo_on_arc_base_s42": {
+   "first 500": [
+    0.22,
+    -0.03,
+    0.47
+   ],
+   "first 1000": [
+    0.02,
+    -0.1,
+    0.11
+   ]
+  },
+  "neo_on_arc_base_s43": {
+   "first 500": [
+    -0.02,
+    -0.29,
+    0.24
+   ],
+   "first 1000": [
+    -0.02,
+    -0.17,
+    0.12
+   ]
+  },
+  "neo_on_arc_base_spliced_off_slots3_s42": {
+   "first 500": [
+    -0.18,
+    -0.39,
+    0.03
+   ],
+   "first 1000": [
+    -0.06,
+    -0.19,
+    0.06
+   ]
+  },
+  "neo_on_arc_base_spliced_off_practice_s42": {
+   "first 500": [
+    -0.04,
+    -0.27,
+    0.26
+   ],
+   "first 1000": [
+    -0.16,
+    -0.28,
+    -0.02
+   ]
+  },
+  "neo_on_arc_base_spliced_off_s42": {
+   "first 500": [
+    0.06,
+    -0.19,
+    0.33
+   ],
+   "first 1000": [
+    -0.0,
+    -0.12,
+    0.14
+   ]
+  },
+  "neo_on_arc_rearc_s42": {
+   "first 500": [
+    -0.07,
+    -0.2,
+    0.1
+   ],
+   "first 1000": [
+    0.06,
+    -0.06,
+    0.18
+   ]
+  }
+ }
+}

@@ -1,0 +1,143 @@
+######## best.log
+choice shown 1 questions 898 | a perfect reader is right in 65.8 % | one answer possible in 30.3 % 4 s
+choice shown 2 questions 893 | a perfect reader is right in 82.6 % | one answer possible in 53.4 % 7 s
+choice shown 3 questions 891 | a perfect reader is right in 89.8 % | one answer possible in 69.7 % 10 s
+act shown 1 questions 900 | a perfect reader is right in 76.5 % | one answer possible in 51.9 % 13 s
+act shown 2 questions 900 | a perfect reader is right in 90.9 % | one answer possible in 79.0 % 16 s
+act shown 3 questions 900 | a perfect reader is right in 95.9 % | one answer possible in 90.7 % 18 s
+between, all pairs 889 | a perfect reader is right in 77.1 % | one marking possible in 43.6 %
+between, pairs where no other choice with the same act fits 545 | a perfect reader is right in 91.3 % | one marking possible in 69.9 %
+between, pairs where neither another choice nor another act fits 278 | a perfect reader is right in 97.1 % | one marking possible in 91.0 %
+28 s
+######## keepback.log
+joinings 10663 kept back one in ten 1148 checked 1139 with a twin 498 | twins that leave as well 1724 | left 7791 partners of a choice / of an act, middle 81 68 29 s
+without 20 new choices and 15 new acts 5536 choices 83 acts 108 partners 71 54
+pairs kept by 'no other part explains it' 33.7 % of 8926 | joinings that keep none of up to 16 pairs 23.7 %, fewer than one in four 43.6 % of 566 34 s
+######## compare.txt
+
+practised 250 rules 210
+  list, other rules                              55  22.0  [16.6, 27.8]
+  list, own pairs (one pair right)               48  19.2  [13.8, 24.8]
+  one piece, other rules                         19   7.6  [4.5, 11.0]
+  one piece, wrong choice                        17   6.8  [3.7, 10.3]
+  one piece, own pairs                           63  25.2  [19.4, 31.2]
+  one go but TOLD, other rules                   36  14.4  [9.5, 19.5]
+  told, wrong choice                             26  10.4  [6.4, 14.8]
+  told, wrong act                                 9   3.6  [1.2, 6.4]
+  told, own pairs                                54  21.6  [15.9, 27.4]
+  list, wrong choice program (choice step)       42  16.8  [12.1, 21.7]
+  choice step                                   111  44.4  [37.6, 51.1]
+  act step                                      130  52.0  [45.4, 58.6]
+  list, other rules minus one piece, other rules: +14.4 [8.8, 20.2]
+  one piece, own pairs minus list, own pairs (one pair right): +6.0 [0.8, 11.4]
+  list, other rules minus one go but TOLD, other rules: +7.6 [1.9, 13.5]
+  one go but TOLD, other rules minus one piece, other rules: +6.8 [2.3, 11.5]
+  questions where the wrong choice does not give the same marks right: 208 list right there 39
+  product of the two steps 23.1, both in a row 22.0
+
+pairing never met 250 rules 43
+  list, other rules                              46  18.4  [10.0, 27.3]
+  list, own pairs (one pair right)               37  14.8  [7.6, 23.0]
+  one piece, other rules                         17   6.8  [2.0, 13.1]
+  one piece, wrong choice                        18   7.2  [2.0, 14.1]
+  one piece, own pairs                           51  20.4  [12.0, 30.1]
+  one go but TOLD, other rules                   29  11.6  [5.2, 19.3]
+  told, wrong choice                             20   8.0  [3.1, 14.3]
+  told, wrong act                                 2   0.8  [0.0, 2.0]
+  told, own pairs                                45  18.0  [9.6, 27.7]
+  list, wrong choice program (choice step)       29  11.6  [6.0, 18.1]
+  choice step                                    93  37.2  [26.1, 48.6]
+  act step                                      114  45.6  [33.3, 57.9]
+  list, other rules minus one piece, other rules: +11.6 [3.2, 19.9]
+  one piece, own pairs minus list, own pairs (one pair right): +5.6 [-2.8, 13.8]
+  list, other rules minus one go but TOLD, other rules: +6.8 [-0.8, 14.5]
+  one go but TOLD, other rules minus one piece, other rules: +4.8 [1.2, 8.9]
+  questions where the wrong choice does not give the same marks right: 221 list right there 33
+  product of the two steps 17.0, both in a row 18.4
+
+new act 250 rules 31
+  list, other rules                              17   6.8  [1.6, 14.5]
+  list, own pairs (one pair right)               18   7.2  [2.0, 14.8]
+  one piece, other rules                         12   4.8  [0.8, 10.7]
+  one piece, wrong choice                         5   2.0  [0.0, 5.2]
+  one piece, own pairs                           34  13.6  [5.6, 23.9]
+  one go but TOLD, other rules                   20   8.0  [1.6, 17.3]
+  told, wrong choice                              9   3.6  [0.4, 8.3]
+  told, wrong act                                 2   0.8  [0.0, 2.5]
+  told, own pairs                                27  10.8  [2.8, 21.3]
+  list, wrong choice program (choice step)       38  15.2  [8.4, 22.7]
+  choice step                                   105  42.0  [28.6, 55.3]
+  act step                                       73  29.2  [15.5, 43.7]
+  list, other rules minus one piece, other rules: +2.0 [-5.5, 9.5]
+  one piece, own pairs minus list, own pairs (one pair right): +6.4 [1.2, 13.5]
+  list, other rules minus one go but TOLD, other rules: -1.2 [-7.2, 2.8]
+  one go but TOLD, other rules minus one piece, other rules: +3.2 [-1.2, 9.2]
+  questions where the wrong choice does not give the same marks right: 212 list right there 14
+  product of the two steps 12.3, both in a row 6.8
+
+new choice 250 rules 37
+  list, other rules                               1   0.4  [0.0, 1.2]
+  list, own pairs (one pair right)                0   0.0  [0.0, 0.0]
+  one piece, other rules                          5   2.0  [0.0, 6.1]
+  one piece, wrong choice                         5   2.0  [0.0, 5.6]
+  one piece, own pairs                           16   6.4  [1.6, 13.1]
+  one go but TOLD, other rules                    7   2.8  [0.0, 8.0]
+  told, wrong choice                              7   2.8  [0.0, 8.5]
+  told, wrong act                                 0   0.0  [0.0, 0.0]
+  told, own pairs                                15   6.0  [0.8, 13.3]
+  list, wrong choice program (choice step)        1   0.4  [0.0, 1.2]
+  choice step                                     8   3.2  [0.8, 6.4]
+  act step                                      106  42.4  [29.9, 55.6]
+  list, other rules minus one piece, other rules: -1.6 [-6.0, 1.2]
+  one piece, own pairs minus list, own pairs (one pair right): +6.4 [1.6, 13.1]
+  list, other rules minus one go but TOLD, other rules: -2.4 [-7.7, 0.8]
+  one go but TOLD, other rules minus one piece, other rules: +0.8 [0.0, 2.0]
+  questions where the wrong choice does not give the same marks right: 249 list right there 1
+  product of the two steps 1.4, both in a row 0.4
+######## free.log
+pairing never met 250 marks of own pairs right 235 of 750 161 s [94, 2846210]
+  readings tried 608 s [500, 17834233]
+   all 250 {'all_three': 38, 'kept': 46, 'any': 56, 'sure': 19, 'sure_right': 15, 'other rules': 51, 'other rules, marks right': 92}
+   without the 6 choices that move or recolour 210 {'all_three': 38, 'kept': 46, 'any': 56, 'sure': 19, 'sure_right': 15, 'other rules': 50, 'other rules, marks right': 91}
+   642 s, forward passes and tokens [553, 19073793] GiB 1.48
+######## free_newact.log
+new act 250 marks of own pairs right 356 of 750 56 s [98, 2749782]
+  readings tried 319 s [487, 16869715]
+   all 250 {'all_three': 20, 'kept': 25, 'any': 37, 'sure': 24, 'sure_right': 16, 'other rules': 18, 'other rules, marks right': 103}
+   without the 6 choices that move or recolour 250 {'all_three': 20, 'kept': 25, 'any': 37, 'sure': 24, 'sure_right': 16, 'other rules': 18, 'other rules, marks right': 103}
+   352 s, forward passes and tokens [553, 18029847] GiB 1.52
+######## e050.log
+neo_on_arc_base_spliced_off_bank_all6_s42-epoch050 epoch 50 | changed sequences {'share': 0.33, 'place': 'off', 'form': 'spliced-v1'} | bank {'a batch': 12, 'form': 'bank-practice-v1'}
+operations asked 370 | pairs that write exactly the fixed program of their operation 15.5 %
+exchange                               {'its own fixed program': (14.2, [8.3, 20.7], 120), "another operation's program": (1.7, [0.0, 4.2], 120), 'read fresh from one pair': (13.3, [8.1, 19.2], 120), 'different programs / operations': [38, 39]}
+turns 2, 4, 5                          {'its own fixed program': (4.4, [2.4, 7.0], 360), "another operation's program": (0.0, [0.0, 0.0], 360), 'read fresh from one pair': (5.3, [3.0, 7.7], 360), 'different programs / operations': [3, 3]}
+turns 1, 3, 6, 7                       {'its own fixed program': (0.8, [0.0, 1.9], 480), "another operation's program": (0.0, [0.0, 0.0], 461), 'read fresh from one pair': (0.4, [0.0, 1.1], 480), 'different programs / operations': [4, 4]}
+practised kinds                        {'its own fixed program': (40.4, [36.9, 44.2], 859), "another operation's program": (0.3, [0.0, 0.8], 859), 'read fresh from one pair': (32.7, [29.3, 36.4], 859), 'different programs / operations': [135, 137]}
+new combinations of practised parts    {'its own fixed program': (2.2, [0.9, 3.6], 600), "another operation's program": (0.0, [0.0, 0.0], 600), 'read fresh from one pair': (2.7, [1.4, 4.0], 600), 'different programs / operations': [86, 87]}
+kinds held out                         {'its own fixed program': (4.5, [2.0, 7.4], 200), "another operation's program": (0.5, [0.0, 1.6], 200), 'read fresh from one pair': (3.0, [1.0, 5.4], 200), 'different programs / operations': [17, 17]}
+GiB 1.9
+######## e100.log
+neo_on_arc_base_spliced_off_bank_all6_s42-epoch100 epoch 100 | changed sequences {'share': 0.33, 'place': 'off', 'form': 'spliced-v1'} | bank {'a batch': 12, 'form': 'bank-practice-v1'}
+operations asked 370 | pairs that write exactly the fixed program of their operation 18.6 %
+exchange                               {'its own fixed program': (89.2, [82.6, 95.0], 120), "another operation's program": (0.0, [0.0, 0.0], 120), 'read fresh from one pair': (76.7, [68.6, 83.9], 120), 'different programs / operations': [39, 39]}
+turns 2, 4, 5                          {'its own fixed program': (40.3, [34.0, 46.4], 360), "another operation's program": (1.7, [0.3, 3.8], 360), 'read fresh from one pair': (24.2, [19.5, 28.8], 360), 'different programs / operations': [3, 3]}
+turns 1, 3, 6, 7                       {'its own fixed program': (1.9, [0.8, 3.1], 480), "another operation's program": (0.9, [0.2, 1.8], 461), 'read fresh from one pair': (1.9, [0.6, 3.4], 480), 'different programs / operations': [4, 4]}
+practised kinds                        {'its own fixed program': (56.7, [53.3, 60.4], 859), "another operation's program": (0.5, [0.0, 0.9], 859), 'read fresh from one pair': (42.3, [38.7, 45.9], 859), 'different programs / operations': [134, 137]}
+new combinations of practised parts    {'its own fixed program': (3.7, [2.2, 5.4], 600), "another operation's program": (0.0, [0.0, 0.0], 600), 'read fresh from one pair': (3.5, [2.0, 5.2], 600), 'different programs / operations': [84, 87]}
+kinds held out                         {'its own fixed program': (11.0, [7.2, 15.3], 200), "another operation's program": (0.0, [0.0, 0.0], 200), 'read fresh from one pair': (5.5, [2.5, 8.8], 200), 'different programs / operations': [17, 17]}
+GiB 1.8
+######## told arm
+                                                                   ['practised', 'pairing never met', 'new act', 'new choice']
+own pairs                                                                          54/250  21.6   45/250  18.0   27/250  10.8   15/250   6.0
+other rules, wrong act                                                              9/250   3.6    2/250   0.8    2/250   0.8    0/250   0.0
+other rules, wrong choice                                                          26/250  10.4   20/250   8.0    9/250   3.6    7/250   2.8
+other rules                                                                        36/250  14.4   29/250  11.6   20/250   8.0    7/250   2.8
+Traceback (most recent call last):
+  File "/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/parts/attack_run/../design/tell.py", line 5, in <module>
+    print(f"{n[:80]:80}", *[f"{a:4d}/{b:<4d}{100*a/b:5.1f}" for a,b in (r[x][n] for x in g)])
+                                                                ^^^
+ValueError: too many values to unpack (expected 2, got 250)
+######## share of the answers' loss
+loss times 0.62 relative change of the update: NorMuon 0.0217 AdamW 0.000000
+loss times 0.3 relative change of the update: NorMuon 0.0206 AdamW 0.000000
+answer tokens a batch: ordinary 5356.3 bank 1186.67 24 new ones 2098.08 | ordinary share now 0.819 then 0.62

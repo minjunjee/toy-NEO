@@ -29,6 +29,13 @@
   parts     needs no GPU. What the programs depend on: which task it is, which pair of the task, its colouring, its orientation. A program that is a
             name of the task depends on the task alone; one that says what to do with these grids has to change with their colours.
 
+Several codes an iteration (MDLARC_NEO_PROGRAM_CODES=n). A reading then holds n codes for every iteration, iteration 1 slot 1, iteration 1 slot 2, .., and says so
+(`slots`; a reading without it has one code an iteration). Every code is one place, and figures by step are by place, in that order. "Code 1" is the n codes of
+iteration 1: "code 1 alone" ranks by them, "under another code 1" means that none of the n is shared, and codes are guessed from the same slot of the iteration
+before and of iteration 1, and besides from slot 1 of the same iteration. A code that two slots use at different iterations is two vectors for the executor, so
+"codes used at two steps or more" rises with the slots by itself; the pairs of a slot and a code "at two steps or more" leave such a code out. --slot k looks at
+the codes of slot k alone, as a program of one code an iteration. For a run with one code an iteration nothing is different.
+
     MDLARC_NEO_... of the run <venv>/bin/python scripts/arc/mdl_programs.py read --code <copy>/src --checkpoint <run>.pt --out <big disk>/x.npz
     python scripts/arc/mdl_programs.py compare --run x.npz --without y.npz z.npz --out docs/reports/x.json
 """
@@ -46,6 +53,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 VERIFIERS = Path("/data/minjun_dev/toy-NEO/arc/re-arc/verifiers.py")
 CHALLENGES = Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work/neo_on_arc_base_s42/assets/challenges.json")
+
+
+def slots_of(run) -> int:
+    """How many codes an iteration the programs of a reading have; readings of runs with one do not say."""
+    return int(run["slots"]) if "slots" in run else 1
+
+
+def opened(path: Path, slot: int | None = None):
+    """A reading of `read`; slot k: only the codes and vectors of slot k, as if the program had one code an iteration. A reading with one code an iteration is always taken whole."""
+    run = np.load(path, allow_pickle=False)
+    slots = slots_of(run)
+    if slot is None or slots == 1:
+        return run
+    if not 1 <= slot <= slots:
+        raise SystemExit(f"{path} has {slots} codes an iteration, so there is no slot {slot}")
+    return {k: run[k][:, :, slot - 1::slots] if k in ("vectors", "chosen") else run[k] for k in run.files if k != "slots"} | {"only": (slot, slots)}
+
+
+def about(run) -> dict:
+    """What a result has to say about the slots of a reading: nothing for a run with one code an iteration. "3.2" is slot 2 of iteration 3."""
+    if "only" in run:
+        return {"only slot": run["only"][0], "of the codes an iteration": run["only"][1]}
+    slots, length = slots_of(run), run["vectors"].shape[2]
+    return {"codes an iteration": slots, "places": [f"{place // slots + 1}.{place % slots + 1}" for place in range(length)]} if slots > 1 else {}
 
 
 def functions_of(source: str) -> dict:
@@ -176,12 +207,17 @@ def read_at(points: list, pairs: int) -> dict:
             "by number of codes": {k: {"task pairs": round(n), "times": round(t, 3), "seeds": [round(s, 3) for _, s in by[k]]} for n, t, k in sorted(line, key=lambda r: r[2])}}
 
 
-def use(chosen: np.ndarray, starts: np.ndarray, entries: int) -> dict:
+def use(chosen: np.ndarray, starts: np.ndarray, entries: int, slots: int = 1) -> dict:
     """How the codes are used over all tasks as they are; chosen (pairs, steps)."""
     table = np.stack([most_given(chosen[a:b]) for a, b in zip(starts[:-1], starts[1:])])
     share = np.bincount(table.flatten(), minlength=entries) / table.size
     same, other = agreement([chosen[a:b] for a, b in zip(starts[:-1], starts[1:])])
     holders = np.stack([np.bincount(table[:, s], minlength=entries) for s in range(table.shape[1])])
+    if slots > 1:
+        by_place, holds = holders.reshape(-1, slots, entries), holders.reshape(-1, slots, entries) > 0
+        return {**use(chosen, starts, entries), "codes used at two steps or more": int((holds.any(1).sum(0) > 1).sum()), "pairs of a slot and a code used": int(holds.any(0).sum()),
+                "of these at two steps or more": int((holds.sum(0) > 1).sum()), "codes used in two slots or more": int((holds.any(0).sum(0) > 1).sum()),
+                "codes used by slot": [int(v) for v in holds.any(0).sum(1)], "as if used evenly by slot": [round(2 ** bits(np.repeat(np.arange(entries), v)), 1) for v in by_place.sum(0)]}
     return {"tasks": len(table), "codes in the book": entries, "codes used": int((share > 0).sum()), "as if used evenly": round(float(np.exp(-(share[share > 0] * np.log(share[share > 0])).sum())), 1),
             "codes used at two steps or more": int(((holders > 0).sum(0) > 1).sum()), "different programs": len({tuple(p) for p in table}),
             "agreement of two pairs of a task %": round(100 * same, 1), "agreement of two pairs of different tasks %": round(100 * other, 1),
@@ -190,12 +226,13 @@ def use(chosen: np.ndarray, starts: np.ndarray, entries: int) -> dict:
 
 
 def compare(args) -> None:
-    run = np.load(args.run, allow_pickle=False)
+    run = opened(args.run, args.slot)
+    slots = slots_of(run)
     names, starts, functions = [str(n) for n in run["names"]], run["starts"], functions_of(VERIFIERS.read_text())
     rows = [i for i, n in enumerate(names) if n in functions]
     alike = likeness([names[i] for i in rows], functions)
     entries, needed = int(run["codes"].shape[0]), min(args.shared, run["chosen"].shape[2])
-    result = {"run": args.run.name, "tasks with a written program": len(rows), "views": int(run["chosen"].shape[0]), "use": use(run["chosen"][0], starts, entries)}
+    result = {"run": args.run.name, "tasks with a written program": len(rows), "views": int(run["chosen"].shape[0]), "use": use(run["chosen"][0], starts, entries, slots), **about(run)}      # "k steps" below: the same code at k places or more
     group = groups_of_copies(run["codes"], args.copies)
     result["codes left when copies are one"] = int(len(set(group)))
     for label, chosen in (("every code", run["chosen"]), ("copies as one", group[run["chosen"]])):
@@ -203,7 +240,7 @@ def compare(args) -> None:
             counted = steps_shared(programs_of(only, starts)[rows])
             result[f"{label}, {views}"] = {f"{k} steps": against_dealt(alike, counted >= k, args.deals) for k in range(1, chosen.shape[2] + 1)}
     for other in args.without or []:
-        got = np.load(other, allow_pickle=False)
+        got = opened(other, args.slot)
         if [str(n) for n in got["names"]] != names or (got["starts"] != starts).any():
             raise SystemExit(f"{other} was read from other tasks or pairs")
         for views in ("best view", "as they are"):
@@ -233,19 +270,21 @@ def steps(args) -> None:
     """Do the steps of a program say different things, or is it one name written several times? Every measure is over all pairs in all views."""
     out = {}
     for path in args.runs:
-        run = np.load(path, allow_pickle=False)
+        run = opened(path, args.slot)
+        slots = slots_of(run)                                               # the places before `slots` are those of iteration 1
         names, starts, vectors = [str(n) for n in run["names"]], run["starts"], run["vectors"].astype(np.float64)
         length, task = vectors.shape[2], np.repeat(np.arange(len(starts) - 1), np.diff(starts))
         fit = np.random.default_rng(0).permutation(len(names))[task] < len(names) // 2
-        result = out[path.name] = {"steps": length}
-        if length > 1:
+        result = out[path.name] = {"steps": length // slots, **about(run)}
+        if length > slots:
             rows = lambda which, step: vectors[:, which, step].reshape(-1, vectors.shape[-1])  # noqa: E731
-            known, asked, spread = np.c_[rows(fit, 0), np.ones(fit.sum() * len(vectors))], np.c_[rows(~fit, 0), np.ones((~fit).sum() * len(vectors))], []
-            for step in range(1, length):
+            first = lambda which: np.c_[(*(rows(which, s) for s in range(slots)), np.ones(which.sum() * len(vectors)))]  # noqa: E731
+            known, asked, spread = first(fit), first(~fit), []
+            for step in range(slots, length):
                 left = rows(~fit, step) - asked @ np.linalg.lstsq(known, rows(fit, step), rcond=None)[0]
                 spread.append(round(float(1 - (left ** 2).sum() / ((rows(~fit, step) - rows(fit, step).mean(0)) ** 2).sum()), 3))
             result["variance of the vectors of steps 2.. that a linear map of vector 1 gives, tasks left out of the fit"] = spread
-        if "chosen" not in run.files:
+        if "chosen" not in run:
             continue
         chosen, entries = run["chosen"].astype(np.int64), int(run["codes"].shape[0])
         flat = chosen.reshape(-1, length)
@@ -255,11 +294,14 @@ def steps(args) -> None:
             gained.append(bits(whole) - sum(gained))
         result |= {"bits a program holds, step by step (from counts, too low for long programs)": [round(b, 2) for b in gained], "together": round(sum(gained), 2), "at most": round(length * float(np.log2(entries)), 1),
                    "different codes in a program, mean": round(float(np.mean([len(set(row)) for row in flat[:: max(1, len(flat) // 20000)]])), 2)}
-        if length > 1:
-            after = [told_by(chosen[:, :, s - 1], chosen[:, :, s], fit, entries) for s in range(1, length)]
+        if slots > 1:
+            result["code of slots 2.. guessed from slot 1 of the same step, tasks left out %"] = {
+                f"slot {k + 1}": [round(100 * told_by(chosen[:, :, s], chosen[:, :, s + k], fit, entries), 1) for s in range(0, length, slots)] for k in range(1, slots)}
+        if length > slots:
+            after = [told_by(chosen[:, :, s - slots], chosen[:, :, s], fit, entries) for s in range(slots, length)]
             result |= {"code guessed from the code before it, tasks left out %": [round(100 * a, 1) for a in after], "their mean %": round(100 * float(np.mean(after)), 1),
-                       "code guessed from code 1, tasks left out %": [round(100 * told_by(chosen[:, :, 0], chosen[:, :, s], fit, entries), 1) for s in range(1, length)],
-                       "different codes that stand before a code, median by step": [int(np.median([len(np.unique(flat[flat[:, s] == c, s - 1])) for c in np.unique(flat[:, s])])) for s in range(1, length)]}
+                       "code guessed from code 1, tasks left out %": [round(100 * told_by(chosen[:, :, s % slots], chosen[:, :, s], fit, entries), 1) for s in range(slots, length)],
+                       "different codes that stand before a code, median by step": [int(np.median([len(np.unique(flat[flat[:, s] == c, s - slots])) for c in np.unique(flat[:, s])])) for s in range(slots, length)]}
             # A nested name tag: code 1 names the group and the others only split it. Then codes 2.. mean nothing under another code 1.
             functions = functions_of(VERIFIERS.read_text())
             kept = [i for i, n in enumerate(names) if n in functions]
@@ -268,7 +310,7 @@ def steps(args) -> None:
                 close = np.zeros((len(kept),) * 2, dtype=bool)
                 for view in range(programs.shape[1]):
                     equal = programs[:, None, 0] == programs[None, :, view]
-                    close |= (equal[:, :, 1:].sum(2) >= need) & ~equal[:, :, 0]
+                    close |= (equal[:, :, slots:].sum(2) >= need) & ~equal[:, :, :slots].any(2)
                 result[f"{need} or more of codes 2.. shared under another code 1, best view"] = against_dealt(alike, close | close.T, 0)
     args.out.write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
@@ -306,48 +348,52 @@ def same_code(chosen: np.ndarray, starts: np.ndarray, turns: int = 8) -> dict:
 def parts(args) -> None:
     out = {}
     for path in args.runs:
-        run = np.load(path, allow_pickle=False)
+        run = opened(path, args.slot)
         percent = lambda got: {k: {"by step": [round(100 * float(x), 1) for x in v], "mean": round(100 * float(v.mean()), 1)} for k, v in got.items()}  # noqa: E731
-        out[path.name] = {"views": int(run["vectors"].shape[0]), "variance of the vectors that goes with, %": percent(parts_of(run["vectors"].astype(np.float64), run["starts"]))}
-        if "chosen" in run.files:
+        out[path.name] = {**about(run), "views": int(run["vectors"].shape[0]), "variance of the vectors that goes with, %": percent(parts_of(run["vectors"].astype(np.float64), run["starts"]))}
+        if "chosen" in run:
             out[path.name]["same code when, %"] = percent(same_code(run["chosen"], run["starts"]))
     args.out.write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
 
 
-def bits_shared(programs: np.ndarray, entries: int, later: bool = False) -> np.ndarray:
+def bits_shared(programs: np.ndarray, entries: int, later: bool = False, slots: int = 1) -> np.ndarray:
     """programs (tasks, views, steps) -> (tasks, tasks) the bits of the codes two tasks share at the same step, one task as it is and the other in
     the view that fits best. A code has -log2 of its share among all codes of all programs. later: only steps 2.., and only where the
-    first codes differ."""
+    first codes differ, with several codes an iteration all codes of iteration 1."""
     worth = -np.log2(np.maximum(np.bincount(programs.ravel(), minlength=entries) / programs.size, 1e-9))
-    asked, best = programs[:, :, 1:] if later else programs, np.zeros((len(programs),) * 2)
+    asked, best = programs[:, :, slots:] if later else programs, np.zeros((len(programs),) * 2)
     for view in range(programs.shape[1]):
         here = ((asked[:, None, 0] == asked[None, :, view]) * worth[asked[:, None, 0]]).sum(2)
-        best = np.maximum(best, here * (programs[:, None, 0, 0] != programs[None, :, view, 0]) if later else here)
+        best = np.maximum(best, here * (programs[:, None, 0, :slots] != programs[None, :, view, :slots]).all(2) if later else here)
     return np.maximum(best, best.T)
 
 
 def ranked(args) -> None:
-    functions, sets, tasks = functions_of(VERIFIERS.read_text()), {}, None
+    functions, sets, tasks, said = functions_of(VERIFIERS.read_text()), {}, None, {}
     for path, free in [(p, False) for p in args.runs] + [(p, True) for p in args.without or []]:
-        run = np.load(path, allow_pickle=False)
+        run = opened(path, args.slot)
+        slots = slots_of(run)
+        said |= {path.stem: about(run)} if about(run) else {}
         names = [str(n) for n in run["names"]]
         rows = [i for i, n in enumerate(names) if n in functions]
         if tasks is not None and tasks != [names[i] for i in rows]:
             raise SystemExit(f"{path} was read from other tasks")
         tasks = [names[i] for i in rows]
         if not free:
-            sets[path.stem] = programs_of(run["chosen"], run["starts"])[rows], int(run["codes"].shape[0])
+            sets[path.stem] = programs_of(run["chosen"], run["starts"])[rows], int(run["codes"].shape[0]), slots
             continue
         for seed in range(args.seeds):
             v = run["vectors"] - run["vectors"][0].mean(0)
             v = v / np.linalg.norm(v, axis=-1, keepdims=True).clip(1e-9)
             codes = k_means(v[0].reshape(-1, v.shape[-1]), args.entries, seed)
-            sets[f"k-means on {path.stem}, seed {seed}"] = programs_of(np.stack([(view @ codes.T).argmax(-1) for view in v]), run["starts"])[rows], args.entries
+            sets[f"k-means on {path.stem}, seed {seed}"] = programs_of(np.stack([(view @ codes.T).argmax(-1) for view in v]), run["starts"])[rows], args.entries, slots
     alike, upper = likeness(tasks, functions), np.triu_indices(len(tasks), 1)
     alike, rng = alike[upper], np.random.default_rng(1)
     draws = [np.ones(len(tasks), dtype=int)] + [np.bincount(rng.integers(0, len(tasks), len(tasks)), minlength=len(tasks)) for _ in range(args.draws)]
     ties, result = np.random.default_rng(0).random(len(alike)), {"tasks with a written program": len(tasks), "draws": args.draws}
+    if said:
+        result["several codes an iteration; code 1 below is all codes of iteration 1"] = said
 
     def times(order, first):
         """The likeness of the first pairs over that of all, for every drawing of the tasks; a task drawn twice counts twice."""
@@ -360,11 +406,11 @@ def ranked(args) -> None:
 
     span = lambda v: [round(float(q), 2) for q in np.percentile(v[1:], [2.5, 97.5])]  # noqa: E731
     got = {}
-    for label, pick in (("all codes", lambda p: (p, False)), ("code 1 alone", lambda p: (p[:, :, :1], False)), ("codes 2.. under another code 1", lambda p: (p, True))):
-        for name, (programs, entries) in sets.items():
-            if programs.shape[2] == 1 and label != "all codes":
+    for label, pick in (("all codes", lambda p, n: (p, False)), ("code 1 alone", lambda p, n: (p[:, :, :n], False)), ("codes 2.. under another code 1", lambda p, n: (p, True))):
+        for name, (programs, entries, slots) in sets.items():
+            if programs.shape[2] == slots and label != "all codes":
                 continue
-            score = bits_shared(pick(programs)[0], entries, pick(programs)[1])[upper]
+            score = bits_shared(pick(programs, slots)[0], entries, pick(programs, slots)[1], slots)[upper]
             order = np.lexsort((ties, -score))
             got[label, name] = {n: times(order, n) for n in args.first}
             result.setdefault(label, {})[name] = {f"first {n}": {"times": round(float(t[0]), 2), "95%": span(t), "share at least one code": bool(score[order[n - 1]] > 0)} for n, t in got[label, name].items()}
@@ -420,6 +466,8 @@ def read(args) -> None:
         if got[names[0]][1] is not None:
             chosen.append(np.concatenate([got[n][1] for n in names]))
     out = dict(names=np.array(names), starts=starts, vectors=np.stack(vectors).astype(np.float32), epoch=np.array(saved.get("epoch") or -1))
+    if getattr(model.program, "slots", 1) > 1:
+        out["slots"] = np.array(model.program.slots)                       # the codes of an iteration stand side by side
     if chosen:
         out |= dict(chosen=np.stack(chosen).astype(np.int32), codes=torch.nn.functional.normalize(model.program.codes.detach().float(), dim=-1).cpu().numpy())
     np.savez(args.out, **out)
@@ -445,12 +493,15 @@ def main() -> None:
     c.add_argument("--copies", type=float, default=0.99)
     c.add_argument("--sizes", type=int, nargs="*", default=[32, 64, 128, 256, 512, 1024])
     c.add_argument("--seeds", type=int, default=4)
+    c.add_argument("--slot", type=int, help="of readings with several codes an iteration only the codes of this slot, 1 the first")
     c.add_argument("--out", type=Path, required=True)
     t = sub.add_parser("steps", help="do the steps of a program say different things")
     t.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of `read`")
+    t.add_argument("--slot", type=int, help="of readings with several codes an iteration only the codes of this slot, 1 the first")
     t.add_argument("--out", type=Path, required=True)
     v = sub.add_parser("parts", help="do programs depend on the task alone, or on its colours and orientation too")
     v.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of `read`, 8 orientations of every colouring")
+    v.add_argument("--slot", type=int, help="of readings with several codes an iteration only the codes of this slot, 1 the first")
     v.add_argument("--out", type=Path, required=True)
     k = sub.add_parser("ranked", help="likeness of the task pairs that share the most bits, with intervals and paired differences")
     k.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of runs with a codebook")
@@ -459,6 +510,7 @@ def main() -> None:
     k.add_argument("--seeds", type=int, default=4)
     k.add_argument("--first", type=int, nargs="*", default=[500, 1000])
     k.add_argument("--draws", type=int, default=400)
+    k.add_argument("--slot", type=int, help="of readings with several codes an iteration only the codes of this slot, 1 the first")
     k.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     dict(read=read, compare=compare, steps=steps, ranked=ranked, parts=parts)[args.do](args)

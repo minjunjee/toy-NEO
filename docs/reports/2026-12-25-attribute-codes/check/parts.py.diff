@@ -1,0 +1,20 @@
+--- /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/design/attribute/code/parts.py	2026-12-24 07:27:08.038947924 +0000
++++ /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/design/attribute/check/wide/code/parts.py	2026-12-24 19:27:55.776205472 +0000
+@@ -20,7 +20,7 @@
+ 
+ DATA = HERE.parent / "data"
+ DIRS = {(-1, 0): "up", (1, 0): "down", (0, -1): "left", (0, 1): "right", (-1, -1): "up left", (-1, 1): "up right", (1, -1): "down left", (1, 1): "down right"}
+-SIDES = {"top": "up", "bottom": "down"}
++SIDES = {"top": "up", "bottom": "down", "ul": "up left", "ur": "up right", "dl": "down left", "dr": "down right"}
+ ACTS_WITH_COLOUR = ("paint", "border")
+ 
+ 
+@@ -89,6 +89,8 @@
+ 
+ def known(kind: str, seed: int, count: int = 512) -> list[tuple[int, int]]:
+     """The first `count` rules of the old report's own order for this seed, the held out parts skipped."""
++    if kind in ("wide", "more"):                                         # check/wide: the 512 rules of "acts" and the added ones, listed by make_wide.py
++        return [tuple(r) for r in json.loads((DATA / f"{kind}_rules_s{seed}.json").read_text())]
+     out, i = held(kind, seed), info()
+     what, where = {world.WHAT.index(n) for n in out["what"]}, {world.WHERE.index(n) for n in out["where"]}
+     order = [r for r in world.known(i, len(i["pool"]), seed) if r[0] not in where and r[1] not in what and (world.WHERE[r[0]], world.WHAT[r[1]]) not in SAME_THING]

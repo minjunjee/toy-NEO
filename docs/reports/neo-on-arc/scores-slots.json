@@ -1,0 +1,37 @@
+{
+ "tasks": 400,
+ "score": {
+  "three codes": 51.38,
+  "practised": 53.12,
+  "no codebook": 61.12
+ },
+ "runs": {
+  "three codes": [
+   "neo_on_arc_base_spliced_off_slots3_s42"
+  ],
+  "practised": [
+   "neo_on_arc_base_spliced_off_s42",
+   "neo_on_arc_base_spliced_off_s43"
+  ],
+  "no codebook": [
+   "neo_on_arc_base_spliced_off_vectors_s42"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "three codes - practised": [
+   -1.75,
+   -4.94,
+   1.38
+  ],
+  "three codes - no codebook": [
+   -9.75,
+   -13.63,
+   -6.12
+  ],
+  "practised - no codebook": [
+   -8.0,
+   -11.38,
+   -4.75
+  ]
+ }
+}

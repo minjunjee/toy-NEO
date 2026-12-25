@@ -1,0 +1,82 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_spliced_off_s42": 52.5,
+  "neo_on_arc_base_spliced_off_s43": 53.75,
+  "practised": 53.12,
+  "NEO": 50.5,
+  "all six": 55.69
+ },
+ "runs": {
+  "neo_on_arc_base_spliced_off_s42": [
+   "neo_on_arc_base_spliced_off_s42"
+  ],
+  "neo_on_arc_base_spliced_off_s43": [
+   "neo_on_arc_base_spliced_off_s43"
+  ],
+  "practised": [
+   "neo_on_arc_base_spliced_off_s42",
+   "neo_on_arc_base_spliced_off_s43"
+  ],
+  "NEO": [
+   "neo_on_arc_base_s42",
+   "neo_on_arc_base_s43"
+  ],
+  "all six": [
+   "neo_on_arc_base_all6_s42",
+   "neo_on_arc_base_all6_s43"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_spliced_off_s42 - neo_on_arc_base_spliced_off_s43": [
+   -1.25,
+   -4.5,
+   2.0
+  ],
+  "neo_on_arc_base_spliced_off_s42 - practised": [
+   -0.62,
+   -2.25,
+   1.0
+  ],
+  "neo_on_arc_base_spliced_off_s42 - NEO": [
+   2.0,
+   -1.12,
+   5.31
+  ],
+  "neo_on_arc_base_spliced_off_s42 - all six": [
+   -3.19,
+   -6.5,
+   0.19
+  ],
+  "neo_on_arc_base_spliced_off_s43 - practised": [
+   0.62,
+   -1.0,
+   2.25
+  ],
+  "neo_on_arc_base_spliced_off_s43 - NEO": [
+   3.25,
+   0.19,
+   6.31
+  ],
+  "neo_on_arc_base_spliced_off_s43 - all six": [
+   -1.94,
+   -5.06,
+   1.19
+  ],
+  "practised - NEO": [
+   2.62,
+   0.0,
+   5.31
+  ],
+  "practised - all six": [
+   -2.56,
+   -5.25,
+   0.19
+  ],
+  "NEO - all six": [
+   -5.19,
+   -7.62,
+   -2.81
+  ]
+ }
+}

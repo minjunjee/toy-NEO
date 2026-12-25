@@ -16,6 +16,16 @@ questions is the greedy score of one view. The same is asked again while codes o
 In a run whose executor reads all codes at once (MDLARC_NEO_PROGRAM_READ=all) "step t" is the code at place t; it is replaced before the codes
 are put together.
 
+In a run with several codes an iteration (MDLARC_NEO_PROGRAM_CODES=n) a step is all n codes of its iteration, "other order" moves whole steps, and "told by
+code 1" is called "told by the codes of iteration 1": every later code is told by the code of its own slot in iteration 1. Codes are replaced before they are put
+together. Besides:
+
+  step t, slot k replaced     only the code of slot k in step t comes from another task's program
+  slot k replaced             the codes of slot k in all steps do: what the other slots carry without it
+  slots exchanged             the task's own codes, those of every step in one another's slots: does it matter in which slot a code stands
+  slots 2.. told by slot 1    slot 1 is the task's own and the codes of the other slots are those that most often stand beside it in tasks other than the
+                              evaluation tasks (--reading): what is left when they say nothing of their own
+
 Another task is drawn --deals times, never the task itself; its pairs' programs are handed to the pairs in turn. The answers of the
 evaluation tasks are used here to measure and nothing is chosen by them.
 
@@ -70,8 +80,12 @@ def followers(chosen, entries: int):
     return out
 
 
-def conditions(steps: int) -> dict:
-    """name -> the steps that keep the task's own code."""
+def conditions(steps: int, slots: int = 1) -> dict:
+    """name -> the places that keep the task's own code: the steps, and with several codes a step all codes of a program, those of a step side by side."""
+    if slots > 1:
+        whole = {name: [k for k in keep for _ in range(slots)] for name, keep in conditions(steps // slots).items()}
+        return {**whole, **{f"step {t + 1}, slot {k + 1} replaced": [s != t * slots + k for s in range(steps)] for t in range(steps // slots) for k in range(slots)},
+                **{f"slot {k + 1} replaced": [s % slots != k for s in range(steps)] for k in range(slots)}}
     return {**{f"step {t + 1} replaced": [s != t for s in range(steps)] for t in range(steps)}, **{f"first {k} kept": [s < k for s in range(steps)] for k in range(steps)}}
 
 
@@ -93,7 +107,8 @@ def main() -> None:
     batches = mdl_model.batches([mdl_model.sequence(common, challenges[n]["train"], {"input": test["input"], "output": answer}, model.config.max_seq_len, task=n)
                                  for n in sorted(challenges)[: args.tasks] for test, answer in zip(challenges[n]["test"], solutions[n])], args.tokens)
     programmer, counts, seen, book = model._programmer_codes, model._compute_training_metric_counts, {}, model.program
-    at_once = getattr(book, "at_once", 0)
+    at_once, slots = getattr(book, "at_once", 0), getattr(book, "slots", 1)
+    apart = at_once or slots > 1                                        # codes are replaced one by one and then put together here
 
     def places(wrote):
         """(pairs, 1 + codes, size): the codes before they are put together, behind a row that stands where the blank does."""
@@ -105,7 +120,7 @@ def main() -> None:
     def put_together(codes):
         """What the lookup reads of them (pairs, 1 + iterations, width), as in Program.forward."""
         with torch.autocast("cuda", enabled=False):
-            whole = torch.einsum("psc,scw->pw", codes[:, 1:], book.write.float())[:, None].expand(-1, at_once, -1)
+            whole = torch.einsum("ptkc,kcw->ptw", codes[:, 1:].unflatten(1, (-1, slots)), book.write.float()) if slots > 1 else torch.einsum("psc,scw->pw", codes[:, 1:], book.write.float())[:, None].expand(-1, at_once, -1)
             return torch.nn.functional.rms_norm(torch.cat((book.blank.float().expand(len(codes), 1, book.width), whole), dim=1), (book.width,))
 
     def per_question(logits, targets, valid, sequence_ids=None, num_sequences=None):
@@ -125,11 +140,11 @@ def main() -> None:
             if programs is None:
                 def write(*a, **k):
                     got = programmer(*a, **k)
-                    passed.append(places(got[1]) if at_once else got[0].float()); chosen.append(got[1].get("code_chosen"))
+                    passed.append(places(got[1]) if apart else got[0].float()); chosen.append(got[1].get("code_chosen"))
                     return got
             else:
                 given = torch.cat([programs[at + i] for i in range(len(batch))])
-                given = put_together(given) if at_once else given
+                given = put_together(given) if apart else given
 
                 def write(*a, given=given, **k):
                     return given, {}
@@ -145,16 +160,18 @@ def main() -> None:
     names = [q["task"] for b in batches for q in b]
     own = [passed[a:b] for a, b in zip(cuts[:-1], cuts[1:])]
     first = {n: i for i, n in reversed(list(enumerate(names)))}                             # a task's programs do not depend on its test input
-    steps = passed.size(1) - 1
+    steps = passed.size(1) - 1                                          # all codes of a program, slots together
     again, loss_again, *_ = answered(dict(enumerate(own)))
     if (again != right).any() or np.abs(loss_again - loss).max() > 0.02:
         raise RuntimeError(f"handing the same programs back changed {int((again != right).sum())} answers and a loss by {np.abs(loss_again - loss).max():.4f}")
     print(f"handing the same programs back changes no answer and no loss by more than {np.abs(loss_again - loss).max():.1e}", flush=True)
     share = lambda r: round(100 * float(np.mean(r)), 2)  # noqa: E731
     result = {"questions": len(names), "as it is": {"right %": share(right), "loss": round(float(loss.mean()), 4)}}
+    if slots > 1:
+        result["codes an iteration"] = slots
     print("as it is", result["as it is"], flush=True)
     tasks = sorted(first)
-    for name, keep in conditions(steps).items():
+    for name, keep in conditions(steps, slots).items():
         got = []
         for deal in range(args.deals):
             to = dealt(tasks, np.random.default_rng(deal))
@@ -162,29 +179,50 @@ def main() -> None:
             got.append((r, l))
         result[name] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
         print(name, result[name], flush=True)
-    for name, fixed in (("other order", 0), ("other order after 1", 1)):
+    for name, fixed in (("other order", 0), ("other order after 1", 1), *((("slots exchanged", None),) if slots > 1 else ())):
         got = []
-        for deal in range(args.deals if steps > fixed + 1 else 0):
-            order = [*range(fixed + 1)] + [fixed + 1 + s for s in moved(steps - fixed, np.random.default_rng(deal))]
+        if fixed is None:                                               # two slots can be exchanged in one way only
+            for deal in range(args.deals if slots > 2 else 1):
+                order = [0] + [1 + t * slots + k for t in range(steps // slots) for k in moved(slots, np.random.default_rng(deal))]
+                got.append(answered({i: p[:, order] for i, p in enumerate(own)})[:2])
+        for deal in range(args.deals if fixed is not None and steps // slots > fixed + 1 else 0):
+            order = [*range(fixed + 1)] + [fixed + 1 + s for s in moved(steps // slots - fixed, np.random.default_rng(deal))]
+            order = order if slots == 1 else [0] + [1 + (t - 1) * slots + k for t in order[1:] for k in range(slots)]
             got.append(answered({i: p[:, order] for i, p in enumerate(own)})[:2])
         if got:
             result[name] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
             print(name, result[name], flush=True)
     if args.reading and chosen is not None and steps > 1:
         read = np.load(args.reading, allow_pickle=False)
+        if (int(read["slots"]) if "slots" in read else 1) != slots:
+            raise SystemExit(f"{args.reading} was not read from a run with {slots} codes an iteration")
         other = np.repeat([str(n) not in challenges for n in read["names"]], np.diff(read["starts"]))
-        follow = torch.from_numpy(followers(read["chosen"][:, other].reshape(-1, steps).astype(np.int64), len(book.codes))).to(chosen.device)
-        guessed = torch.stack([follow[s][chosen[:, 0]] for s in range(steps)], 1)
-        with torch.no_grad(), torch.autocast("cuda", enabled=False):
-            codes = torch.nn.functional.normalize(book.codes.float(), dim=-1)
-            row = lambda c: codes[c] if at_once else torch.nn.functional.rms_norm(codes[c] @ book.write.float(), (book.width,))  # noqa: E731
-            if (row(chosen) - passed[:, 1:]).abs().max() > 1e-3:
-                raise RuntimeError("the codes written again are not what the programmer passed on")
-            told = torch.cat((passed[:, :1], row(guessed)), 1)
-        r, l, *_ = answered({i: told[a:b] for i, (a, b) in enumerate(zip(cuts[:-1], cuts[1:]))})
-        result["told by code 1"] = {"right %": share(r), "loss": round(float(l.mean()), 4), "of those right before, still right %": share(r[right == 1]) if right.any() else None,
-                                    "later codes guessed right %": round(100 * float((guessed[:, 1:] == chosen[:, 1:]).float().mean()), 1)}
-        print("told by code 1", result["told by code 1"], flush=True)
+        others = read["chosen"][:, other].reshape(-1, steps).astype(np.int64)
+
+        def guessed_by(name, by, word):
+            """by: place -> the place whose code tells the code there; a place that tells itself keeps the task's own code."""
+            guessed = chosen.clone()
+            for first in sorted(set(by)):
+                told_here = [s for s in range(steps) if by[s] == first and s != first]
+                if told_here:
+                    follow = torch.from_numpy(followers(others[:, [first, *told_here]], len(book.codes))).to(chosen.device)
+                    guessed[:, told_here] = torch.stack([row[chosen[:, first]] for row in follow[1:]], 1)
+            with torch.no_grad(), torch.autocast("cuda", enabled=False):
+                codes = torch.nn.functional.normalize(book.codes.float(), dim=-1)
+                row = lambda c: codes[c] if apart else torch.nn.functional.rms_norm(codes[c] @ book.write.float(), (book.width,))  # noqa: E731
+                if (row(chosen) - passed[:, 1:]).abs().max() > 1e-3:
+                    raise RuntimeError("the codes written again are not what the programmer passed on")
+                told = torch.cat((passed[:, :1], row(guessed)), 1)
+            r, l, *_ = answered({i: told[a:b] for i, (a, b) in enumerate(zip(cuts[:-1], cuts[1:]))})
+            asked = [s for s in range(steps) if by[s] != s]
+            result[name] = {"right %": share(r), "loss": round(float(l.mean()), 4), "of those right before, still right %": share(r[right == 1]) if right.any() else None,
+                            word: round(100 * float((guessed[:, asked] == chosen[:, asked]).float().mean()), 1)}
+            print(name, result[name], flush=True)
+        if slots == 1:
+            guessed_by("told by code 1", [0] * steps, "later codes guessed right %")
+        else:
+            guessed_by("told by the codes of iteration 1", [s % slots for s in range(steps)], "later codes guessed right %")
+            guessed_by("slots 2.. told by slot 1", [s - s % slots for s in range(steps)], "their codes guessed right %")
     if chosen is not None:
         model = model.bfloat16()
         half = answered(autocast=False)

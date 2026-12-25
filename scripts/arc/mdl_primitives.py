@@ -38,6 +38,11 @@ the same in the task and in what the model sees. Nothing is said about other vie
                    the other flip); "never right by two steps" leaves them out. The asked pair is never among the demonstrations. "strictly" leaves out
                    changed answers that were met in training as above.
 
+Several codes an iteration (MDLARC_NEO_PROGRAM_CODES=n): "code 1" is the n codes of iteration 1, what one code is to a run with one. "Its code first" puts the n
+fixed codes of the operation's iteration 1 there, "its last code last" replaces those of the last iteration, and the edit replaces the codes of a whole iteration.
+The edit is asked besides with the code of one slot alone replaced, by the operation's code of the same slot: these answers stand under "one slot alone", take
+n times as many questions, and the slot is chosen on the other half of the tasks like the place. The operations alone are also counted slot by slot.
+
 All intervals draw the tasks again. A run whose copy has no output_rules.py or spliced_programs.py gets them from --rules. Compare runs with the same
 --tokens: on a GPU the answers are rounded to 16 bits, and with other batches about 1 in 100 plain answers changes.
 
@@ -186,6 +191,8 @@ class Network:
         self.common, self.model, self.most, self.gpu, self.batches, self.run = common, model, most, gpu, mdl_model.batches, mdl_model.forward
         self.sequence, self.book, self.steps, self.size = mdl_model.sequence, program.entries, program.steps, program.size
         self.at_once = getattr(program, "at_once", 0)                                                         # the older copies always read step by step
+        self.slots = getattr(program, "slots", 1)                                                             # codes an iteration; `steps` counts all codes, those of an iteration side by side
+        self.iterations = self.steps // self.slots
         self.write, self.blank, self.width = program.write.detach().float().cpu(), program.blank.detach().float().cpu(), program.width
         self.codes = F.normalize(program.codes.detach().float(), dim=-1).cpu() if self.book else None
         self.centre = program.centre.detach().float().cpu()
@@ -206,7 +213,10 @@ class Network:
         the blank, then a row for every iteration."""
         import torch
         import torch.nn.functional as F
-        rows = torch.einsum("psc,scw->pw", values, self.write)[:, None].expand(-1, self.at_once, -1) if self.at_once else values @ self.write
+        if self.slots > 1:
+            rows = torch.einsum("ptkc,kcw->ptw", values.unflatten(1, (-1, self.slots)), self.write)
+        else:
+            rows = torch.einsum("psc,scw->pw", values, self.write)[:, None].expand(-1, self.at_once, -1) if self.at_once else values @ self.write
         return F.rms_norm(torch.cat([self.blank.expand(len(values), 1, -1), rows], 1), (self.width,))
 
     def forward(self, batch: list, programs=None) -> tuple:
@@ -241,7 +251,7 @@ class Network:
                     values = self.codes[chosen]
                 else:
                     chosen, values = None, F.normalize(wrote["code_raw"].float().cpu() - self.centre, dim=-1)
-                if len(passed) != ends[-1] or passed.shape != (ends[-1], 1 + (self.at_once or self.steps), self.width) or float((self.reads(values) - passed).abs().max()) > 1e-3:
+                if len(passed) != ends[-1] or passed.shape != (ends[-1], 1 + (self.at_once or self.iterations), self.width) or float((self.reads(values) - passed).abs().max()) > 1e-3:
                     raise SystemExit("the programs of this run are not put together the way this script does it (Program.forward); it cannot replace a code in them")
                 if number % 16 == 0:                                         # the same programs handed back have to change nothing
                     self.asked_twice += len(batch)
@@ -306,9 +316,16 @@ class Alone:
                          "questions": sum(o[0] == kind for o, *_ in self.answered)}
             if self.net.book:
                 asked = sorted({o for o, *_ in self.answered if o[0] == kind})
-                ones = [np.bincount(np.concatenate([v["chosen"][:, 0] for (p, *_), v in self.answered.items() if p == o])) for o in asked]
-                out[kind] |= {"an operation's share on its commonest code 1 %": mean([n.max() / n.sum() for n in ones]),
-                              "different commonest codes 1": len({int(n.argmax()) for n in ones}), "operations": len(ones)}
+                firsts = [np.concatenate([v["chosen"][:, :self.net.slots] for (p, *_), v in self.answered.items() if p == o]) for o in asked]
+
+                def commonest(columns):
+                    """(the share of the pairs whose code 1 is the operation's commonest, how many different commonest there are); columns: the slots that count"""
+                    found = [np.unique(codes[:, columns], axis=0, return_counts=True) for codes in firsts]
+                    return mean([n.max() / n.sum() for _, n in found]), len({tuple(codes[n.argmax()]) for codes, n in found})
+                whole, each = commonest(slice(None)), [commonest([slot]) for slot in range(self.net.slots)]
+                out[kind] |= {"an operation's share on its commonest code 1 %": whole[0], "different commonest codes 1": whole[1], "operations": len(firsts)}
+                if self.net.slots > 1:
+                    out[kind] |= {"the same slot by slot, share %": [share for share, _ in each], "the same slot by slot, different ones": [different for _, different in each]}
         return out
 
 
@@ -362,8 +379,8 @@ def put_in(net, alone, own: dict, unseen: dict, tasks: list, rules, spliced) -> 
                 ask(one_more, z, o, "another operation's code first", first(reads, another[1]))
                 ask(one_more, z, o, "another operation's codes beside", beside(reads, another))
             for name, k in (("its last code last", 1), ("its last 2 codes last", 2)):
-                if k < net.steps:
-                    places = list(range(net.steps - k, net.steps))
+                if k < net.iterations:
+                    places = list(range(net.steps - k * net.slots, net.steps))
                     ask(pairs, z, o, name, net.reads(replaced(written["values"], places, code[places])))
             ask([dict(p, output=do(o, p["output"])) for p in pairs], z, o, "the changed task's own program")
     fits = [q for q in todo if "program" not in q or len(q["program"]) == q["pairs"]]                         # a sequence that is too long loses its last pairs
@@ -389,6 +406,18 @@ def put_in(net, alone, own: dict, unseen: dict, tasks: list, rules, spliced) -> 
     return out, rows
 
 
+def ways_to_edit(iterations: int, slots: int) -> list:
+    """[(the place by name, the codes of the task's program that are replaced, which of the operation's codes go there by name, and by number)]: the codes of a whole
+    iteration, by those of iteration 1 and of the same iteration, and with several codes an iteration the code of each slot alone in the same two ways."""
+    out = []
+    for t in range(iterations):
+        for source in sorted({0, t}):
+            name = "code of the same place" if source else "code 1"
+            out.append((t + 1 if slots == 1 else str(t + 1), [t * slots + k for k in range(slots)], name, [source * slots + k for k in range(slots)]))
+            out += [(f"{t + 1}, slot {k + 1}", [t * slots + k], name, [source * slots + k]) for k in range(slots) if slots > 1]
+    return out
+
+
 def edit(net, alone, own: dict, edits: dict, many: int, most: int, rules, spliced) -> tuple:
     """See the top. edits: task -> {"op", "from_input", "own", "new"} of mdl_edit_list.py. Returns the result and a row for every question and program."""
     do, questions, todo, met = rules.carried_out, [], [], {}
@@ -411,11 +440,12 @@ def edit(net, alone, own: dict, edits: dict, many: int, most: int, rules, splice
             changed, third = do(o, before), next((p for p in others if do(p, before) != do(o, before)), None)
             met[task, grids, number, o] = met_all_the_same(task, [p["input"] for p in q["shown"]] + [x], y, changed, rules, spliced)
             for name, put, goal in (("its last step changed", o, changed), ("added behind it", o, do(o, y)), ("wrong code, last step changed", third, changed)):
-                for place, source in ((place, source) for place in range(net.steps) for source in sorted({0, place}) if put):
-                    key = task, grids, number, o, "code of the same place" if source else "code 1", place + 1
-                    program = net.reads(replaced(written["values"], [place], alone.table[put, side][[source]]))
+                for where, places, source, sources in ways_to_edit(net.iterations, net.slots) if put else ():
+                    key = task, grids, number, o, source, where
+                    program = net.reads(replaced(written["values"], places, alone.table[put, side][sources]))
                     by_luck = put != o and goal in (do(put, y), do(last, do(put, before)))                    # behind or before the last step the wrong operation gives the right answer
-                    todo.append(net.question(q["shown"], x, goal, key=key, name=name, by_luck=by_luck, program=program))
+                    alone_in = ", one slot alone" if len(places) < net.slots else ""
+                    todo.append(net.question(q["shown"], x, goal, key=key, name=name + alone_in, by_luck=by_luck, program=program))
     answers, rows, by_place = collections.defaultdict(dict), [], collections.defaultdict(lambda: collections.defaultdict(list))
     for q, right, _ in net.answers(todo):
         task, grids, number, o, source, place = q["key"]
@@ -507,7 +537,7 @@ def main() -> None:
     alone = Alone(net, own, unseen, spliced, dict(zip(KINDS, args.shown)))
     tasks = [task for task in sorted(own) if len(own[task]) >= 2 and sum(tokens(p[k]) for p in own[task] for k in ("input", "output")) <= args.task_tokens]
     random.Random(0).shuffle(tasks)
-    form = "every iteration reads all codes at once, so a code has no place of its own and the operation's code first is the sum of its codes" if net.at_once else "iteration t reads code t"
+    form = "every iteration reads all codes at once, so a code has no place of its own and the operation's code first is the sum of its codes" if net.at_once else "iteration t reads code t" if net.slots == 1 else f"iteration t reads the {net.slots} codes of iteration t"
     out = {"checkpoint": str(args.checkpoint), "epoch": checkpoint.get("epoch"), "program": f"{net.steps} {'codes out of ' + str(net.book) if net.book else 'free vectors'}; {form}",
            "trained with": {"output rules": checkpoint.get("output_rules"), "spliced programs": checkpoint.get("spliced")}, "never met holds for": never_met_holds_for(checkpoint),
            "unseen pairs made with the generators": lists["made with the generators"], "asked in": "one view, upright, the task's own colours", "the operations alone": alone.report()}

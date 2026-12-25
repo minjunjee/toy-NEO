@@ -1,0 +1,188 @@
+# Raw output of the scripts in this folder, 25 December 2026. Each block: the command, then what it printed.
+
+## compare.py /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/parts/attack_meaning/..
+{'steps_done': (1956, 1956), 'tokens': (8681616, 8686348), 'questions': (13186, 13193), 'seconds': (1400, 1306)}
+== practised
+between, asked pair                                                                             codes   97/250  38.8   none  110/250  44.0
+choice, wrong program                                                                           codes   42/250  16.8   none   38/250  15.2
+act, wrong program                                                                              codes    9/250   3.6   none    9/250   3.6
+choice                                                                                          codes  110/250  44.0   none  115/250  46.0
+choice from own pairs                                                                           codes  115/250  46.0   none  121/250  48.4
+act from own pairs                                                                              codes  126/250  50.4   none  130/250  52.0
+act                                                                                             codes  131/250  52.4   none  130/250  52.0
+between, own pairs, each                                                                        codes  334/750  44.5   none  350/750  46.7
+both steps in a row, other rules                                                                codes   56/250  22.4   none   56/250  22.4
+both steps in a row, own pairs, the drawings given                                              codes   54/250  21.6   none   59/250  23.6
+own pairs end to end, everything right                                                          codes   18/250   7.2   none   23/250   9.2
+own pairs, one pair read right from its marks to the answer                                     codes   47/250  18.8   none   52/250  20.8
+own pairs, both steps from the first pair alone, marks given                                    codes   49/250  19.6   none   54/250  21.6
+where no other part fits: between, asked pair                                                   codes   59/159  37.1   none   68/159  42.8
+where no other part fits: choice, wrong program                                                 codes   25/159  15.7   none   22/159  13.8
+where no other part fits: act, wrong program                                                    codes    2/159   1.3   none    1/159   0.6
+where no other part fits: choice                                                                codes   64/159  40.3   none   68/159  42.8
+where no other part fits: choice from own pairs                                                 codes   66/159  41.5   none   74/159  46.5
+where no other part fits: act from own pairs                                                    codes   75/159  47.2   none   76/159  47.8
+where no other part fits: act                                                                   codes   75/159  47.2   none   73/159  45.9
+where no other part fits: both steps in a row, other rules                                      codes   28/159  17.6   none   29/159  18.2
+where no other part fits: both steps in a row, own pairs, the drawings given                    codes   27/159  17.0   none   34/159  21.4
+where no other part fits: own pairs end to end, everything right                                codes   12/159   7.5   none   18/159  11.3
+where no other part fits: own pairs, one pair read right from its marks to the answer           codes   27/159  17.0   none   34/159  21.4
+where no other part fits: own pairs, both steps from the first pair alone, marks given          codes   27/159  17.0   none   31/159  19.5
+== pairing never met
+choice, wrong program                                                                           codes   30/250  12.0   none   33/250  13.2
+between, asked pair                                                                             codes   87/250  34.8   none   82/250  32.8
+choice                                                                                          codes   93/250  37.2   none   97/250  38.8
+choice from own pairs                                                                           codes   90/250  36.0   none   90/250  36.0
+act, wrong program                                                                              codes   12/250   4.8   none   11/250   4.4
+act                                                                                             codes  114/250  45.6   none  123/250  49.2
+act from own pairs                                                                              codes  120/250  48.0   none  126/250  50.4
+between, own pairs, each                                                                        codes  256/750  34.1   none  269/750  35.9
+both steps in a row, other rules                                                                codes   46/250  18.4   none   48/250  19.2
+both steps in a row, own pairs, the drawings given                                              codes   51/250  20.4   none   48/250  19.2
+own pairs end to end, everything right                                                          codes   12/250   4.8   none   15/250   6.0
+own pairs, one pair read right from its marks to the answer                                     codes   36/250  14.4   none   38/250  15.2
+own pairs, both steps from the first pair alone, marks given                                    codes   45/250  18.0   none   38/250  15.2
+where no other part fits: choice, wrong program                                                 codes   19/177  10.7   none   21/177  11.9
+where no other part fits: between, asked pair                                                   codes   59/177  33.3   none   60/177  33.9
+where no other part fits: choice                                                                codes   70/177  39.5   none   77/177  43.5
+where no other part fits: choice from own pairs                                                 codes   69/177  39.0   none   70/177  39.5
+where no other part fits: act, wrong program                                                    codes    1/177   0.6   none    1/177   0.6
+where no other part fits: act                                                                   codes   66/177  37.3   none   72/177  40.7
+where no other part fits: act from own pairs                                                    codes   70/177  39.5   none   74/177  41.8
+where no other part fits: both steps in a row, other rules                                      codes   33/177  18.6   none   36/177  20.3
+where no other part fits: both steps in a row, own pairs, the drawings given                    codes   37/177  20.9   none   39/177  22.0
+where no other part fits: own pairs end to end, everything right                                codes    9/177   5.1   none   12/177   6.8
+where no other part fits: own pairs, one pair read right from its marks to the answer           codes   23/177  13.0   none   29/177  16.4
+where no other part fits: own pairs, both steps from the first pair alone, marks given          codes   33/177  18.6   none   33/177  18.6
+== new act
+choice, wrong program                                                                           codes   39/250  15.6   none   39/250  15.6
+between, asked pair                                                                             codes  123/250  49.2   none  118/250  47.2
+choice                                                                                          codes  106/250  42.4   none  108/250  43.2
+choice from own pairs                                                                           codes  115/250  46.0   none  109/250  43.6
+act, wrong program                                                                              codes   13/250   5.2   none   12/250   4.8
+act                                                                                             codes   73/250  29.2   none   94/250  37.6
+act from own pairs                                                                              codes   83/250  33.2   none   97/250  38.8
+between, own pairs, each                                                                        codes  357/750  47.6   none  334/750  44.5
+both steps in a row, other rules                                                                codes   17/250   6.8   none   20/250   8.0
+both steps in a row, own pairs, the drawings given                                              codes   19/250   7.6   none   20/250   8.0
+own pairs end to end, everything right                                                          codes   10/250   4.0   none   10/250   4.0
+own pairs, one pair read right from its marks to the answer                                     codes   19/250   7.6   none   17/250   6.8
+own pairs, both steps from the first pair alone, marks given                                    codes   19/250   7.6   none   16/250   6.4
+where no other part fits: choice, wrong program                                                 codes   33/172  19.2   none   33/172  19.2
+where no other part fits: between, asked pair                                                   codes   92/172  53.5   none   90/172  52.3
+where no other part fits: choice                                                                codes   85/172  49.4   none   93/172  54.1
+where no other part fits: choice from own pairs                                                 codes   95/172  55.2   none   91/172  52.9
+where no other part fits: act, wrong program                                                    codes    1/172   0.6   none    1/172   0.6
+where no other part fits: act                                                                   codes   37/172  21.5   none   41/172  23.8
+where no other part fits: act from own pairs                                                    codes   41/172  23.8   none   45/172  26.2
+where no other part fits: both steps in a row, other rules                                      codes   11/172   6.4   none   15/172   8.7
+where no other part fits: both steps in a row, own pairs, the drawings given                    codes   16/172   9.3   none   14/172   8.1
+where no other part fits: own pairs end to end, everything right                                codes   10/172   5.8   none   10/172   5.8
+where no other part fits: own pairs, one pair read right from its marks to the answer           codes   15/172   8.7   none   14/172   8.1
+where no other part fits: own pairs, both steps from the first pair alone, marks given          codes   15/172   8.7   none   14/172   8.1
+== new choice
+choice                                                                                          codes    9/250   3.6   none   17/250   6.8
+choice, wrong program                                                                           codes    1/250   0.4   none    0/250   0.0
+between, asked pair                                                                             codes   13/250   5.2   none   13/250   5.2
+choice from own pairs                                                                           codes    5/250   2.0   none   12/250   4.8
+act, wrong program                                                                              codes    6/250   2.4   none    5/250   2.0
+act                                                                                             codes  106/250  42.4   none  114/250  45.6
+act from own pairs                                                                              codes  102/250  40.8   none  122/250  48.8
+between, own pairs, each                                                                        codes   29/750   3.9   none   25/750   3.3
+both steps in a row, other rules                                                                codes    1/250   0.4   none    5/250   2.0
+both steps in a row, own pairs, the drawings given                                              codes    0/250   0.0   none    2/250   0.8
+own pairs end to end, everything right                                                          codes    0/250   0.0   none    0/250   0.0
+own pairs, one pair read right from its marks to the answer                                     codes    0/250   0.0   none    0/250   0.0
+own pairs, both steps from the first pair alone, marks given                                    codes    0/250   0.0   none    3/250   1.2
+where no other part fits: choice                                                                codes    5/169   3.0   none   10/169   5.9
+where no other part fits: choice, wrong program                                                 codes    0/169   0.0   none    0/169   0.0
+where no other part fits: between, asked pair                                                   codes    8/169   4.7   none   12/169   7.1
+where no other part fits: choice from own pairs                                                 codes    3/169   1.8   none    6/169   3.6
+where no other part fits: act, wrong program                                                    codes    1/169   0.6   none    2/169   1.2
+where no other part fits: act                                                                   codes   63/169  37.3   none   73/169  43.2
+where no other part fits: act from own pairs                                                    codes   64/169  37.9   none   81/169  47.9
+where no other part fits: both steps in a row, other rules                                      codes    0/169   0.0   none    5/169   3.0
+where no other part fits: both steps in a row, own pairs, the drawings given                    codes    0/169   0.0   none    2/169   1.2
+where no other part fits: own pairs end to end, everything right                                codes    0/169   0.0   none    0/169   0.0
+where no other part fits: own pairs, one pair read right from its marks to the answer           codes    0/169   0.0   none    0/169   0.0
+where no other part fits: own pairs, both steps from the first pair alone, marks given          codes    0/169   0.0   none    3/169   1.8
+
+## cheat_lists.py /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/parts/design out/cheat_lists.json
+tasks with cuts 386 in the packed file ?
+164 several new colours
+131 size changes
+34 one new colour a pair, differs between pairs
+12 few small grids
+11 one new colour, always 2
+11 one new colour, always 8
+11 one new colour, always 3
+9 one new colour, always 4
+9 one new colour, always 1
+3 one new colour, always 6
+3 one new colour, always 5
+1 one new colour, always 7
+1 one new colour, always 9
+tasks written by the empty list 59 sharing the second step with another task 57 Counter({2: 11, 8: 11, 3: 11, 4: 9, 1: 9, 6: 3, 5: 3, 7: 1, 9: 1})
+
+## whole_in_half.py /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/parts/design 32
+different choices the run asks alone 297 | after which their own task only needs one more call (paint, fill, cover, cut out) 24 | two more 33
+different acts the run asks alone 135 | before which their own task only takes everything that is not ground 33 | or a choice of one line 37
+halves that two ARC tasks share: choices 58 of them at most 8 lines, so practised 51 | acts 20 practised 12
+
+## halves.py /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/parts/design 32
+tasks that come apart 284 14 s
+tasks sharing a choice 146 | best cut for the claim: lines in the shared half, median 3.0 private half 18.5 | shared half holds more than half of the lines in 5 | shared half of at most 8 lines (practised) 135 | private half longer than 4 lines 131
+tasks sharing a act 60 | best cut for the claim: lines in the shared half, median 2.0 private half 6.0 | shared half holds more than half of the lines in 18 | shared half of at most 8 lines (practised) 44 | private half longer than 4 lines 36
+tasks ending in 'paint what was chosen in one fixed colour' 35 | lines of the choice in front of it: median 9 sorted [2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 6, 7, 8, 9, 10, 10, 11, 11, 11, 12, 14, 16, 18, 20, 22, 23, 27, 38, 47, 54, 73] | that choice is shared with another task 3
+made joinings looked at 1182 pairs 6810 | picture and answer of one size 5827 | true marks are exactly the cells that change 1781 = 26% of all, 31% of those of one size | true marks are exactly everything that is not ground 1082 16% | joinings where they are the changed cells on every pair 153 15 s
+
+## view_twins_count.py out/view_twins.pkl
+choice parts 102 with fewer than 15 answers on the probes 7
+  a view-twin among the others: 22 | the same without a view: 18 | different parts up to view 89 largest groups [('f1803', 3), ('f20', 3), ('f61', 3), ('f75', 3), ('f2819', 2), ('f62', 2)]
+  of 20 drawn as 'new', with a practised view-twin: mean 3.9, 5 to 95% 1 to 6
+act parts 123 with fewer than 15 answers on the probes 0
+  a view-twin among the others: 19 | the same without a view: 0 | different parts up to view 110 largest groups [('b970dd24f', 6), ('bca13481a', 5), ('bd3c3730a', 2), ('bfdb18329', 2), ('b9e3077c2', 2), ('bf3db7787', 2)]
+  of 15 drawn as 'new', with a practised view-twin: mean 2.1, 5 to 95% 0 to 4
+kept-back joinings 1148 | both parts have an exact practised twin 190 | the joining is a practised one in another view 280 = 24%
+[('b591e053b', 10), ('b970dd24f', 9), ('b05c542a3', 9), ('b7b1c77ac', 8), ('bfdb18329', 8), ('bd3c3730a', 8), ('ba992e1b6', 7), ('b4a97bf6b', 7), ('bff940c53', 6), ('bb43beea0', 6), ('b3722fde3', 5), ('bdb6f97c3', 5), ('bf82bf939', 5), ('b0e83b937', 5), ('b65168333', 5), ('b8f9b091c', 5), ('b1fa7e3a5', 4), ('bca13481a', 4), ('b755ba8fe', 4), ('b20d35bcb', 4), ('b3cc14a1e', 4), ('b72970c43', 4), ('b6ee92e0c', 4), ('bad322c72', 3), ('b04c230f5', 3)]
+
+## parts_more.py out/view_twins.pkl
+choices 102 different on 60 pictures 92 groups [['f108', 'f2819'], ['f1270', 'f62'], ['f1558', 'f1559'], ['f190', 'f9'], ['f191', 'f20', 'f21'], ['f192', 'f60', 'f61'], ['f2320', 'f2712'], ['f495', 'f74']]
+
+## not_new.py /tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/parts/design 32
+with 6 pictures or more 326 not the same on every one 179 pictures 2122 same marks 1054 50 %
+kept-back joinings looked at 389 pictures 4047 | the same marks come from a practised joining with the same act 2892 = 71% | joinings where that is so on every picture 163 of 371
+
+## meaning.py, trial model with a codebook (parts/design/out/long_list.pt)
+one program a part, choice {"parts": 38, "one chosen program a part, right on new pictures": [46.1, 369], "any single reading": 41.4, "another part's program": [17.1, 369], "parts whose one program is right on 80% / 50%": [8, 19], "the best of 8 chosen after the fact, 80%": 9.0, "different programs in 8 readings of a part, mean": 7.0, "same code at a place, same part": 43.1, "same at each place": [54, 39, 46, 42, 37, 41], "same code at a place, other part": 11.4, "all six the same, same part": 4.6} 42 s
+one program a part, act {"parts": 40, "one chosen program a part, right on new pictures": [47.5, 402], "any single reading": 35.5, "another part's program": [6.5, 402], "parts whose one program is right on 80% / 50%": [9, 17], "the best of 8 chosen after the fact, 80%": 10.0, "different programs in 8 readings of a part, mean": 7.7, "same code at a place, same part": 27.4, "same at each place": [30, 30, 20, 26, 27, 32], "same code at a place, other part": 3.7, "all six the same, same part": 1.2} 95 s
+paint in a colour {"paint in c, shown on one other picture": [88.6, 201], "the same without the four colours its programs name (1, 2, 3)": [86.3, 139], "codes the same at a place: same colour, other picture": [38.5, [31, 37, 26, 41, 34, 62]], "codes the same at a place: other colour, same picture": [18.6, [1, 39, 15, 22, 30, 4]], "codes the same at a place: other colour, other picture": [11.5, [0, 26, 7, 12, 21, 3]], "codes of the other colour put in": {"place 1": {"now paints the other colour": [33.3, 120], "still paints its own": [63.3, 120]}, "place 2": {"now paints the other colour": [0.8, 120], "still paints its own": [97.5, 120]}, "place 3": {"now paints the other colour": [0.0, 120], "still paints its own": [100.0, 120]}, "place 4": {"now paints the other colour": [0.0, 120], "still paints its own": [99.2, 120]}, "place 5": {"now paints the other colour": [0.8, 120], "still paints its own": [97.5, 120]}, "place 6": {"now paints the other colour": [5.8, 120], "still paints its own": [90.8, 120]}, "all six": {"now paints the other colour": [100.0, 120], "still paints its own": [0.0, 120]}}} 112 s
+choice step, new choice {"questions": 89, "writes the true marks": [4.5, 89], "writes exactly the marks of a practised choice instead": [31.5, 89]} 126 s
+choice step, pairing never met {"questions": 117, "writes the true marks": [41.0, 117], "writes exactly the marks of a practised choice instead": [29.1, 117]} 145 s
+what stands between, practised {"questions": 300, "true marks written": [45.0, 300], "true marks ARE the changed cells": [64.3, 84], "they are not, picture and answer of one size: true marks": [37.5, 192], "... changed cells written instead": [9.9, 192], "answer of another size: true marks": [37.5, 24]} 149 s
+what stands between, pairing never met {"questions": 121, "true marks written": [37.2, 121], "true marks ARE the changed cells": [51.5, 33], "they are not, picture and answer of one size: true marks": [33.8, 80], "... changed cells written instead": [2.5, 80], "answer of another size: true marks": [12.5, 8]} 151 s
+what stands between, new choice {"questions": 89, "true marks written": [3.4, 89], "true marks ARE the changed cells": [9.1, 11], "they are not, picture and answer of one size: true marks": [2.6, 76], "... changed cells written instead": [5.3, 76], "answer of another size: true marks": [0.0, 2]} 152 s
+what stands between, new act {"questions": 81, "true marks written": [43.2, 81], "true marks ARE the changed cells": [38.7, 31], "they are not, picture and answer of one size: true marks": [46.0, 50], "... changed cells written instead": [18.0, 50], "answer of another size: true marks": [null, 0]} 153 s
+ARC tasks, what the model writes between picture and answer {"tasks": 225, "pairs": 900, "exactly the cells that change (pairs of one size)": [19.6, 581], "exactly everything that is not ground": [16.1, 900], "marks of a hand-made cut that are neither of these (pairs with a cut)": [12.1, 654]} 177 s
+ARC tasks as the empty list (cells that change, then paint in c) {"tasks looked at": 36, "one program a colour does the painting on half of the pictures in": 36, "by colour": {"1": "6 of 6", "2": "5 of 5", "3": "6 of 6", "4": "7 of 7", "5": "2 of 2", "6": "3 of 3", "8": "7 of 7"}, "tasks that share that second step with another task": 36, "another colour's program": [0.0, 432], "first step (the task's whole rule as a choice, from its own three pairs), pictures": [8.7, 288], "tasks where it is right on half": 3.0, "both steps, tasks": 3, "of these with a second step shared by two such tasks": 0, "which": ["00d62c1b", "6f8cd79b", "9565186b"]} 220 s
+ARC tasks, first step 'everything that is not ground', one fixed program {"tasks": 240, "right": [81.4, 1440], "tasks where it is right on half": 208.0} 256 s
+GiB 3.94
+
+## meaning.py, the same trial without a codebook (out/list_vectors.pt)
+one program a part, choice {"parts": 38, "one chosen program a part, right on new pictures": [48.5, 369], "any single reading": 44.6, "another part's program": [14.9, 369], "parts whose one program is right on 80% / 50%": [7, 21], "the best of 8 chosen after the fact, 80%": 9.0} 23 s
+one program a part, act {"parts": 40, "one chosen program a part, right on new pictures": [49.8, 402], "any single reading": 37.5, "another part's program": [6.0, 402], "parts whose one program is right on 80% / 50%": [11, 19], "the best of 8 chosen after the fact, 80%": 11.0} 58 s
+choice step, new choice {"questions": 89, "writes the true marks": [7.9, 89], "writes exactly the marks of a practised choice instead": [24.7, 89]} 69 s
+choice step, pairing never met {"questions": 117, "writes the true marks": [47.0, 117], "writes exactly the marks of a practised choice instead": [24.8, 117]} 82 s
+what stands between, practised {"questions": 300, "true marks written": [46.0, 300], "true marks ARE the changed cells": [65.5, 84], "they are not, picture and answer of one size: true marks": [38.5, 192], "... changed cells written instead": [7.8, 192], "answer of another size: true marks": [37.5, 24]} 85 s
+what stands between, pairing never met {"questions": 121, "true marks written": [33.9, 121], "true marks ARE the changed cells": [57.6, 33], "they are not, picture and answer of one size: true marks": [25.0, 80], "... changed cells written instead": [2.5, 80], "answer of another size: true marks": [25.0, 8]} 86 s
+what stands between, new choice {"questions": 89, "true marks written": [4.5, 89], "true marks ARE the changed cells": [0.0, 11], "they are not, picture and answer of one size: true marks": [5.3, 76], "... changed cells written instead": [2.6, 76], "answer of another size: true marks": [0.0, 2]} 87 s
+what stands between, new act {"questions": 81, "true marks written": [48.1, 81], "true marks ARE the changed cells": [51.6, 31], "they are not, picture and answer of one size: true marks": [46.0, 50], "... changed cells written instead": [26.0, 50], "answer of another size: true marks": [null, 0]} 88 s
+ARC tasks, what the model writes between picture and answer {"tasks": 225, "pairs": 900, "exactly the cells that change (pairs of one size)": [18.6, 581], "exactly everything that is not ground": [16.4, 900], "marks of a hand-made cut that are neither of these (pairs with a cut)": [15.0, 654]} 107 s
+ARC tasks as the empty list (cells that change, then paint in c) {"tasks looked at": 36, "one program a colour does the painting on half of the pictures in": 36, "by colour": {"1": "6 of 6", "2": "5 of 5", "3": "6 of 6", "4": "7 of 7", "5": "2 of 2", "6": "3 of 3", "8": "7 of 7"}, "tasks that share that second step with another task": 36, "another colour's program": [0.0, 432], "first step (the task's whole rule as a choice, from its own three pairs), pictures": [8.7, 288], "tasks where it is right on half": 3.0, "both steps, tasks": 3, "of these with a second step shared by two such tasks": 0, "which": ["00d62c1b", "6f8cd79b", "9565186b"]} 133 s
+ARC tasks, first step 'everything that is not ground', one fixed program {"tasks": 240, "right": [74.4, 1440], "tasks where it is right on half": 193.0} 158 s
+GiB 3.82
+
+## who_joins.py, trial model with a codebook
+practised questions 250 both steps right 55 | the act only paints marked cells in one colour: 102 right 28 act step 75 | any other act: 148 right 27 act step 55 | product of the two steps' rates 23.1 measured 22.0
+pairing never met questions 250 both steps right 46 | the act only paints marked cells in one colour: 80 right 26 act step 61 | any other act: 170 right 20 act step 53 | product of the two steps' rates 17.0 measured 18.4
+new act questions 250 both steps right 17 | the act only paints marked cells in one colour: 129 right 16 act step 72 | any other act: 121 right 1 act step 1 | product of the two steps' rates 12.1 measured 6.8

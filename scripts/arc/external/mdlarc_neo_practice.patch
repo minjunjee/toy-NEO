@@ -1,0 +1,244 @@
+diff -ruN a/src/build.py b/src/build.py
+--- a/src/build.py	2026-12-24 15:40:08.737132743 +0000
++++ b/src/build.py	2026-12-24 15:40:08.741132779 +0000
+@@ -17,7 +17,11 @@
+ 
+ from common import (
+     OUTPUT_RULES,
++    PRACTICE,
++    PRACTICE_WEIGHT,
+     SPLICED,
++    SPLICED_FROM,
++    SPLICED_KINDS,
+     SPLICED_PLACE,
+     build_augmentor,
+     ARCExampleDataset,
+@@ -583,6 +587,8 @@
+             if not is_eval and SPLICED:
+                 dataset.spliced = SPLICED
+                 dataset.iterations = int(getattr(config, "loop_iterations", 0) or getattr(args, "loop_iterations", 6))
++                print(f"Practice: {PRACTICE:g} short sequences of an operation alone for every ordinary one, a token of theirs weighs {PRACTICE_WEIGHT:g} (spliced_programs.practised).") if PRACTICE else None
++                print(f"Changed sequences: {SPLICED_KINDS} parts apart, whole, alone; before epoch {SPLICED_FROM} all of them alone.") if SPLICED_KINDS != (3, 3, 2) or SPLICED_FROM else None
+                 print(f"Spliced programs: {SPLICED:g} of the known tasks' training sequences, the operation's code {'in iteration 1' if SPLICED_PLACE == 'first' else 'NOT put in: the control'} (spliced_programs.py).")
+             if not is_eval and OUTPUT_RULES:
+                 dataset.output_rules = OUTPUT_RULES
+diff -ruN a/src/common.py b/src/common.py
+--- a/src/common.py	2026-12-24 15:40:08.737132743 +0000
++++ b/src/common.py	2026-12-24 15:40:08.740132770 +0000
+@@ -138,6 +138,17 @@
+     raise ValueError("MDLARC_NEO_SPLICED is a share between 0 and 1, MDLARC_NEO_SPLICED_PLACE first or off.")
+ if SPLICED and (OUTPUT_RULES or PROGRAM == "off" or CROSS_TAIL != 1 or CODE_PASSES != "split" or PROGRAM_LENGTH):
+     raise ValueError("MDLARC_NEO_SPLICED needs a program with one code an iteration, MDLARC_NEO_CROSS_TAIL=1 and MDLARC_NEO_CODE_PASSES=split, and excludes MDLARC_NEO_OUTPUT_RULES.")
++# So many short sequences are added for every ordinary one, each an operation alone on small grids (spliced_programs.practised). A token of theirs weighs PRACTICE_WEIGHT in the loss of the
++# answers, which is still divided by the number of the other sequences' tokens, so that those weigh what they weighed. The other sequences stay the same token for token.
++PRACTICE = float(os.environ.get("MDLARC_NEO_PRACTICE", "0"))
++PRACTICE_WEIGHT = float(os.environ.get("MDLARC_NEO_PRACTICE_WEIGHT", "4"))
++if not 0.0 <= PRACTICE <= 2.0 or PRACTICE_WEIGHT <= 0 or (PRACTICE and not SPLICED):
++    raise ValueError("MDLARC_NEO_PRACTICE is a number up to 2 that needs MDLARC_NEO_SPLICED, MDLARC_NEO_PRACTICE_WEIGHT is positive.")
++# The changed sequences: how many parts of them are `apart`, `whole` and `alone` (spliced_programs.py). Before epoch SPLICED_FROM every changed sequence is `alone`.
++SPLICED_KINDS = tuple(int(v) for v in os.environ.get("MDLARC_NEO_SPLICED_KINDS", "3,3,2").split(","))
++SPLICED_FROM = int(os.environ.get("MDLARC_NEO_SPLICED_FROM", "0"))
++if len(SPLICED_KINDS) != 3 or min(SPLICED_KINDS) < 0 or not sum(SPLICED_KINDS) or SPLICED_FROM < 0:
++    raise ValueError("MDLARC_NEO_SPLICED_KINDS is three numbers, not all 0, MDLARC_NEO_SPLICED_FROM an epoch.")
+ IGNORE_INDEX = -100
+ 
+ AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
+@@ -1408,7 +1419,7 @@
+             from spliced_programs import spliced       # beside RE-ARC only its sequences change: they are the ones that are never enlarged
+             all_pairs = self.demonstration_pairs(example)
+             changed = spliced(self, example.task_id, [all_pairs[i] for i in self.demonstration_indices(example, visit)], pair, schedule_seed(
+-                self.seed, example.task_id, example.split, example.pair_index, "spliced-v1", int(visit)), self.spliced, self.iterations, SPLICED_PLACE)
++                self.seed, example.task_id, example.split, example.pair_index, "spliced-v1", int(visit)), self.spliced, self.iterations, SPLICED_PLACE, int(visit) < SPLICED_FROM)
+             if changed is not None:
+                 demos, pair, places, early = changed
+         token_tensor, target_sep = self.build_context_sequence(
+@@ -2208,6 +2219,17 @@
+         seq_len = int(tokens.size(0))
+         dihedral_id = 0 if transform_index is None else int(transform_index)
+         selected.append((example, tokens, positions, seq_len, sep_index, dihedral_id))
++    ordinary = len(selected)
++    if PRACTICE and getattr(dataset, "spliced", 0.0):
++        from spliced_programs import practised
++        first = batch[0]
++        visit = first.demo_visit_override if first.demo_visit_override is not None else int(first.augment_epoch_override or 0)
++        for i in range(round(PRACTICE * ordinary)):
++            tokens, sep_index = practised(dataset, schedule_seed(dataset.seed, first.task_id, first.split, first.pair_index, "practice-v2", int(visit), i))
++            positions = compute_positions_3d(tokens.unsqueeze(0), torch.ones(1, tokens.numel(), dtype=torch.bool)).squeeze(0)
++            selected.append((batch[i % ordinary], tokens, positions, int(tokens.numel()), sep_index, 0))
++            places.append(None)
++            asked_early.append(True)
+ 
+     batch_size = len(selected)
+     seq_lengths = torch.tensor([item[3] for item in selected], dtype=torch.int32)
+@@ -2259,6 +2281,8 @@
+         many = torch.bincount(plan["pair_sequence"], minlength=batch_size).tolist()
+         plan["code_place"] = torch.tensor([row for place, n in zip(places, many) for row in (place or [usual] * n)], dtype=torch.long).view(-1, dataset.iterations + 1)
+         plan["exec_layout"]["early"] = torch.repeat_interleave(torch.tensor(asked_early), seq_lengths.long())[plan["exec_rows"]]
++        if PRACTICE:
++            plan["exec_layout"]["practice"] = torch.repeat_interleave(torch.arange(batch_size) >= ordinary, seq_lengths.long())[plan["exec_rows"]]
+ 
+     return {**({"pair_identity_ids": pair_identity_ids} if pair_identity_ids is not None else {}),
+         "input_ids": input_ids,
+@@ -2270,9 +2294,9 @@
+         "dihedral_ids": dihedral_ids,
+         "sep_indices": sep_indices,
+         "positions_3d": positions_3d,
+-        "task_ids": [example.task_id for example in batch],
+-        "splits": [example.split for example in batch],
+-        "has_output": [example.has_output for example in batch],
++        "task_ids": [item[0].task_id for item in selected],
++        "splits": [item[0].split for item in selected],
++        "has_output": [item[0].has_output for item in selected],
+     }
+ 
+ 
+diff -ruN a/src/spliced_programs.py b/src/spliced_programs.py
+--- a/src/spliced_programs.py	2026-12-24 15:40:08.738132752 +0000
++++ b/src/spliced_programs.py	2026-12-24 15:40:08.741132779 +0000
+@@ -22,12 +22,15 @@
+ """
+ from __future__ import annotations
+ 
++import itertools
+ import random
+ 
+-from output_rules import alike, carried_out, drawn, kept_back
++from common import PRACTICE, PRACTICE_WEIGHT, SPLICED_FROM, SPLICED_KINDS, apply_dihedral_transform, encode_context
++from output_rules import TURNS, alike, carried_out, drawn, kept_back
+ from pair_identity import schedule_seed
+ 
+-KINDS = ("apart",) * 3 + ("whole",) * 3 + ("alone",) * 2
++KINDS = ("apart",) * SPLICED_KINDS[0] + ("whole",) * SPLICED_KINDS[1] + ("alone",) * SPLICED_KINDS[2]
++SMALL, COLOURS = 64, 3                                      # practice: no grid has more cells, each has at least so many colours
+ CELLS = 150                                                 # no grid that shows an operation alone is larger, so that a sequence hardly grows
+ FORMAT = "spliced-v1"
+ 
+@@ -39,7 +42,42 @@
+ 
+ def recorded(share: float, place: str):
+     """What a checkpoint says about it; None without."""
+-    return {"share": float(share), "place": place, "form": FORMAT} if share else None
++    more = {"practice": PRACTICE, "practice_weight": PRACTICE_WEIGHT, "practice_form": "practice-v2"} if PRACTICE else {}
++    if SPLICED_KINDS != (3, 3, 2) or SPLICED_FROM:
++        more |= {"kinds": list(SPLICED_KINDS), "from": SPLICED_FROM}
++    return {"share": float(share), "place": place, "form": FORMAT, **more} if share else None
++
++
++def practised(dataset, seed) -> tuple:
++    """(tokens, separator) of one more short sequence: an operation alone, shown twice and asked once, each time on a small grid of a known task. Turns and exchanges half and half. The grids are
++    first turned and recoloured at random, the three of them alike. An operation that a task keeps back is not practised on that task's grids either; turning a grid first never leads out of a kind
++    of turns. No name, no mark for the network, no place of its own: an ordinary sequence."""
++    rng = random.Random(seed)
++    if getattr(dataset, "_practice_pool", None) is None:
++        of = lambda g: {c for row in g for c in row}  # noqa: E731
++        pool = [(name, g) for name, two in grids(dataset) for g in two if len(g) * len(g[0]) <= SMALL and len(of(g)) >= COLOURS]
++        turns = {k: [g for name, g in pool if k not in kept_back(name)] for k in TURNS}
++        free = [g for name, g in pool if not without_exchanges(name)]
++        dataset._practice_pool = turns, {two: [g for g in free if set(two) <= of(g)] for two in itertools.combinations(range(10), 2)}, [sorted(of(g)) for g in free]
++    turns, with_both, colours_of = dataset._practice_pool
++    turned, table = rng.randrange(8), rng.sample(range(10), 10)
++    see = lambda g: [[table[c] for c in row] for row in apply_dihedral_transform(g, turned)]  # noqa: E731
++    for _ in range(100):
++        if rng.random() < 0.5:
++            rule = ("turn", rng.choice(TURNS))
++            those = turns[rule[1]]
++        else:
++            two = tuple(sorted(rng.sample(rng.choice(colours_of), 2)))
++            rule, those = ("exchange", table[two[0]], table[two[1]]), with_both[two]
++        three = []
++        for _ in range(30):
++            g = see(rng.choice(those))
++            after = carried_out(rule, g)
++            if after != g and g not in [p["input"] for p in three] and len(alike([g], [after])) == 1:
++                three.append({"input": g, "output": after})
++                if len(three) == 3:
++                    return encode_context(three[:2], three[2])
++    raise RuntimeError("no operation could be shown")
+ 
+ 
+ def known(dataset, task: str) -> bool:
+@@ -70,14 +108,14 @@
+     return out
+ 
+ 
+-def spliced(dataset, task: str, shown: list, target: dict, visit_seed, share: float, iterations: int, place: str = "first"):
++def spliced(dataset, task: str, shown: list, target: dict, visit_seed, share: float, iterations: int, place: str = "first", only_alone: bool = False):
+     """(demonstrations, asked pair, places, early) of a changed sequence, None for one that is left alone. shown: the task's demonstrations; target: the asked pair.
+     places: a row for each demonstration pair and a column for each thing the executor reads (0: the blank, t: iteration t), the row of the pair's OWN program that stands there; None: the
+     usual 0, 1, .., last for all. early: whether the losses after the earlier iterations are asked of this sequence as well."""
+     rng = random.Random(visit_seed)
+     if rng.random() >= share or not shown or not known(dataset, task):
+         return None
+-    kind, kept, pool = rng.choice(KINDS), kept_back(task), grids(dataset)
++    kind, kept, pool = "alone" if only_alone else rng.choice(KINDS), kept_back(task), grids(dataset)
+     outputs = [p["output"] for p in shown]
+     for _ in range(4):
+         rule = drawn(outputs, target["output"], 1.0, rng.getrandbits(48), kept)         # the demonstrations' outputs tell it, and it changes the target's
+diff -ruN a/src/tinytransformer.py b/src/tinytransformer.py
+--- a/src/tinytransformer.py	2026-12-24 15:40:08.738132752 +0000
++++ b/src/tinytransformer.py	2026-12-24 15:40:08.741132779 +0000
+@@ -53,6 +53,7 @@
+     END_PAIR_TOKEN_ID,
+     IGNORE_INDEX,
+     MAX_SEQ_LEN,
++    PRACTICE_WEIGHT,
+     PROGRAM,
+     PROGRAM_FEED,
+     PROGRAM_LENGTH,
+@@ -2943,19 +2944,24 @@
+             ignore_index=IGNORE_INDEX,
+             reduction="none",
+         )
+-        num_output_tokens = valid_output.sum()
++        practice = None if prefix_layout is None else prefix_layout.get("practice")   # spliced_programs.practised: tokens of the short sequences that show an operation alone
++        counted = valid_output if practice is None else valid_output & ~practice
++        num_output_tokens = counted.sum()
+ 
+-        output_loss = (raw_losses * valid_output).sum() / num_output_tokens.clamp(min=1)
++        output_loss = (raw_losses * counted).sum() / num_output_tokens.clamp(min=1)
+         mtp_loss = None
+         mtp_losses = None
+         mtp_token_counts = None
+         if compute_mtp_loss:
+             mtp_loss, mtp_losses, mtp_token_counts = self._compute_mtp_loss(
+-                hidden_states, targets, valid_output, cu_seqlens=cu_seqlens, return_token_counts=True,
++                hidden_states, targets, counted, cu_seqlens=cu_seqlens, return_token_counts=True,
+             )
+         loss = output_loss
+         if mtp_loss is not None:
+             loss = output_loss + self.config.mtp_weight * mtp_loss
++        practice_loss = None if practice is None else PRACTICE_WEIGHT * (raw_losses * (valid_output & practice)).sum() / num_output_tokens.clamp(min=1)
++        if practice_loss is not None:
++            loss = loss + practice_loss
+         early = None if prefix_layout is None else prefix_layout.get("early")       # spliced_programs.py: tokens of the sequences that are asked after the earlier iterations too
+         loop_exit_loss = self._loop_exit_loss(exit_states, self.lm_head, targets, valid_output if early is None else valid_output & early, num_output_tokens)
+         if loop_exit_loss is not None:
+@@ -2982,7 +2988,7 @@
+                 output_size=total_tokens,
+             )
+             training_metric_counts = self._compute_training_metric_counts(
+-                logits, targets, valid_output, sequence_ids, batch_size
++                logits, targets, counted, sequence_ids, batch_size
+             )
+ 
+         return {
+@@ -2997,6 +3003,7 @@
+             "num_output_tokens": num_output_tokens,
+             "training_metric_counts": training_metric_counts,
+             "loop_exit_loss": loop_exit_loss,
++            "practice_loss": practice_loss,
+         }
+ 
+     def predict_mtp(self, hidden_states: torch.Tensor) -> torch.Tensor:
+diff -ruN a/src/train.py b/src/train.py
+--- a/src/train.py	2026-12-24 15:40:08.738132752 +0000
++++ b/src/train.py	2026-12-24 15:40:08.741132779 +0000
+@@ -1192,6 +1192,8 @@
+                     loss = loss + config.loop_exit_weight * outputs["loop_exit_loss"]
+                 if outputs.get("code_loss") is not None:
+                     loss = loss + outputs["code_loss"]
++                if outputs.get("practice_loss") is not None:                       # already weighted (spliced_programs.practised)
++                    loss = loss + outputs["practice_loss"]
+ 
+             batch_loss = outputs["output_loss"].detach().float()
+             window_output_sum += batch_loss

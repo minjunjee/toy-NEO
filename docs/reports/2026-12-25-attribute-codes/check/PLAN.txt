@@ -1,0 +1,18 @@
+Written 24 Dec 19:28 UTC, before the added runs start and before any of them is asked.
+Question: is the "No" on directions about the attribute code, or about acts that were practised with only 2 or 3 values?
+Seen already: in arm C the 12 pairs of acts known with 2 values are found 2%, the 7 with 3 values 33%, the 5 with 6 or 7 values 63%.
+wide  arm C as it was, plus 20 whats that give every act of direction the four diagonals (6 to 8 values each). Judged pairs unchanged.
+more  arm C as it was, plus 180 rules of the old kind: the same number of rules, no act gets a new value (control).
+Reading, mean of 3 seeds, 8 directions, changed objects given, PUT TOGETHER (old C: 15):
+  wide at least 60 and 30 above more  -> the "No" holds only for small tables; the idea works when acts are practised with enough values
+  wide under 30                       -> the "No" stands, and stronger: a larger table does not help
+  between                             -> partly the table
+Order: C wide 0 1 2, C more 0 1 2, B wide 0 1 2 if time allows (does a larger table press codes to be shared with nothing told?).
+About 19:44 UTC (before any added run had finished): B wide taken out of the list. In its place, last: arm V (views.py), 2 seeds, changed objects given, executor only.
+V asks what could press act and attribute apart with nothing told about rules: every training pair is shown in a random view (8 turns and flips, random colour permutation), the rule's ACT code stays,
+its ATTRIBUTE is one symbol of a fixed alphabet (9 colours, 4 sides, 4 corners, 8 poses, none) that the view moves along. Told: the alphabet and how a view moves it. Not told: which rule has which symbol or act.
+Expected: colours get their own symbol in every rule; sides up to one swap of opposite sides, which views cannot settle. It practises the held out pairs in views, so it says nothing about claim 1.
+20:14 UTC, after asking C wide 0 and 1 (put together 59 and 61, old C 11 and 24): B wide 0 and 1 are back in the list, because a pass of C wide says nothing about the CODE if B wide finds as much. Order now: C more 1, B wide 0, B wide 1, C more 2, V.
+20:52 UTC, after C wide 2 (64) and C more 0 (2): C more 2 taken out, V takes its place.
+21:32 UTC, after B wide 0 (put 0, find 22) and C more 1 (8): V seed 1 taken out; A_told wide 0 and 1 (one whole code, told the same) put in, to ask whether a pass of C wide needs the SEPARATE code.
+21:42 UTC, after V 0 (every colour its own symbol; for sides it had mixed two corners and broke when the choice was made hard): V2, one symbol drawn while learning, act codes free, seed 0. Then A_told wide 0, 1.

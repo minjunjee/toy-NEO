@@ -1,0 +1,1328 @@
+--- a/scripts/arc/mdl_programs.py
++++ b/scripts/arc/mdl_programs.py
+@@ -29,6 +29,13 @@
+   parts     needs no GPU. What the programs depend on: which task it is, which pair of the task, its colouring, its orientation. A program that is a
+             name of the task depends on the task alone; one that says what to do with these grids has to change with their colours.
+ 
++Several codes an iteration (MDLARC_NEO_PROGRAM_CODES=n). A reading then holds n codes for every iteration, iteration 1 slot 1, iteration 1 slot 2, .., and says so
++(`slots`; a reading without it has one code an iteration). Every code is one place, and figures by step are by place, in that order. "Code 1" is the n codes of
++iteration 1: "code 1 alone" ranks by them, "under another code 1" means that none of the n is shared, and codes are guessed from the same slot of the iteration
++before and of iteration 1, and besides from slot 1 of the same iteration. A code that two slots use at different iterations is two vectors for the executor, so
++"codes used at two steps or more" rises with the slots by itself; the pairs of a slot and a code "at two steps or more" leave such a code out. --slot k looks at
++the codes of slot k alone, as a program of one code an iteration. For a run with one code an iteration nothing is different.
++
+     MDLARC_NEO_... of the run <venv>/bin/python scripts/arc/mdl_programs.py read --code <copy>/src --checkpoint <run>.pt --out <big disk>/x.npz
+     python scripts/arc/mdl_programs.py compare --run x.npz --without y.npz z.npz --out docs/reports/x.json
+ """
+@@ -48,6 +55,30 @@
+ CHALLENGES = Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work/neo_on_arc_base_s42/assets/challenges.json")
+ 
+ 
++def slots_of(run) -> int:
++    """How many codes an iteration the programs of a reading have; readings of runs with one do not say."""
++    return int(run["slots"]) if "slots" in run else 1
++
++
++def opened(path: Path, slot: int | None = None):
++    """A reading of `read`; slot k: only the codes and vectors of slot k, as if the program had one code an iteration. A reading with one code an iteration is always taken whole."""
++    run = np.load(path, allow_pickle=False)
++    slots = slots_of(run)
++    if slot is None or slots == 1:
++        return run
++    if not 1 <= slot <= slots:
++        raise SystemExit(f"{path} has {slots} codes an iteration, so there is no slot {slot}")
++    return {k: run[k][:, :, slot - 1::slots] if k in ("vectors", "chosen") else run[k] for k in run.files if k != "slots"} | {"only": (slot, slots)}
++
++
++def about(run) -> dict:
++    """What a result has to say about the slots of a reading: nothing for a run with one code an iteration. "3.2" is slot 2 of iteration 3."""
++    if "only" in run:
++        return {"only slot": run["only"][0], "of the codes an iteration": run["only"][1]}
++    slots, length = slots_of(run), run["vectors"].shape[2]
++    return {"codes an iteration": slots, "places": [f"{place // slots + 1}.{place % slots + 1}" for place in range(length)]} if slots > 1 else {}
++
++
+ def functions_of(source: str) -> dict:
+     """task -> the names of the functions its written program calls or hands on."""
+     out = {}
+@@ -176,12 +207,17 @@
+             "by number of codes": {k: {"task pairs": round(n), "times": round(t, 3), "seeds": [round(s, 3) for _, s in by[k]]} for n, t, k in sorted(line, key=lambda r: r[2])}}
+ 
+ 
+-def use(chosen: np.ndarray, starts: np.ndarray, entries: int) -> dict:
++def use(chosen: np.ndarray, starts: np.ndarray, entries: int, slots: int = 1) -> dict:
+     """How the codes are used over all tasks as they are; chosen (pairs, steps)."""
+     table = np.stack([most_given(chosen[a:b]) for a, b in zip(starts[:-1], starts[1:])])
+     share = np.bincount(table.flatten(), minlength=entries) / table.size
+     same, other = agreement([chosen[a:b] for a, b in zip(starts[:-1], starts[1:])])
+     holders = np.stack([np.bincount(table[:, s], minlength=entries) for s in range(table.shape[1])])
++    if slots > 1:
++        by_place, holds = holders.reshape(-1, slots, entries), holders.reshape(-1, slots, entries) > 0
++        return {**use(chosen, starts, entries), "codes used at two steps or more": int((holds.any(1).sum(0) > 1).sum()), "pairs of a slot and a code used": int(holds.any(0).sum()),
++                "of these at two steps or more": int((holds.sum(0) > 1).sum()), "codes used in two slots or more": int((holds.any(0).sum(0) > 1).sum()),
++                "codes used by slot": [int(v) for v in holds.any(0).sum(1)], "as if used evenly by slot": [round(2 ** bits(np.repeat(np.arange(entries), v)), 1) for v in by_place.sum(0)]}
+     return {"tasks": len(table), "codes in the book": entries, "codes used": int((share > 0).sum()), "as if used evenly": round(float(np.exp(-(share[share > 0] * np.log(share[share > 0])).sum())), 1),
+             "codes used at two steps or more": int(((holders > 0).sum(0) > 1).sum()), "different programs": len({tuple(p) for p in table}),
+             "agreement of two pairs of a task %": round(100 * same, 1), "agreement of two pairs of different tasks %": round(100 * other, 1),
+@@ -190,12 +226,13 @@
+ 
+ 
+ def compare(args) -> None:
+-    run = np.load(args.run, allow_pickle=False)
++    run = opened(args.run, args.slot)
++    slots = slots_of(run)
+     names, starts, functions = [str(n) for n in run["names"]], run["starts"], functions_of(VERIFIERS.read_text())
+     rows = [i for i, n in enumerate(names) if n in functions]
+     alike = likeness([names[i] for i in rows], functions)
+     entries, needed = int(run["codes"].shape[0]), min(args.shared, run["chosen"].shape[2])
+-    result = {"run": args.run.name, "tasks with a written program": len(rows), "views": int(run["chosen"].shape[0]), "use": use(run["chosen"][0], starts, entries)}
++    result = {"run": args.run.name, "tasks with a written program": len(rows), "views": int(run["chosen"].shape[0]), "use": use(run["chosen"][0], starts, entries, slots), **about(run)}      # "k steps" below: the same code at k places or more
+     group = groups_of_copies(run["codes"], args.copies)
+     result["codes left when copies are one"] = int(len(set(group)))
+     for label, chosen in (("every code", run["chosen"]), ("copies as one", group[run["chosen"]])):
+@@ -203,7 +240,7 @@
+             counted = steps_shared(programs_of(only, starts)[rows])
+             result[f"{label}, {views}"] = {f"{k} steps": against_dealt(alike, counted >= k, args.deals) for k in range(1, chosen.shape[2] + 1)}
+     for other in args.without or []:
+-        got = np.load(other, allow_pickle=False)
++        got = opened(other, args.slot)
+         if [str(n) for n in got["names"]] != names or (got["starts"] != starts).any():
+             raise SystemExit(f"{other} was read from other tasks or pairs")
+         for views in ("best view", "as they are"):
+@@ -233,19 +270,21 @@
+     """Do the steps of a program say different things, or is it one name written several times? Every measure is over all pairs in all views."""
+     out = {}
+     for path in args.runs:
+-        run = np.load(path, allow_pickle=False)
++        run = opened(path, args.slot)
++        slots = slots_of(run)                                               # the places before `slots` are those of iteration 1
+         names, starts, vectors = [str(n) for n in run["names"]], run["starts"], run["vectors"].astype(np.float64)
+         length, task = vectors.shape[2], np.repeat(np.arange(len(starts) - 1), np.diff(starts))
+         fit = np.random.default_rng(0).permutation(len(names))[task] < len(names) // 2
+-        result = out[path.name] = {"steps": length}
+-        if length > 1:
++        result = out[path.name] = {"steps": length // slots, **about(run)}
++        if length > slots:
+             rows = lambda which, step: vectors[:, which, step].reshape(-1, vectors.shape[-1])  # noqa: E731
+-            known, asked, spread = np.c_[rows(fit, 0), np.ones(fit.sum() * len(vectors))], np.c_[rows(~fit, 0), np.ones((~fit).sum() * len(vectors))], []
+-            for step in range(1, length):
++            first = lambda which: np.c_[(*(rows(which, s) for s in range(slots)), np.ones(which.sum() * len(vectors)))]  # noqa: E731
++            known, asked, spread = first(fit), first(~fit), []
++            for step in range(slots, length):
+                 left = rows(~fit, step) - asked @ np.linalg.lstsq(known, rows(fit, step), rcond=None)[0]
+                 spread.append(round(float(1 - (left ** 2).sum() / ((rows(~fit, step) - rows(fit, step).mean(0)) ** 2).sum()), 3))
+             result["variance of the vectors of steps 2.. that a linear map of vector 1 gives, tasks left out of the fit"] = spread
+-        if "chosen" not in run.files:
++        if "chosen" not in run:
+             continue
+         chosen, entries = run["chosen"].astype(np.int64), int(run["codes"].shape[0])
+         flat = chosen.reshape(-1, length)
+@@ -255,11 +294,14 @@
+             gained.append(bits(whole) - sum(gained))
+         result |= {"bits a program holds, step by step (from counts, too low for long programs)": [round(b, 2) for b in gained], "together": round(sum(gained), 2), "at most": round(length * float(np.log2(entries)), 1),
+                    "different codes in a program, mean": round(float(np.mean([len(set(row)) for row in flat[:: max(1, len(flat) // 20000)]])), 2)}
+-        if length > 1:
+-            after = [told_by(chosen[:, :, s - 1], chosen[:, :, s], fit, entries) for s in range(1, length)]
++        if slots > 1:
++            result["code of slots 2.. guessed from slot 1 of the same step, tasks left out %"] = {
++                f"slot {k + 1}": [round(100 * told_by(chosen[:, :, s], chosen[:, :, s + k], fit, entries), 1) for s in range(0, length, slots)] for k in range(1, slots)}
++        if length > slots:
++            after = [told_by(chosen[:, :, s - slots], chosen[:, :, s], fit, entries) for s in range(slots, length)]
+             result |= {"code guessed from the code before it, tasks left out %": [round(100 * a, 1) for a in after], "their mean %": round(100 * float(np.mean(after)), 1),
+-                       "code guessed from code 1, tasks left out %": [round(100 * told_by(chosen[:, :, 0], chosen[:, :, s], fit, entries), 1) for s in range(1, length)],
+-                       "different codes that stand before a code, median by step": [int(np.median([len(np.unique(flat[flat[:, s] == c, s - 1])) for c in np.unique(flat[:, s])])) for s in range(1, length)]}
++                       "code guessed from code 1, tasks left out %": [round(100 * told_by(chosen[:, :, s % slots], chosen[:, :, s], fit, entries), 1) for s in range(slots, length)],
++                       "different codes that stand before a code, median by step": [int(np.median([len(np.unique(flat[flat[:, s] == c, s - slots])) for c in np.unique(flat[:, s])])) for s in range(slots, length)]}
+             # A nested name tag: code 1 names the group and the others only split it. Then codes 2.. mean nothing under another code 1.
+             functions = functions_of(VERIFIERS.read_text())
+             kept = [i for i, n in enumerate(names) if n in functions]
+@@ -268,7 +310,7 @@
+                 close = np.zeros((len(kept),) * 2, dtype=bool)
+                 for view in range(programs.shape[1]):
+                     equal = programs[:, None, 0] == programs[None, :, view]
+-                    close |= (equal[:, :, 1:].sum(2) >= need) & ~equal[:, :, 0]
++                    close |= (equal[:, :, slots:].sum(2) >= need) & ~equal[:, :, :slots].any(2)
+                 result[f"{need} or more of codes 2.. shared under another code 1, best view"] = against_dealt(alike, close | close.T, 0)
+     args.out.write_text(json.dumps(out, indent=1))
+     print(json.dumps(out, indent=1))
+@@ -306,48 +348,52 @@
+ def parts(args) -> None:
+     out = {}
+     for path in args.runs:
+-        run = np.load(path, allow_pickle=False)
++        run = opened(path, args.slot)
+         percent = lambda got: {k: {"by step": [round(100 * float(x), 1) for x in v], "mean": round(100 * float(v.mean()), 1)} for k, v in got.items()}  # noqa: E731
+-        out[path.name] = {"views": int(run["vectors"].shape[0]), "variance of the vectors that goes with, %": percent(parts_of(run["vectors"].astype(np.float64), run["starts"]))}
+-        if "chosen" in run.files:
++        out[path.name] = {**about(run), "views": int(run["vectors"].shape[0]), "variance of the vectors that goes with, %": percent(parts_of(run["vectors"].astype(np.float64), run["starts"]))}
++        if "chosen" in run:
+             out[path.name]["same code when, %"] = percent(same_code(run["chosen"], run["starts"]))
+     args.out.write_text(json.dumps(out, indent=1))
+     print(json.dumps(out, indent=1))
+ 
+ 
+-def bits_shared(programs: np.ndarray, entries: int, later: bool = False) -> np.ndarray:
++def bits_shared(programs: np.ndarray, entries: int, later: bool = False, slots: int = 1) -> np.ndarray:
+     """programs (tasks, views, steps) -> (tasks, tasks) the bits of the codes two tasks share at the same step, one task as it is and the other in
+     the view that fits best. A code has -log2 of its share among all codes of all programs. later: only steps 2.., and only where the
+-    first codes differ."""
++    first codes differ, with several codes an iteration all codes of iteration 1."""
+     worth = -np.log2(np.maximum(np.bincount(programs.ravel(), minlength=entries) / programs.size, 1e-9))
+-    asked, best = programs[:, :, 1:] if later else programs, np.zeros((len(programs),) * 2)
++    asked, best = programs[:, :, slots:] if later else programs, np.zeros((len(programs),) * 2)
+     for view in range(programs.shape[1]):
+         here = ((asked[:, None, 0] == asked[None, :, view]) * worth[asked[:, None, 0]]).sum(2)
+-        best = np.maximum(best, here * (programs[:, None, 0, 0] != programs[None, :, view, 0]) if later else here)
++        best = np.maximum(best, here * (programs[:, None, 0, :slots] != programs[None, :, view, :slots]).all(2) if later else here)
+     return np.maximum(best, best.T)
+ 
+ 
+ def ranked(args) -> None:
+-    functions, sets, tasks = functions_of(VERIFIERS.read_text()), {}, None
++    functions, sets, tasks, said = functions_of(VERIFIERS.read_text()), {}, None, {}
+     for path, free in [(p, False) for p in args.runs] + [(p, True) for p in args.without or []]:
+-        run = np.load(path, allow_pickle=False)
++        run = opened(path, args.slot)
++        slots = slots_of(run)
++        said |= {path.stem: about(run)} if about(run) else {}
+         names = [str(n) for n in run["names"]]
+         rows = [i for i, n in enumerate(names) if n in functions]
+         if tasks is not None and tasks != [names[i] for i in rows]:
+             raise SystemExit(f"{path} was read from other tasks")
+         tasks = [names[i] for i in rows]
+         if not free:
+-            sets[path.stem] = programs_of(run["chosen"], run["starts"])[rows], int(run["codes"].shape[0])
++            sets[path.stem] = programs_of(run["chosen"], run["starts"])[rows], int(run["codes"].shape[0]), slots
+             continue
+         for seed in range(args.seeds):
+             v = run["vectors"] - run["vectors"][0].mean(0)
+             v = v / np.linalg.norm(v, axis=-1, keepdims=True).clip(1e-9)
+             codes = k_means(v[0].reshape(-1, v.shape[-1]), args.entries, seed)
+-            sets[f"k-means on {path.stem}, seed {seed}"] = programs_of(np.stack([(view @ codes.T).argmax(-1) for view in v]), run["starts"])[rows], args.entries
++            sets[f"k-means on {path.stem}, seed {seed}"] = programs_of(np.stack([(view @ codes.T).argmax(-1) for view in v]), run["starts"])[rows], args.entries, slots
+     alike, upper = likeness(tasks, functions), np.triu_indices(len(tasks), 1)
+     alike, rng = alike[upper], np.random.default_rng(1)
+     draws = [np.ones(len(tasks), dtype=int)] + [np.bincount(rng.integers(0, len(tasks), len(tasks)), minlength=len(tasks)) for _ in range(args.draws)]
+     ties, result = np.random.default_rng(0).random(len(alike)), {"tasks with a written program": len(tasks), "draws": args.draws}
++    if said:
++        result["several codes an iteration; code 1 below is all codes of iteration 1"] = said
+ 
+     def times(order, first):
+         """The likeness of the first pairs over that of all, for every drawing of the tasks; a task drawn twice counts twice."""
+@@ -360,11 +406,11 @@
+ 
+     span = lambda v: [round(float(q), 2) for q in np.percentile(v[1:], [2.5, 97.5])]  # noqa: E731
+     got = {}
+-    for label, pick in (("all codes", lambda p: (p, False)), ("code 1 alone", lambda p: (p[:, :, :1], False)), ("codes 2.. under another code 1", lambda p: (p, True))):
+-        for name, (programs, entries) in sets.items():
+-            if programs.shape[2] == 1 and label != "all codes":
++    for label, pick in (("all codes", lambda p, n: (p, False)), ("code 1 alone", lambda p, n: (p[:, :, :n], False)), ("codes 2.. under another code 1", lambda p, n: (p, True))):
++        for name, (programs, entries, slots) in sets.items():
++            if programs.shape[2] == slots and label != "all codes":
+                 continue
+-            score = bits_shared(pick(programs)[0], entries, pick(programs)[1])[upper]
++            score = bits_shared(pick(programs, slots)[0], entries, pick(programs, slots)[1], slots)[upper]
+             order = np.lexsort((ties, -score))
+             got[label, name] = {n: times(order, n) for n in args.first}
+             result.setdefault(label, {})[name] = {f"first {n}": {"times": round(float(t[0]), 2), "95%": span(t), "share at least one code": bool(score[order[n - 1]] > 0)} for n, t in got[label, name].items()}
+@@ -420,6 +466,8 @@
+         if got[names[0]][1] is not None:
+             chosen.append(np.concatenate([got[n][1] for n in names]))
+     out = dict(names=np.array(names), starts=starts, vectors=np.stack(vectors).astype(np.float32), epoch=np.array(saved.get("epoch") or -1))
++    if getattr(model.program, "slots", 1) > 1:
++        out["slots"] = np.array(model.program.slots)                       # the codes of an iteration stand side by side
+     if chosen:
+         out |= dict(chosen=np.stack(chosen).astype(np.int32), codes=torch.nn.functional.normalize(model.program.codes.detach().float(), dim=-1).cpu().numpy())
+     np.savez(args.out, **out)
+@@ -445,12 +493,15 @@
+     c.add_argument("--copies", type=float, default=0.99)
+     c.add_argument("--sizes", type=int, nargs="*", default=[32, 64, 128, 256, 512, 1024])
+     c.add_argument("--seeds", type=int, default=4)
++    c.add_argument("--slot", type=int, help="of readings with several codes an iteration only the codes of this slot, 1 the first")
+     c.add_argument("--out", type=Path, required=True)
+     t = sub.add_parser("steps", help="do the steps of a program say different things")
+     t.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of `read`")
++    t.add_argument("--slot", type=int, help="of readings with several codes an iteration only the codes of this slot, 1 the first")
+     t.add_argument("--out", type=Path, required=True)
+     v = sub.add_parser("parts", help="do programs depend on the task alone, or on its colours and orientation too")
+     v.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of `read`, 8 orientations of every colouring")
++    v.add_argument("--slot", type=int, help="of readings with several codes an iteration only the codes of this slot, 1 the first")
+     v.add_argument("--out", type=Path, required=True)
+     k = sub.add_parser("ranked", help="likeness of the task pairs that share the most bits, with intervals and paired differences")
+     k.add_argument("--runs", type=Path, nargs="+", required=True, help="readings of runs with a codebook")
+@@ -459,6 +510,7 @@
+     k.add_argument("--seeds", type=int, default=4)
+     k.add_argument("--first", type=int, nargs="*", default=[500, 1000])
+     k.add_argument("--draws", type=int, default=400)
++    k.add_argument("--slot", type=int, help="of readings with several codes an iteration only the codes of this slot, 1 the first")
+     k.add_argument("--out", type=Path, required=True)
+     args = parser.parse_args()
+     dict(read=read, compare=compare, steps=steps, ranked=ranked, parts=parts)[args.do](args)
+--- a/scripts/arc/mdl_program_use.py
++++ b/scripts/arc/mdl_program_use.py
+@@ -16,6 +16,16 @@
+ In a run whose executor reads all codes at once (MDLARC_NEO_PROGRAM_READ=all) "step t" is the code at place t; it is replaced before the codes
+ are put together.
+ 
++In a run with several codes an iteration (MDLARC_NEO_PROGRAM_CODES=n) a step is all n codes of its iteration, "other order" moves whole steps, and "told by
++code 1" is called "told by the codes of iteration 1": every later code is told by the code of its own slot in iteration 1. Codes are replaced before they are put
++together. Besides:
++
++  step t, slot k replaced     only the code of slot k in step t comes from another task's program
++  slot k replaced             the codes of slot k in all steps do: what the other slots carry without it
++  slots exchanged             the task's own codes, those of every step in one another's slots: does it matter in which slot a code stands
++  slots 2.. told by slot 1    slot 1 is the task's own and the codes of the other slots are those that most often stand beside it in tasks other than the
++                              evaluation tasks (--reading): what is left when they say nothing of their own
++
+ Another task is drawn --deals times, never the task itself; its pairs' programs are handed to the pairs in turn. The answers of the
+ evaluation tasks are used here to measure and nothing is chosen by them.
+ 
+@@ -70,8 +80,12 @@
+     return out
+ 
+ 
+-def conditions(steps: int) -> dict:
+-    """name -> the steps that keep the task's own code."""
++def conditions(steps: int, slots: int = 1) -> dict:
++    """name -> the places that keep the task's own code: the steps, and with several codes a step all codes of a program, those of a step side by side."""
++    if slots > 1:
++        whole = {name: [k for k in keep for _ in range(slots)] for name, keep in conditions(steps // slots).items()}
++        return {**whole, **{f"step {t + 1}, slot {k + 1} replaced": [s != t * slots + k for s in range(steps)] for t in range(steps // slots) for k in range(slots)},
++                **{f"slot {k + 1} replaced": [s % slots != k for s in range(steps)] for k in range(slots)}}
+     return {**{f"step {t + 1} replaced": [s != t for s in range(steps)] for t in range(steps)}, **{f"first {k} kept": [s < k for s in range(steps)] for k in range(steps)}}
+ 
+ 
+@@ -93,7 +107,8 @@
+     batches = mdl_model.batches([mdl_model.sequence(common, challenges[n]["train"], {"input": test["input"], "output": answer}, model.config.max_seq_len, task=n)
+                                  for n in sorted(challenges)[: args.tasks] for test, answer in zip(challenges[n]["test"], solutions[n])], args.tokens)
+     programmer, counts, seen, book = model._programmer_codes, model._compute_training_metric_counts, {}, model.program
+-    at_once = getattr(book, "at_once", 0)
++    at_once, slots = getattr(book, "at_once", 0), getattr(book, "slots", 1)
++    apart = at_once or slots > 1                                        # codes are replaced one by one and then put together here
+ 
+     def places(wrote):
+         """(pairs, 1 + codes, size): the codes before they are put together, behind a row that stands where the blank does."""
+@@ -105,7 +120,7 @@
+     def put_together(codes):
+         """What the lookup reads of them (pairs, 1 + iterations, width), as in Program.forward."""
+         with torch.autocast("cuda", enabled=False):
+-            whole = torch.einsum("psc,scw->pw", codes[:, 1:], book.write.float())[:, None].expand(-1, at_once, -1)
++            whole = torch.einsum("ptkc,kcw->ptw", codes[:, 1:].unflatten(1, (-1, slots)), book.write.float()) if slots > 1 else torch.einsum("psc,scw->pw", codes[:, 1:], book.write.float())[:, None].expand(-1, at_once, -1)
+             return torch.nn.functional.rms_norm(torch.cat((book.blank.float().expand(len(codes), 1, book.width), whole), dim=1), (book.width,))
+ 
+     def per_question(logits, targets, valid, sequence_ids=None, num_sequences=None):
+@@ -125,11 +140,11 @@
+             if programs is None:
+                 def write(*a, **k):
+                     got = programmer(*a, **k)
+-                    passed.append(places(got[1]) if at_once else got[0].float()); chosen.append(got[1].get("code_chosen"))
++                    passed.append(places(got[1]) if apart else got[0].float()); chosen.append(got[1].get("code_chosen"))
+                     return got
+             else:
+                 given = torch.cat([programs[at + i] for i in range(len(batch))])
+-                given = put_together(given) if at_once else given
++                given = put_together(given) if apart else given
+ 
+                 def write(*a, given=given, **k):
+                     return given, {}
+@@ -145,16 +160,18 @@
+     names = [q["task"] for b in batches for q in b]
+     own = [passed[a:b] for a, b in zip(cuts[:-1], cuts[1:])]
+     first = {n: i for i, n in reversed(list(enumerate(names)))}                             # a task's programs do not depend on its test input
+-    steps = passed.size(1) - 1
++    steps = passed.size(1) - 1                                          # all codes of a program, slots together
+     again, loss_again, *_ = answered(dict(enumerate(own)))
+     if (again != right).any() or np.abs(loss_again - loss).max() > 0.02:
+         raise RuntimeError(f"handing the same programs back changed {int((again != right).sum())} answers and a loss by {np.abs(loss_again - loss).max():.4f}")
+     print(f"handing the same programs back changes no answer and no loss by more than {np.abs(loss_again - loss).max():.1e}", flush=True)
+     share = lambda r: round(100 * float(np.mean(r)), 2)  # noqa: E731
+     result = {"questions": len(names), "as it is": {"right %": share(right), "loss": round(float(loss.mean()), 4)}}
++    if slots > 1:
++        result["codes an iteration"] = slots
+     print("as it is", result["as it is"], flush=True)
+     tasks = sorted(first)
+-    for name, keep in conditions(steps).items():
++    for name, keep in conditions(steps, slots).items():
+         got = []
+         for deal in range(args.deals):
+             to = dealt(tasks, np.random.default_rng(deal))
+@@ -162,29 +179,50 @@
+             got.append((r, l))
+         result[name] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
+         print(name, result[name], flush=True)
+-    for name, fixed in (("other order", 0), ("other order after 1", 1)):
++    for name, fixed in (("other order", 0), ("other order after 1", 1), *((("slots exchanged", None),) if slots > 1 else ())):
+         got = []
+-        for deal in range(args.deals if steps > fixed + 1 else 0):
+-            order = [*range(fixed + 1)] + [fixed + 1 + s for s in moved(steps - fixed, np.random.default_rng(deal))]
++        if fixed is None:                                               # two slots can be exchanged in one way only
++            for deal in range(args.deals if slots > 2 else 1):
++                order = [0] + [1 + t * slots + k for t in range(steps // slots) for k in moved(slots, np.random.default_rng(deal))]
++                got.append(answered({i: p[:, order] for i, p in enumerate(own)})[:2])
++        for deal in range(args.deals if fixed is not None and steps // slots > fixed + 1 else 0):
++            order = [*range(fixed + 1)] + [fixed + 1 + s for s in moved(steps // slots - fixed, np.random.default_rng(deal))]
++            order = order if slots == 1 else [0] + [1 + (t - 1) * slots + k for t in order[1:] for k in range(slots)]
+             got.append(answered({i: p[:, order] for i, p in enumerate(own)})[:2])
+         if got:
+             result[name] = {"right %": share([r for r, _ in got]), "loss": round(float(np.mean([l for _, l in got])), 4), "of those right before, still right %": share([r[right == 1] for r, _ in got]) if right.any() else None}
+             print(name, result[name], flush=True)
+     if args.reading and chosen is not None and steps > 1:
+         read = np.load(args.reading, allow_pickle=False)
++        if (int(read["slots"]) if "slots" in read else 1) != slots:
++            raise SystemExit(f"{args.reading} was not read from a run with {slots} codes an iteration")
+         other = np.repeat([str(n) not in challenges for n in read["names"]], np.diff(read["starts"]))
+-        follow = torch.from_numpy(followers(read["chosen"][:, other].reshape(-1, steps).astype(np.int64), len(book.codes))).to(chosen.device)
+-        guessed = torch.stack([follow[s][chosen[:, 0]] for s in range(steps)], 1)
+-        with torch.no_grad(), torch.autocast("cuda", enabled=False):
+-            codes = torch.nn.functional.normalize(book.codes.float(), dim=-1)
+-            row = lambda c: codes[c] if at_once else torch.nn.functional.rms_norm(codes[c] @ book.write.float(), (book.width,))  # noqa: E731
+-            if (row(chosen) - passed[:, 1:]).abs().max() > 1e-3:
+-                raise RuntimeError("the codes written again are not what the programmer passed on")
+-            told = torch.cat((passed[:, :1], row(guessed)), 1)
+-        r, l, *_ = answered({i: told[a:b] for i, (a, b) in enumerate(zip(cuts[:-1], cuts[1:]))})
+-        result["told by code 1"] = {"right %": share(r), "loss": round(float(l.mean()), 4), "of those right before, still right %": share(r[right == 1]) if right.any() else None,
+-                                    "later codes guessed right %": round(100 * float((guessed[:, 1:] == chosen[:, 1:]).float().mean()), 1)}
+-        print("told by code 1", result["told by code 1"], flush=True)
++        others = read["chosen"][:, other].reshape(-1, steps).astype(np.int64)
++
++        def guessed_by(name, by, word):
++            """by: place -> the place whose code tells the code there; a place that tells itself keeps the task's own code."""
++            guessed = chosen.clone()
++            for first in sorted(set(by)):
++                told_here = [s for s in range(steps) if by[s] == first and s != first]
++                if told_here:
++                    follow = torch.from_numpy(followers(others[:, [first, *told_here]], len(book.codes))).to(chosen.device)
++                    guessed[:, told_here] = torch.stack([row[chosen[:, first]] for row in follow[1:]], 1)
++            with torch.no_grad(), torch.autocast("cuda", enabled=False):
++                codes = torch.nn.functional.normalize(book.codes.float(), dim=-1)
++                row = lambda c: codes[c] if apart else torch.nn.functional.rms_norm(codes[c] @ book.write.float(), (book.width,))  # noqa: E731
++                if (row(chosen) - passed[:, 1:]).abs().max() > 1e-3:
++                    raise RuntimeError("the codes written again are not what the programmer passed on")
++                told = torch.cat((passed[:, :1], row(guessed)), 1)
++            r, l, *_ = answered({i: told[a:b] for i, (a, b) in enumerate(zip(cuts[:-1], cuts[1:]))})
++            asked = [s for s in range(steps) if by[s] != s]
++            result[name] = {"right %": share(r), "loss": round(float(l.mean()), 4), "of those right before, still right %": share(r[right == 1]) if right.any() else None,
++                            word: round(100 * float((guessed[:, asked] == chosen[:, asked]).float().mean()), 1)}
++            print(name, result[name], flush=True)
++        if slots == 1:
++            guessed_by("told by code 1", [0] * steps, "later codes guessed right %")
++        else:
++            guessed_by("told by the codes of iteration 1", [s % slots for s in range(steps)], "later codes guessed right %")
++            guessed_by("slots 2.. told by slot 1", [s - s % slots for s in range(steps)], "their codes guessed right %")
+     if chosen is not None:
+         model = model.bfloat16()
+         half = answered(autocast=False)
+--- a/scripts/arc/mdl_primitives.py
++++ b/scripts/arc/mdl_primitives.py
+@@ -38,6 +38,11 @@
+                    the other flip); "never right by two steps" leaves them out. The asked pair is never among the demonstrations. "strictly" leaves out
+                    changed answers that were met in training as above.
+ 
++Several codes an iteration (MDLARC_NEO_PROGRAM_CODES=n): "code 1" is the n codes of iteration 1, what one code is to a run with one. "Its code first" puts the n
++fixed codes of the operation's iteration 1 there, "its last code last" replaces those of the last iteration, and the edit replaces the codes of a whole iteration.
++The edit is asked besides with the code of one slot alone replaced, by the operation's code of the same slot: these answers stand under "one slot alone", take
++n times as many questions, and the slot is chosen on the other half of the tasks like the place. The operations alone are also counted slot by slot.
++
+ All intervals draw the tasks again. A run whose copy has no output_rules.py or spliced_programs.py gets them from --rules. Compare runs with the same
+ --tokens: on a GPU the answers are rounded to 16 bits, and with other batches about 1 in 100 plain answers changes.
+ 
+@@ -186,6 +191,8 @@
+         self.common, self.model, self.most, self.gpu, self.batches, self.run = common, model, most, gpu, mdl_model.batches, mdl_model.forward
+         self.sequence, self.book, self.steps, self.size = mdl_model.sequence, program.entries, program.steps, program.size
+         self.at_once = getattr(program, "at_once", 0)                                                         # the older copies always read step by step
++        self.slots = getattr(program, "slots", 1)                                                             # codes an iteration; `steps` counts all codes, those of an iteration side by side
++        self.iterations = self.steps // self.slots
+         self.write, self.blank, self.width = program.write.detach().float().cpu(), program.blank.detach().float().cpu(), program.width
+         self.codes = F.normalize(program.codes.detach().float(), dim=-1).cpu() if self.book else None
+         self.centre = program.centre.detach().float().cpu()
+@@ -206,7 +213,10 @@
+         the blank, then a row for every iteration."""
+         import torch
+         import torch.nn.functional as F
+-        rows = torch.einsum("psc,scw->pw", values, self.write)[:, None].expand(-1, self.at_once, -1) if self.at_once else values @ self.write
++        if self.slots > 1:
++            rows = torch.einsum("ptkc,kcw->ptw", values.unflatten(1, (-1, self.slots)), self.write)
++        else:
++            rows = torch.einsum("psc,scw->pw", values, self.write)[:, None].expand(-1, self.at_once, -1) if self.at_once else values @ self.write
+         return F.rms_norm(torch.cat([self.blank.expand(len(values), 1, -1), rows], 1), (self.width,))
+ 
+     def forward(self, batch: list, programs=None) -> tuple:
+@@ -241,7 +251,7 @@
+                     values = self.codes[chosen]
+                 else:
+                     chosen, values = None, F.normalize(wrote["code_raw"].float().cpu() - self.centre, dim=-1)
+-                if len(passed) != ends[-1] or passed.shape != (ends[-1], 1 + (self.at_once or self.steps), self.width) or float((self.reads(values) - passed).abs().max()) > 1e-3:
++                if len(passed) != ends[-1] or passed.shape != (ends[-1], 1 + (self.at_once or self.iterations), self.width) or float((self.reads(values) - passed).abs().max()) > 1e-3:
+                     raise SystemExit("the programs of this run are not put together the way this script does it (Program.forward); it cannot replace a code in them")
+                 if number % 16 == 0:                                         # the same programs handed back have to change nothing
+                     self.asked_twice += len(batch)
+@@ -306,9 +316,16 @@
+                          "questions": sum(o[0] == kind for o, *_ in self.answered)}
+             if self.net.book:
+                 asked = sorted({o for o, *_ in self.answered if o[0] == kind})
+-                ones = [np.bincount(np.concatenate([v["chosen"][:, 0] for (p, *_), v in self.answered.items() if p == o])) for o in asked]
+-                out[kind] |= {"an operation's share on its commonest code 1 %": mean([n.max() / n.sum() for n in ones]),
+-                              "different commonest codes 1": len({int(n.argmax()) for n in ones}), "operations": len(ones)}
++                firsts = [np.concatenate([v["chosen"][:, :self.net.slots] for (p, *_), v in self.answered.items() if p == o]) for o in asked]
++
++                def commonest(columns):
++                    """(the share of the pairs whose code 1 is the operation's commonest, how many different commonest there are); columns: the slots that count"""
++                    found = [np.unique(codes[:, columns], axis=0, return_counts=True) for codes in firsts]
++                    return mean([n.max() / n.sum() for _, n in found]), len({tuple(codes[n.argmax()]) for codes, n in found})
++                whole, each = commonest(slice(None)), [commonest([slot]) for slot in range(self.net.slots)]
++                out[kind] |= {"an operation's share on its commonest code 1 %": whole[0], "different commonest codes 1": whole[1], "operations": len(firsts)}
++                if self.net.slots > 1:
++                    out[kind] |= {"the same slot by slot, share %": [share for share, _ in each], "the same slot by slot, different ones": [different for _, different in each]}
+         return out
+ 
+ 
+@@ -362,8 +379,8 @@
+                 ask(one_more, z, o, "another operation's code first", first(reads, another[1]))
+                 ask(one_more, z, o, "another operation's codes beside", beside(reads, another))
+             for name, k in (("its last code last", 1), ("its last 2 codes last", 2)):
+-                if k < net.steps:
+-                    places = list(range(net.steps - k, net.steps))
++                if k < net.iterations:
++                    places = list(range(net.steps - k * net.slots, net.steps))
+                     ask(pairs, z, o, name, net.reads(replaced(written["values"], places, code[places])))
+             ask([dict(p, output=do(o, p["output"])) for p in pairs], z, o, "the changed task's own program")
+     fits = [q for q in todo if "program" not in q or len(q["program"]) == q["pairs"]]                         # a sequence that is too long loses its last pairs
+@@ -389,6 +406,18 @@
+     return out, rows
+ 
+ 
++def ways_to_edit(iterations: int, slots: int) -> list:
++    """[(the place by name, the codes of the task's program that are replaced, which of the operation's codes go there by name, and by number)]: the codes of a whole
++    iteration, by those of iteration 1 and of the same iteration, and with several codes an iteration the code of each slot alone in the same two ways."""
++    out = []
++    for t in range(iterations):
++        for source in sorted({0, t}):
++            name = "code of the same place" if source else "code 1"
++            out.append((t + 1 if slots == 1 else str(t + 1), [t * slots + k for k in range(slots)], name, [source * slots + k for k in range(slots)]))
++            out += [(f"{t + 1}, slot {k + 1}", [t * slots + k], name, [source * slots + k]) for k in range(slots) if slots > 1]
++    return out
++
++
+ def edit(net, alone, own: dict, edits: dict, many: int, most: int, rules, spliced) -> tuple:
+     """See the top. edits: task -> {"op", "from_input", "own", "new"} of mdl_edit_list.py. Returns the result and a row for every question and program."""
+     do, questions, todo, met = rules.carried_out, [], [], {}
+@@ -411,11 +440,12 @@
+             changed, third = do(o, before), next((p for p in others if do(p, before) != do(o, before)), None)
+             met[task, grids, number, o] = met_all_the_same(task, [p["input"] for p in q["shown"]] + [x], y, changed, rules, spliced)
+             for name, put, goal in (("its last step changed", o, changed), ("added behind it", o, do(o, y)), ("wrong code, last step changed", third, changed)):
+-                for place, source in ((place, source) for place in range(net.steps) for source in sorted({0, place}) if put):
+-                    key = task, grids, number, o, "code of the same place" if source else "code 1", place + 1
+-                    program = net.reads(replaced(written["values"], [place], alone.table[put, side][[source]]))
++                for where, places, source, sources in ways_to_edit(net.iterations, net.slots) if put else ():
++                    key = task, grids, number, o, source, where
++                    program = net.reads(replaced(written["values"], places, alone.table[put, side][sources]))
+                     by_luck = put != o and goal in (do(put, y), do(last, do(put, before)))                    # behind or before the last step the wrong operation gives the right answer
+-                    todo.append(net.question(q["shown"], x, goal, key=key, name=name, by_luck=by_luck, program=program))
++                    alone_in = ", one slot alone" if len(places) < net.slots else ""
++                    todo.append(net.question(q["shown"], x, goal, key=key, name=name + alone_in, by_luck=by_luck, program=program))
+     answers, rows, by_place = collections.defaultdict(dict), [], collections.defaultdict(lambda: collections.defaultdict(list))
+     for q, right, _ in net.answers(todo):
+         task, grids, number, o, source, place = q["key"]
+@@ -507,7 +537,7 @@
+     alone = Alone(net, own, unseen, spliced, dict(zip(KINDS, args.shown)))
+     tasks = [task for task in sorted(own) if len(own[task]) >= 2 and sum(tokens(p[k]) for p in own[task] for k in ("input", "output")) <= args.task_tokens]
+     random.Random(0).shuffle(tasks)
+-    form = "every iteration reads all codes at once, so a code has no place of its own and the operation's code first is the sum of its codes" if net.at_once else "iteration t reads code t"
++    form = "every iteration reads all codes at once, so a code has no place of its own and the operation's code first is the sum of its codes" if net.at_once else "iteration t reads code t" if net.slots == 1 else f"iteration t reads the {net.slots} codes of iteration t"
+     out = {"checkpoint": str(args.checkpoint), "epoch": checkpoint.get("epoch"), "program": f"{net.steps} {'codes out of ' + str(net.book) if net.book else 'free vectors'}; {form}",
+            "trained with": {"output rules": checkpoint.get("output_rules"), "spliced programs": checkpoint.get("spliced")}, "never met holds for": never_met_holds_for(checkpoint),
+            "unseen pairs made with the generators": lists["made with the generators"], "asked in": "one view, upright, the task's own colours", "the operations alone": alone.report()}
+--- a/scripts/arc/mdl_one_code.py
++++ b/scripts/arc/mdl_one_code.py
+@@ -13,6 +13,10 @@
+   ordinary tasks   The programs ARC training tasks write for their own pairs, which show no operation. Where such a pair has the code of an exchange: are the
+                    exchange's two colours those its output puts on the grid? "dealt": the same codes given to other tasks that write one, 300 times.
+ 
++Several codes an iteration (MDLARC_NEO_PROGRAM_CODES=n): what one code is to a run with one, all n codes of an iteration are here. They stand under "iteration t", are put in
++together, and "chosen" is chosen among whole iterations. Every code is besides asked for alone: place 3.2 is slot 2 of iteration 3, and these answers stand under "one slot alone".
++"one kind of code" looks for a code in its own slot of every iteration, since each slot reads the codebook with a matrix of its own, and for the n codes of an iteration side by side.
++
+     <the run's MDLARC_NEO_...> <venv>/bin/python scripts/arc/mdl_one_code.py --code <copy>/src --rules <src with spliced_programs.py> --checkpoint <run>.pt --assets <run>/assets --out x.json
+ """
+ from __future__ import annotations
+@@ -48,20 +52,66 @@
+     return out
+ 
+ 
+-def about_codes(table: dict, steps: int) -> dict:
++def one_slot(places: tuple, slots: int) -> bool:
++    """Whether these are places of one slot only, where an iteration has several."""
++    return slots > 1 and len({p % slots for p in places}) == 1
++
++
++def name_of(places: tuple, slots: int) -> str:
++    """One code an iteration: "3", "3 and 4". Several: "3.2" for slot 2 of iteration 3, "iteration 3" and "iterations 3 and 4" for all codes of them."""
++    if slots == 1:
++        return " and ".join(str(p + 1) for p in places)
++    if one_slot(places, slots):
++        return " and ".join(f"{p // slots + 1}.{p % slots + 1}" for p in places)
++    iterations = sorted({p // slots + 1 for p in places})
++    return f"iteration{'s' if len(iterations) > 1 else ''} {' and '.join(map(str, iterations))}"
++
++
++def heading(places: tuple, slots: int) -> str:
++    return f"place {name_of(places, slots)}" if slots == 1 or one_slot(places, slots) else name_of(places, slots)
++
++
++def units(steps: int, slots: int) -> list:
++    """The places that are looked at as one: every place, and with several codes an iteration all places of every iteration."""
++    return [(t,) for t in range(steps)] + ([tuple(range(t, t + slots)) for t in range(0, steps, slots)] if slots > 1 else [])
++
++
++def about_iterations(alone, table: dict, kind: str, steps: int, slots: int) -> dict:
++    """about_codes for all codes of an iteration together: an operation has them for its own when no other has the same n."""
++    out = {}
++    for places in units(steps, slots)[steps:]:
++        at = list(places)
++        n = collections.Counter(tuple(codes[p] for p in at) for codes, _ in table.values())
++        share = {o: float((np.concatenate([v["chosen"] for (p, *_), v in alone.answered.items() if p == o])[:, at] == np.array(codes)[at]).all(1).mean()) for o, (codes, _) in table.items()}
++        own = [o for o, (codes, _) in table.items() if n[tuple(codes[p] for p in at)] == 1]
++        out[heading(places, slots)] = {"operations": len(table), "with codes no other has": len(own), "of these, written by at least 90% of the pairs": sum(share[o] >= 0.9 for o in own),
++                                       "mean share of the pairs %": round(100 * float(np.mean(list(share.values()))), 1)}
++    return out
++
++
++def about_codes(table: dict, steps: int, slots: int = 1) -> dict:
+     out = {}
+     for t in range(steps):
+         n = collections.Counter(codes[t] for codes, _ in table.values())
+         own = [o for o, (codes, _) in table.items() if n[codes[t]] == 1]
+-        out[f"place {t + 1}"] = {"operations": len(table), "with a code no other has": len(own), "of these, written by at least 90% of the pairs": sum(table[o][1][t] >= 0.9 for o in own),
++        out[heading((t,), slots)] = {"operations": len(table), "with a code no other has": len(own), "of these, written by at least 90% of the pairs": sum(table[o][1][t] >= 0.9 for o in own),
+                                  "mean share of the pairs %": round(100 * float(np.mean([share[t] for _, share in table.values()])), 1)}
+     return out
+ 
+ 
+-def place_sets(tables: dict, steps: int) -> list:
+-    """Every single place, and two neighbours where at least nine in ten operations have the same code twice."""
++def found_again(code, places: tuple, slots: int) -> list:
++    """Everywhere the code of the place stands in the program. A code is read by the matrix of its slot, so with several codes an iteration it is looked for in its own slot of
++    every iteration, and all codes of an iteration as they stand, side by side."""
++    first = [p % slots for p in places]
++    return [i + k for i in range(0, len(code), slots) if bool((code[[i + k for k in first]] == code[list(places)]).all()) for k in first]
++
++
++def place_sets(tables: dict, steps: int, slots: int = 1) -> list:
++    """Every single place, and two neighbours where at least eight in ten operations have the same code twice. With several codes an iteration also all places of an iteration,
++    and neighbours are two iterations: one slot of both, or all slots of both."""
+     every = [codes for table in tables.values() for codes, _ in table.values()]
+-    return [(t,) for t in range(steps)] + [(t, t + 1) for t in range(steps - 1) if every and np.mean([c[t] == c[t + 1] for c in every if len(c) == steps]) >= 0.8]
++    twice = lambda places: every and np.mean([all(c[p] == c[p + slots] for p in places) for c in every if len(c) == steps]) >= 0.8  # noqa: E731
++    return units(steps, slots) + [places + tuple(p + slots for p in places) for places in units(steps, slots) if places[-1] + slots < steps and twice(places)]
+ 
+ 
+ def put_in(net, alone, sets: list, own: dict, unseen: dict, tasks: list, rules, spliced) -> dict:
+@@ -90,10 +140,10 @@
+                 todo.append(net.question(more, x, zz, key=(task, number, o, name, places, "the other's answer"), program=program))     # noqa: B023
+             ask("all its own", None, code)
+             ask("all the other's", None, wrong)
+-            for t in range(net.steps if net.book else 0):                    # one KIND of code: wherever the code of place t + 1 stands in the operation's program
+-                there = [i for i in range(net.steps) if bool((code[i] == code[t]).all())]
+-                ask("the other's code of the place, wherever its own stands", (t,), P.replaced(code[None], there, [wrong[t]] * len(there))[0])
+-                ask("all the other's, but its own code of the place there", (t,), P.replaced(wrong[None], there, [code[t]] * len(there))[0])
++            for places in units(net.steps, net.slots) if net.book else []:   # one KIND of code: wherever the code of the place stands in the operation's program
++                at, there = list(places), found_again(code, places, net.slots)
++                ask("the other's code of the place, wherever its own stands", places, P.replaced(code[None], there, [*wrong[at]] * (len(there) // len(at)))[0])
++                ask("all the other's, but its own code of the place there", places, P.replaced(wrong[None], there, [*code[at]] * (len(there) // len(at)))[0])
+             for places in sets:
+                 ask("the other's codes at", places, P.replaced(code[None], list(places), wrong[list(places)])[0])
+                 ask("its own codes only at", places, P.replaced(wrong[None], list(places), code[list(places)])[0])
+@@ -106,33 +156,36 @@
+         for kind in P.KINDS:
+             of = lambda name, places, whose: answers.get((group, kind, name, places, whose), {})  # noqa: E731, B023
+             row = {f"{name}: {whose}": P.share_right(of(name, None, whose)) for name in ("all its own", "all the other's") for whose in ("its own answer", "the other's answer")}
+-            chosen, chosen_kind = collections.defaultdict(dict), collections.defaultdict(dict)
+-            by_place = {name: {" and ".join(str(p + 1) for p in places): {whose: P.share_right(of(name, places, whose)) for whose in ("its own answer", "the other's answer")} for places in sets}
++            by_place = {name: {name_of(places, net.slots): {whose: P.share_right(of(name, places, whose)) for whose in ("its own answer", "the other's answer")} for places in sets}
+                         for name in ("the other's codes at", "its own codes only at")}
+-            kinds = {name: {f"place {t + 1}": {whose: P.share_right(of(name, (t,), whose)) for whose in ("its own answer", "the other's answer")} for t in range(net.steps)}
++            every = units(net.steps, net.slots)
++            kinds = {name: {heading(places, net.slots): {whose: P.share_right(of(name, places, whose)) for whose in ("its own answer", "the other's answer")} for places in every}
+                      for name in ("the other's code of the place, wherever its own stands", "all the other's, but its own code of the place there")} if net.book else {}
+-            for side in (False, True):
+-                on = lambda t, half: [r for (task, *_), r in of("the other's code of the place, wherever its own stands", (t,), "the other's answer").items() if P.half(task) == half]  # noqa: E731, B023
+-                there = [t for t in range(net.steps) if on(t, not side)]
+-                if there:
+-                    best = max(there, key=lambda t: np.mean(on(t, not side)))
+-                    kinds.setdefault("place chosen on the other half", {})[str(side)] = best + 1
+-                    for name in ("the other's code of the place, wherever its own stands", "all the other's, but its own code of the place there"):
+-                        for whose in ("its own answer", "the other's answer"):
+-                            chosen_kind[name, whose] |= {k: r for k, r in of(name, (best,), whose).items() if P.half(k[0]) == side}
+-            if kinds:
+-                kinds["chosen"] = {f"{name}: {whose}": P.share_right(v) for (name, whose), v in chosen_kind.items()}
+-            picked = {}
+-            for side in (False, True):                                           # the places, picked on the other half of the tasks
+-                on = lambda places, half: [r for (task, *_), r in of("the other's codes at", places, "the other's answer").items() if P.half(task) == half]  # noqa: E731, B023
+-                there = [s for s in sets if on(s, not side)]
+-                if there:
+-                    best = max(there, key=lambda s: np.mean(on(s, not side)))
+-                    picked[str(side)] = [p + 1 for p in best]
+-                    for name in by_place:
+-                        for whose in ("its own answer", "the other's answer"):
+-                            chosen[name, whose] |= {k: r for k, r in of(name, best, whose).items() if P.half(k[0]) == side}
+-            out[f"{group}, {kind}"] = row | {"places chosen on the other half": picked, "chosen": {f"{name} these: {whose}": P.share_right(v) for (name, whose), v in chosen.items()}, "by place": by_place, "one kind of code": kinds}
++            for apart, alone_in_slot in (("", False), ("one slot alone, ", True)) if net.slots > 1 else (("", False),):
++                chosen, chosen_kind = collections.defaultdict(dict), collections.defaultdict(dict)
++                for side in (False, True):
++                    on = lambda places, half: [r for (task, *_), r in of("the other's code of the place, wherever its own stands", places, "the other's answer").items() if P.half(task) == half]  # noqa: E731, B023
++                    there = [s for s in every if one_slot(s, net.slots) == alone_in_slot and on(s, not side)]
++                    if there:
++                        best = max(there, key=lambda s: np.mean(on(s, not side)))
++                        kinds.setdefault(f"{apart}place chosen on the other half", {})[str(side)] = best[0] + 1 if net.slots == 1 else name_of(best, net.slots)
++                        for name in ("the other's code of the place, wherever its own stands", "all the other's, but its own code of the place there"):
++                            for whose in ("its own answer", "the other's answer"):
++                                chosen_kind[name, whose] |= {k: r for k, r in of(name, best, whose).items() if P.half(k[0]) == side}
++                if kinds:
++                    kinds[f"{apart}chosen"] = {f"{name}: {whose}": P.share_right(v) for (name, whose), v in chosen_kind.items()}
++                picked = {}
++                for side in (False, True):                                       # the places, picked on the other half of the tasks
++                    on = lambda places, half: [r for (task, *_), r in of("the other's codes at", places, "the other's answer").items() if P.half(task) == half]  # noqa: E731, B023
++                    there = [s for s in sets if one_slot(s, net.slots) == alone_in_slot and on(s, not side)]
++                    if there:
++                        best = max(there, key=lambda s: np.mean(on(s, not side)))
++                        picked[str(side)] = [p + 1 for p in best] if net.slots == 1 else name_of(best, net.slots)
++                        for name in by_place:
++                            for whose in ("its own answer", "the other's answer"):
++                                chosen[name, whose] |= {k: r for k, r in of(name, best, whose).items() if P.half(k[0]) == side}
++                row |= {f"{apart}places chosen on the other half": picked, f"{apart}chosen": {f"{name} these: {whose}": P.share_right(v) for (name, whose), v in chosen.items()}}
++            out[f"{group}, {kind}"] = row | {"by place": by_place, "one kind of code": kinds}
+     return {"the plain answer": P.share_right({q["key"]: right for q, right, _ in plain})} | out
+ 
+ 
+@@ -150,19 +203,20 @@
+     wrote = {q["key"]: w["chosen"] for q, _, w in net.answers(asked)}
+     mean = lambda by: round(100 * float(np.mean([np.mean(v) for v in by.values()])), 1) if by else None  # noqa: E731   tasks weigh the same
+     out = {"tasks": len(wrote)}
+-    for place in range(net.steps):
+-        n = collections.Counter(codes[place] for codes, _ in table.values())
+-        exchange = {codes[place]: frozenset(o[1:]) for o, (codes, _) in table.items() if n[codes[place]] == 1}
++    for places in units(net.steps, net.slots):
++        at = lambda codes: tuple(int(codes[p]) for p in places)  # noqa: E731, B023   the code of a place, or all codes of an iteration
++        n = collections.Counter(at(codes) for codes, _ in table.values())
++        exchange = {at(codes): frozenset(o[1:]) for o, (codes, _) in table.items() if n[at(codes)] == 1}
+         rows = collections.defaultdict(list)
+         for t, chosen in wrote.items():
+-            for code, pair in zip(chosen[:, place].tolist(), own[t][:-1]):
++            for code, pair in zip(map(at, chosen), own[t][:-1]):
+                 if code in exchange:
+                     rows[t].append((exchange[code], put_on_the_grid(pair)))
+         names, rng = sorted(rows), np.random.default_rng(0)
+         dealt = [mean({t: [rows[u][i % len(rows[u])][0] == s for i, (_, s) in enumerate(rows[t])] for t, u in zip(names, rng.permutation(names))}) for _ in range(300)] if names else [0]
+-        two = {t: [codes == s for codes, s in ((exchange.get(c), put_on_the_grid(p)) for c, p in zip(w[:, place].tolist(), own[t][:-1])) if len(s) == 2 and s in exchange.values()] for t, w in wrote.items()}
++        two = {t: [codes == s for codes, s in ((exchange.get(c), put_on_the_grid(p)) for c, p in zip(map(at, w), own[t][:-1])) if len(s) == 2 and s in exchange.values()] for t, w in wrote.items()}
+         two = {t: v for t, v in two.items() if v}
+-        out[f"place {place + 1}"] = {"exchanges with a code of their own": len(exchange), "tasks that write one": len(rows), "its two colours are exactly those of the output %": mean({t: [a == s for a, s in v] for t, v in rows.items()}),
++        out[heading(places, net.slots)] = {"exchanges with a code of their own": len(exchange), "tasks that write one": len(rows), "its two colours are exactly those of the output %": mean({t: [a == s for a, s in v] for t, v in rows.items()}),
+                                      "both are among them %": mean({t: [a <= s for a, s in v] for t, v in rows.items()}), "exactly, dealt %": round(float(np.mean(dealt)), 1), "exactly, dealt, 97.5%": round(float(np.percentile(dealt, 97.5)), 1),
+                                      "tasks whose output has exactly two such colours": len(two), "of these, that write the exchange's code %": mean(two)}
+     return out
+@@ -192,12 +246,13 @@
+     net, own, unseen = P.Network(common, model, args.tokens, True), lists["own"], lists["unseen"]
+     alone = P.Alone(net, own, unseen, spliced, dict(zip(P.KINDS, args.shown)))
+     tables = {kind: codes_of(alone, kind, net.steps) for kind in P.KINDS} if net.book else {}
+-    sets = place_sets(tables, net.steps) if net.book else [(t,) for t in range(net.steps)]
++    sets = place_sets(tables, net.steps, net.slots)
+     tasks = [t for t in sorted(own) if len(own[t]) >= 2 and sum(tokens(p[k]) for p in own[t] for k in ("input", "output")) <= args.task_tokens]
+     random.Random(0).shuffle(tasks)
+     out = {"checkpoint": str(args.checkpoint), "epoch": checkpoint.get("epoch"), "trained with": {"output rules": checkpoint.get("output_rules"), "spliced programs": checkpoint.get("spliced")},
+            "every iteration reads all codes": bool(net.at_once), "never met holds for": P.never_met_holds_for(checkpoint), "the operations alone": alone.report(),
+-           "the codes": {kind: about_codes(table, net.steps) for kind, table in tables.items()}, "put in": put_in(net, alone, sets, own, unseen, sorted(tasks[: args.tasks]), rules, spliced)}
++           **({"codes an iteration": net.slots} if net.slots > 1 else {}),
++           "the codes": {kind: about_codes(table, net.steps, net.slots) | about_iterations(alone, table, kind, net.steps, net.slots) for kind, table in tables.items()}, "put in": put_in(net, alone, sets, own, unseen, sorted(tasks[: args.tasks]), rules, spliced)}
+     if net.book:
+         out["ordinary tasks"] = ordinary(net, tables["exchange"], own)
+         out["the programs"] = {" ".join(map(str, o)): codes for table in tables.values() for o, (codes, _) in table.items()}
+--- a/scripts/arc/external/mdlarc_neo_program_run.sh
++++ b/scripts/arc/external/mdlarc_neo_program_run.sh
+@@ -1,7 +1,7 @@
+ #!/bin/bash
+-# mdlarc_neo_program_run.sh <name> <GPU 0-3> <setting: base|rearc> <program: codes|vectors> [codebook entries] [code dimensions] [codes a step] [epochs] [skip evals 0|1] [batch] [accumulation] [training seed]
++# mdlarc_neo_program_run.sh <name> <GPU 0-3> <setting: base|rearc> <program: codes|vectors> [codebook entries] [code dimensions] [programs a pair] [epochs] [skip evals 0|1] [batch] [accumulation] [training seed]
+ # One training and evaluation of NEO on ARC (docs/reports/2026-12-23-neo-on-arc-design.md) in the modified copy mdlARC_neo_program:
+-# a demonstration pair is read alone, its end state is written as a program of one code (or of <codes a step>) for each of the six
++# a demonstration pair is read alone, its end state is written as a program of one code (or of PROGRAM_CODES, below) for each of the six
+ # loop iterations, and the test side reads the code of its iteration and nothing else of the demonstrations.
+ #   base    the RE-ARC-free author setting (specs/data_squeeze/arc1_d384x6.json): 907 tasks with answers and the demonstrations of
+ #           the 400 evaluation tasks; the run it is compared with is neo_once_base
+@@ -11,8 +11,8 @@
+ # decodes 2 views instead of 80 and BESIDE=1 lets the run start beside another one, both for a short test of the whole chain only; SOURCE names another copy of the code. The run is refused when the GPU has less memory free than it
+ # will need: 55 GiB (base) or 44 GiB (rearc) to train, scaled with the batch, and 57 GiB to decode 80 views (the comparison runs peaked at 53.5 and
+ # 52.9 GiB there), whichever is more. PROGRAM_WRITE=executed takes a quarter more to train.
+-# More than one code a step: each of the pair's last <codes a step> tokens writes a program of its own, and the run it is compared with
+-# is neo_once_tail<codes a step>_base.
++# More than one program a pair: each of the pair's last <programs a pair> tokens writes one, and the run it is compared with is
++# neo_once_tail<programs a pair>_base.
+ # OUTPUT_RULES=0.25 in the environment puts one more operation, a turn or an exchange of two colours, on all outputs of that share of the
+ # training sequences (src/output_rules.py); 0 unless set, and with base only for now. The switches of the run are written to specs/neo/<name>.environment.json.
+ # Other forms of the program, with SOURCE=mdlARC_neo_next and named in the environment (src/common.py says what they mean):
+@@ -24,7 +24,11 @@
+ #   PROGRAM_WRITE=executed              the codes so far are run on the pair itself, and the next one reads the output tokens they do not give yet
+ #   PROGRAM_WRITE=executed PROGRAM_LEFT=random   the control: as many output tokens, drawn at random and without the run's own answer
+ #   PROGRAM_SLOTS=16 and PROGRAM_WRITE_LOOPS=6   how many of those tokens a code reads, and how many iterations each run on the pair has
++# and with SOURCE=mdlARC_neo_slots:
++#   PROGRAM_CODES=2                     every iteration reads 2 codes of the one codebook, each written by the matrix of its slot, added up. The name has to contain
++#                                       slots2 (and with PROGRAM_CODES unset it must not contain "slots"). Not to be mixed up with PROGRAM_SLOTS above.
+ set -e
++unset ${!MDLARC_NEO_@}      # a switch left over in the calling shell would pass every check below and train something the name does not say; the switches of a run are set at the end
+ [ "$2" -ge 0 ] && [ "$2" -le 3 ] || { echo "GPU 0 to 3 only"; exit 1; }
+ [ "$3" = base ] || [ "$3" = rearc ] || { echo "setting base or rearc"; exit 1; }
+ [ "$4" = codes ] || [ "$4" = vectors ] || { echo "program codes or vectors"; exit 1; }
+@@ -42,13 +46,20 @@
+ else [ -z "$PROGRAM_PAST" ] || { echo "PROGRAM_PAST is set, but the name $1 does not say past"; exit 1; }; fi
+ if [[ $1 == *_bank* ]]; then [[ ${BANK:-0} =~ ^[1-9][0-9]*$ ]] || { echo "$1 is named for the bank, but BANK is not a number of questions a batch"; exit 1; }
+ else [ -z "$BANK" ] || { echo "BANK is set, but the name $1 does not say bank"; exit 1; }; fi
++if [ -n "$PROGRAM_CODES" ]; then
++  [[ $PROGRAM_CODES =~ ^[1-9][0-9]*$ ]] || { echo "PROGRAM_CODES is a number of codes an iteration, not '$PROGRAM_CODES'"; exit 1; }
++  [[ $1 =~ slots([0-9]+) && ${BASH_REMATCH[1]} = "$PROGRAM_CODES" && ${1/slots$PROGRAM_CODES/} != *slots* ]] || { echo "PROGRAM_CODES=$PROGRAM_CODES is set, but the name $1 does not say slots$PROGRAM_CODES"; exit 1; }
++else [[ $1 != *slots* ]] || { echo "$1 is named for several codes an iteration, but PROGRAM_CODES is not set"; exit 1; }; fi
++if [ "${PROGRAM_CODES:-1}" != 1 ]; then
++  [ "${PROGRAM_READ:-step}" = step ] && [ "${PROGRAM_WRITE:-end}" = end ] && [ -z "$PROGRAM_PAST" ] && [ "${7:-1}" = 1 ] || { echo "PROGRAM_CODES=$PROGRAM_CODES needs PROGRAM_READ=step, PROGRAM_WRITE=end, no PROGRAM_PAST and 1 as <programs a pair>"; exit 1; }
++fi
+ RULES=${OUTPUT_RULES:-0}; C=$E/${SOURCE:-mdlARC_neo_program}
+ [[ $RULES =~ ^(0(\.[0-9]+)?|1(\.0+)?|\.[0-9]+)$ ]] || { echo "OUTPUT_RULES is a share between 0 and 1, not '$RULES'"; exit 1; }
+ if [[ $RULES =~ [1-9] ]]; then
+   [ -f $C/src/output_rules.py ] || { echo "$C has no src/output_rules.py; OUTPUT_RULES=$RULES would do nothing"; exit 1; }
+   [ "$3" = base ] || { echo "OUTPUT_RULES with rearc is not ready: grids enlarged more one way than the other distort quarter turns and diagonal flips"; exit 1; }
+ fi
+-for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST SPLICED SPLICED_PLACE BANK; do
++for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK; do
+   [ -z "${!V}" ] || grep -q "MDLARC_NEO_$V\"" $C/src/common.py || { echo "$C does not know $V; it would do nothing"; exit 1; }
+ done
+ [ "$PROGRAM_WRITE" != executed ] || grep -q '"executed"' $C/src/common.py || { echo "$C does not know PROGRAM_WRITE=executed"; exit 1; }
+@@ -85,7 +96,7 @@
+ PY
+ cd $W
+ export MDLARC_NEO_CROSS_KEYS=end MDLARC_NEO_CROSS_TAIL=${7:-1} MDLARC_NEO_DEMO_READS=pair MDLARC_NEO_CODE=once MDLARC_NEO_PROGRAM=$4 MDLARC_NEO_BOOK_ENTRIES=${5:-512} MDLARC_NEO_BOOK_SIZE=${6:-32} MDLARC_NEO_OUTPUT_RULES=$RULES
+-for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST SPLICED SPLICED_PLACE BANK; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
++for V in PROGRAM_READ PROGRAM_LENGTH PROGRAM_WRITE PROGRAM_FEED PROGRAM_LEFT PROGRAM_SLOTS PROGRAM_WRITE_LOOPS PROGRAM_PAST PROGRAM_CODES SPLICED SPLICED_PLACE BANK; do [ -z "${!V}" ] || export MDLARC_NEO_$V=${!V}; done
+ $E/venv_mdl211/bin/python -c 'import json, os, sys; json.dump({k: v for k, v in sorted(os.environ.items()) if k.startswith("MDLARC_NEO_")}, open(sys.argv[1], "w"), indent=1)' specs/neo/$1.environment.json; echo >> specs/neo/$1.environment.json
+ MDLARC_RUNS_DIR=$R CUDA_VISIBLE_DEVICES=${U[$2]} nohup $E/venv_mdl211/bin/python launch_run.py --config specs/neo/$1.json > $R/$1.log 2>&1 &
+-echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} a step; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}${PROGRAM_LEFT:+, left $PROGRAM_LEFT}${PROGRAM_SLOTS:+, slots $PROGRAM_SLOTS}${PROGRAM_WRITE_LOOPS:+, write loops $PROGRAM_WRITE_LOOPS}${PROGRAM_PAST:+, past $PROGRAM_PAST}${SPLICED:+, spliced $SPLICED placed ${SPLICED_PLACE:-first}}${BANK:+, bank $BANK}) on GPU $2 pid $!"
++echo "$1 ($3; program of $4, ${5:-512} entries of ${6:-32} dimensions, ${7:-1} program$([ "${7:-1}" = 1 ] || echo s) a pair; output rules $RULES; read ${PROGRAM_READ:-step}, written ${PROGRAM_WRITE:-end}, fed ${PROGRAM_FEED:-code}, length ${PROGRAM_LENGTH:-0}${PROGRAM_LEFT:+, left $PROGRAM_LEFT}${PROGRAM_SLOTS:+, slots $PROGRAM_SLOTS}${PROGRAM_WRITE_LOOPS:+, write loops $PROGRAM_WRITE_LOOPS}${PROGRAM_PAST:+, past $PROGRAM_PAST}${PROGRAM_CODES:+, codes an iteration $PROGRAM_CODES}${SPLICED:+, spliced $SPLICED placed ${SPLICED_PLACE:-first}}${BANK:+, bank $BANK}) on GPU $2 pid $!"
+--- a/scripts/arc/external/mdlarc_neo_program_check.py
++++ b/scripts/arc/external/mdlarc_neo_program_check.py
+@@ -36,6 +36,15 @@
+      forward and the prompt pass of decoding, and is the cast model again afterwards
+  20. a vector that lies on the mean of the vectors gives a bounded gradient
+ and in 9. the compiled model takes batches of other shapes without compiling again
++Under MDLARC_NEO_PROGRAM_CODES=n above 1 the same holds, "code t" being the n codes of iteration t, and besides
++ 21. iteration t is given the sum of its own n codes, each through the matrix of its slot, worked out here by a plain loop; at the same seed slot 1, the
++     blank and the codebook start as with one code an iteration, and what an iteration reads starts at the same size
++ 22. another vector at one slot of one iteration moves what that iteration reads and nothing else, and no state before that iteration; two slots
++     that change codes read otherwise
++ 23. in a program put together from two readings (spliced_programs.py) the n codes of the operation's iteration 1 stand in iteration 1
++For every form but `executed`, before all that, in full precision on the CPU with SDPA in place of the varlen kernel (`cpu` as a second argument stops there):
++ 24. what the executor reads is what a plain loop over single pairs gives; dense, packed in two passes, packed and split, and a padded batch give the same
++     logits; decoding a padded batch token by token, with evaluate.py's own step, gives the logits of the full pass at every token
+ """
+ import contextlib
+ import copy
+@@ -46,6 +55,9 @@
+ import torch.nn.functional as F
+ 
+ CPU_ONLY = "cpu" in sys.argv[2:]
++torch.set_num_threads(min(torch.get_num_threads(), 8))
++if torch.cuda.is_available():
++    torch.cuda.set_per_process_memory_fraction(0.1)         # it runs beside a training
+ sys.path[:0] = [sys.argv[1], "/home/minjun_dev/toy-NEO/src"]
+ import common  # noqa: E402
+ import tinytransformer as tt  # noqa: E402
+@@ -57,6 +69,8 @@
+ 
+ assert (torch.cuda.is_available() or CPU_ONLY) and PROGRAM in ("vectors", "codes")
+ WITH_BOOK = PROGRAM == "codes"
++SLOTS = getattr(common, "PROGRAM_CODES", 1)                 # codes an iteration
++MORE = dict(slots=SLOTS) if SLOTS > 1 else {}
+ EXECUTED = PROGRAM_WRITE == "executed"
+ print("sequence format", GROUP_SEQUENCE_FORMAT)
+ NOISE = 0.1                                                 # bf16 kernels on different batch layouts round differently
+@@ -317,6 +331,119 @@
+     print(f"20. a vector on the mean: its gradient is {ratio:.0f} times that of the others")
+ 
+ 
++def by_segment(self, queries, keys, values, cu_seqlens_q, cu_seqlens_k, max_seqlen_q, max_seqlen_k, dropout_p, is_causal):
++    """The varlen kernel as one call of torch's own attention a segment."""
++    out, q_ends, k_ends = [], cu_seqlens_q.tolist(), cu_seqlens_k.tolist()
++    for a, b, c, d in zip(q_ends[:-1], q_ends[1:], k_ends[:-1], k_ends[1:]):
++        mask = torch.arange(d - c)[None] <= torch.arange(b - a)[:, None] + (d - c) - (b - a) if is_causal else None
++        q, k, v = (part.transpose(0, 1)[None] for part in (queries[a:b], keys[c:d], values[c:d]))
++        out.append(F.scaled_dot_product_attention(q, k, v, attn_mask=mask)[0].transpose(0, 1))
++    return torch.cat(out)
++
++
++def check_exact():
++    """24, see the top."""
++    import evaluate
++    from target_demo_attention import choose_kv_cache_kernel, split_prompt_cache
++    torch.manual_seed(11)
++    model = TinyTransformer(TinyTransformerConfig(**SETTING))
++    with torch.no_grad():
++        for name, p in model.named_parameters():
++            if p.dim() >= 1 and not name.startswith("program."):
++                p.add_(torch.randn_like(p) * 0.05)
++    program, at_once, iterations = model.program, model.program.at_once, 3
++    program.centre.copy_(0.05 * torch.randn(program.centre.shape))
++    if program.past is not None:
++        program.past.data.copy_(torch.randn(96, 96) * 96 ** -0.5)
++    model.eval()
++    kept = []
++    part_of = "finish" if PROGRAM_WRITE == "each" else "forward"
++
++    def noted(original, *a, **k):
++        kept.append(original(*a, **k))
++        return kept[-1]
++
++    def by_loop(raw):
++        """What the executor must be given for one pair (1 + iterations, width), and its codes, from its vectors (codes, size), one code at a time."""
++        out, picks = [program.blank / program.blank.square().mean().sqrt()], []
++        rows = [[] for _ in range(iterations)]
++        for place, vector in enumerate(raw - program.centre):
++            vector = vector / vector.norm()
++            if WITH_BOOK:
++                lengths = [float(code @ vector / code.norm()) for code in program.codes]
++                picks.append(lengths.index(max(lengths)))
++                vector = program.codes[picks[-1]] / program.codes[picks[-1]].norm()
++            for t in (range(iterations) if at_once else [place // SLOTS]):
++                rows[t].append(vector @ (program.write[place] if at_once else program.write[place % SLOTS] if SLOTS > 1 else program.write))
++        assert all(len(r) == (len(raw) if at_once else SLOTS) for r in rows)
++        return torch.stack(out + [sum(r) / sum(r).square().mean().sqrt() for r in rows]), picks
++
++    sizes, worst = [], dict(program=0.0, forms=0.0, batch=0.0, decode=0.0)
++    with torch.no_grad(), replaced(program, part_of, noted):
++        full, answers, prompts, alone_picks = [], [], [], []
++        for demos, target in TASKS:
++            tokens, sep, padded, packed = inputs(demos, target, "cpu")
++            reads, picks = [], []
++            for pair in demos:                              # each pair as the only demonstration of another question
++                kept.clear()
++                model(**inputs([pair], TASKS[1][1], "cpu")[2])
++                read, _, chosen, raw = kept[0]
++                got, codes = by_loop(raw[0])
++                assert not WITH_BOOK or chosen[0].tolist() == codes
++                worst["program"] = max(worst["program"], float((read[0] - got).abs().max()))
++                reads.append(got); picks.append(codes)
++            kept.clear()
++            dense = model(**padded)["logits"][0]
++            logits = {"dense": dense}
++            for form in ("full", "split"):
++                tt.CODE_PASSES = form
++                logits[form] = model(**packed)["logits"]
++            assert len(kept) == 3
++            for read, _, chosen, _ in kept:
++                worst["program"] = max(worst["program"], float((read - torch.stack(reads)).abs().max()))
++                assert not WITH_BOOK or chosen.tolist() == picks
++            outside = torch.tensor([0] + list(range(ends_of(tokens, sep)[-1] + 1, len(tokens))))
++            worst["forms"] = max(worst["forms"], *(float((logits[f] - dense)[outside].abs().max()) for f in ("full", "split")))
++            full.append(dense); prompts.append(tokens[: sep + 1].tolist()); answers.append(tokens[sep + 1:]); alone_picks += picks
++            sizes.append(len(tokens))
++        # a padded batch of the three
++        parts = [inputs(demos, target, "cpu") for demos, target in TASKS]
++        longest = max(sizes)
++        kept.clear()
++        out = model(input_ids=torch.stack([F.pad(p[0], (0, longest - len(p[0])), value=END_PAIR_TOKEN_ID) for p in parts]), example_ids=torch.zeros(3, dtype=torch.long),
++                    attention_mask=torch.stack([torch.arange(longest) < len(p[0]) for p in parts]), sep_indices=torch.tensor([p[1] for p in parts], dtype=torch.int32),
++                    positions_3d=torch.stack([F.pad(p[2]["positions_3d"][0], (0, 0, 0, longest - len(p[0]))) for p in parts]))["logits"]
++        assert not WITH_BOOK or kept[0][2].tolist() == alone_picks
++        worst["batch"] = max(float((row[: len(one)] - one).abs().max()) for row, one in zip(out, full))
++        # and decoding: the true tokens are fed one by one through evaluate.py's prompt pass, cache and step
++        many = max(map(len, answers))
++        kept.clear()
++        prompt = evaluate._prefill_prompts(model, prompts, [0] * 3, torch.device("cpu"), max_new_tokens=many, full_cache=False)
++        assert len(kept) == 1 and (not WITH_BOOK or kept[0][2].tolist() == alone_picks), "the prompt pass must write the programs of the full pass"
++        layers, demo_lengths, target_lengths = split_prompt_cache(list(prompt.outputs["past_key_values"]), prompt.prompt_attention_mask, prompt.prompt_demo_mask,
++                                                                  decode_slots=many + 1, cross=prompt.prompt_cross_mask)
++        cache = (layers, demo_lengths, target_lengths, choose_kv_cache_kernel(torch.device("cpu"), layers[0][0].dtype, 24, 2))
++        shared = dict(example_ids=prompt.example_ids, dihedral_ids=prompt.dihedral_ids, conditioning_embeds=prompt.conditioning_embeds, value_embeds=prompt.value_embeds)
++        logits, generated, step = prompt.outputs["logits"][:, -1:].clone(), torch.zeros((3, many), dtype=torch.long), torch.zeros(1, dtype=torch.long)
++        finished, state, done, compared = torch.zeros(3, dtype=torch.bool), prompt.initial_state.to(torch.int32).clone(), torch.zeros((), dtype=torch.bool), 0
++        for i in range(many):
++            for n, answer in enumerate(answers):
++                if i < len(answer):                         # the logits that choose token i of the answer
++                    worst["decode"] = max(worst["decode"], float((logits[n, 0] - full[n][len(prompts[n]) - 1 + i]).abs().max()))
++                    compared += 1
++            evaluate._split_decode_step(model, torch.tensor([int(a[i]) if i < len(a) else END_PAIR_TOKEN_ID for a in answers]), logits, generated, step, finished, state, cache, shared, done)
++        assert compared == sum(map(len, answers)) and len(kept) == 1
++    assert max(worst.values()) < 2e-3, worst
++    print(f"24. on the CPU in full precision: programs as a plain loop over single pairs writes them within {worst['program']:.0e}; dense, full and split forms within {worst['forms']:.0e}; "
++          f"a padded batch within {worst['batch']:.0e} of the tasks alone; {compared} tokens decoded one by one in a padded batch within {worst['decode']:.0e} of the full pass")
++
++
++if not EXECUTED and common.CROSS_TAIL == 1:
++    before = tt.MultiHeadSelfAttention._apply_varlen_flash_attention, tt.MultiHeadSelfAttention._has_selected_varlen_flash_attention, tt.TinyTransformer._has_varlen_flash_attention
++    tt.MultiHeadSelfAttention._apply_varlen_flash_attention = by_segment
++    tt.MultiHeadSelfAttention._has_selected_varlen_flash_attention = tt.TinyTransformer._has_varlen_flash_attention = lambda self: True
++    check_exact()
++    tt.MultiHeadSelfAttention._apply_varlen_flash_attention, tt.MultiHeadSelfAttention._has_selected_varlen_flash_attention, tt.TinyTransformer._has_varlen_flash_attention = before
+ if EXECUTED:
+     from target_demo_attention import attention_by_sdpa  # noqa: E402
+     kernel, tt.MultiHeadSelfAttention._apply_varlen_flash_attention = tt.MultiHeadSelfAttention._apply_varlen_flash_attention, lambda self, **k: attention_by_sdpa(**k)
+@@ -331,9 +458,10 @@
+ 
+ # 1. against the lab's VQ
+ torch.manual_seed(3)
+-part = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE)
+-part.centre.copy_(0.3 * torch.randn(3, BOOK_SIZE))
+-lab = VQ(BOOK_ENTRIES, BOOK_SIZE, num_tokens=3, stochastic=False, commitment_grad=True)
++PLACES = 3 * SLOTS                                          # codes of a program of three iterations
++part = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE, **MORE)
++part.centre.copy_(0.3 * torch.randn(PLACES, BOOK_SIZE))
++lab = VQ(BOOK_ENTRIES, BOOK_SIZE, num_tokens=PLACES, stochastic=False, commitment_grad=True)
+ lab.embedding.weight.data = part.codes.data.clone()
+ states = torch.randn(40, 96, requires_grad=True)
+ read, loss, chosen, raw = part(states)
+@@ -346,19 +474,33 @@
+ labs = torch.autograd.grad(theirs.loss_per_sample.mean(), (states, lab.embedding.weight), retain_graph=True)
+ assert all(torch.allclose(a, b, atol=1e-7) for a, b in zip(ours, labs))
+ codes = F.normalize(part.codes, dim=-1)
+-assert torch.allclose(read[:, 1:], F.rms_norm(codes[chosen] @ part.write, (96,)), atol=1e-5), "the lookup must read exactly the chosen codes"
++want = codes[chosen] @ part.write if SLOTS == 1 else torch.stack([sum(codes[chosen[:, t * SLOTS + k]] @ part.write[k] for k in range(SLOTS)) for t in range(3)], 1)
++assert torch.allclose(read[:, 1:], F.rms_norm(want, (96,)), atol=1e-5), "the lookup must read exactly the chosen codes"
+ assert torch.allclose(read[:, 0], F.rms_norm(part.blank, (96,)).expand(40, 96), atol=1e-6)
+-weight = torch.randn(40, 3, BOOK_SIZE)                      # straight through: d(values)/d(vectors) is the identity
++weight = torch.randn(40, PLACES, BOOK_SIZE)                      # straight through: d(values)/d(vectors) is the identity
+ assert torch.allclose(torch.autograd.grad((theirs.values * weight).sum(), states, retain_graph=True)[0],
+                       torch.autograd.grad((F.normalize(torch.einsum("pw,swc->psc", F.rms_norm(states, (96,)), part.read) - part.centre, dim=-1) * weight).sum(), states)[0], atol=1e-6)
+ print(f"1. choice, loss and gradients equal the lab VQ's; {len(chosen.unique())} of {BOOK_ENTRIES} codes chosen for 40 pairs")
++if SLOTS > 1:                                               # 21. the start
++    torch.manual_seed(7); single = Program(384, 6, 512, 32)
++    torch.manual_seed(7); several = Program(384, 6, 512, 32, slots=SLOTS)
++    assert torch.equal(several.read[::SLOTS], single.read) and torch.equal(several.write[0], single.write) and torch.equal(several.blank, single.blank) and torch.equal(several.codes, single.codes)
++    assert several.read.shape == (6 * SLOTS, 384, 32) and several.write.shape == (SLOTS, 32, 384) and several.centre.shape == (6 * SLOTS, 32)
++    many = torch.randn(400, 384)
++    sizes = []
++    for one in (single, several):
++        with torch.no_grad():
++            got, loss, *_ = one(many)
++        sizes.append((float(got[:, 1:].square().mean().sqrt()), float(got[:, 1:].abs().mean()), float(loss)))
++    assert all(abs(a - b) < 0.02 * a for a, b in zip(*sizes)), sizes
++    print(f"21. at one seed slot 1, the blank and the codebook start as with one code; what an iteration reads has the same size (mean square root, mean size) and the codebook loss the same value: {sizes}")
+ 
+ # 1. the running means and shares
+ for batches in (1, 4):
+-    other = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE)
+-    places, picks = torch.randn(3, BOOK_SIZE), torch.zeros(6, 3, dtype=torch.long)
++    other = Program(96, 3, BOOK_ENTRIES, BOOK_SIZE, **MORE)
++    places, picks = torch.randn(PLACES, BOOK_SIZE), torch.zeros(6, PLACES, dtype=torch.long)
+     first = other.count(places.expand(6, -1, -1) + 1.0, picks, batches)
+-    assert torch.allclose(other.centre, places + 1.0, atol=1e-6) and first.shape == (3, BOOK_ENTRIES) and first[:, 0].tolist() == [6, 6, 6]
++    assert torch.allclose(other.centre, places + 1.0, atol=1e-6) and first.shape == (PLACES, BOOK_ENTRIES) and first[:, 0].tolist() == [6] * PLACES
+     for _ in range(100 * batches - 1):
+         other.count(places.expand(6, -1, -1), picks, batches)
+     assert torch.allclose(other.centre - places, torch.full_like(places, 0.97 ** ((100 * batches - 1) / batches)), atol=1e-4)
+@@ -405,6 +547,16 @@
+     shared, live = (int(k) for k in text.split("shared=")[1].split(" ")[0].split("/"))
+     print(f"11. {'with' if with_means else 'without'} the means taken off: {text}")
+     assert (shared >= 0.9 * live) if with_means else (shared <= 0.2 * live)
++if hasattr(corners, "slots"):                               # which codes count as shared with two codes an iteration: made-up counts of 6 iterations, rows iteration 1 slot 1, iteration 1 slot 2, ..
++    two = Program(96, 6, 64, 8, slots=2)                    # two rows use all 64 codes, every other one code 0 alone, so code 0 is shared in both slots
++    for rows, want in (((0, 3), "shared=64/64 shared_within_slots=2/128 shared_by_slots=64/64"),        # slot 1 of iteration 1 and slot 2 of iteration 2: two different vectors for the executor
++                       ((0, 2), "shared=64/64 shared_within_slots=65/65 shared_by_slots=1/64"),         # slot 1 of iterations 1 and 2: the same vector twice
++                       ((0, 1), "shared=1/64 shared_within_slots=2/128 shared_by_slots=64/64")):        # both slots of iteration 1
++        counts = torch.zeros(12, 64)
++        counts[:, 0] = counts[list(rows)] = 5.0
++        text = two.report(counts)
++        assert " ".join(w for w in text.split() if w.startswith("shared")) == want, (rows, text)
++    print("11. a code in use at two iterations counts as shared within the slots only where the same slot writes it")
+ 
+ torch.manual_seed(0)
+ model = TinyTransformer(TinyTransformerConfig(**SETTING)).cuda()
+@@ -416,8 +568,8 @@
+ if PAST:
+     assert bool((model.program.past == 0).all())
+     model.program.past.data.copy_(torch.randn(96, 96) * 96 ** -0.5)      # filled, so that it matters here
+-CODES = PROGRAM_LENGTH or 3                                 # codes a program has, and what the module must have been built with
+-assert model.program.steps == CODES and model.program.at_once == (3 if PROGRAM_READ == "all" else 0) and model.program.write.dim() == (3 if PROGRAM_READ == "all" else 2)
++CODES = (PROGRAM_LENGTH or 3) * SLOTS                       # codes a program has, and what the module must have been built with
++assert model.program.steps == CODES and model.program.at_once == (3 if PROGRAM_READ == "all" else 0) and model.program.write.dim() == (3 if PROGRAM_READ == "all" or SLOTS > 1 else 2) and getattr(model.program, "slots", 1) == SLOTS
+ model.program.centre.copy_(0.05 * torch.randn(CODES, BOOK_SIZE)[: len(model.program.centre)])
+ full = {k: v.clone() for k, v in model.program.state_dict().items()}
+ model = model.bfloat16().eval()
+@@ -504,17 +656,27 @@
+     return out, logits.detach().float().cpu()
+ 
+ 
++def nearest_two(raw):
++    """How far apart in cosine the two nearest codes of a vector are, for the vector where they are closest."""
++    two = (F.normalize(raw - model.program.centre, dim=-1) @ F.normalize(model.program.codes.float(), dim=-1).t()).topk(2, dim=-1).values
++    return float((two[..., 0] - two[..., 1]).detach().min())
++
++
+ if WITH_BOOK:                                               # a vector halfway between two codes may take either after rounding; draw a codebook without one
+-    for draw in range(200):
++    fixed = []
++    if SLOTS > 1:                                           # many vectors, so many draws; written at the end they do not depend on the codebook, so one pass gives them
++        for demos, target in TASKS:
++            run("dense", demos, target)
++            fixed.append(written[0][3].detach())
++    for draw in range(100000 if SLOTS > 1 else 200):
+         with torch.random.fork_rng(devices=[]):
+             torch.manual_seed(1000 + draw)
+             model.program.codes.data.copy_(F.normalize(torch.randn(BOOK_ENTRIES, BOOK_SIZE), dim=-1))
+-        leads = []
+-        for demos, target in TASKS:
++        leads = [nearest_two(raw) for raw in fixed]
++        for demos, target in TASKS if not fixed else ():
+             run("dense", demos, target)
+-            two = (F.normalize(written[0][3] - model.program.centre, dim=-1) @ F.normalize(model.program.codes.float(), dim=-1).t()).topk(2, dim=-1).values
+-            leads.append(float((two[..., 0] - two[..., 1]).min()))
+-        if min(leads) > 0.03:
++            leads.append(nearest_two(written[0][3]))
++        if min(leads) > (0.03 / SLOTS if SLOTS > 1 else 0.03):       # more vectors, and one of them lies near a middle more often
+             break
+     else:
+         raise RuntimeError("no codebook without a near tie")
+@@ -541,6 +703,12 @@
+             values = F.normalize(written[0][3] - model.program.centre, dim=-1) if not WITH_BOOK else F.normalize(model.program.codes.float(), dim=-1)[written[0][2]]
+             whole = F.rms_norm(sum(values[:, s] @ model.program.write[s] for s in range(CODES)), (96,)).float().cpu()
+             assert values.shape[1] == CODES and all(torch.allclose(read[:, t], whole, atol=1e-4) for t in (1, 2, 3)), f"{kind}: an iteration does not read all codes"
++        if SLOTS > 1:                                       # 21.
++            values = F.normalize(written[0][3] - model.program.centre, dim=-1) if not WITH_BOOK else F.normalize(model.program.codes.float(), dim=-1)[written[0][2]]
++            assert values.shape[1] == CODES
++            for t in (1, 2, 3):
++                whole = sum(values[:, (t - 1) * SLOTS + k] @ model.program.write[k] for k in range(SLOTS))
++                assert torch.allclose(read[:, t], F.rms_norm(whole, (96,)).float().cpu(), atol=1e-4), f"{kind}: iteration {t} does not read the sum of its own codes"
+         got[kind] = (logits[outside], written[0], out)
+     model.train()
+     out, _ = run("split", demos, target)                    # in training the early exits add the closing layer after iterations 1 and 2
+@@ -599,6 +767,41 @@
+         changed = [float((a - b)[torch.tensor([0] + list(range(1 + len(demos), len(a))))].abs().max()) for a, b in zip(outputs_of[FIRST:], clean)]
+         assert max(changed[:first], default=0.0) == 0.0 and min(changed[first:]) > 0.0, (t, changed)
+     print(f"6. task {n}: changing code t leaves every state before iteration t as it was and moves every later one")
++    if SLOTS > 1:                                           # 22.
++        run("split", demos, target)
++        plain_read, plain_raw = written[0][0].clone(), written[0][3].clone()
++        for place in range(CODES):
++            t = place // SLOTS + 1
++            model.program.read.data[place] *= -1
++            run("split", demos, target)
++            model.program.read.data[place] *= -1
++            moved = (written[0][3] - plain_raw).abs().amax((0, 2)) > 0
++            assert moved.tolist() == [p == place for p in range(CODES)], (place, moved)
++            read_moved = (written[0][0] - plain_read).abs().amax((0, 2))
++            assert read_moved[t] > 0.05 and float(read_moved.sum()) == float(read_moved[t]), (place, read_moved)
++            changed = [float((a - b)[torch.tensor([0] + list(range(1 + len(demos), len(a))))].abs().max()) for a, b in zip(outputs_of[FIRST:], clean)]
++            assert max(changed[:WANT.index(t)]) == 0.0 and min(changed[WANT.index(t):]) > 0.0, (place, changed)
++        before = model.program.write.data.clone()
++        model.program.write.data.copy_(before.flip(0))
++        run("split", demos, target)
++        model.program.write.data.copy_(before)
++        assert float((written[0][0] - plain_read)[:, 1:].abs().amax((0, 2)).min()) > 0.05 and torch.equal(written[0][0][:, 0], plain_read[:, 0])
++        print(f"22. task {n}: each of the {CODES} vectors moves its own iteration's reading alone, and no state before that iteration; slots that change places read otherwise")
++        # 23. iteration 1 reads the last pair's codes of iteration 1, iterations 2 and 3 the other pairs' codes of iterations 1 and 2
++        _, _, _, packed = inputs(demos, target)
++        tt.CODE_PASSES = "split"
++        layout = common.packed_prefix_layout_for_batch(packed["input_ids"].cpu(), packed["cu_seqlens"].cpu(), packed["sep_indices"].cpu(), "pair_group")
++        layout["code_once_plan"]["code_place"] = torch.tensor([[0, 0, 1, 2]] * (len(demos) - 1) + [[0, 1, 0, 0]])
++        for kept in (seen, written, outputs_of, fed):
++            kept.clear()
++        with torch.no_grad():
++            model(**packed, prefix_layout=layout)
++        blank = plain_read[0, 0]
++        values = F.normalize(written[0][3] - model.program.centre, dim=-1) if not WITH_BOOK else F.normalize(model.program.codes.float(), dim=-1)[written[0][2]]
++        whole = [F.rms_norm(sum(values[:, t * SLOTS + k] @ model.program.write[k] for k in range(SLOTS)), (96,)) for t in range(3)]
++        want = {0: blank.expand(len(demos), 96), 1: torch.cat((blank.expand(len(demos) - 1, 96), whole[0][-1:])), **{t: torch.cat((whole[t - 2][:-1], blank[None])) for t in (2, 3)}}
++        assert all(torch.allclose(s, want[t].float().cpu(), atol=1e-4) for s, t in zip(seen[FIRST:], WANT)) and len(seen) == FIRST + LAYERS
++        print(f"23. task {n}: a program put together from two readings has all {SLOTS} codes of the operation's iteration 1 in iteration 1 and the task's codes one iteration later")
+     if EACH:                                                # 13.
+         write_step, base = model.program.write_step, run("split", demos, target)[0]["code_raw"]
+         for t in range(3):
+@@ -618,6 +821,8 @@
+         out["output_loss"].backward(retain_graph=WITH_BOOK)     # through the answer alone: the codes get none of it, the vectors do
+         grads = {k: getattr(model.program, k).grad for k in ("read", "write", "blank") + (("past",) if PAST else ()) + (("codes",) if WITH_BOOK else ())}
+         assert all(grads[k] is not None and float(grads[k].abs().sum()) > 0 for k in grads if k != "codes"), kind
++        if SLOTS > 1:                                       # every slot of every iteration hears from the answer
++            assert grads["read"].shape[0] == CODES and bool((grads["read"].abs().sum((1, 2)) > 0).all()) and grads["write"].shape[0] == SLOTS and bool((grads["write"].abs().sum((1, 2)) > 0).all()), kind
+         if WITH_BOOK:
+             assert grads["codes"] is None or float(grads["codes"].abs().sum()) == 0
+             out["code_loss"].backward()
+@@ -625,7 +830,7 @@
+             assert rows[out["code_chosen"].unique()].all() and int(rows.sum()) == len(out["code_chosen"].unique()), "only the chosen codes are pulled"
+         assert bool(torch.isfinite(model.token_embedding.weight.grad.float()).all())
+     model.eval()
+-    print(f"7. task {n}: the loss is the sum of its parts and reaches the pair's tokens, read, write and blank" + (" and the chosen codes" if WITH_BOOK else ""))
++    print(f"7. task {n}: the loss is the sum of its parts and reaches the pair's tokens, read, write and blank" + (f", at each of the {CODES} places and {SLOTS} slots" if SLOTS > 1 else "") + (" and the chosen codes" if WITH_BOOK else ""))
+ watching(False)
+ 
+ # 8. decoding
+@@ -649,9 +854,11 @@
+     top2 = logits.topk(2, dim=-1).values
+     clear = [i for i, g in enumerate((top2[:, 0] - top2[:, 1]).tolist()) if g >= 0.08]
+     first = logits.argmax(-1).tolist()
+-    assert clear and all(new[i] == first[i] for i in clear), f"task {n}: the decode and the packed forward disagree at a position with a clear best token"
++    assert all(new[i] == first[i] for i in clear), f"task {n}: the decode and the packed forward disagree at a position with a clear best token"
+     single[n] = (prompt, new, set(clear))
+     print(f"8. task {n}: {len(clear)} of {len(new)} decoded tokens have a clear best token and all agree with the packed forward")
++# An untrained network may end one answer after a token or two, none of them clear; over the three tasks there has to be something to compare.
++assert sum(len(clear) for *_, clear in single.values()) >= 8, "hardly any decoded token has a clear best token, so the decode was not checked"
+ together = batched_greedy_generate(model, [single[n][0] for n in single], [0] * len(single), torch.device("cuda"), max_new_tokens=12)
+ for n, generated in enumerate(together):
+     prompt, new, clear = single[n]
+@@ -711,4 +918,4 @@
+         assert graphs[-1] == graphs[-3], graphs
+         print(f"9. batches of {len(layouts)} other shapes: graphs compiled so far {graphs}, none for the last two")
+     torch._dynamo.reset()
+-print(f"checks passed under MDLARC_NEO_PROGRAM={PROGRAM}, read {PROGRAM_READ}, written {PROGRAM_WRITE}, fed {PROGRAM_FEED}, {CODES} codes" + (", with the codes before" if PAST else ""))
++print(f"checks passed under MDLARC_NEO_PROGRAM={PROGRAM}, read {PROGRAM_READ}, written {PROGRAM_WRITE}, fed {PROGRAM_FEED}, {CODES} codes" + (f", {SLOTS} an iteration" if SLOTS > 1 else "") + (", with the codes before" if PAST else ""))
+--- a/scripts/arc/external/mdlarc_neo_program_train_check.py
++++ b/scripts/arc/external/mdlarc_neo_program_train_check.py
+@@ -10,7 +10,9 @@
+ means follow the batches; a move touches only codes under the threshold and never makes two equal ones; the logged line is right; the
+ checkpoint holds the program and a resumed run ends where the uninterrupted one does. Under MDLARC_NEO_PROGRAM_WRITE=executed also the logged
+ numbers of output tokens that the codes leave missing. Written after the review of 2026-12-23, from the
+-reviewer's own test.
++reviewer's own test. Under MDLARC_NEO_PROGRAM_CODES=n every one of the n codes of an iteration is checked as one code was, and the logged figures
++by step and by slot, told and agree among them, are counted again by hand. MDLARC_NEO_SPLICED may be set (base only): then the operation's codes must
++stand in iteration 1 of the changed sequences.
+ """
+ import argparse
+ import contextlib
+@@ -18,6 +20,7 @@
+ import json
+ import re
+ import sys
++from collections import Counter
+ from pathlib import Path
+ 
+ import torch
+@@ -34,6 +37,7 @@
+ 
+ torch.cuda.set_per_process_memory_fraction(0.03)
+ BOOK, EPOCHS = PROGRAM == "codes", 3
++SLOTS = getattr(common, "PROGRAM_CODES", 1)                 # codes an iteration
+ EXECUTED = common.PROGRAM_WRITE == "executed"                # one matrix and mean for all steps, and the numbers of tokens left missing
+ scope, batch, accum = {"base": ("model", 4, 2), "rearc": ("blocks", 2, 4)}[setting]
+ spec = json.loads(Path("/data/minjun_dev/toy-NEO/arc/external/mdlARC/specs/data_squeeze/arc1_d384x6.json" if setting == "base" else "/home/minjun_dev/toy-NEO/configs/arc_mdl/repro_rearc_b16.json").read_text())
+@@ -69,7 +73,7 @@
+                 near = F.normalize(codes, dim=-1)
+                 chosen = (vectors @ near.detach().t()).argmax(-1)
+                 pull = (near[chosen] - vectors).square().mean()
+-                r.update(same=bool(torch.equal(chosen, got["code_chosen"])), eager=float(1.25 * pull.detach()), gradient=torch.autograd.grad(pull, codes)[0], chosen=got["code_chosen"].clone())
++                r.update(same=bool(torch.equal(chosen, got["code_chosen"])), eager=float(1.25 * pull.detach()), gradient=torch.autograd.grad(pull, codes)[0], chosen=got["code_chosen"].clone(), sequence=got["code_sequence"].tolist())
+             r["memory"] = torch.cuda.memory_allocated()
+             seen["forward"].append(r)
+     compiled.register_forward_hook(after)
+@@ -77,6 +81,40 @@
+     return compiled, kinds
+ 
+ 
++SPLICED_ROWS = dict(pairs=0, changed=0, wrong=0, off=0.0)
++if common.SPLICED:                                          # what the executor is handed, against the codes, by a plain loop. The batches are read as the loader makes them
++    from tinytransformer import TinyTransformer
++
++    def handed_over(batch, model):
++        plan = batch["prefix_layout"]["code_once_plan"]
++        got = {}
++        run = TinyTransformer._programmer_codes
++
++        def noting(self, *a, **k):
++            got["reads"], got["written"] = run(self, *a, **k)
++            return got["reads"], got["written"]
++        TinyTransformer._programmer_codes = noting
++        coarse, torch.backends.cuda.matmul.allow_tf32 = torch.backends.cuda.matmul.allow_tf32, False       # training rounds the products of matrices to 10 bits; here they are compared
++        try:
++            model.eval()
++            with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
++                model(input_ids=batch["input_ids"].cuda(), example_ids=batch["example_ids"].cuda(), sep_indices=batch["sep_indices"].cuda(), positions_3d=batch["positions_3d"].cuda(), cu_seqlens=batch["cu_seqlens"].cuda(),
++                      max_seqlen=batch["max_seqlen"], dihedral_ids=batch["dihedral_ids"].cuda(), prefix_layout=batch["prefix_layout"])
++        finally:
++            TinyTransformer._programmer_codes = run
++            model.train()
++        p = model.program
++        values = F.normalize(p.codes.float(), dim=-1)[got["written"]["code_chosen"]] if BOOK else F.normalize(got["written"]["code_raw"].float() - p.centre, dim=-1)
++        unit = lambda v: v / v.square().mean(-1, keepdim=True).sqrt()  # noqa: E731
++        for pair, row in enumerate(plan["code_place"].tolist()):
++            own = [p.blank.float()] + [sum(values[pair, t * SLOTS + k] @ (p.write[k] if SLOTS > 1 else p.write).float() for k in range(SLOTS)) for t in range(3)]
++            want = torch.stack([unit(own[t]) for t in row])
++            off = float((want - got["reads"][pair].float()).abs().max())
++            SPLICED_ROWS["pairs"] += 1
++            SPLICED_ROWS["off"] = max(SPLICED_ROWS["off"], off)
++            SPLICED_ROWS["changed"] += row != [0, 1, 2, 3]
++            SPLICED_ROWS["wrong"] += off > 1e-5 or row not in ([0, 1, 2, 3], [0, 0, 1, 2], [0, 1, 0, 0])
++        torch.backends.cuda.matmul.allow_tf32 = coarse
+ train.compile_training_model = watched
+ backward, clip_all, count, restart = torch.Tensor.backward, nn.utils.clip_grad_norm_, neo_program.Program.count, neo_program.Program.restart
+ 
+@@ -136,6 +174,10 @@
+     with contextlib.redirect_stdout(Both()):
+         model, dataset, loader, device, path = build.build_model_and_data(config)
+         train.train_model(config, model=model, dataloader=loader, dataset=dataset, device=device, data_path=path)
++    if common.SPLICED:
++        for number, batch in enumerate(loader):
++            if number < 12:
++                handed_over(batch, model)
+     return model
+ 
+ 
+@@ -151,6 +193,12 @@
+     assert abs(f["loss"] - (f["output_loss"] + 0.3 * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0))) < 2e-3 * want
+ assert max(seen["centre"]) < 1e-6
+ assert all(n == (j + 1) * accum and held and all(g is not None and float(g.abs().sum()) > 0 and bool(torch.isfinite(g).all()) for g in grads.values()) for j, (n, grads, held) in enumerate(updates))
++if SLOTS > 1:
++    assert all(grads["read"].shape[0] == 3 * SLOTS and grads["write"].shape[0] == SLOTS and bool((grads["read"].abs().sum((1, 2)) > 0).all()) and bool((grads["write"].abs().sum((1, 2)) > 0).all()) for _, grads, _ in updates)
++    print(f"every update moves the read matrix of each of the {3 * SLOTS} places and the write matrix of each of the {SLOTS} slots")
++if common.SPLICED:
++    assert SPLICED_ROWS["changed"] > 0 and SPLICED_ROWS["wrong"] == 0, SPLICED_ROWS
++    print(f"spliced programs: in {SPLICED_ROWS['changed']} of {SPLICED_ROWS['pairs']} pairs' programs the executor was handed other iterations' codes, each time those its place names, within {SPLICED_ROWS['off']:.0e}")
+ print(f"loss: every part once in {len(runs)} batches; {len(updates)} updates; every parameter of the program has a gradient and is clipped; means follow the batches")
+ if BOOK:
+     assert all(f["same"] for f in runs) and max(abs(f["code_loss"] - f["eager"]) for f in runs) < 1e-6, "the compiled model must see the codes and means as they are now"
+@@ -159,13 +207,45 @@
+         assert float((grads["codes"] - want).norm() / want.norm()) < 1e-4
+     moves = seen["moves"]
+     assert moves and sum(m for *_, m in moves) > 0 and max(u for u, *_ in moves) < train.BOOK_RESTART_UNTIL * len(updates) + 1
+-    lines = re.findall(r"codebook epoch=(\d+) loss=([\d.]+) used=(\d+)/64 evenly=(\d+) evenly_by_step=(\S+) shared=(\d+)/(\d+) nearest=([\d.]+) moved=(\d+)", said.getvalue())
++    lines = re.findall(r"codebook epoch=(\d+) loss=([\d.]+) used=(\d+)/64 evenly=(\d+) evenly_by_step=(\S+) shared=(\d+)/(\d+) nearest=([\d.]+)" + (r" shared_within_slots=(\d+)/(\d+) evenly_by_slot=(\S+) shared_by_slots=(\d+)/(\d+)" if SLOTS > 1 else "()()()()()")
++                       + r" moved=(\d+) told=(\S+) agree=(\S+)" + (r" told_by_slot=(\S+) agree_by_slot=(\S+) told_inside=(\S+)" if SLOTS > 1 else "()()()"), said.getvalue())
+     assert len(lines) == EPOCHS
+-    for e, loss, used, even, by_step, shared, live, _, moved in lines:
++
++    def told_by(before, here):
++        """How often a code is the one most of the OTHER programs with the same code before it have, by hand; the smallest number wins a tie."""
++        right = 0
++        for i, (b, h) in enumerate(zip(before, here)):
++            others = Counter(k for j, (c, k) in enumerate(zip(before, here)) if c == b and j != i)
++            right += bool(others) and min(others, key=lambda k: (-others[k], k)) == h
++        return right / len(here)
++
++    def agree_at(sequence, codes):
++        same = [codes[i] == codes[j] for i in range(len(codes)) for j in range(i) if sequence[i] == sequence[j]]
++        return sum(same) / len(same)
++
++    near = lambda text, values: all(abs(float(a) - b) < 0.0051 for a, b in zip(text.split("/"), values, strict=True))  # noqa: E731
++    mean = lambda values: sum(values) / len(values)  # noqa: E731
++    for e, loss, used, even, by_step, shared, live, _, within, within_live, by_slot, slots_shared, slots_live, moved, told, agree, told_slot, agree_slot, told_inside in lines:
+         e = int(e) - 1
+         mine = runs[e * per: (e + 1) * per]
+-        table = torch.stack([torch.bincount(torch.cat([f["chosen"][:, s] for f in mine]), minlength=64) for s in range(PROGRAM_LENGTH or 3)]).double()
++        table = torch.stack([torch.bincount(torch.cat([f["chosen"][:, s] for f in mine]), minlength=64) for s in range((PROGRAM_LENGTH or 3) * SLOTS)]).double()
+         spread = lambda row: float(torch.exp(-sum(q * q.log() for q in row[row > 0] / row.sum())))  # noqa: E731
++        if SLOTS > 1:                                       # every place alone; the steps of a slot together; then the slots of a step together
++            pairs = Counter((k, code) for t in range(3) for k in range(SLOTS) for code in range(64) if table[t * SLOTS + k, code] >= 0.1 * table[t * SLOTS + k].sum() / 64)
++            assert int(within) == sum(steps > 1 for steps in pairs.values()) and int(within_live) == len(pairs)
++            slot_table = torch.stack([sum(table[t * SLOTS + k] for t in range(3)) for k in range(SLOTS)])
++            table = torch.stack([sum(table[t * SLOTS + k] for k in range(SLOTS)) for t in range(3)])
++            slot_holds = slot_table >= 0.1 * slot_table.sum(1, keepdim=True) / 64
++            assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_slot.split("/"), slot_table, strict=True))
++            assert int(slots_shared) == int((slot_holds.sum(0) > 1).sum()) and int(slots_live) == int(slot_holds.any(0).sum())
++        columns = torch.cat([f["chosen"] for f in mine]).t().tolist()
++        sequence = [(n, int(s)) for n, f in enumerate(mine) for s in f["sequence"]]
++        before = [told_by(columns[i - SLOTS], columns[i]) for i in range(SLOTS, len(columns))]
++        equal = [agree_at(sequence, column) for column in columns]
++        assert near(told, [mean(before[i: i + SLOTS]) for i in range(0, len(before), SLOTS)]) and near(agree, [mean(equal[i: i + SLOTS]) for i in range(0, len(equal), SLOTS)])
++        if SLOTS > 1:
++            assert near(told_slot, [mean(before[k::SLOTS]) for k in range(SLOTS)]) and near(agree_slot, [mean(equal[k::SLOTS]) for k in range(SLOTS)])
++            assert near(told_inside, [mean([told_by(columns[t * SLOTS + k - 1], columns[t * SLOTS + k]) for t in range(3)]) for k in range(1, SLOTS)])
+         holds = table >= 0.1 * table.sum(1, keepdim=True) / 64
+         assert abs(float(loss) - sum(f["code_loss"] for f in mine) / per) < 2e-5 and int(used) == int((table.sum(0) > 0).sum()) and abs(int(even) - spread(table.sum(0))) < 1
+         assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_step.split("/"), table)) and int(shared) == int((holds.sum(0) > 1).sum()) and int(live) == int(holds.any(0).sum())
+@@ -206,4 +286,4 @@
+ for i, ((loss, codes), f) in enumerate(zip(before[: 2 * accum], seen["forward"])):
+     assert abs(loss - f["output_loss"]) < (1e-6 if i < accum else 5e-3) * loss and (codes is None or i >= accum or torch.equal(codes, f["chosen"])), (i, loss, f["output_loss"])
+ print(f"the first {accum} batches after the resume are the same to the last digit, the next {accum} within 0.5% of the loss")
+-print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}")
++print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}, {SLOTS} codes an iteration" + (f", spliced {common.SPLICED:g}" if common.SPLICED else ""))

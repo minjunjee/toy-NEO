@@ -10,7 +10,12 @@ gradient of the codes is one codebook loss a batch; every parameter of the progr
 means follow the batches; a move touches only codes under the threshold and never makes two equal ones; the logged line is right; the
 checkpoint holds the program and a resumed run ends where the uninterrupted one does. Under MDLARC_NEO_PROGRAM_WRITE=executed also the logged
 numbers of output tokens that the codes leave missing. Written after the review of 2026-12-23, from the
-reviewer's own test.
+reviewer's own test. Under MDLARC_NEO_PROGRAM_CODES=n every one of the n codes of an iteration is checked as one code was, and the logged figures
+by step and by slot, told and agree among them, are counted again by hand. MDLARC_NEO_SPLICED may be set (base only): then the operation's codes must
+stand in iteration 1 of the changed sequences, and with MDLARC_NEO_SPLICED_PLACE=off nowhere but at their own places.
+Under MDLARC_NEO_SPLICED_ADD=1 (both settings) also: the ordinary loss and accuracies are those of the first sequences of a batch alone, as they are counted here from the logits; the added
+sequences' loss is their sum over the ordinary number of tokens times the weight; the codebook loss is two sums over the ordinary number of pairs; the log line of the added sequences is right;
+the checkpoint says so, and a run with other switches refuses to go on from it.
 """
 import argparse
 import contextlib
@@ -18,6 +23,7 @@ import io
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import torch
@@ -34,6 +40,7 @@ from common import PROGRAM, PROGRAM_LENGTH  # noqa: E402
 
 torch.cuda.set_per_process_memory_fraction(0.03)
 BOOK, EPOCHS = PROGRAM == "codes", 3
+SLOTS = getattr(common, "PROGRAM_CODES", 1)                 # codes an iteration
 EXECUTED = common.PROGRAM_WRITE == "executed"                # one matrix and mean for all steps, and the numbers of tokens left missing
 scope, batch, accum = {"base": ("model", 4, 2), "rearc": ("blocks", 2, 4)}[setting]
 spec = json.loads(Path("/data/minjun_dev/toy-NEO/arc/external/mdlARC/specs/data_squeeze/arc1_d384x6.json" if setting == "base" else "/home/minjun_dev/toy-NEO/configs/arc_mdl/repro_rearc_b16.json").read_text())
@@ -55,10 +62,15 @@ compile_model = train.compile_training_model
 def watched(model, args=None, **more):
     compiled, kinds = compile_model(model, args, **more)
 
-    def after(module, given, got):
+    def after(module, given, more, got):
+        if now.get("looking"):                              # handed_over's own batches: under compile_scope=blocks they pass through the watched model as well
+            return
         with torch.autocast("cuda", enabled=False):
             p = model.program
-            r = {k: float(got[k].detach()) for k in ("loss", "output_loss", "mtp_loss", "loop_exit_loss", "code_loss") if got.get(k) is not None}
+            r = {k: float(got[k].detach()) for k in ("loss", "output_loss", "mtp_loss", "loop_exit_loss", "code_loss", "practice_loss", "added_loss", "added_mtp_loss", "added_code_loss") if got.get(k) is not None}
+            beside = more["prefix_layout"]["code_once_plan"].get("added_pairs")
+            if ADDED:
+                r.update(by_hand(given[0], more, got))
             raw = got["code_raw"]
             assert not raw.requires_grad
             vectors = F.normalize(raw.float() - p.centre, dim=-1)
@@ -69,14 +81,78 @@ def watched(model, args=None, **more):
                 near = F.normalize(codes, dim=-1)
                 chosen = (vectors @ near.detach().t()).argmax(-1)
                 pull = (near[chosen] - vectors).square().mean()
-                r.update(same=bool(torch.equal(chosen, got["code_chosen"])), eager=float(1.25 * pull.detach()), gradient=torch.autograd.grad(pull, codes)[0], chosen=got["code_chosen"].clone())
+                if ADDED:                                   # sums over pairs: the ordinary ones, and the added ones by their weight; both divided by the number of ordinary pairs
+                    each = (near[chosen] - vectors).square().mean((1, 2))
+                    pull = (each[~beside].sum() + WEIGHT * each[beside].sum()) / int((~beside).sum())
+                    r["eager_ordinary"] = float(1.25 * each[~beside].mean().detach())
+                r.update(same=bool(torch.equal(chosen, got["code_chosen"])), eager=float(1.25 * pull.detach()), gradient=torch.autograd.grad(pull, codes)[0], chosen=got["code_chosen"].clone(), sequence=got["code_sequence"].tolist())
             r["memory"] = torch.cuda.memory_allocated()
             seen["forward"].append(r)
-    compiled.register_forward_hook(after)
+    compiled.register_forward_hook(after, with_kwargs=True)
     now["model"] = model
     return compiled, kinds
 
 
+PRACTICE = getattr(common, "PRACTICE", 0.0)
+ADDED, WEIGHT = getattr(common, "SPLICED_ADD", False), getattr(common, "SPLICED_ADD_WEIGHT", 1.0)
+
+
+def by_hand(ids, more, got):
+    """From the logits, sequence by sequence: which sequences are ordinary is told by the size of the batch the sampler drew, their numbers by a plain loop."""
+    ends, seps, plan = more["cu_seqlens"].tolist(), more["sep_indices"].tolist(), more["prefix_layout"]["code_once_plan"]
+    apart = plan["exec_layout"]["added"]; owner = torch.bucketize(plan["exec_rows"], more["cu_seqlens"][1:].long(), right=True)
+    short = plan["exec_layout"].get("practice", torch.zeros_like(apart)); few = len(torch.unique(owner[short])); joined = len(ends) - 1 - few      # the last ones: an operation alone on small grids
+    ordinary = joined - len(torch.unique(owner[apart]))
+    assert ordinary in (batch, last_batch) and few == round(PRACTICE * ordinary) and torch.equal(short, owner >= joined) and torch.equal(apart, (owner >= ordinary) & (owner < joined)) and torch.equal(plan["added_pairs"], plan["pair_sequence"] >= ordinary)
+    sums, counts, right = [], [], []
+    for a, b, sep in zip(ends[:-1], ends[1:], seps):
+        logits, target = got["logits"].detach()[a + sep: b - 1].float(), ids[a + sep + 1: b]
+        sums.append(float(F.cross_entropy(logits, target, reduction="sum"))); counts.append(len(target)); right.append(bool((logits.argmax(-1) == target).all()))
+    n = sum(counts[:ordinary]); rest = sum(sums[joined:]); sums, counts, right = sums[:joined], counts[:joined], right[:joined]
+    assert (got.get("practice_loss") is None) == (not few) and (not few or abs(float(got["practice_loss"]) - common.PRACTICE_WEIGHT * rest / n) < 2e-3 * common.PRACTICE_WEIGHT * rest / n)
+    early = plan["exec_layout"]["early"]; alone = [bool(early[owner == i].all()) for i in range(len(counts))]
+    assert all(alone[:ordinary]) and all(alone[i] or not bool(early[owner == i].any()) for i in range(ordinary, len(counts)))
+    assert int(got["num_output_tokens"]) == n and int(got["training_metric_counts"][4]) == sum(right[:ordinary]) and int(got["training_metric_counts"][5]) == ordinary
+    assert got["added_metric_counts"][:, 5].tolist() == [sum(alone[ordinary:]), len(counts) - ordinary - sum(alone[ordinary:])] and int(got["added_metric_counts"][:, 4].sum()) == sum(right[ordinary:])
+    return dict(hand_output=sum(sums[:ordinary]) / n, hand_added=sum(sums[ordinary:]) / n, added=len(counts) - ordinary, alone=sum(alone[ordinary:]), added_sum=sum(sums[ordinary:]), added_tokens=sum(counts[ordinary:]),
+                right_alone=sum(r for r, k in zip(right[ordinary:], alone[ordinary:]) if k), right_joined=sum(r for r, k in zip(right[ordinary:], alone[ordinary:]) if not k),
+                exits=float(got["added_loss"]) / WEIGHT - sum(sums[ordinary:]) / n)
+
+
+SPLICED_ROWS = dict(pairs=0, changed=0, wrong=0, off=0.0)
+if common.SPLICED:                                          # what the executor is handed, against the codes, by a plain loop. The batches are read as the loader makes them
+    from tinytransformer import TinyTransformer
+
+    def handed_over(batch, model):
+        plan = batch["prefix_layout"]["code_once_plan"]
+        got = {}
+        run = TinyTransformer._programmer_codes
+
+        def noting(self, *a, **k):
+            got["reads"], got["written"] = run(self, *a, **k)
+            return got["reads"], got["written"]
+        TinyTransformer._programmer_codes = noting
+        coarse, torch.backends.cuda.matmul.allow_tf32 = torch.backends.cuda.matmul.allow_tf32, False       # training rounds the products of matrices to 10 bits; here they are compared
+        try:
+            model.eval()
+            with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
+                model(input_ids=batch["input_ids"].cuda(), example_ids=batch["example_ids"].cuda(), sep_indices=batch["sep_indices"].cuda(), positions_3d=batch["positions_3d"].cuda(), cu_seqlens=batch["cu_seqlens"].cuda(),
+                      max_seqlen=batch["max_seqlen"], dihedral_ids=batch["dihedral_ids"].cuda(), prefix_layout=batch["prefix_layout"])
+        finally:
+            TinyTransformer._programmer_codes = run
+            model.train()
+        p = model.program
+        values = F.normalize(p.codes.float(), dim=-1)[got["written"]["code_chosen"]] if BOOK else F.normalize(got["written"]["code_raw"].float() - p.centre, dim=-1)
+        unit = lambda v: v / v.square().mean(-1, keepdim=True).sqrt()  # noqa: E731
+        for pair, row in enumerate(plan["code_place"].tolist()):
+            own = [p.blank.float()] + [sum(values[pair, t * SLOTS + k] @ (p.write[k] if SLOTS > 1 else p.write).float() for k in range(SLOTS)) for t in range(3)]
+            want = torch.stack([unit(own[t]) for t in row])
+            off = float((want - got["reads"][pair].float()).abs().max())
+            SPLICED_ROWS["pairs"] += 1
+            SPLICED_ROWS["off"] = max(SPLICED_ROWS["off"], off)
+            SPLICED_ROWS["changed"] += row != [0, 1, 2, 3]
+            SPLICED_ROWS["wrong"] += off > 1e-5 or row not in ([0, 1, 2, 3], [0, 0, 1, 2], [0, 1, 0, 0])
+        torch.backends.cuda.matmul.allow_tf32 = coarse
 train.compile_training_model = watched
 backward, clip_all, count, restart = torch.Tensor.backward, nn.utils.clip_grad_norm_, neo_program.Program.count, neo_program.Program.restart
 
@@ -134,8 +210,16 @@ def go(config):
         kept.clear()
     said.truncate(0); said.seek(0)
     with contextlib.redirect_stdout(Both()):
+        global last_batch
         model, dataset, loader, device, path = build.build_model_and_data(config)
+        last_batch = len(list(loader.batch_sampler)[-1])
         train.train_model(config, model=model, dataloader=loader, dataset=dataset, device=device, data_path=path)
+    if common.SPLICED:
+        now["looking"] = True
+        for number, taken in enumerate(loader):
+            if number < 12:
+                handed_over(taken, model)
+        now["looking"] = False
     return model
 
 
@@ -146,26 +230,67 @@ assert len(runs) == len(seen["backward"]) == len(updates) * accum and per % accu
 for i, (f, b) in enumerate(zip(runs, seen["backward"])):
     epoch, k = divmod(i, per)
     fade = train._mtp_loss_multiplier((epoch + k / per) / EPOCHS, options["mtp_decay"])
-    want = f["output_loss"] + 0.3 * fade * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0)
+    want = f["output_loss"] + 0.3 * fade * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0) + f.get("practice_loss", 0.0) + f.get("added_loss", 0.0) + 0.3 * fade * f.get("added_mtp_loss", 0.0) + f.get("added_code_loss", 0.0)
     assert abs(b * accum - want) < 2e-3 * want, (i, b * accum, want)
-    assert abs(f["loss"] - (f["output_loss"] + 0.3 * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0))) < 2e-3 * want
+    assert abs(f["loss"] - (f["output_loss"] + 0.3 * f["mtp_loss"] + 0.3 * f["loop_exit_loss"] + f.get("code_loss", 0.0) + f.get("practice_loss", 0.0) + f.get("added_loss", 0.0) + 0.3 * f.get("added_mtp_loss", 0.0) + f.get("added_code_loss", 0.0))) < 2e-3 * want
+    if ADDED:
+        assert abs(f["output_loss"] - f["hand_output"]) < 2e-3 * want and (f["added"] > 0) == (f["added_loss"] > 0) == (f["added_mtp_loss"] > 0) and -2e-3 * want < f["exits"] and (f["alone"] > 0) == (f["exits"] > 2e-3 * want)
+    assert not PRACTICE or f["practice_loss"] > 0
 assert max(seen["centre"]) < 1e-6
 assert all(n == (j + 1) * accum and held and all(g is not None and float(g.abs().sum()) > 0 and bool(torch.isfinite(g).all()) for g in grads.values()) for j, (n, grads, held) in enumerate(updates))
+if SLOTS > 1:
+    assert all(grads["read"].shape[0] == 3 * SLOTS and grads["write"].shape[0] == SLOTS and bool((grads["read"].abs().sum((1, 2)) > 0).all()) and bool((grads["write"].abs().sum((1, 2)) > 0).all()) for _, grads, _ in updates)
+    print(f"every update moves the read matrix of each of the {3 * SLOTS} places and the write matrix of each of the {SLOTS} slots")
+if common.SPLICED:
+    assert (SPLICED_ROWS["changed"] > 0) == (common.SPLICED_PLACE == "first") and SPLICED_ROWS["pairs"] > 0 and SPLICED_ROWS["wrong"] == 0, SPLICED_ROWS       # placed off: every pair hands over its own program in its own order
+    print(f"spliced programs: in {SPLICED_ROWS['changed']} of {SPLICED_ROWS['pairs']} pairs' programs the executor was handed other iterations' codes, each time those its place names, within {SPLICED_ROWS['off']:.0e}")
 print(f"loss: every part once in {len(runs)} batches; {len(updates)} updates; every parameter of the program has a gradient and is clipped; means follow the batches")
 if BOOK:
-    assert all(f["same"] for f in runs) and max(abs(f["code_loss"] - f["eager"]) for f in runs) < 1e-6, "the compiled model must see the codes and means as they are now"
+    assert all(f["same"] for f in runs) and max(abs(f["code_loss"] + f.get("added_code_loss", 0.0) - f["eager"]) for f in runs) < 1e-6 and (not ADDED or max(abs(f["code_loss"] - f["eager_ordinary"]) for f in runs) < 1e-6), "the compiled model must see the codes and means as they are now"
     for j, (_, grads, _) in enumerate(updates):
         want = sum(runs[k]["gradient"] for k in range(j * accum, (j + 1) * accum)) / accum
         assert float((grads["codes"] - want).norm() / want.norm()) < 1e-4
     moves = seen["moves"]
     assert moves and sum(m for *_, m in moves) > 0 and max(u for u, *_ in moves) < train.BOOK_RESTART_UNTIL * len(updates) + 1
-    lines = re.findall(r"codebook epoch=(\d+) loss=([\d.]+) used=(\d+)/64 evenly=(\d+) evenly_by_step=(\S+) shared=(\d+)/(\d+) nearest=([\d.]+) moved=(\d+)", said.getvalue())
+    lines = re.findall(r"codebook epoch=(\d+) loss=([\d.]+) used=(\d+)/64 evenly=(\d+) evenly_by_step=(\S+) shared=(\d+)/(\d+) nearest=([\d.]+)" + (r" shared_within_slots=(\d+)/(\d+) evenly_by_slot=(\S+) shared_by_slots=(\d+)/(\d+)" if SLOTS > 1 else "()()()()()")
+                       + r" moved=(\d+) told=(\S+) agree=(\S+)" + (r" told_by_slot=(\S+) agree_by_slot=(\S+) told_inside=(\S+)" if SLOTS > 1 else "()()()"), said.getvalue())
     assert len(lines) == EPOCHS
-    for e, loss, used, even, by_step, shared, live, _, moved in lines:
+
+    def told_by(before, here):
+        """How often a code is the one most of the OTHER programs with the same code before it have, by hand; the smallest number wins a tie."""
+        right = 0
+        for i, (b, h) in enumerate(zip(before, here)):
+            others = Counter(k for j, (c, k) in enumerate(zip(before, here)) if c == b and j != i)
+            right += bool(others) and min(others, key=lambda k: (-others[k], k)) == h
+        return right / len(here)
+
+    def agree_at(sequence, codes):
+        same = [codes[i] == codes[j] for i in range(len(codes)) for j in range(i) if sequence[i] == sequence[j]]
+        return sum(same) / len(same)
+
+    near = lambda text, values: all(abs(float(a) - b) < 0.0051 for a, b in zip(text.split("/"), values, strict=True))  # noqa: E731
+    mean = lambda values: sum(values) / len(values)  # noqa: E731
+    for e, loss, used, even, by_step, shared, live, _, within, within_live, by_slot, slots_shared, slots_live, moved, told, agree, told_slot, agree_slot, told_inside in lines:
         e = int(e) - 1
         mine = runs[e * per: (e + 1) * per]
-        table = torch.stack([torch.bincount(torch.cat([f["chosen"][:, s] for f in mine]), minlength=64) for s in range(PROGRAM_LENGTH or 3)]).double()
+        table = torch.stack([torch.bincount(torch.cat([f["chosen"][:, s] for f in mine]), minlength=64) for s in range((PROGRAM_LENGTH or 3) * SLOTS)]).double()
         spread = lambda row: float(torch.exp(-sum(q * q.log() for q in row[row > 0] / row.sum())))  # noqa: E731
+        if SLOTS > 1:                                       # every place alone; the steps of a slot together; then the slots of a step together
+            pairs = Counter((k, code) for t in range(3) for k in range(SLOTS) for code in range(64) if table[t * SLOTS + k, code] >= 0.1 * table[t * SLOTS + k].sum() / 64)
+            assert int(within) == sum(steps > 1 for steps in pairs.values()) and int(within_live) == len(pairs)
+            slot_table = torch.stack([sum(table[t * SLOTS + k] for t in range(3)) for k in range(SLOTS)])
+            table = torch.stack([sum(table[t * SLOTS + k] for k in range(SLOTS)) for t in range(3)])
+            slot_holds = slot_table >= 0.1 * slot_table.sum(1, keepdim=True) / 64
+            assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_slot.split("/"), slot_table, strict=True))
+            assert int(slots_shared) == int((slot_holds.sum(0) > 1).sum()) and int(slots_live) == int(slot_holds.any(0).sum())
+        columns = torch.cat([f["chosen"] for f in mine]).t().tolist()
+        sequence = [(n, int(s)) for n, f in enumerate(mine) for s in f["sequence"]]
+        before = [told_by(columns[i - SLOTS], columns[i]) for i in range(SLOTS, len(columns))]
+        equal = [agree_at(sequence, column) for column in columns]
+        assert near(told, [mean(before[i: i + SLOTS]) for i in range(0, len(before), SLOTS)]) and near(agree, [mean(equal[i: i + SLOTS]) for i in range(0, len(equal), SLOTS)])
+        if SLOTS > 1:
+            assert near(told_slot, [mean(before[k::SLOTS]) for k in range(SLOTS)]) and near(agree_slot, [mean(equal[k::SLOTS]) for k in range(SLOTS)])
+            assert near(told_inside, [mean([told_by(columns[t * SLOTS + k - 1], columns[t * SLOTS + k]) for t in range(3)]) for k in range(1, SLOTS)])
         holds = table >= 0.1 * table.sum(1, keepdim=True) / 64
         assert abs(float(loss) - sum(f["code_loss"] for f in mine) / per) < 2e-5 and int(used) == int((table.sum(0) > 0).sum()) and abs(int(even) - spread(table.sum(0))) < 1
         assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_step.split("/"), table)) and int(shared) == int((holds.sum(0) > 1).sum()) and int(live) == int(holds.any(0).sum())
@@ -186,6 +311,15 @@ if EXECUTED:
             assert near(repeats, [sum(again) / max(len(again), 1)]) and near(distinct, [sum(len(set(p)) for p in programs) / len(programs)])
             assert near(top, [max(map(c.count, c)) / len(c) for c in steps])
     print(f"left: the logged numbers of missing tokens and what stands after them are right in all {EPOCHS} epochs")
+if ADDED:
+    lines = re.findall(r"^added epoch=(\d+) sequences=(\d+) alone=(\d+) tokens=(\d+) loss=([\d.]+) exact_alone=(\S+) exact_beside_a_task=(\S+)$", said.getvalue(), re.M)
+    assert len(lines) == EPOCHS
+    share = lambda k, n: f"{100 * k / n:.2f}%" if n else "n/a"  # noqa: E731
+    for e, many, alone, tokens, loss, exact_alone, exact_joined in lines:
+        mine = runs[(int(e) - 1) * per: int(e) * per]; total = lambda k: sum(f[k] for f in mine)  # noqa: E731
+        assert (int(many), int(alone), int(tokens)) == (total("added"), total("alone"), total("added_tokens")) and abs(float(loss) - total("added_sum") / total("added_tokens")) < 2e-3 * float(loss)
+        assert (exact_alone, exact_joined) == (share(total("right_alone"), total("alone")), share(total("right_joined"), total("added") - total("alone")))
+    print(f"added sequences: {sum(f['added'] for f in runs)} beside {len(runs) * batch} ordinary ones, {sum(not f['added'] for f in runs)} of {len(runs)} batches without one; both losses, both accuracies and the log line are as counted by hand; a token weighs {WEIGHT:g}")
 memory = [f["memory"] for f in runs]
 assert sum(memory[-6:]) < 1.5 * sum(memory[:6]), "the outputs kept for the log must not pile up"
 saved = torch.load(out / "tiny.pt", map_location="cpu", weights_only=False)["model_state"]
@@ -194,6 +328,21 @@ names |= {"program.past"} if getattr(common, "PROGRAM_PAST", 0) else set()
 names |= ({"program.nothing"} | ({"program.drafted"} if common.PROGRAM_LEFT == "wrong" else set())) if EXECUTED else set()
 assert {k for k in saved if k.startswith("program.")} == names and all(torch.equal(v.cpu(), saved[k]) for k, v in model.state_dict().items()) and int(saved["program.batches_seen"]) == len(runs)
 kept, = [p for p in out.iterdir() if ".epoch" in p.name]
+if common.SPLICED:
+    import spliced_programs
+    says = torch.load(kept, map_location="cpu", weights_only=False)["spliced"]
+    assert says == spliced_programs.recorded(common.SPLICED, common.SPLICED_PLACE) and (says.get("added"), says.get("added_weight")) == ((True, WEIGHT) if ADDED else (None, None)), says
+    if ADDED:
+        for other in (dict(SPLICED_ADD=False), dict(SPLICED_ADD_WEIGHT=WEIGHT * 2)):
+            was = {k: getattr(spliced_programs, k) for k in other}; vars(spliced_programs).update(other)
+            try:
+                build.build_model_and_data(argparse.Namespace(**dict(options, checkpoint_path=kept, checkpoint_mode="resume")))
+                raise SystemExit("a run with other switches went on from the checkpoint")
+            except ValueError as error:
+                assert "spliced programs" in str(error)
+            finally:
+                vars(spliced_programs).update(was)
+        print(f"the checkpoint says {says}; a run without the switch or with another weight refuses to go on from it")
 last = [m for m in seen["moves"] if m[1] > (EPOCHS - 1) * per]
 before = [(f["output_loss"], f.get("chosen")) for f in runs[(EPOCHS - 1) * per:]]
 go(argparse.Namespace(**dict(options, checkpoint_path=kept, checkpoint_mode="resume", save_path=out / "resumed.pt", kept_checkpoint_every=0)))
@@ -206,4 +355,4 @@ print(f"checkpoint holds the program; a run resumed after epoch {EPOCHS - 1} end
 for i, ((loss, codes), f) in enumerate(zip(before[: 2 * accum], seen["forward"])):
     assert abs(loss - f["output_loss"]) < (1e-6 if i < accum else 5e-3) * loss and (codes is None or i >= accum or torch.equal(codes, f["chosen"])), (i, loss, f["output_loss"])
 print(f"the first {accum} batches after the resume are the same to the last digit, the next {accum} within 0.5% of the loss")
-print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}")
+print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}, {SLOTS} codes an iteration" + (f", spliced {common.SPLICED:g}" + (", added" if ADDED else "") + (f", practice {PRACTICE:g}" if PRACTICE else "") if common.SPLICED else ""))
