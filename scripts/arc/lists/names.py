@@ -1,6 +1,7 @@
 """What does each program of an accepted list do? It is run on 70 grids of the bank, and the operation whose hand-written answer it gives most often is its name. For the reader only; nothing else uses the names.
 run.sh <run> <GPU> names.py     for a run that practised the bank, after write_lists.py all 400. Prints: program | operation, right/asked ; the next best | tasks that use it"""
 import sys
+from trained import *
 e = Run(sys.argv[1]); D = REPORTS; R = json.load(open(D / f"lists-{sys.argv[1]}-all.json"))["tasks"]; lib = json.load(open(D / f"library_bank-{sys.argv[1]}.json"))
 import bank_practice as BP, bank as BK, ops, output_rules as OR
 p = BP.practice(); b = p.bank; O = [int(i) for k in BP.KINDS for i in p.members[k]]; simple = [("turn", k) for k in range(1, 8)] + [("exchange", *q) for q in itertools.combinations(range(10), 2)]
