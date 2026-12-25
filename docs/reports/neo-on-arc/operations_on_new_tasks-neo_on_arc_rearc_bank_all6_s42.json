@@ -1,0 +1,471 @@
+{
+ "run": "neo_on_arc_rearc_bank_all6_s42",
+ "epoch": 330,
+ "pairs that write exactly the fixed program %": 20.0,
+ "exchange": {
+  "its own fixed program": {
+   "right": 94.2,
+   "ci": [
+    89.8,
+    98.2
+   ],
+   "n": 120,
+   "tasks": 100
+  },
+  "another operation's program": {
+   "right": 1.7,
+   "ci": [
+    0.0,
+    4.2
+   ],
+   "n": 120,
+   "tasks": 100
+  },
+  "read fresh from one pair": {
+   "right": 49.2,
+   "ci": [
+    40.3,
+    57.7
+   ],
+   "n": 120,
+   "tasks": 100
+  },
+  "different programs / operations": [
+   31,
+   31
+  ]
+ },
+ "turns 2, 4, 5": {
+  "its own fixed program": {
+   "right": 96.9,
+   "ci": [
+    95.0,
+    98.4
+   ],
+   "n": 360,
+   "tasks": 224
+  },
+  "another operation's program": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 360,
+   "tasks": 224
+  },
+  "read fresh from one pair": {
+   "right": 79.4,
+   "ci": [
+    75.2,
+    83.4
+   ],
+   "n": 360,
+   "tasks": 224
+  },
+  "different programs / operations": [
+   3,
+   3
+  ]
+ },
+ "turns 1, 3, 6, 7": {
+  "its own fixed program": {
+   "right": 61.7,
+   "ci": [
+    57.7,
+    65.9
+   ],
+   "n": 480,
+   "tasks": 258
+  },
+  "another operation's program": {
+   "right": 11.2,
+   "ci": [
+    8.2,
+    14.5
+   ],
+   "n": 472,
+   "tasks": 256
+  },
+  "read fresh from one pair": {
+   "right": 40.4,
+   "ci": [
+    36.3,
+    44.8
+   ],
+   "n": 480,
+   "tasks": 258
+  },
+  "different programs / operations": [
+   4,
+   4
+  ]
+ },
+ "practised kinds": {
+  "its own fixed program": {
+   "right": 89.8,
+   "ci": [
+    87.4,
+    91.9
+   ],
+   "n": 880,
+   "tasks": 316
+  },
+  "another operation's program": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 872,
+   "tasks": 314
+  },
+  "read fresh from one pair": {
+   "right": 74.4,
+   "ci": [
+    71.4,
+    77.1
+   ],
+   "n": 880,
+   "tasks": 316
+  },
+  "different programs / operations": [
+   122,
+   123
+  ],
+  "by kind": {
+   "('crop', 'cells|*|figure')": [
+    95.0,
+    80.0,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'holes', 'over', '#')": [
+    92.5,
+    70.0,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'self', 'over', '#')": [
+    100.0,
+    90.0,
+    40
+   ],
+   "('shrink', 'repeated lines')": [
+    95.0,
+    95.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'out4', 'over', '#')": [
+    95.0,
+    67.5,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'self', 'over', '#')": [
+    97.5,
+    70.0,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'between:hv', 'under', '#')": [
+    100.0,
+    67.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'out8', 'over', '#')": [
+    100.0,
+    62.5,
+    40
+   ],
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', '#')": [
+    82.5,
+    65.0,
+    40
+   ],
+   "('enlarge', 'colours')": [
+    65.0,
+    65.0,
+    40
+   ],
+   "('enlarge', 2)": [
+    100.0,
+    100.0,
+    40
+   ],
+   "('half',)": [
+    82.5,
+    85.0,
+    40
+   ],
+   "('join four', 'quarters')": [
+    100.0,
+    87.5,
+    40
+   ],
+   "('move', 'm8|*|any', 'one way', 1)": [
+    97.5,
+    80.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'out8', 'over', '#')": [
+    90.0,
+    62.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 'own')": [
+    80.0,
+    62.5,
+    40
+   ],
+   "('paint', 'm8|*|any', 'rest', 'over', '#')": [
+    92.5,
+    42.5,
+    40
+   ],
+   "('paint', 'o4|*|with hole', 'self', 'over', '#')": [
+    65.0,
+    37.5,
+    40
+   ],
+   "('panels to cells', 'lines', 'fullest')": [
+    45.0,
+    47.5,
+    40
+   ],
+   "('repeat', 1, 2)": [
+    100.0,
+    100.0,
+    40
+   ],
+   "('repeat', 2, 2)": [
+    100.0,
+    100.0,
+    40
+   ],
+   "('tile itself', 'common')": [
+    100.0,
+    100.0,
+    40
+   ]
+  }
+ },
+ "new combinations of practised parts": {
+  "its own fixed program": {
+   "right": 5.9,
+   "ci": [
+    3.9,
+    8.1
+   ],
+   "n": 640,
+   "tasks": 286
+  },
+  "another operation's program": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 627,
+   "tasks": 279
+  },
+  "read fresh from one pair": {
+   "right": 5.5,
+   "ci": [
+    3.7,
+    7.5
+   ],
+   "n": 640,
+   "tasks": 286
+  },
+  "different programs / operations": [
+   85,
+   91
+  ],
+  "by kind": {
+   "('paint', 'cells|*|figure', 'out4', 'over', 'own')": [
+    2.5,
+    0.0,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'out4', 'over', '#')": [
+    15.0,
+    17.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'out8', 'over', 'own')": [
+    0.0,
+    2.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'rest', 'over', 'own')": [
+    0.0,
+    5.0,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'rest', 'over', '#')": [
+    5.0,
+    5.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'holes', 'over', 'own')": [
+    5.0,
+    0.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'holes', 'over', '#')": [
+    2.5,
+    2.5,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'rest', 'over', 'own')": [
+    2.5,
+    7.5,
+    40
+   ],
+   "('paint', 'm8|*|any', 'out4', 'over', 'own')": [
+    0.0,
+    0.0,
+    40
+   ],
+   "('paint', 'm8|*|any', 'out4', 'over', '#')": [
+    17.5,
+    7.5,
+    40
+   ],
+   "('paint', 'm8|*|any', 'out8', 'over', 'own')": [
+    0.0,
+    0.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'between:hv', 'under', 'own')": [
+    5.0,
+    2.5,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'between:hv', 'under', '#')": [
+    17.5,
+    12.5,
+    40
+   ],
+   "('crop', 'o4|*|with hole')": [
+    10.0,
+    10.0,
+    40
+   ],
+   "('crop', 'm8|*|with hole')": [
+    0.0,
+    0.0,
+    40
+   ],
+   "('crop', 'cells|*|=#')": [
+    12.5,
+    15.0,
+    40
+   ]
+  }
+ },
+ "kinds held out": {
+  "its own fixed program": {
+   "right": 45.5,
+   "ci": [
+    38.7,
+    52.4
+   ],
+   "n": 200,
+   "tasks": 150
+  },
+  "another operation's program": {
+   "right": 1.0,
+   "ci": [
+    0.0,
+    2.6
+   ],
+   "n": 195,
+   "tasks": 145
+  },
+  "read fresh from one pair": {
+   "right": 26.0,
+   "ci": [
+    20.0,
+    31.9
+   ],
+   "n": 200,
+   "tasks": 150
+  },
+  "different programs / operations": [
+   18,
+   18
+  ],
+  "by kind": {
+   "('join', 'flip along')": [
+    100.0,
+    52.5,
+    40
+   ],
+   "('crop alone', 'o4|*|largest')": [
+    20.0,
+    10.0,
+    40
+   ],
+   "('paint', 'o8|*|any', 'inner', 'over', '#')": [
+    0.0,
+    5.0,
+    40
+   ],
+   "('join four', 'mirrors')": [
+    95.0,
+    60.0,
+    40
+   ],
+   "('lay panels', 'lines', 'on top', 'own')": [
+    12.5,
+    2.5,
+    40
+   ]
+  }
+ },
+ "practised kinds by cells of the larger grid": {
+  "1 to 50": {
+   "right": 94.9,
+   "ci": [
+    91.6,
+    98.0
+   ],
+   "n": 196,
+   "tasks": 95
+  },
+  "51 to 150": {
+   "right": 90.4,
+   "ci": [
+    87.0,
+    93.7
+   ],
+   "n": 292,
+   "tasks": 159
+  },
+  "151 to 250": {
+   "right": 89.6,
+   "ci": [
+    84.7,
+    94.3
+   ],
+   "n": 183,
+   "tasks": 107
+  },
+  "251 to 400": {
+   "right": 86.8,
+   "ci": [
+    81.6,
+    91.9
+   ],
+   "n": 197,
+   "tasks": 132
+  },
+  "401 to 900": {
+   "right": 41.7,
+   "ci": [
+    14.3,
+    72.7
+   ],
+   "n": 12,
+   "tasks": 11
+  }
+ }
+}
