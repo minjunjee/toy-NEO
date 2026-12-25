@@ -1,0 +1,36 @@
+share of the wrong answers that pass, and points of the two answers when mended
+  NEO 42           write 3.1%, +2.12 [0.88, 3.62]  where 15.4%, +9.35 [6.62, 12.35]  any 16.7%, +9.73 [7.00, 12.73]
+  NEO 43           write 2.8%, +3.01 [1.51, 4.76]  where 15.3%, +10.25 [7.50, 13.25]  any 16.4%, +10.75 [7.88, 13.75]
+  vectors 42       write 3.1%, +2.46 [1.12, 4.08]  where 16.7%, +8.88 [6.25, 11.75]  any 18.6%, +9.33 [6.62, 12.33]
+  vectors 43       write 2.5%, +2.12 [0.88, 3.62]  where 16.4%, +8.62 [6.00, 11.50]  any 17.9%, +9.12 [6.38, 12.12]
+  all six 42       write 3.9%, +3.38 [1.75, 5.25]  where 17.3%, +9.75 [7.00, 12.63]  any 18.6%, +9.88 [7.12, 12.88]
+  NEO best         write 4.4%, +2.88 [1.50, 4.50]  where 16.0%, +5.88 [3.76, 8.13]  any 18.4%, +6.38 [4.13, 8.76]
+  one vector best  write 4.2%, +1.88 [0.75, 3.25]  where 16.7%, +5.25 [3.25, 7.50]  any 19.1%, +5.75 [3.62, 8.12]
+points of NEO's gap to the six vectors in the 120 tasks with a new colour and in the 280 without (all 400 tasks drawn again)
+  two seeds, two answers   with 3.38 [1.81, 5.00]   without 2.73 [0.69, 4.90]   together 6.10 [3.60, 8.81]
+  two seeds, one view      with 3.44 [2.25, 4.67]   without 2.75 [1.64, 3.91]   together 6.19 [4.59, 7.91]
+  best, two answers        with 2.50 [0.62, 4.62]   without 4.06 [1.42, 6.88]   together 6.56 [3.08, 10.12]
+  best, one view           with 4.64 [3.11, 6.30]   without 8.06 [6.14, 10.04]   together 12.70 [10.31, 15.13]
+  all six 42, two answers  with 1.00 [-0.62, 2.88]   without 0.62 [-1.75, 3.12]   together 1.62 [-1.38, 4.62]
+  all six 42, one view     with 1.20 [0.28, 2.24]   without 0.31 [-0.86, 1.50]   together 1.52 [0.05, 3.02]
+one of the two submitted answers passes, among the tasks lost to the six vectors (or the one vector)
+  NEO 42: lost 40 | where 4 ['00dbd492', '575b1a71', '7c8af763', 'e9c9d9a1'] | any 4 ['00dbd492', '575b1a71', '7c8af763', 'e9c9d9a1'] | write 2 ['575b1a71', 'e9c9d9a1']
+  NEO 43: lost 37 | write 4 ['009d5c81', '84f2aca1', 'e9c9d9a1', 'ed74f2f2'] | where 8 ['009d5c81', '2a5f8217', '575b1a71', '84f2aca1', '8a371977', '9b365c51', '9f27f097', 'e9c9d9a1'] | any 9 ['009d5c81', '2a5f8217', '575b1a71', '84f2aca1', '8a371977', '9b365c51', '9f27f097', 'e9c9d9a1', 'ed74f2f2']
+  NEO best: lost 40 | where 7 ['00dbd492', '0f63c0b9', '184a9768', '5207a7b5', '99306f82', 'e9c9d9a1', 'fe9372f3'] | any 8 ['00dbd492', '0f63c0b9', '184a9768', '4b6b68e5', '5207a7b5', '99306f82', 'e9c9d9a1', 'fe9372f3'] | write 2 ['5207a7b5', 'e9c9d9a1']
+chance for `where`: another task's wrong answer of the same size, 20 draws | the answer turned
+  NEO 42           0.26 | 0.84
+  NEO 43           0.19 | 1.04
+  vectors 42       0.28 | 1.22
+  vectors 43       0.25 | 0.91
+  all six 42       0.14 | 1.14
+  NEO best         0.16 | 0.72
+  one vector best  0.54 | 0.76
+two seeds together: points when mended, and in which tasks
+  write  NEO +2.57 [1.31, 4.01], six vectors +2.29 [1.21, 3.62], NEO beyond the six vectors 0.27 [-0.84, 1.48] | by group 0 0.25, 0 told apart 0.00, 1 1.06, 2+ 1.25
+  where  NEO +9.80 [7.16, 12.65], six vectors +8.75 [6.12, 11.56], NEO beyond the six vectors 1.05 [-0.17, 2.39] | by group 0 2.61, 0 told apart 2.62, 1 1.25, 2+ 3.31
+  any    NEO +10.24 [7.56, 13.07], six vectors +9.23 [6.60, 12.02], NEO beyond the six vectors 1.01 [-0.33, 2.41] | by group 0 2.74, 0 told apart 2.62, 1 1.50, 2+ 3.38
+right in one view, tasks with new colours: how much of the wrong is colour alone (`write`), NEO two seeds / vectors two seeds
+  1   NEO 42   right 38.2  wrong colours alone 4.5  right cells, any colours 6.1  answers 15200
+  1   vectors  right 49.1  wrong colours alone 3.9  right cells, any colours 5.9  answers 15200
+  2+  NEO 42   right 5.9  wrong colours alone 11.7  right cells, any colours 42.4  answers 5280
+  2+  vectors  right 19.6  wrong colours alone 9.2  right cells, any colours 39.6  answers 5280

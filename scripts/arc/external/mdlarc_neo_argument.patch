@@ -1,0 +1,410 @@
+diff --git a/src/build.py b/src/build.py
+--- a/src/build.py
++++ b/src/build.py
+@@ -16,6 +16,9 @@
+ import distributed_training as distributed
+ 
+ from common import (
++    ARGUMENT,
++    ARGUMENT_CARRY,
++    ARGUMENT_WHOLE,
+     OUTPUT_RULES,
+     PRACTICE,
+     PRACTICE_WEIGHT,
+@@ -586,6 +589,13 @@
+                 from spliced_programs import recorded as put_together
+                 if checkpoint.get("spliced") != put_together(SPLICED, SPLICED_PLACE):
+                     raise ValueError(f"The checkpoint was trained with spliced programs {checkpoint.get('spliced')}, this run asks for {put_together(SPLICED, SPLICED_PLACE)}; set MDLARC_NEO_SPLICED as it was.")
++            if not is_eval and checkpoint is not None and get_checkpoint_mode(args) == "resume":
++                from carried_programs import recorded as argument
++                if checkpoint.get("argument") != argument(ARGUMENT_CARRY):
++                    raise ValueError(f"The checkpoint was trained with an argument {checkpoint.get('argument')}, this run asks for {argument(ARGUMENT_CARRY)}; set MDLARC_NEO_ARGUMENT_CARRY, _WHOLE and _PRICE as they were.")
++            if not is_eval and ARGUMENT != "off":
++                dataset.argument_carry = ARGUMENT_CARRY
++                print(f"Argument: every code has a {ARGUMENT} or none beside it; in {ARGUMENT_CARRY:g} of the training sequences {'demonstrations and question are renamed together' if ARGUMENT_WHOLE else 'the demonstrations are read in another recolouring than the question'} (carried_programs.py).")
+             if not is_eval and SPLICED:
+                 dataset.spliced = SPLICED
+                 dataset.iterations = int(getattr(config, "loop_iterations", 0) or getattr(args, "loop_iterations", 6))
+diff --git a/src/carried_programs.py b/src/carried_programs.py
+--- a/src/carried_programs.py
++++ b/src/carried_programs.py
+@@ -0,0 +1,65 @@
++"""An act code with a colour beside it, and the program carried from one recolouring into another (toy-NEO, 2026-12-25).
++
++MDLARC_NEO_ARGUMENT=colour: at each of its places a program names one of eleven besides its code, one of the ten colours or none (neo_program.pick), and iteration t reads the
++code and that colour together, the colour as the network's own input embedding of it. "Paint yellow" can then be the code for "paint" with yellow beside it.
++
++MDLARC_NEO_ARGUMENT_CARRY=<share>: nothing yet keeps the code from saying the colour as well. So in this share of the training sequences the demonstrations alone are renamed once
++more, by a table drawn for the sequence, while the question stays token for token. A pair's codes are handed over as they are, its colours through the table: what the pair calls
++table[c] the question calls c. A colour hidden in a code is then the wrong one, a colour named beside it the right one.
++
++MDLARC_NEO_ARGUMENT_WHOLE=1, the control: the same sequences with the same tables, but the question is renamed too, so demonstrations and question agree and nothing is translated. The
++demonstrations are token for token those of the carried run; all that is missing is the pressure.
++
++Which colours: all ten, black too, as in the views themselves. A colour only the answer shows keeps its name, since no demonstration can tell it. All demonstrations of a sequence share
++one table; each is read alone and cannot notice. The added and the short sequences of spliced_programs.py are treated the same, each with its own table. Every table comes from a private seed.
++In evaluation the demonstrations and the question stand in one view and there is no table.
++
++What the model is told and was not told before (weak supervision): that there are ten colours a program can point at, and how a view renames them. It is not told which colour a task paints.
++"""
++from __future__ import annotations
++
++import random
++
++import torch
++
++from common import ARGUMENT, ARGUMENT_PRICE, ARGUMENT_WHOLE, END_PAIR_TOKEN_ID, VOCAB_SIZE
++from pair_identity import schedule_seed
++
++
++def recorded(carry: float):
++    """What a checkpoint says about it, `carry` being the share its data were made with; None without."""
++    return {"kind": ARGUMENT, "carry": carry, "whole": ARGUMENT_WHOLE, "price": ARGUMENT_PRICE, "form": "argument-v1"} if ARGUMENT != "off" else None
++
++
++def renamed(tokens: torch.Tensor, sep_index: int, share: float, seed: int, whole: bool = False):
++    """The sequence with its demonstrations renamed, and the table: colour c of the question is table[c] in the demonstrations; the eleventh entry, none, stays.
++    `whole`: the question is renamed as well, and there is nothing left to translate. A sequence without demonstrations stays as it is."""
++    rng = random.Random(seed)
++    table = list(range(11))
++    ends = (tokens[:sep_index] == END_PAIR_TOKEN_ID).nonzero()
++    if rng.random() < share and len(ends):
++        colours = lambda part: set(part[part < 10].tolist())  # noqa: E731
++        hidden = colours(tokens[sep_index:]) - colours(tokens[:sep_index])
++        free = [c for c in range(10) if c not in hidden]
++        for colour, name in zip(free, rng.sample(free, len(free))):
++            table[colour] = name
++        names = torch.arange(VOCAB_SIZE)
++        names[:10] = torch.tensor(table[:10])
++        if whole:
++            return names[tokens], list(range(11))
++        shown = int(ends[-1]) + 1                           # the demonstrations end here, the question's input follows
++        tokens = torch.cat((names[tokens[:shown]], tokens[shown:]))
++    return tokens, table
++
++
++def carried(dataset, selected: list, ordinary: int, joined: int):
++    """The sequences of a batch and their tables (sequences, 11). The first `ordinary` ones are the ordinary ones, those up to `joined` the added ones, the rest the short ones."""
++    sequences, tables = [], []
++    for i, (example, tokens, positions, length, sep_index, dihedral) in enumerate(selected):
++        visit = example.demo_visit_override if example.demo_visit_override is not None else int(example.augment_epoch_override or 0)
++        which = ("asked",) if i < ordinary else ("added",) if i < joined else ("short", i - joined)
++        tokens, table = renamed(tokens, sep_index, dataset.argument_carry, schedule_seed(
++            dataset.seed, example.task_id, example.split, example.pair_index, "argument-carry-v1", int(visit), *which), ARGUMENT_WHOLE)
++        sequences.append((example, tokens, positions, length, sep_index, dihedral))
++        tables.append(table)
++    return sequences, torch.tensor(tables, dtype=torch.long)
+diff --git a/src/common.py b/src/common.py
+--- a/src/common.py
++++ b/src/common.py
+@@ -119,12 +119,19 @@
+ PROGRAM_PAST = int(os.environ.get("MDLARC_NEO_PROGRAM_PAST", "0"))
+ if PROGRAM_PAST not in (0, 1) or (PROGRAM_PAST and (PROGRAM == "off" or PROGRAM_READ != "step")):
+     raise ValueError("MDLARC_NEO_PROGRAM_PAST is 0 or 1 and needs a program that is read step by step.")
++# "colour": besides its code every place of a program names one of the ten colours or none, and iteration t reads both (carried_programs.py, neo_program.py).
++ARGUMENT = os.environ.get("MDLARC_NEO_ARGUMENT", "off").strip().lower()
++if ARGUMENT not in ("off", "colour"):
++    raise ValueError("MDLARC_NEO_ARGUMENT must be off or colour.")
++if ARGUMENT != "off" and (PROGRAM != "codes" or PROGRAM_READ != "step" or PROGRAM_WRITE != "end" or PROGRAM_PAST or CROSS_TAIL != 1):
++    raise ValueError("MDLARC_NEO_ARGUMENT needs codes, read step by step and written at the end, without MDLARC_NEO_PROGRAM_PAST and with MDLARC_NEO_CROSS_TAIL=1.")
+ GROUP_SEQUENCE_FORMAT = ("all_demo_pair_group_target_roles_two_lookup_v1" + ("" if CROSS_KEYS == "all" else f"_cross_{CROSS_KEYS}")
+                          + ("" if CROSS_TAIL == 1 else f"_tail{CROSS_TAIL}")
+                          + ("" if DEMO_READS == "pair+target" else "_demo_pair") + ("" if CODE == "layerwise" else "_code_once")
+                          + {"off": "", "vectors": f"_program_vectors{BOOK_SIZE}", "codes": f"_program_codes{BOOK_ENTRIES}x{BOOK_SIZE}"}[PROGRAM]
+                          + ("" if PROGRAM_READ == "step" else f"_read_all{PROGRAM_LENGTH or ''}")
+-                         + ("" if PROGRAM_WRITE == "end" else "_each") + ("" if PROGRAM_FEED == "code" else "_unfed") + ("_past" if PROGRAM_PAST else ""))
++                         + ("" if PROGRAM_WRITE == "end" else "_each") + ("" if PROGRAM_FEED == "code" else "_unfed") + ("_past" if PROGRAM_PAST else "")
++                         + ("" if ARGUMENT == "off" else f"_argument_{ARGUMENT}"))
+ # In this share of the training sequences the outputs go through one more operation, a flip or an exchange of two colours
+ # (output_rules.py). It changes which tasks are trained on and nothing about how a sequence is read, so it is not part of the format.
+ OUTPUT_RULES = float(os.environ.get("MDLARC_NEO_OUTPUT_RULES", "0"))
+@@ -163,6 +170,21 @@
+     raise ValueError("MDLARC_NEO_SPLICED_ADD=1 needs MDLARC_NEO_SPLICED and MDLARC_NEO_PROGRAM_WRITE=end.")
+ if SPLICED_ADD_WEIGHT != 1 and not SPLICED_ADD:
+     raise ValueError("MDLARC_NEO_SPLICED_ADD_WEIGHT needs MDLARC_NEO_SPLICED_ADD=1.")
++# In this share of the training sequences the demonstrations are read in another recolouring than the question, and the colours a program names are carried over through the known
++# table (carried_programs.py). ARGUMENT_WHOLE=1 is the control: the question is renamed by the same table as well and nothing is translated.
++# Naming a colour costs ARGUMENT_PRICE times the mean probability of it over the places of a program; it is added to the pair's codebook loss.
++ARGUMENT_CARRY = float(os.environ.get("MDLARC_NEO_ARGUMENT_CARRY", "0"))
++ARGUMENT_PRICE = float(os.environ.get("MDLARC_NEO_ARGUMENT_PRICE", "0.001"))
++ARGUMENT_WHOLE = os.environ.get("MDLARC_NEO_ARGUMENT_WHOLE", "0").strip()
++if not 0.0 <= ARGUMENT_CARRY <= 1.0 or not 0.0 <= ARGUMENT_PRICE < float("inf"):
++    raise ValueError("MDLARC_NEO_ARGUMENT_CARRY is a share between 0 and 1, MDLARC_NEO_ARGUMENT_PRICE is not negative.")
++if ARGUMENT == "off" and (ARGUMENT_CARRY or ARGUMENT_PRICE != 0.001):
++    raise ValueError("MDLARC_NEO_ARGUMENT_CARRY and MDLARC_NEO_ARGUMENT_PRICE need MDLARC_NEO_ARGUMENT=colour.")
++if ARGUMENT_CARRY and CODE_PASSES != "split":
++    raise ValueError("MDLARC_NEO_ARGUMENT_CARRY needs MDLARC_NEO_CODE_PASSES=split.")
++if ARGUMENT_WHOLE not in ("0", "1") or (ARGUMENT_WHOLE == "1" and not ARGUMENT_CARRY):
++    raise ValueError("MDLARC_NEO_ARGUMENT_WHOLE is 0 or 1 and needs MDLARC_NEO_ARGUMENT_CARRY.")
++ARGUMENT_WHOLE = ARGUMENT_WHOLE == "1"
+ IGNORE_INDEX = -100
+ 
+ AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
+@@ -1095,6 +1117,7 @@
+     spliced = 0.0  # share of the known tasks' training sequences whose program is put together from two readings (spliced_programs.py); build.py sets it for training only
+     iterations = 6  # of the loop, for the places of such a program; set beside it
+     output_rules = 0.0  # share of the training sequences whose outputs get one more operation; build.py sets it for training only
++    argument_carry = 0.0  # share of the training sequences whose demonstrations are read in another recolouring (carried_programs.py); build.py sets it for training only
+ 
+     def __init__(
+         self,
+@@ -2257,6 +2280,10 @@
+             selected.append((batch[i % ordinary], tokens, positions, int(tokens.numel()), sep_index, 0))
+             places.append(None)
+             asked_early.append(True)
++    tables = None
++    if getattr(dataset, "argument_carry", 0.0):
++        from carried_programs import carried
++        selected, tables = carried(dataset, selected, ordinary, joined)
+ 
+     batch_size = len(selected)
+     seq_lengths = torch.tensor([item[3] for item in selected], dtype=torch.int32)
+@@ -2313,6 +2340,9 @@
+         if SPLICED_ADD:                                     # always there with the switch, all False in a batch without one
+             plan["exec_layout"]["added"] = torch.repeat_interleave((torch.arange(batch_size) >= ordinary) & (torch.arange(batch_size) < joined), seq_lengths.long())[plan["exec_rows"]]
+             plan["added_pairs"] = plan["pair_sequence"] >= ordinary
++    if tables is not None:
++        plan = prefix_layout["code_once_plan"]
++        plan["argument_table"] = tables[plan["pair_sequence"]]
+ 
+     return {**({"pair_identity_ids": pair_identity_ids} if pair_identity_ids is not None else {}),
+         "input_ids": input_ids,
+diff --git a/src/neo_program.py b/src/neo_program.py
+--- a/src/neo_program.py
++++ b/src/neo_program.py
+@@ -22,6 +22,9 @@
+ current batch, as in src/components/codes_restart.py, with one difference: vectors are drawn without putting one back and in proportion
+ to their squared distance from the nearest code (the seeding of k-means++), so that moved codes do not pile up where codes already are.
+ 
++With `price` not None every step also names one of eleven, one of the ten colours or none (`pick`), and what an iteration reads is the code and that colour added up
++(MDLARC_NEO_ARGUMENT, carried_programs.py). A step that names none reads what it reads without the switch.
++
+ train.py calls `count` after every batch and `restart` between updates; both stand outside the compiled forward.
+ """
+ from __future__ import annotations
+@@ -31,10 +34,13 @@
+ import torch.nn.functional as F
+ 
+ FADE = 0.97                                                 # of the running shares and means, an update
++SHARP = 5.0                                                 # what a cosine is multiplied by before the softmax over the eleven: at most 0.96 for one, so the others keep a gradient
++NONE = 10                                                   # the eleventh: no colour
+ 
+ 
+ class Program(nn.Module):
+-    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25, at_once: int = 0, past: bool = False) -> None:
++    def __init__(self, width: int, steps: int, entries: int, size: int, commitment: float = 0.25, at_once: int = 0, past: bool = False,
++                 price: float | None = None) -> None:
+         super().__init__()
+         self.at_once = at_once                              # the number of iterations that each read all codes, 0: iteration t reads code t
+         self.width, self.steps, self.entries, self.size, self.commitment = width, steps, entries, size, commitment
+@@ -48,6 +54,11 @@
+         if entries:
+             self.codes = nn.Parameter(F.normalize(torch.randn(entries, size), dim=-1))
+             self.register_buffer("usage", torch.full((entries,), 1.0 / entries))
++        self.price = price                                  # of naming a colour; None: a step is its code alone
++        if price is not None:
++            self.ask = nn.Parameter(torch.randn(steps, width, size) * width ** -0.5)
++            self.key = nn.Parameter(torch.randn(width, size) * width ** -0.5)            # one for all colours, so that they are treated alike
++            self.none = nn.Parameter(torch.randn(1, size))
+ 
+     def _apply(self, fn, recurse=True):
+         """Moves between devices as usual but keeps full precision. Evaluation casts the whole model to half precision, and a rounded
+@@ -57,12 +68,24 @@
+             return moved if moved.dtype == tensor.dtype else tensor.to(moved.device)
+         return super()._apply(move, recurse)
+ 
+-    def forward(self, states: torch.Tensor, added: torch.Tensor | None = None):
++    def pick(self, states: torch.Tensor, colours: torch.Tensor):
++        """What every step names, (pairs, steps, 11): 1 at the one chosen and 0 elsewhere, with the gradient of the softmax; the softmax itself; the choice (pairs, steps).
++        states (pairs, width) and colours (10, width), the input embeddings, both at length 1 a dimension. The choice is the nearest of the ten colours' keys and the key of none."""
++        asked = F.normalize(torch.einsum("pw,swc->psc", states, self.ask.float()), dim=-1)
++        keys = F.normalize(torch.cat((colours @ self.key.float(), self.none.float())), dim=-1)
++        likely = (SHARP * (asked @ keys.t())).softmax(dim=-1)
++        picked = likely.argmax(dim=-1)
++        return torch.zeros_like(likely).scatter(-1, picked[..., None], 1.0) + (likely - likely.detach()), likely, picked
++
++    def forward(self, states: torch.Tensor, added: torch.Tensor | None = None, colours: torch.Tensor | None = None, table: torch.Tensor | None = None):
+         """states (pairs, width): the final states of the pairs' end tokens. added (pairs,): the pairs of the sequences that MDLARC_NEO_SPLICED_ADD puts beside the ordinary ones, None without
+         the switch (the pairs of MDLARC_NEO_PRACTICE's short sequences count as added); with it the codebook loss is two numbers, that of the ordinary pairs and that of the added ones, both sums over pairs divided by the number of the ORDINARY pairs.
+ 
+         Returns what the lookup reads (pairs, 1 + iterations, width), the blank first and then what every iteration reads; the codebook loss and
+         the chosen codes (pairs, steps), None without a codebook; and the vectors before their step's mean is taken off (pairs, steps, size).
++
++        With a price: colours are the ten input embeddings (10, width), table (pairs, 11) what the reader's colour c is called in the pair (None: the same); a fifth thing is
++        returned, what every step names in the pair's own colours (pairs, steps), and the price stands in the codebook loss.
+         """
+         with torch.autocast(device_type=states.device.type, enabled=False):
+             states = F.rms_norm(states.float(), (self.width,))
+@@ -75,6 +98,10 @@
+                 nearest = codes.index_select(0, chosen.flatten()).view_as(vectors)
+                 loss = ((nearest - vectors.detach()).square().mean(dim=(1, 2))
+                         + self.commitment * (nearest.detach() - vectors).square().mean(dim=(1, 2)))
++                if self.price is not None:
++                    colours = F.rms_norm(colours.float(), (self.width,))
++                    named, likely, picked = self.pick(states, colours)
++                    loss = loss + self.price * (1.0 - likely[..., NONE]).mean(dim=1)
+                 loss = loss.mean() if added is None else torch.stack([(loss * ~added).sum(), (loss * added).sum()]) / (~added).sum().clamp(min=1)
+                 values = vectors + (nearest - vectors).detach()
+             blank = self.blank.float().expand(states.size(0), 1, self.width)
+@@ -82,8 +109,12 @@
+                 step = torch.einsum("psc,scw->pw", values, self.write.float())[:, None].expand(-1, self.at_once, -1)
+             else:
+                 step = values @ self.write.float()
++            if self.price is not None:
++                if table is not None:                       # the reader's colour c is what the pair calls table[c]
++                    named = named.gather(-1, table[:, None].expand(-1, self.steps, -1))
++                step = step + named[..., :NONE] @ colours
+             read = torch.cat((blank, step), dim=1)
+-            return F.rms_norm(read, (self.width,)), loss, chosen, raw.detach()
++            return F.rms_norm(read, (self.width,)), loss, chosen, raw.detach(), *(() if self.price is None else (picked,))
+ 
+     def so_far(self, reads: torch.Tensor, step: int) -> torch.Tensor:
+         """What a layer of iteration `step` reads (pairs, width). reads (pairs, 1 + iterations, width): the blank and then one entry an iteration."""
+@@ -169,6 +200,24 @@
+         return "told=" + "/".join(f"{v:.2f}" for v in told) + " agree=" + "/".join(f"{v:.2f}" for v in agree)
+ 
+     @torch.no_grad()
++    def report_arguments(self, picked: torch.Tensor, sequence: torch.Tensor) -> str:
++        """What the steps name, from an epoch's choices (programs, steps) and the sequence each was written for.
++
++        none         for every step: the share of programs that name no colour there
++        same_colour  for every step: of the couples of pairs of one sequence of which at least one names a colour, how many name the same. The pairs of a sequence are read in one view,
++                     so this is also the agreement after renaming
++        colours      how many different colours a program names, the mean
++        """
++        couples = lambda key: float((lambda n: (n * (n - 1)).sum())(torch.unique(key, return_counts=True)[1]))  # noqa: E731
++        together, same = couples(sequence), []
++        for column in picked.t():
++            silent = couples(sequence[column == NONE])
++            same.append((couples(sequence * 11 + column) - silent) / max(together - silent, 1.0))
++        named = torch.zeros(len(picked), 11, device=picked.device).scatter_(1, picked, 1.0)[:, :NONE].sum(dim=1).mean()
++        return ("none=" + "/".join(f"{v:.2f}" for v in (picked == NONE).float().mean(dim=0).tolist()) + " same_colour=" + "/".join(f"{v:.2f}" for v in same)
++                + f" colours={float(named):.2f}")
++
++    @torch.no_grad()
+     def report(self, counts: torch.Tensor) -> str:
+         """How the codebook was used, from counts (steps, codes) over an epoch.
+ 
+diff --git a/src/tinytransformer.py b/src/tinytransformer.py
+--- a/src/tinytransformer.py
++++ b/src/tinytransformer.py
+@@ -43,6 +43,8 @@
+ from attention_runtime import load_fa4_varlen_func
+ from stable_losses import hard_target_cross_entropy
+ from common import (
++    ARGUMENT,
++    ARGUMENT_PRICE,
+     BOOK_ENTRIES,
+     BOOK_SIZE,
+     CODE,
+@@ -1444,7 +1446,8 @@
+                 raise ValueError("MDLARC_NEO_PROGRAM gives one code to each iteration of the loop; loop_iterations must exceed 1.")
+             with torch.random.fork_rng(devices=[]):
+                 self.program = Program(config.d_model, PROGRAM_LENGTH or config.loop_iterations, BOOK_ENTRIES if PROGRAM == "codes" else 0, BOOK_SIZE,
+-                                       at_once=config.loop_iterations if PROGRAM_READ == "all" else 0, past=bool(PROGRAM_PAST))
++                                       at_once=config.loop_iterations if PROGRAM_READ == "all" else 0, past=bool(PROGRAM_PAST),
++                                       price=None if ARGUMENT == "off" else ARGUMENT_PRICE)
+ 
+         # Without task embeddings the task tables would have no lookup,
+         # gradient or optimizer state, so they are deleted. They are still
+@@ -1912,16 +1915,21 @@
+         """The code of a demonstration pair: the final state of its end token, normalised like an attention input."""
+         return F.rms_norm(end_states, (self.config.d_model,))
+ 
+-    def _write_codes(self, end_states: torch.Tensor, added: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, dict]:
++    def _write_codes(self, end_states: torch.Tensor, added: Optional[torch.Tensor] = None, table: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, dict]:
+         """What code_pin holds, and what training reports of it. Without a program: the one vector of every pair [pairs, width].
+         With one: [pairs, 1 + iterations, width], the blank and then the code of every iteration, and the codebook's loss and choices.
+-        added: which pairs belong to the sequences of MDLARC_NEO_SPLICED_ADD; their codebook loss is reported apart, already weighted."""
++        added: which pairs belong to the sequences of MDLARC_NEO_SPLICED_ADD; their codebook loss is reported apart, already weighted.
++        table: under MDLARC_NEO_ARGUMENT_CARRY, what the question's ten colours and none are called in every pair [pairs, 11]."""
+         if self.program is None:
+             return self._codes_from(end_states), {}
+-        read, loss, chosen, raw = self.program(end_states, added)
++        if ARGUMENT == "off":
++            (read, loss, chosen, raw), named = self.program(end_states, added), {}
++        else:
++            read, loss, chosen, raw, picked = self.program(end_states, added, self.token_embedding.weight[:10], table)
++            named = dict(code_colour=picked)
+         if added is not None and loss is not None:
+-            return read, dict(code_raw=raw, code_loss=loss[0], added_code_loss=SPLICED_ADD_WEIGHT * loss[1], code_chosen=chosen)
+-        return read, dict(code_raw=raw, **({} if loss is None else dict(code_loss=loss, code_chosen=chosen)))
++            return read, dict(code_raw=raw, code_loss=loss[0], added_code_loss=SPLICED_ADD_WEIGHT * loss[1], code_chosen=chosen, **named)
++        return read, dict(code_raw=raw, **({} if loss is None else dict(code_loss=loss, code_chosen=chosen)), **named)
+ 
+     def _pin_at(self, code_pin, logical_idx: int):
+         """code_pin as one application of a layer sees it: with a program the code of its loop iteration, the blank outside the loop."""
+@@ -1956,10 +1964,10 @@
+         writing["steps"].append(parts)
+         return step == self.config.loop_iterations
+ 
+-    def _written(self, writing, end_states, added: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, dict]:
++    def _written(self, writing, end_states, *more) -> Tuple[torch.Tensor, dict]:
+         """_write_codes, or the program written step by step."""
+         if writing is None:
+-            return self._write_codes(end_states(), added)
++            return self._write_codes(end_states(), *more)
+         read, loss, chosen, raw = self.program.finish(writing["reads"], writing["steps"])
+         return read, dict(code_raw=raw, **({} if loss is None else dict(code_loss=loss, code_chosen=chosen)))
+ 
+@@ -2022,7 +2030,7 @@
+             states, prelude_states = self._loop_output(states, prelude_states, logical_idx)
+             if self._write_after(writing, states, logical_idx):
+                 break                                       # the layers after the loop have nothing to add to a finished program
+-        read, written = self._written(writing, lambda: states.index_select(0, plan["code_in_demo"]), plan.get("added_pairs"))
++        read, written = self._written(writing, lambda: states.index_select(0, plan["code_in_demo"]), plan.get("added_pairs"), *([plan["argument_table"]] if "argument_table" in plan else []))
+         if "code_place" in plan:                            # spliced_programs.py: which row of a pair's own program stands where
+             read = read.gather(1, plan["code_place"][:, :, None].expand(-1, -1, read.size(-1)))
+         return read, dict(written, code_sequence=plan["pair_sequence"]) if "code_chosen" in written else written
+@@ -2784,6 +2792,8 @@
+                 )
+             if "added_pairs" in ((prefix_layout or {}).get("code_once_plan") or {}):
+                 raise RuntimeError("The padded forward cannot tell the sequences of MDLARC_NEO_SPLICED_ADD from the ordinary ones.")
++            if "argument_table" in ((prefix_layout or {}).get("code_once_plan") or {}):
++                raise RuntimeError("The padded forward does not know the tables of MDLARC_NEO_ARGUMENT_CARRY.")
+             return self._forward_varlen_via_padded(
+                 input_ids=input_ids,
+                 example_ids=example_ids,
+diff --git a/src/train.py b/src/train.py
+--- a/src/train.py
++++ b/src/train.py
+@@ -1051,7 +1051,7 @@
+     program = getattr(distributed.unwrap(model), "program", None)
+     if program is not None:
+         book_loss, book_counts, book_moved = torch.zeros((), device=device), torch.zeros(program.steps, max(program.entries, 1), device=device), 0
+-        book_programs = []                                  # (sequence, codes) of the epoch's pairs, for the log line
++        book_programs = []                                  # (sequence, codes, and colours under MDLARC_NEO_ARGUMENT) of the epoch's pairs, for the log line
+ 
+     def loss_summary(output_sum, mtp_sum, total_sum, count, latent_sums=None) -> str:
+         if not track_aux:
+@@ -1239,7 +1239,8 @@
+                     book_loss += outputs["code_loss"].detach()
+                     book_counts += chosen_counts
+                     if outputs.get("code_sequence") is not None:
+-                        book_programs.append(torch.cat((outputs["code_sequence"][:, None] + 100000 * batch_idx, outputs["code_chosen"]), dim=1))
++                        book_programs.append(torch.cat((outputs["code_sequence"][:, None] + 100000 * batch_idx, outputs["code_chosen"],
++                                                        *([outputs["code_colour"]] if "code_colour" in outputs else [])), dim=1))
+         accum_index += 1
+ 
+         if accum_index >= accum_target:
+@@ -1331,7 +1332,9 @@
+     if program is not None and program.entries and epoch_count > 0:
+         _emit_log(_format_log_prefix(log_prefix, f"codebook epoch={0 if epoch is None else epoch + 1} loss={float(book_loss) / epoch_count:.5f} "
+                   f"{program.report(book_counts)} moved={book_moved}"
+-                  + (" " + program.report_steps(torch.cat(book_programs)[:, 1:], torch.cat(book_programs)[:, 0]) if book_programs else "")), log_location, log_handle)
++                  + (" " + program.report_steps(torch.cat(book_programs)[:, 1: 1 + program.steps], torch.cat(book_programs)[:, 0]) if book_programs else "")
++                  + (" " + program.report_arguments(torch.cat(book_programs)[:, 1 + program.steps:], torch.cat(book_programs)[:, 0]) if book_programs and program.price is not None else "")),
++                  log_location, log_handle)
+     return step
+ 
+ 
+@@ -2063,6 +2066,9 @@
+         from common import SPLICED_PLACE
+         from spliced_programs import recorded as put_together
+         checkpoint["spliced"] = put_together(dataset.spliced, SPLICED_PLACE)
++    from carried_programs import recorded as argument
++    if argument(0.0) is not None:
++        checkpoint["argument"] = argument(getattr(dataset, "argument_carry", 0.0))
+     if hasattr(dataset, "training_data_metadata"):
+         checkpoint["task_data"] = dataset.training_data_metadata
+     else:
