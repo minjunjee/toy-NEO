@@ -1,0 +1,278 @@
+{
+ "50": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": {
+   "A": 2.7,
+   "A0": 1.7,
+   "B": 2.4,
+   "N": 8.3,
+   "exchange": 6.8,
+   "parts": [
+    7.9,
+    13.7,
+    2.1,
+    3.3
+   ],
+   "squares": [
+    89,
+    51,
+    48,
+    60
+   ],
+   "part_share": 35.0,
+   "old_share": 3.8,
+   "hand": 46.4
+  },
+  "neo_on_arc_base_spliced_off_bank_all6_s43": {
+   "A": 2.0,
+   "A0": 4.7,
+   "B": 2.6,
+   "N": 9.0,
+   "exchange": 3.5,
+   "parts": [
+    8.3,
+    1.8,
+    4.0,
+    0.0
+   ],
+   "squares": [
+    96,
+    56,
+    25,
+    37
+   ],
+   "part_share": 34.0,
+   "old_share": 3.5,
+   "hand": 47.2
+  }
+ },
+ "100": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": {
+   "A": 0.0,
+   "A0": 0.0,
+   "B": 0.9,
+   "N": 10.5,
+   "exchange": 6.4,
+   "parts": [
+    19.7,
+    6.0,
+    0.0,
+    0.0
+   ],
+   "squares": [
+    142,
+    67,
+    54,
+    81
+   ],
+   "part_share": 30.6,
+   "old_share": 4.1,
+   "hand": 51.8
+  },
+  "neo_on_arc_base_spliced_off_bank_all6_s43": {
+   "A": 1.5,
+   "A0": 1.2,
+   "B": 1.4,
+   "N": 11.9,
+   "exchange": 5.7,
+   "parts": [
+    15.8,
+    4.2,
+    1.7,
+    1.2
+   ],
+   "squares": [
+    184,
+    95,
+    59,
+    80
+   ],
+   "part_share": 27.2,
+   "old_share": 3.8,
+   "hand": 54.8
+  }
+ },
+ "150": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": {
+   "A": 0.0,
+   "A0": 0.9,
+   "B": 0.9,
+   "N": 11.7,
+   "exchange": 6.0,
+   "parts": [
+    18.0,
+    6.2,
+    0.0,
+    0.0
+   ],
+   "squares": [
+    161,
+    81,
+    87,
+    97
+   ],
+   "part_share": 29.5,
+   "old_share": 4.7,
+   "hand": 52.9
+  },
+  "neo_on_arc_base_spliced_off_bank_all6_s43": {
+   "A": 0.5,
+   "A0": 1.4,
+   "B": 0.9,
+   "N": 11.1,
+   "exchange": 9.4,
+   "parts": [
+    29.6,
+    6.8,
+    0.0,
+    1.1
+   ],
+   "squares": [
+    203,
+    103,
+    60,
+    94
+   ],
+   "part_share": 27.8,
+   "old_share": 3.7,
+   "hand": 57.0
+  }
+ },
+ "200": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": {
+   "A": 0.0,
+   "A0": 0.0,
+   "B": 1.1,
+   "N": 11.9,
+   "exchange": 6.8,
+   "parts": [
+    23.7,
+    3.6,
+    0.0,
+    0.0
+   ],
+   "squares": [
+    190,
+    112,
+    62,
+    76
+   ],
+   "part_share": 30.9,
+   "old_share": 3.9,
+   "hand": 55.6
+  },
+  "neo_on_arc_base_spliced_off_bank_all6_s43": {
+   "A": 1.1,
+   "A0": 0.0,
+   "B": 1.1,
+   "N": 12.5,
+   "exchange": 12.4,
+   "parts": [
+    33.3,
+    13.8,
+    0.0,
+    2.2
+   ],
+   "squares": [
+    237,
+    130,
+    74,
+    89
+   ],
+   "part_share": 30.7,
+   "old_share": 4.7,
+   "hand": 57.8
+  }
+ },
+ "250": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": {
+   "A": 1.4,
+   "A0": 1.2,
+   "B": 1.1,
+   "N": 12.3,
+   "exchange": 9.0,
+   "parts": [
+    27.7,
+    5.4,
+    1.6,
+    1.2
+   ],
+   "squares": [
+    206,
+    92,
+    64,
+    82
+   ],
+   "part_share": 32.8,
+   "old_share": 4.2,
+   "hand": 54.8
+  },
+  "neo_on_arc_base_spliced_off_bank_all6_s43": {
+   "A": 0.6,
+   "A0": 0.0,
+   "B": 0.7,
+   "N": 12.3,
+   "exchange": 10.1,
+   "parts": [
+    31.2,
+    8.0,
+    0.0,
+    1.3
+   ],
+   "squares": [
+    189,
+    87,
+    45,
+    79
+   ],
+   "part_share": 30.5,
+   "old_share": 4.1,
+   "hand": 53.6
+  }
+ },
+ "330": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": {
+   "A": 0.3,
+   "A0": 0.0,
+   "B": 2.3,
+   "N": 13.5,
+   "exchange": 12.3,
+   "parts": [
+    42.6,
+    5.7,
+    0.0,
+    0.7
+   ],
+   "squares": [
+    291,
+    158,
+    106,
+    144
+   ],
+   "part_share": 31.9,
+   "old_share": 4.2,
+   "hand": 62.6
+  },
+  "neo_on_arc_base_spliced_off_bank_all6_s43": {
+   "A": 1.6,
+   "A0": 1.4,
+   "B": 1.8,
+   "N": 13.5,
+   "exchange": 15.7,
+   "parts": [
+    44.6,
+    15.1,
+    1.7,
+    1.4
+   ],
+   "squares": [
+    294,
+    152,
+    118,
+    140
+   ],
+   "part_share": 32.2,
+   "old_share": 4.7,
+   "hand": 63.2
+  }
+ }
+}

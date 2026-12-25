@@ -1,0 +1,356 @@
+diff -ruN a/src/more_tasks.py b/src/more_tasks.py
+--- a/src/more_tasks.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/more_tasks.py	2026-12-25 16:22:59.116038171 +0000
+@@ -0,0 +1,265 @@
++"""Questions about very many other tasks beside the ordinary training (toy-NEO, 2026-12-26).
++
++MDLARC_NEO_MORE=<n>, 0 unless set: n further questions an epoch, from the tasks of a pool.   MDLARC_NEO_MORE_FROM=<folder of the packed tasks>   MDLARC_NEO_MORE_IDS=<file with the ids of the pool, one a line>
++MDLARC_NEO_MORE_WEIGHT=<w>, 0.6 unless set: what the mean loss of the further questions of an update counts beside the mean loss of its ordinary batches.
++MDLARC_NEO_MORE_TOKENS=<most tokens of one part>, 60000 unless set.
++
++A question is one task of the pool, one of its pairs asked and 2 to 4 others shown. It is an ordinary sequence: no name and no mark. Nothing of the ordinary training changes: its loader, its batches with the questions of
++bank_practice.py, the number of updates and the learning rates are those of a run without. Every update gets a further part. Before its ordinary batches, the n / updates questions that are its share go forward and backward
++in two parts of about equal length (more, if a part would exceed MDLARC_NEO_MORE_TOKENS), and the gradients are added:
++
++    update = mean over the ordinary batches of their loss  +  w * mean over the answer tokens of the update's further questions
++
++The network, the clipping, the step, the end of the MTP loss and the moves of unused codes (onto vectors of the last ordinary batch) are the usual ones. The codebook's running means and shares count the further questions
++as one more batch, and still fade by neo_program.FADE an update.
++
++Which question comes is a function of (seed, epoch, update) and nothing else, so a run that was stopped goes on with the same questions and it does not matter which loader process makes them. The tasks stand in a shuffled
++order and come one after another; after a full round the order is shuffled anew, so in round r every task comes for the r-th time. Within a task every pair is asked once before one is asked again, and those pairs are asked and
++shown first that were used least. Turns: all 8 before one comes again. Colours: the rule for tasks with very many pairs (ContextPaletteAugmentor.select_rearc): a colour that stands only in the answer keeps its place, all
++others are exchanged at random.
++
++A checkpoint says how many questions, of how many tasks, with a fingerprint of the pool, and no name. A run that goes on with other ones is refused. The evaluation does not read this file.
++"""
++from __future__ import annotations
++
++import hashlib
++import os
++import random
++import time
++from pathlib import Path
++
++import numpy as np
++import torch
++
++from pair_identity import schedule_seed
++
++FORMAT, SHOWN, PARTS, WORKERS = "more-tasks-v1", (2, 3, 4), 2, 4
++MORE = int(os.environ.get("MDLARC_NEO_MORE", "0"))
++FROM, IDS = os.environ.get("MDLARC_NEO_MORE_FROM", ""), os.environ.get("MDLARC_NEO_MORE_IDS", "")
++WEIGHT, TOKENS = float(os.environ.get("MDLARC_NEO_MORE_WEIGHT", "0.6")), int(os.environ.get("MDLARC_NEO_MORE_TOKENS", "60000"))
++if MORE < 0 or WEIGHT < 0 or TOKENS < 1 or (MORE > 0 and not (FROM and IDS)):
++    raise ValueError("MDLARC_NEO_MORE is a number of questions an epoch and needs MDLARC_NEO_MORE_FROM and MDLARC_NEO_MORE_IDS; the weight is not negative.")
++
++
++class Pool:
++    """The packed tasks of a list of ids. Everything is a memory map: loader processes share the pages and hold no copy."""
++
++    def __init__(self, folder, ids_file):
++        load = lambda n: np.load(Path(folder) / f"{n}.npy", mmap_mode="r")  # noqa: E731
++        self.cells, self.start, self.shape, pair_start = load("cells"), load("grid_start"), load("grid_shape"), load("pair_start")
++        at = {t: i for i, t in enumerate(load("ids").tolist())}
++        wanted = [t for t in Path(ids_file).read_text().split("\n") if t]
++        self.ids = sorted(set(wanted))                                                   # sorted: the order of the file does not matter
++        missing = [t for t in self.ids if t not in at]
++        if len(self.ids) != len(wanted) or missing or not wanted:
++            raise ValueError(f"{ids_file}: {len(wanted)} ids, {len(self.ids)} different ones, {len(missing)} not in {folder} {missing[:3]}")
++        number = np.array([at[t] for t in self.ids])
++        self.first, self.many = np.asarray(pair_start[number], np.int64), np.asarray(pair_start[number + 1] - pair_start[number], np.int64)
++        if self.many.min() < min(SHOWN) + 1:
++            raise ValueError(f"a task of {ids_file} has {self.many.min()} pairs, a question needs {min(SHOWN) + 1}")
++        if len(self.start) != len(self.shape) + 1 or self.start[-1] != len(self.cells) or pair_start[-1] * 2 != len(self.shape):
++            raise ValueError(f"the packed files in {folder} do not fit together")
++
++    def __len__(self):
++        return len(self.ids)
++
++    def grid(self, g):
++        return self.cells[self.start[g]:self.start[g + 1]].reshape(self.shape[g]).tolist()
++
++    def pair(self, task: int, pair: int) -> dict:
++        p = int(self.first[task]) + int(pair)
++        return {"input": self.grid(2 * p), "output": self.grid(2 * p + 1)}
++
++    def fingerprint(self) -> str:
++        """of the ids and of the sizes of all their grids"""
++        h = hashlib.sha256("\n".join(self.ids).encode())
++        pairs = np.repeat(self.first - np.concatenate(([0], self.many.cumsum()[:-1])), self.many) + np.arange(self.many.sum())
++        h.update(np.asarray(self.shape).reshape(-1, 4)[pairs].tobytes())
++        return h.hexdigest()[:16]
++
++
++def drawn(seed: int, name: str, pairs: int, visit: int):
++    """(asked pair, shown pairs, turn) of a task's visit-th question. Its questions form laps of `pairs` questions, in which every pair is asked once. Those come first that were asked or shown least in the lap."""
++    lap, last = divmod(int(visit), pairs)
++    rng = random.Random(schedule_seed(seed, name, FORMAT, "pairs", lap))
++    used, waiting = [0] * pairs, set(range(pairs))
++    for _ in range(last + 1):
++        chance = [rng.random() for _ in range(pairs)]
++        order = sorted(range(pairs), key=lambda p: (used[p], chance[p]))
++        asked = next(p for p in order if p in waiting)
++        waiting.discard(asked)
++        shown = [p for p in order if p != asked][: min(rng.choice(SHOWN), pairs - 1)]
++        for p in (asked, *shown):
++            used[p] += 1
++    turns = list(range(8))
++    random.Random(schedule_seed(seed, name, FORMAT, "turns", visit // 8)).shuffle(turns)
++    return asked, tuple(sorted(shown)), turns[visit % 8]
++
++
++class More(torch.utils.data.Dataset):
++    """Item (epoch, update): the further questions of that update, collated into parts. Has what common.collate_examples asks of a dataset."""
++
++    bank, pair_identity_vertices, attention_pattern = 0, 0, "pair_group"
++
++    def __init__(self, ordinary, *, questions: int, updates: int, seed: int, folder=None, ids=None, tokens: int = TOKENS):
++        if ordinary.attention_pattern != "pair_group" or ordinary.pair_identity_vertices or not ordinary.include_outputs:
++            raise ValueError("MDLARC_NEO_MORE needs attention_pattern=pair_group without pair identities.")
++        if not 1 <= updates <= questions:
++            raise ValueError(f"{questions} further questions do not reach {updates} updates an epoch")
++        self.pool, self.questions, self.updates, self.seed, self.tokens = Pool(folder or FROM, ids or IDS), int(questions), int(updates), int(seed), int(tokens)
++        self.spliced, self.iterations = ordinary.spliced, ordinary.iterations             # only so that the layout has the same entries as that of an ordinary batch and nothing is compiled for a second form
++        self._order = (None, None)
++
++    def order(self, round_: int):
++        """the tasks in the order of this round; kept while the round lasts"""
++        if self._order[0] != round_:
++            self._order = round_, np.random.default_rng(schedule_seed(self.seed, FORMAT, "order", round_)).permutation(len(self.pool))
++        return self._order[1]
++
++    def which(self, epoch: int, update: int) -> list:
++        """[(task, how often it has come before)] of one update"""
++        a, b = (epoch * self.questions + self.questions * u // self.updates for u in (update, update + 1))
++        return [(int(self.order(g // len(self.pool))[g % len(self.pool)]), g // len(self.pool)) for g in range(a, b)]
++
++    def question(self, task: int, visit: int):
++        from common import SequenceExample
++        asked, shown, turn = drawn(self.seed, self.pool.ids[task], int(self.pool.many[task]), visit)
++        self._pairs[task, visit] = [self.pool.pair(task, p) for p in shown], self.pool.pair(task, asked)
++        return SequenceExample(tokens=torch.empty(0, dtype=torch.long), sep_index=0, example_id=-1, task_id=self.pool.ids[task], split="more", pair_index=asked, has_output=True, seq_len=0, task_embedding_ids=(-1, -1),
++                               preselected_dihedral_index=turn, augment_epoch_override=task, demo_visit_override=visit)
++
++    def colours(self, example):
++        """ContextPaletteAugmentor.select_rearc, with this file's seeds"""
++        from common import random_color_mapping
++        from context_palette import grid_colors
++        demos, target = self._pairs[example.augment_epoch_override, example.demo_visit_override]
++        seen = set(grid_colors(target["input"])).union(*(grid_colors(p[k]) for p in demos for k in ("input", "output")))
++        legal = [c for c in range(10) if c not in grid_colors(target["output"]) - seen]
++        return random_color_mapping(legal, schedule_seed(self.seed, example.task_id, FORMAT, "colours", example.demo_visit_override), destination_colors=legal), example.preselected_dihedral_index
++
++    def build_training_parts(self, example, transform_index, mapping):
++        from common import compute_positions_3d, encode_context
++        demos, target = self._pairs[example.augment_epoch_override, example.demo_visit_override]
++        tokens, sep = encode_context(demos, target, int(transform_index), mapping)
++        return tokens, sep, compute_positions_3d(tokens.unsqueeze(0), torch.ones_like(tokens, dtype=torch.bool).unsqueeze(0)).squeeze(0), None, True
++
++    def length(self, example) -> int:
++        demos, target = self._pairs[example.augment_epoch_override, example.demo_visit_override]
++        turned = example.preselected_dihedral_index in SIDEWAYS
++        size = lambda g: len(g[0]) * (len(g) + 1) if turned else len(g) * (len(g[0]) + 1)  # noqa: E731
++        return 1 + sum(size(p[k]) for p in (*demos, target) for k in ("input", "output"))
++
++    def __getitem__(self, item):
++        from common import collate_examples
++        epoch, update = item
++        self._pairs = {}
++        examples = sorted((self.question(*q) for q in self.which(epoch, update)), key=self.length, reverse=True)
++        for many in range(min(PARTS, len(examples)), len(examples) + 1):                  # dealt out there and back, the longest first
++            parts = [[e for i, e in enumerate(examples) if min(i % (2 * many), 2 * many - 1 - i % (2 * many)) == k] for k in range(many)]
++            if max(sum(map(self.length, p)) for p in parts) <= self.tokens:
++                break
++        made = [collate_examples(p, self, augment_selector=self.colours) for p in parts]
++        answer = [int((b["cu_seqlens"].diff() - b["sep_indices"] - 1).sum()) for b in made]
++        pairs = [len(b["prefix_layout"]["code_once_plan"]["pair_sequence"]) for b in made]
++        for b, a, p in zip(made, answer, pairs):
++            b.update(share=a / sum(answer), share_of_pairs=p / sum(pairs))                # so that it does not matter into how many parts an update's questions were dealt
++        return {"parts": made, "asked": len(examples), "tasks": [e.augment_epoch_override for e in examples]}
++
++    def recorded(self) -> dict:
++        """What a checkpoint says about it."""
++        return {"questions": self.questions, "tasks": len(self.pool), "pool": self.pool.fingerprint(), "weight": WEIGHT, "form": FORMAT}
++
++
++SIDEWAYS = (1, 3, 6, 7)                                      # the turns that exchange rows and columns (common._DIHEDRAL_TRANSFORM_NAMES)
++
++
++class _Updates(torch.utils.data.Sampler):
++    def __init__(self, updates):
++        self.updates, self.epoch = updates, 0
++
++    def __len__(self):
++        return self.updates
++
++    def __iter__(self):
++        return iter([(self.epoch, u) for u in range(self.updates)])
++
++
++class Further:
++    """What train.py holds: the loader of the further questions, their share of every update, and the figures of the log."""
++
++    def __init__(self, dataset: More, *, workers: int = WORKERS, pin_memory: bool | None = None):
++        self.dataset, self.sampler = dataset, _Updates(dataset.updates)
++        self.loader = torch.utils.data.DataLoader(
++            dataset, batch_size=None, sampler=self.sampler, num_workers=workers, persistent_workers=workers > 0, pin_memory=torch.cuda.is_available() if pin_memory is None else pin_memory,
++            generator=torch.Generator().manual_seed(schedule_seed(dataset.seed, FORMAT, "loader") % 2 ** 63))     # its own: the state of the training's random numbers stays what it is without this loader
++
++    def start(self, epoch: int, updates: int, program, device):
++        if updates != self.dataset.updates:
++            raise ValueError(f"the further questions are laid out for {self.dataset.updates} updates an epoch, this one has {updates}")
++        self.sampler.epoch = self.epoch = int(epoch)
++        self.batches, self.program, self.asked, self.tasks, self.waited, self.parts = iter(self.loader), program, 0, set(), 0.0, 0
++        self.losses, self.metrics = torch.zeros(4, device=device), torch.zeros(6, dtype=torch.long, device=device)
++        self.counts, self.programs = None if program is None else torch.zeros(program.steps, max(program.entries, 1), device=device), []
++
++    def update(self, model, config, device, multiplier: float, use_amp: bool, metrics: bool, batches: int):
++        """Forward and backward of the further questions of one update; the gradients are added to what the ordinary batches will give. batches: of an update, with this one."""
++        from train import _move_batch_to_device
++        began = time.perf_counter()
++        given = next(self.batches)
++        self.waited += time.perf_counter() - began
++        self.asked += given["asked"]; self.tasks.update(given["tasks"]); self.parts += len(given["parts"])
++        raw, chosen = [], []
++        for part in given["parts"]:
++            b = _move_batch_to_device(part, device)
++            with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=use_amp):
++                out = model(b["input_ids"], b["example_ids"], dihedral_ids=b.get("dihedral_ids"), pair_identity_ids=None, attention_mask=None, sep_indices=b["sep_indices"], positions_3d=b["positions_3d"],
++                            cu_seqlens=b["cu_seqlens"], max_seqlen=int(b["max_seqlen"]), compute_training_metrics=metrics, prefix_layout=b["prefix_layout"])
++            own = out["output_loss"]
++            if out.get("mtp_loss") is not None:
++                own = own + config.mtp_weight * multiplier * out["mtp_loss"]
++            if out.get("loop_exit_loss") is not None:
++                own = own + config.loop_exit_weight * out["loop_exit_loss"]
++            loss = part["share"] * own
++            if out.get("code_loss") is not None:
++                loss = loss + part["share_of_pairs"] * out["code_loss"]
++            (WEIGHT * loss).backward()
++            nothing = self.losses.new_zeros(())
++            self.losses += torch.stack([loss.detach().float(), part["share"] * out["output_loss"].detach().float(), nothing if out.get("mtp_loss") is None else part["share"] * out["mtp_loss"].detach().float(),
++                                        nothing if out.get("code_loss") is None else part["share_of_pairs"] * out["code_loss"].detach().float()])
++            if out.get("training_metric_counts") is not None:
++                self.metrics += out["training_metric_counts"].detach()
++            if out.get("code_raw") is not None:
++                raw.append(out["code_raw"])
++                if out.get("code_chosen") is not None:
++                    chosen.append(out["code_chosen"])
++                    self.programs.append(torch.cat((out["code_sequence"][:, None] + 100000 * self.parts + 1000 * len(raw), out["code_chosen"]), dim=1))
++        if raw:                                                                            # only now, after the last backward pass, as in train.py
++            counts = self.program.count(torch.cat(raw), torch.cat(chosen) if chosen else None, batches)
++            if counts is not None:
++                self.counts += counts
++
++    def report(self) -> list:
++        """Two log lines. right: questions answered wholly right, counted as in the line of the ordinary questions (every answer token from the right tokens before it, dropout on)."""
++        n, d = self.dataset.updates, self.dataset
++        loss, output, mtp, code = (self.losses / n).tolist()
++        colour, colours, special, specials, right, asked = self.metrics.tolist()
++        share = lambda a, b: f"{100 * a / b:.2f}%" if b else "n/a"  # noqa: E731
++        so_far, came = min(len(d.pool), (self.epoch + 1) * d.questions), ((self.epoch + 1) * d.questions - 1) // len(d.pool)
++        lines = [f"more epoch={self.epoch + 1} asked={self.asked} right={share(right, asked)} color_accuracy={share(colour, colours)} loss={output:.4f} mtp_loss={mtp:.4f} total_loss={loss:.4f} weight={WEIGHT:g} "
++                 f"tasks_this_epoch={len(self.tasks)} tasks_so_far={so_far}/{len(d.pool)} round={came + 1} parts={self.parts} waited={self.waited:.1f}s"]
++        if self.programs:
++            p = torch.cat(self.programs)
++            lines.append(f"codebook_more epoch={self.epoch + 1} loss={code:.5f} {self.program.report(self.counts)} {self.program.report_steps(p[:, 1:], p[:, 0])}")
++        return lines
++
++
++def further(dataset, epoch_lengths, accumulation: int, seed: int) -> Further:
++    """The further questions of a training whose epochs have these numbers of batches. dataset.more is set to what a checkpoint is to say."""
++    import distributed_training as distributed
++    if distributed.world_size() > 1 or len(set(epoch_lengths)) != 1 or epoch_lengths[0] % accumulation:
++        raise ValueError("MDLARC_NEO_MORE needs one GPU and epochs of one length in whole updates.")
++    made = More(dataset, questions=MORE, updates=epoch_lengths[0] // accumulation, seed=seed)
++    dataset.more = made.recorded()
++    print(f"Further questions: {MORE} an epoch about {len(made.pool)} tasks of {IDS}, {MORE / made.updates:.1f} beside every one of the {made.updates} updates in parts of at most {TOKENS} tokens, weight {WEIGHT:g}, "
++          f"pool {dataset.more['pool']} (more_tasks.py).")
++    return Further(made)
+diff -ruN a/src/train.py b/src/train.py
+--- a/src/train.py	2026-12-25 16:22:59.114038166 +0000
++++ b/src/train.py	2026-12-25 16:22:59.116038171 +0000
+@@ -22,6 +22,7 @@
+ 
+ from checkpoint_io import save_checkpoint_atomically, save_rolling_checkpoint, validate_checkpoint_keep_last
+ from build import should_reset_training_state
++from more_tasks import MORE
+ from common import (
+     ARCExampleDataset,
+     capture_rng_state,
+@@ -994,6 +995,7 @@
+     total_epochs: Optional[int] = None,
+     mtp_decay: Sequence[float] = (0.8, 0.9, 1.0),
+     depth_diagnostics_every: int = 0,
++    more: Optional[Any] = None,
+ ) -> int:
+     model.train()
+     step = start_step
+@@ -1051,6 +1053,8 @@
+     if program is not None:
+         book_loss, book_counts, book_moved = torch.zeros((), device=device), torch.zeros(program.steps, max(program.entries, 1), device=device), 0
+         book_programs = []                                  # (sequence, codes) of the epoch's pairs, for the log line
++    if more is not None:                                    # more_tasks.py: questions about very many other tasks, a further part of every update
++        more.start(epoch, dataloader_length // accum_steps, program, device)
+ 
+     def loss_summary(output_sum, mtp_sum, total_sum, count, latent_sums=None) -> str:
+         if not track_aux:
+@@ -1139,6 +1143,8 @@
+                 accum_target = min(accum_steps, remaining)
+             else:
+                 accum_target = accum_steps
++            if more is not None:
++                more.update(model, config, device, _mtp_loss_multiplier((float(epoch) + batch_idx / float(steps_per_epoch)) / total_epochs, mtp_decay), use_amp, report_epoch_metrics, accum_steps + 1)
+ 
+         sync_context = (
+             model.no_sync() if isinstance(model, DistributedDataParallel)
+@@ -1222,7 +1228,7 @@
+                 loss.backward()
+             # Only now: the backward pass of the compiled model still reads the means as the forward pass saw them.
+             if outputs.get("code_raw") is not None:
+-                chosen_counts = program.count(outputs["code_raw"], outputs.get("code_chosen"), accum_steps)
++                chosen_counts = program.count(outputs["code_raw"], outputs.get("code_chosen"), accum_steps + (more is not None))
+                 if chosen_counts is not None:
+                     book_loss += outputs["code_loss"].detach()
+                     book_counts += chosen_counts
+@@ -1315,6 +1321,9 @@
+         _emit_log(_format_log_prefix(log_prefix, f"codebook epoch={0 if epoch is None else epoch + 1} loss={float(book_loss) / epoch_count:.5f} "
+                   f"{program.report(book_counts)} moved={book_moved}"
+                   + (" " + program.report_steps(torch.cat(book_programs)[:, 1:], torch.cat(book_programs)[:, 0]) if book_programs else "")), log_location, log_handle)
++    if more is not None and report_epoch_metrics:
++        for line in more.report():
++            _emit_log(_format_log_prefix(log_prefix, line), log_location, log_handle)
+     return step
+ 
+ 
+@@ -2049,6 +2058,8 @@
+     if getattr(dataset, "bank", 0):
+         from bank_practice import recorded as practised
+         checkpoint["bank"] = practised(dataset.bank)
++    if getattr(dataset, "more", None):
++        checkpoint["more"] = dataset.more
+     if hasattr(dataset, "training_data_metadata"):
+         checkpoint["task_data"] = dataset.training_data_metadata
+     else:
+@@ -2343,6 +2354,13 @@
+             start_step=completed_muon_steps,
+         )
+ 
++    more = None
++    if MORE:
++        from more_tasks import further
++        more = further(dataset, epoch_lengths, gradient_accumulation_steps, int(args.seed))
++    if checkpoint and checkpoint.get("more") != getattr(dataset, "more", None):
++        raise ValueError(f"The checkpoint was trained with the further questions {checkpoint.get('more')}, this run asks for {getattr(dataset, 'more', None)}; set MDLARC_NEO_MORE and its switches as they were.")
++
+     optimizer_switched = bool(
+         checkpoint and _optimizer_switch_detected(optimizer, checkpoint)
+     )
+@@ -2497,6 +2515,7 @@
+                 train_log_mode=train_log_mode,
+                 log_location=log_location,
+                 log_handle=log_handle,
++                more=more,
+             )
+             if device.type == "cuda":
+                 # Wall time and running peak memory of the run so far (diagnostic only).
