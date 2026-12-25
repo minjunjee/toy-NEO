@@ -7,7 +7,7 @@
 # chain_greedy.py        lists of operations, every grid in between really written                     built.py  one unseen step: a rule and an operation shown as one pair (split.py: the search)
 # one_new_step.py        the same with the library in place of the 52 known operations, also when the second step was never practised: what is left of a task when one step is new?
 # write_lists.py         writes tasks as lists of library programs, at most one step of a task's own, and says which list is believed; built questions, false libraries and the ceiling (hand_lists.json, made by hand_lists.py)
-# test_loader.py         on the CPU and without this file: the training batches with the bank's questions. All of them stand on trained.py, which says how to load, read, run and write
+# names.py               what each program of an accepted list does, for the reader                      test_loader.py         on the CPU and without this file: the training batches with the bank's questions. All of them stand on trained.py, which says how to load, read, run and write
 #   CKPT=tiny.epoch100.pt run.sh neo_on_arc_base_spliced_off_all6_s42 0 measure_operations.py          a checkpoint in the middle of training
 [ $# -ge 3 ] && [[ $2 =~ ^[0-3]$ ]] || { echo "run.sh <run> <GPU 0-3> <script.py> [arguments]"; exit 1; }
 U=(GPU-c861f2ac-33da-9aee-cb8c-422d510234b8 GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31)
