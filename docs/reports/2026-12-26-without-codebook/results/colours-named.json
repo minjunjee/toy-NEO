@@ -1,0 +1,334 @@
+{
+ "runs": [
+  "neo_on_arc_base_spliced_off_bank_all6_s42",
+  "neo_on_arc_base_spliced_off_bank_all6_vectors_s42"
+ ],
+ "grids a task": 8,
+ "all": {
+  "tasks": 400,
+  "NEO": 26.0,
+  "no codebook": 29.3,
+  "points lost by the names": [
+   3.4,
+   [
+    1.7,
+    5.1
+   ]
+  ],
+  "share of the whole loss %": 100,
+  "tasks where no codebook is better, worse": [
+   122,
+   76
+  ]
+ },
+ "named, without the background: 0": {
+  "tasks": 232,
+  "NEO": 28.1,
+  "no codebook": 30.7,
+  "points lost by the names": [
+   2.6,
+   [
+    0.4,
+    4.7
+   ]
+  ],
+  "share of the whole loss %": 44,
+  "tasks where no codebook is better, worse": [
+   70,
+   45
+  ]
+ },
+ "named, without the background: 1": {
+  "tasks": 106,
+  "NEO": 28.5,
+  "no codebook": 33.5,
+  "points lost by the names": [
+   5.0,
+   [
+    1.2,
+    8.8
+   ]
+  ],
+  "share of the whole loss %": 39,
+  "tasks where no codebook is better, worse": [
+   38,
+   21
+  ]
+ },
+ "named, without the background: 2": {
+  "tasks": 37,
+  "NEO": 17.2,
+  "no codebook": 21.3,
+  "points lost by the names": [
+   4.1,
+   [
+    -1.0,
+    9.5
+   ]
+  ],
+  "share of the whole loss %": 11,
+  "tasks where no codebook is better, worse": [
+   11,
+   7
+  ]
+ },
+ "named, without the background: 3 or more": {
+  "tasks": 25,
+  "NEO": 8.5,
+  "no codebook": 11.5,
+  "points lost by the names": [
+   3.0,
+   [
+    -2.0,
+    10.0
+   ]
+  ],
+  "share of the whole loss %": 6,
+  "tasks where no codebook is better, worse": [
+   3,
+   3
+  ]
+ },
+ "named, without the background: 2 or more": {
+  "tasks": 62,
+  "NEO": 13.7,
+  "no codebook": 17.3,
+  "points lost by the names": [
+   3.6,
+   [
+    -0.2,
+    8.1
+   ]
+  ],
+  "share of the whole loss %": 17,
+  "tasks where no codebook is better, worse": [
+   14,
+   10
+  ]
+ },
+ "named, without the background: 1 or more": {
+  "tasks": 168,
+  "NEO": 23.1,
+  "no codebook": 27.5,
+  "points lost by the names": [
+   4.5,
+   [
+    1.7,
+    7.4
+   ]
+  ],
+  "share of the whole loss %": 56,
+  "tasks where no codebook is better, worse": [
+   52,
+   31
+  ]
+ },
+ "named, every colour: 0": {
+  "tasks": 229,
+  "NEO": 28.3,
+  "no codebook": 30.8,
+  "points lost by the names": [
+   2.5,
+   [
+    0.3,
+    4.7
+   ]
+  ],
+  "share of the whole loss %": 43,
+  "tasks where no codebook is better, worse": [
+   68,
+   45
+  ]
+ },
+ "named, every colour: 1": {
+  "tasks": 106,
+  "NEO": 28.8,
+  "no codebook": 33.4,
+  "points lost by the names": [
+   4.6,
+   [
+    0.8,
+    8.4
+   ]
+  ],
+  "share of the whole loss %": 36,
+  "tasks where no codebook is better, worse": [
+   38,
+   21
+  ]
+ },
+ "named, every colour: 2": {
+  "tasks": 40,
+  "NEO": 15.9,
+  "no codebook": 21.2,
+  "points lost by the names": [
+   5.3,
+   [
+    0.3,
+    10.6
+   ]
+  ],
+  "share of the whole loss %": 16,
+  "tasks where no codebook is better, worse": [
+   13,
+   7
+  ]
+ },
+ "named, every colour: 3 or more": {
+  "tasks": 25,
+  "NEO": 8.5,
+  "no codebook": 11.5,
+  "points lost by the names": [
+   3.0,
+   [
+    -2.0,
+    10.5
+   ]
+  ],
+  "share of the whole loss %": 6,
+  "tasks where no codebook is better, worse": [
+   3,
+   3
+  ]
+ },
+ "named, every colour: 2 or more": {
+  "tasks": 65,
+  "NEO": 13.1,
+  "no codebook": 17.5,
+  "points lost by the names": [
+   4.4,
+   [
+    0.6,
+    8.7
+   ]
+  ],
+  "share of the whole loss %": 21,
+  "tasks where no codebook is better, worse": [
+   16,
+   10
+  ]
+ },
+ "named, every colour: 1 or more": {
+  "tasks": 171,
+  "NEO": 22.8,
+  "no codebook": 27.3,
+  "points lost by the names": [
+   4.5,
+   [
+    1.8,
+    7.4
+   ]
+  ],
+  "share of the whole loss %": 57,
+  "tasks where no codebook is better, worse": [
+   54,
+   31
+  ]
+ },
+ "names one, new in the output": {
+  "tasks": 81,
+  "NEO": 29.9,
+  "no codebook": 37.2,
+  "points lost by the names": [
+   7.3,
+   [
+    3.1,
+    11.6
+   ]
+  ],
+  "share of the whole loss %": 44,
+  "tasks where no codebook is better, worse": [
+   35,
+   14
+  ]
+ },
+ "names one, already in the input": {
+  "tasks": 25,
+  "NEO": 24.0,
+  "no codebook": 21.5,
+  "points lost by the names": [
+   -2.5,
+   [
+    -10.0,
+    5.0
+   ]
+  ],
+  "share of the whole loss %": -5,
+  "tasks where no codebook is better, worse": [
+   3,
+   7
+  ]
+ },
+ "older table: 0": {
+  "tasks": 231,
+  "NEO": 28.5,
+  "no codebook": 31.1,
+  "points lost by the names": [
+   2.7,
+   [
+    0.4,
+    4.9
+   ]
+  ],
+  "share of the whole loss %": 45,
+  "tasks where no codebook is better, worse": [
+   69,
+   45
+  ]
+ },
+ "older table: 1": {
+  "tasks": 106,
+  "NEO": 28.4,
+  "no codebook": 32.7,
+  "points lost by the names": [
+   4.2,
+   [
+    0.5,
+    8.0
+   ]
+  ],
+  "share of the whole loss %": 33,
+  "tasks where no codebook is better, worse": [
+   37,
+   21
+  ]
+ },
+ "older table: 2 or more": {
+  "tasks": 63,
+  "NEO": 12.7,
+  "no codebook": 17.3,
+  "points lost by the names": [
+   4.6,
+   [
+    0.6,
+    8.9
+   ]
+  ],
+  "share of the whole loss %": 21,
+  "tasks where no codebook is better, worse": [
+   16,
+   10
+  ]
+ },
+ "loss of rules that name a colour less loss of rules that name none": [
+  1.9,
+  [
+   -1.7,
+   5.4
+  ]
+ ],
+ "the same, two or more against none": [
+  1.0,
+  [
+   -3.4,
+   5.7
+  ]
+ ],
+ "the same, one new in the output against all others": [
+  4.9,
+  [
+   0.2,
+   9.7
+  ]
+ ]
+}

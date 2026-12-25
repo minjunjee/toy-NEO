@@ -1,0 +1,3785 @@
+{
+ "run": "neo_on_arc_base_spliced_off_bank_all6_vectors_s42",
+ "epoch": 330,
+ "bank": {
+  "a batch": 12,
+  "form": "bank-practice-v1"
+ },
+ "library": 398,
+ "of it undone by a program of it": 27,
+ "each number": "right %, 95% over tasks, questions or grids, tasks",
+ "rule and operation | exchange": {
+  "all questions": 234,
+  "all questions, new grids right": {
+   "straight": [
+    2.9,
+    [
+     0.7,
+     5.8
+    ],
+    1171,
+    61
+   ],
+   "told": [
+    24.6,
+    [
+     16.1,
+     33.4
+    ],
+    1171,
+    61
+   ],
+   "rest alone": [
+    24.6,
+    [
+     16.1,
+     33.4
+    ],
+    1171,
+    61
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    10.6,
+    [
+     0.0,
+     29.8
+    ],
+    85,
+    20
+   ],
+   "library": [
+    74.1,
+    [
+     53.5,
+     90.7
+    ],
+    85,
+    20
+   ],
+   "library, choice told": [
+    60.0,
+    [
+     34.9,
+     82.8
+    ],
+    85,
+    20
+   ],
+   "told": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    85,
+    20
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    94.7,
+    [
+     75.0,
+     100.0
+    ],
+    19,
+    5
+   ],
+   "other place": [
+    96.4,
+    [
+     87.0,
+     100.0
+    ],
+    28,
+    8
+   ],
+   "another operation": [
+    37.5,
+    [
+     3.3,
+     69.7
+    ],
+    32,
+    9
+   ],
+   "straight": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    6,
+    1
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    6.8,
+    [
+     0.0,
+     19.7
+    ],
+    146,
+    20
+   ],
+   "library": [
+    47.3,
+    [
+     29.6,
+     66.0
+    ],
+    146,
+    20
+   ],
+   "library, choice told": [
+    34.9,
+    [
+     17.6,
+     54.3
+    ],
+    146,
+    20
+   ],
+   "told": [
+    58.2,
+    [
+     45.0,
+     71.4
+    ],
+    146,
+    20
+   ],
+   "rest alone": [
+    58.2,
+    [
+     45.0,
+     71.4
+    ],
+    146,
+    20
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    40.0,
+    [
+     21.9,
+     65.2
+    ],
+    30,
+    20
+   ],
+   "it is among the candidates": [
+    53.3,
+    [
+     32.3,
+     76.7
+    ],
+    30,
+    20
+   ],
+   "taken: the operation in either place": [
+    46.7,
+    [
+     29.6,
+     68.0
+    ],
+    30,
+    20
+   ],
+   "taken: its place": 20.0,
+   "taken: other place": 26.7,
+   "taken: another operation": 46.7,
+   "taken: straight": 6.7,
+   "candidates": 121.0
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    42.9,
+    [
+     14.3,
+     71.4
+    ],
+    7,
+    7
+   ],
+   "it is among the candidates": [
+    57.1,
+    [
+     28.6,
+     85.7
+    ],
+    7,
+    7
+   ],
+   "taken: the operation in either place": [
+    57.1,
+    [
+     28.6,
+     85.7
+    ],
+    7,
+    7
+   ],
+   "taken: its place": 28.6,
+   "taken: other place": 28.6,
+   "taken: another operation": 42.9,
+   "taken: straight": 0.0,
+   "candidates": 108.4
+  }
+ },
+ "rule and operation | turn 2,4,5": {
+  "all questions": 279,
+  "all questions, new grids right": {
+   "straight": [
+    0.3,
+    [
+     0.1,
+     0.6
+    ],
+    1643,
+    144
+   ],
+   "told": [
+    21.0,
+    [
+     16.4,
+     26.0
+    ],
+    1643,
+    144
+   ],
+   "rest alone": [
+    21.4,
+    [
+     16.6,
+     26.4
+    ],
+    1643,
+    144
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    85,
+    27
+   ],
+   "library": [
+    75.3,
+    [
+     64.2,
+     84.9
+    ],
+    85,
+    27
+   ],
+   "library, choice told": [
+    74.1,
+    [
+     63.6,
+     83.8
+    ],
+    85,
+    27
+   ],
+   "told": [
+    98.8,
+    [
+     96.2,
+     100.0
+    ],
+    85,
+    27
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    19,
+    8
+   ],
+   "other place": [
+    63.8,
+    [
+     51.0,
+     74.1
+    ],
+    58,
+    18
+   ],
+   "another operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    8,
+    2
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    177,
+    27
+   ],
+   "library": [
+    44.1,
+    [
+     33.8,
+     55.4
+    ],
+    177,
+    27
+   ],
+   "library, choice told": [
+    42.9,
+    [
+     33.3,
+     53.9
+    ],
+    177,
+    27
+   ],
+   "told": [
+    47.5,
+    [
+     36.8,
+     59.0
+    ],
+    177,
+    27
+   ],
+   "rest alone": [
+    48.0,
+    [
+     37.0,
+     59.4
+    ],
+    177,
+    27
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    6
+   ],
+   "library": [
+    4.8,
+    [
+     0.0,
+     11.1
+    ],
+    42,
+    6
+   ],
+   "library, choice told": [
+    4.8,
+    [
+     0.0,
+     11.1
+    ],
+    42,
+    6
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    6
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    6
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    30,
+    27
+   ],
+   "it is among the candidates": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    30,
+    27
+   ],
+   "taken: the operation in either place": [
+    93.3,
+    [
+     82.7,
+     100.0
+    ],
+    30,
+    27
+   ],
+   "taken: its place": 30.0,
+   "taken: other place": 63.3,
+   "taken: another operation": 6.7,
+   "taken: straight": 0.0,
+   "candidates": 88.0
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    7,
+    6
+   ],
+   "it is among the candidates": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    7,
+    6
+   ],
+   "taken: the operation in either place": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    7,
+    6
+   ],
+   "taken: its place": 71.4,
+   "taken: other place": 28.6,
+   "taken: another operation": 0.0,
+   "taken: straight": 0.0,
+   "candidates": 112.0
+  }
+ },
+ "rule and operation | turn 1,3,6,7": {
+  "all questions": 291,
+  "all questions, new grids right": {
+   "straight": [
+    1.0,
+    [
+     0.2,
+     2.1
+    ],
+    1743,
+    150
+   ],
+   "told": [
+    4.7,
+    [
+     3.1,
+     6.4
+    ],
+    1743,
+    150
+   ],
+   "rest alone": [
+    22.4,
+    [
+     18.0,
+     27.2
+    ],
+    1743,
+    150
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    2.7,
+    [
+     0.0,
+     7.0
+    ],
+    73,
+    27
+   ],
+   "library": [
+    5.5,
+    [
+     1.2,
+     10.9
+    ],
+    73,
+    27
+   ],
+   "library, choice told": [
+    2.7,
+    [
+     0.0,
+     7.0
+    ],
+    73,
+    27
+   ],
+   "told": [
+    27.4,
+    [
+     11.9,
+     42.1
+    ],
+    73,
+    27
+   ]
+  },
+  "the same, library, by what it took": {
+   "another operation": [
+    3.4,
+    [
+     0.0,
+     8.9
+    ],
+    58,
+    25
+   ],
+   "straight": [
+    13.3,
+    [
+     0.0,
+     33.3
+    ],
+    15,
+    3
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    1.7,
+    [
+     0.0,
+     4.4
+    ],
+    178,
+    27
+   ],
+   "library": [
+    3.4,
+    [
+     1.0,
+     6.5
+    ],
+    178,
+    27
+   ],
+   "library, choice told": [
+    1.7,
+    [
+     0.0,
+     4.4
+    ],
+    178,
+    27
+   ],
+   "told": [
+    11.2,
+    [
+     4.2,
+     20.1
+    ],
+    178,
+    27
+   ],
+   "rest alone": [
+    41.0,
+    [
+     29.5,
+     53.5
+    ],
+    178,
+    27
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    30,
+    27
+   ],
+   "it is among the candidates": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    30,
+    27
+   ],
+   "taken: the operation in either place": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    30,
+    27
+   ],
+   "taken: its place": 0.0,
+   "taken: other place": 0.0,
+   "taken: another operation": 90.0,
+   "taken: straight": 10.0,
+   "candidates": 101.2
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    7,
+    7
+   ],
+   "it is among the candidates": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    7,
+    7
+   ],
+   "taken: the operation in either place": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    7,
+    7
+   ],
+   "taken: its place": 0.0,
+   "taken: other place": 0.0,
+   "taken: another operation": 85.7,
+   "taken: straight": 14.3,
+   "candidates": 132.4
+  }
+ },
+ "rule and operation | bank": {
+  "all questions": 503,
+  "all questions, new grids right": {
+   "straight": [
+    2.1,
+    [
+     1.2,
+     3.1
+    ],
+    2378,
+    195
+   ],
+   "told": [
+    20.2,
+    [
+     16.1,
+     24.0
+    ],
+    2378,
+    195
+   ],
+   "rest alone": [
+    22.2,
+    [
+     17.5,
+     26.9
+    ],
+    2378,
+    195
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    9.6,
+    [
+     0.0,
+     27.9
+    ],
+    73,
+    27
+   ],
+   "library": [
+    45.2,
+    [
+     24.5,
+     65.8
+    ],
+    73,
+    27
+   ],
+   "library, choice told": [
+    38.4,
+    [
+     18.4,
+     60.5
+    ],
+    73,
+    27
+   ],
+   "told": [
+    94.5,
+    [
+     84.7,
+     100.0
+    ],
+    73,
+    27
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    15,
+    7
+   ],
+   "other place": [
+    75.0,
+    [
+     0.0,
+     100.0
+    ],
+    8,
+    4
+   ],
+   "another operation": [
+    14.0,
+    [
+     2.2,
+     31.6
+    ],
+    43,
+    15
+   ],
+   "straight": [
+    85.7,
+    [
+     0.0,
+     100.0
+    ],
+    7,
+    2
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    5.1,
+    [
+     0.0,
+     14.7
+    ],
+    156,
+    27
+   ],
+   "library": [
+    21.8,
+    [
+     11.5,
+     34.1
+    ],
+    156,
+    27
+   ],
+   "library, choice told": [
+    17.9,
+    [
+     7.9,
+     29.8
+    ],
+    156,
+    27
+   ],
+   "told": [
+    44.2,
+    [
+     31.7,
+     56.7
+    ],
+    156,
+    27
+   ],
+   "rest alone": [
+    46.8,
+    [
+     34.4,
+     58.9
+    ],
+    156,
+    27
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "library": [
+    3.1,
+    [
+     0.0,
+     8.6
+    ],
+    32,
+    7
+   ],
+   "library, choice told": [
+    3.1,
+    [
+     0.0,
+     8.6
+    ],
+    32,
+    7
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    30,
+    27
+   ],
+   "it is among the candidates": [
+    60.0,
+    [
+     41.2,
+     78.8
+    ],
+    30,
+    27
+   ],
+   "taken: the operation in either place": [
+    36.7,
+    [
+     21.2,
+     55.2
+    ],
+    30,
+    27
+   ],
+   "taken: its place": 23.3,
+   "taken: other place": 13.3,
+   "taken: another operation": 56.7,
+   "taken: straight": 6.7,
+   "candidates": 85.4
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    7,
+    7
+   ],
+   "it is among the candidates": [
+    57.1,
+    [
+     28.6,
+     85.7
+    ],
+    7,
+    7
+   ],
+   "taken: the operation in either place": [
+    42.9,
+    [
+     14.3,
+     85.7
+    ],
+    7,
+    7
+   ],
+   "taken: its place": 0.0,
+   "taken: other place": 42.9,
+   "taken: another operation": 42.9,
+   "taken: straight": 14.3,
+   "candidates": 94.1
+  }
+ },
+ "rule and operation | all but turn 1,3,6,7": {
+  "all questions": 1016,
+  "all questions, new grids right": {
+   "straight": [
+    1.7,
+    [
+     1.0,
+     2.5
+    ],
+    5192,
+    270
+   ],
+   "told": [
+    21.4,
+    [
+     17.7,
+     25.1
+    ],
+    5192,
+    270
+   ],
+   "rest alone": [
+    22.5,
+    [
+     18.5,
+     26.3
+    ],
+    5192,
+    270
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    6.6,
+    [
+     0.4,
+     14.6
+    ],
+    243,
+    66
+   ],
+   "library": [
+    65.8,
+    [
+     54.3,
+     75.7
+    ],
+    243,
+    66
+   ],
+   "library, choice told": [
+    58.4,
+    [
+     45.9,
+     70.2
+    ],
+    243,
+    66
+   ],
+   "told": [
+    97.9,
+    [
+     94.6,
+     100.0
+    ],
+    243,
+    66
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    98.1,
+    [
+     92.7,
+     100.0
+    ],
+    53,
+    19
+   ],
+   "other place": [
+    74.5,
+    [
+     63.9,
+     83.5
+    ],
+    94,
+    29
+   ],
+   "another operation": [
+    31.3,
+    [
+     12.5,
+     50.5
+    ],
+    83,
+    26
+   ],
+   "straight": [
+    92.3,
+    [
+     0.0,
+     100.0
+    ],
+    13,
+    3
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    3.8,
+    [
+     0.4,
+     8.2
+    ],
+    479,
+    66
+   ],
+   "library": [
+    37.8,
+    [
+     29.2,
+     46.2
+    ],
+    479,
+    66
+   ],
+   "library, choice told": [
+    32.4,
+    [
+     24.0,
+     41.4
+    ],
+    479,
+    66
+   ],
+   "told": [
+    49.7,
+    [
+     41.7,
+     56.9
+    ],
+    479,
+    66
+   ],
+   "rest alone": [
+    50.7,
+    [
+     42.6,
+     58.2
+    ],
+    479,
+    66
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    106,
+    19
+   ],
+   "library": [
+    2.8,
+    [
+     0.0,
+     5.8
+    ],
+    106,
+    19
+   ],
+   "library, choice told": [
+    2.8,
+    [
+     0.0,
+     5.8
+    ],
+    106,
+    19
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    106,
+    19
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    106,
+    19
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    80.0,
+    [
+     68.4,
+     90.7
+    ],
+    90,
+    66
+   ],
+   "it is among the candidates": [
+    71.1,
+    [
+     60.2,
+     82.0
+    ],
+    90,
+    66
+   ],
+   "taken: the operation in either place": [
+    58.9,
+    [
+     48.5,
+     70.0
+    ],
+    90,
+    66
+   ],
+   "taken: its place": 24.4,
+   "taken: other place": 34.4,
+   "taken: another operation": 36.7,
+   "taken: straight": 4.4,
+   "candidates": 98.1
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    81.0,
+    [
+     63.2,
+     95.5
+    ],
+    21,
+    19
+   ],
+   "it is among the candidates": [
+    71.4,
+    [
+     52.2,
+     89.5
+    ],
+    21,
+    19
+   ],
+   "taken: the operation in either place": [
+    66.7,
+    [
+     47.4,
+     85.0
+    ],
+    21,
+    19
+   ],
+   "taken: its place": 33.3,
+   "taken: other place": 33.3,
+   "taken: another operation": 28.6,
+   "taken: straight": 4.8,
+   "candidates": 104.9
+  }
+ },
+ "rule and operation | all but turn 1,3,6,7, last": {
+  "all questions": 575,
+  "all questions, new grids right": {
+   "straight": [
+    2.4,
+    [
+     1.5,
+     3.4
+    ],
+    2984,
+    263
+   ],
+   "told": [
+    21.7,
+    [
+     17.9,
+     25.5
+    ],
+    2984,
+    263
+   ],
+   "rest alone": [
+    22.6,
+    [
+     18.6,
+     26.6
+    ],
+    2984,
+    263
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    7.3,
+    [
+     0.6,
+     17.0
+    ],
+    150,
+    49
+   ],
+   "library": [
+    58.7,
+    [
+     43.2,
+     74.0
+    ],
+    150,
+    49
+   ],
+   "library, choice told": [
+    54.0,
+    [
+     38.5,
+     69.1
+    ],
+    150,
+    49
+   ],
+   "told": [
+    98.0,
+    [
+     93.3,
+     100.0
+    ],
+    150,
+    49
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    96.3,
+    [
+     86.4,
+     100.0
+    ],
+    27,
+    10
+   ],
+   "other place": [
+    71.7,
+    [
+     54.3,
+     84.9
+    ],
+    53,
+    19
+   ],
+   "another operation": [
+    25.0,
+    [
+     6.7,
+     46.6
+    ],
+    60,
+    21
+   ],
+   "straight": [
+    90.0,
+    [
+     0.0,
+     100.0
+    ],
+    10,
+    3
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    4.2,
+    [
+     0.6,
+     9.2
+    ],
+    308,
+    49
+   ],
+   "library": [
+    32.8,
+    [
+     23.4,
+     43.2
+    ],
+    308,
+    49
+   ],
+   "library, choice told": [
+    28.6,
+    [
+     19.2,
+     38.7
+    ],
+    308,
+    49
+   ],
+   "told": [
+    47.7,
+    [
+     38.4,
+     56.4
+    ],
+    308,
+    49
+   ],
+   "rest alone": [
+    48.7,
+    [
+     39.6,
+     57.1
+    ],
+    308,
+    49
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    68,
+    12
+   ],
+   "library": [
+    2.9,
+    [
+     0.0,
+     6.8
+    ],
+    68,
+    12
+   ],
+   "library, choice told": [
+    2.9,
+    [
+     0.0,
+     6.8
+    ],
+    68,
+    12
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    68,
+    12
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    68,
+    12
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    82.1,
+    [
+     70.6,
+     92.6
+    ],
+    56,
+    49
+   ],
+   "it is among the candidates": [
+    69.6,
+    [
+     57.6,
+     82.7
+    ],
+    56,
+    49
+   ],
+   "taken: the operation in either place": [
+    53.6,
+    [
+     41.5,
+     67.3
+    ],
+    56,
+    49
+   ],
+   "taken: its place": 17.9,
+   "taken: other place": 35.7,
+   "taken: another operation": 41.1,
+   "taken: straight": 5.4,
+   "candidates": 98.2
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    76.9,
+    [
+     53.8,
+     100.0
+    ],
+    13,
+    12
+   ],
+   "it is among the candidates": [
+    69.2,
+    [
+     46.2,
+     91.7
+    ],
+    13,
+    12
+   ],
+   "taken: the operation in either place": [
+    69.2,
+    [
+     46.2,
+     91.7
+    ],
+    13,
+    12
+   ],
+   "taken: its place": 30.8,
+   "taken: other place": 38.5,
+   "taken: another operation": 30.8,
+   "taken: straight": 0.0,
+   "candidates": 103.5
+  }
+ },
+ "rule and operation | all but turn 1,3,6,7, first": {
+  "all questions": 441,
+  "all questions, new grids right": {
+   "straight": [
+    0.8,
+    [
+     0.3,
+     1.5
+    ],
+    2208,
+    235
+   ],
+   "told": [
+    21.1,
+    [
+     17.1,
+     25.2
+    ],
+    2208,
+    235
+   ],
+   "rest alone": [
+    22.3,
+    [
+     18.2,
+     26.6
+    ],
+    2208,
+    235
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    5.4,
+    [
+     0.0,
+     17.1
+    ],
+    93,
+    31
+   ],
+   "library": [
+    77.4,
+    [
+     63.4,
+     89.5
+    ],
+    93,
+    31
+   ],
+   "library, choice told": [
+    65.6,
+    [
+     50.0,
+     81.2
+    ],
+    93,
+    31
+   ],
+   "told": [
+    97.8,
+    [
+     94.7,
+     100.0
+    ],
+    93,
+    31
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    26,
+    12
+   ],
+   "other place": [
+    78.0,
+    [
+     65.5,
+     88.1
+    ],
+    41,
+    11
+   ],
+   "another operation": [
+    47.8,
+    [
+     10.0,
+     85.7
+    ],
+    23,
+    9
+   ],
+   "straight": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    3,
+    1
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    2.9,
+    [
+     0.0,
+     9.8
+    ],
+    171,
+    31
+   ],
+   "library": [
+    46.8,
+    [
+     35.3,
+     59.1
+    ],
+    171,
+    31
+   ],
+   "library, choice told": [
+    39.2,
+    [
+     27.1,
+     52.1
+    ],
+    171,
+    31
+   ],
+   "told": [
+    53.2,
+    [
+     42.1,
+     63.6
+    ],
+    171,
+    31
+   ],
+   "rest alone": [
+    54.4,
+    [
+     43.5,
+     65.1
+    ],
+    171,
+    31
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    38,
+    8
+   ],
+   "library": [
+    2.6,
+    [
+     0.0,
+     7.7
+    ],
+    38,
+    8
+   ],
+   "library, choice told": [
+    2.6,
+    [
+     0.0,
+     7.7
+    ],
+    38,
+    8
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    38,
+    8
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    38,
+    8
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    76.5,
+    [
+     60.5,
+     91.2
+    ],
+    34,
+    31
+   ],
+   "it is among the candidates": [
+    73.5,
+    [
+     57.1,
+     88.2
+    ],
+    34,
+    31
+   ],
+   "taken: the operation in either place": [
+    67.6,
+    [
+     52.6,
+     83.3
+    ],
+    34,
+    31
+   ],
+   "taken: its place": 35.3,
+   "taken: other place": 32.4,
+   "taken: another operation": 29.4,
+   "taken: straight": 2.9,
+   "candidates": 98.0
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    87.5,
+    [
+     62.5,
+     100.0
+    ],
+    8,
+    8
+   ],
+   "it is among the candidates": [
+    75.0,
+    [
+     37.5,
+     100.0
+    ],
+    8,
+    8
+   ],
+   "taken: the operation in either place": [
+    62.5,
+    [
+     25.0,
+     100.0
+    ],
+    8,
+    8
+   ],
+   "taken: its place": 37.5,
+   "taken: other place": 25.0,
+   "taken: another operation": 25.0,
+   "taken: straight": 12.5,
+   "candidates": 107.0
+  }
+ },
+ "operation, then new | exchange": {
+  "all questions": 123,
+  "all questions, new grids right": {
+   "straight": [
+    1.1,
+    [
+     0.0,
+     3.4
+    ],
+    539,
+    123
+   ],
+   "told": [
+    7.1,
+    [
+     3.8,
+     11.1
+    ],
+    539,
+    123
+   ],
+   "rest alone": [
+    7.1,
+    [
+     3.8,
+     11.1
+    ],
+    539,
+    123
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    15.8,
+    [
+     0.0,
+     43.9
+    ],
+    38,
+    22
+   ],
+   "library": [
+    73.7,
+    [
+     54.5,
+     90.7
+    ],
+    38,
+    22
+   ],
+   "library, choice told": [
+    65.8,
+    [
+     39.4,
+     88.1
+    ],
+    38,
+    22
+   ],
+   "told": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    38,
+    22
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    6,
+    5
+   ],
+   "other place": [
+    92.9,
+    [
+     72.7,
+     100.0
+    ],
+    14,
+    8
+   ],
+   "another operation": [
+    25.0,
+    [
+     0.0,
+     41.7
+    ],
+    12,
+    8
+   ],
+   "straight": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    6,
+    1
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    6.1,
+    [
+     0.0,
+     18.6
+    ],
+    99,
+    22
+   ],
+   "library": [
+    29.3,
+    [
+     17.8,
+     43.8
+    ],
+    99,
+    22
+   ],
+   "library, choice told": [
+    26.3,
+    [
+     13.9,
+     41.5
+    ],
+    99,
+    22
+   ],
+   "told": [
+    38.4,
+    [
+     26.6,
+     51.4
+    ],
+    99,
+    22
+   ],
+   "rest alone": [
+    38.4,
+    [
+     26.6,
+     51.4
+    ],
+    99,
+    22
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    32,
+    7
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    54.5,
+    [
+     31.8,
+     77.3
+    ],
+    22,
+    22
+   ],
+   "it is among the candidates": [
+    63.6,
+    [
+     45.5,
+     81.8
+    ],
+    22,
+    22
+   ],
+   "taken: the operation in either place": [
+    59.1,
+    [
+     40.8,
+     77.3
+    ],
+    22,
+    22
+   ],
+   "taken: its place": 22.7,
+   "taken: other place": 36.4,
+   "taken: another operation": 36.4,
+   "taken: straight": 4.5,
+   "candidates": 122.1
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    7,
+    7
+   ],
+   "it is among the candidates": [
+    14.3,
+    [
+     0.0,
+     42.9
+    ],
+    7,
+    7
+   ],
+   "taken: the operation in either place": [
+    14.3,
+    [
+     0.0,
+     42.9
+    ],
+    7,
+    7
+   ],
+   "taken: its place": 14.3,
+   "taken: other place": 0.0,
+   "taken: another operation": 85.7,
+   "taken: straight": 0.0,
+   "candidates": 146.4
+  }
+ },
+ "operation, then new | turn 2,4,5": {
+  "all questions": 181,
+  "all questions, new grids right": {
+   "straight": [
+    2.5,
+    [
+     1.1,
+     4.4
+    ],
+    854,
+    181
+   ],
+   "told": [
+    8.4,
+    [
+     5.5,
+     11.9
+    ],
+    854,
+    181
+   ],
+   "rest alone": [
+    8.5,
+    [
+     5.6,
+     12.1
+    ],
+    854,
+    181
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    19.4,
+    [
+     5.3,
+     36.8
+    ],
+    67,
+    30
+   ],
+   "library": [
+    82.1,
+    [
+     69.8,
+     90.9
+    ],
+    67,
+    30
+   ],
+   "library, choice told": [
+    85.1,
+    [
+     75.0,
+     93.1
+    ],
+    67,
+    30
+   ],
+   "told": [
+    98.5,
+    [
+     94.8,
+     100.0
+    ],
+    67,
+    30
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    16,
+    9
+   ],
+   "other place": [
+    74.4,
+    [
+     54.8,
+     86.7
+    ],
+    39,
+    17
+   ],
+   "straight": [
+    83.3,
+    [
+     40.0,
+     100.0
+    ],
+    12,
+    4
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    10.1,
+    [
+     3.3,
+     18.1
+    ],
+    158,
+    30
+   ],
+   "library": [
+    41.8,
+    [
+     31.6,
+     53.3
+    ],
+    158,
+    30
+   ],
+   "library, choice told": [
+    41.8,
+    [
+     31.7,
+     53.3
+    ],
+    158,
+    30
+   ],
+   "told": [
+    41.8,
+    [
+     32.7,
+     51.3
+    ],
+    158,
+    30
+   ],
+   "rest alone": [
+    42.4,
+    [
+     33.5,
+     51.7
+    ],
+    158,
+    30
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    36,
+    7
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    36,
+    7
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    36,
+    7
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    36,
+    7
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    36,
+    7
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    30,
+    30
+   ],
+   "it is among the candidates": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    30,
+    30
+   ],
+   "taken: the operation in either place": [
+    86.7,
+    [
+     73.3,
+     96.7
+    ],
+    30,
+    30
+   ],
+   "taken: its place": 30.0,
+   "taken: other place": 56.7,
+   "taken: another operation": 0.0,
+   "taken: straight": 13.3,
+   "candidates": 69.5
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    7,
+    7
+   ],
+   "it is among the candidates": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    7,
+    7
+   ],
+   "taken: the operation in either place": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    7,
+    7
+   ],
+   "taken: its place": 57.1,
+   "taken: other place": 42.9,
+   "taken: another operation": 0.0,
+   "taken: straight": 0.0,
+   "candidates": 111.1
+  }
+ },
+ "operation, then new | bank": {
+  "all questions": 171,
+  "all questions, new grids right": {
+   "straight": [
+    1.2,
+    [
+     0.4,
+     2.2
+    ],
+    778,
+    171
+   ],
+   "told": [
+    6.9,
+    [
+     4.5,
+     9.8
+    ],
+    778,
+    171
+   ],
+   "rest alone": [
+    7.8,
+    [
+     5.0,
+     11.1
+    ],
+    778,
+    171
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    5.0,
+    [
+     0.0,
+     10.9
+    ],
+    60,
+    30
+   ],
+   "library": [
+    70.0,
+    [
+     53.0,
+     85.7
+    ],
+    60,
+    30
+   ],
+   "library, choice told": [
+    70.0,
+    [
+     50.9,
+     88.7
+    ],
+    60,
+    30
+   ],
+   "told": [
+    88.3,
+    [
+     78.9,
+     96.6
+    ],
+    60,
+    30
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    97.4,
+    [
+     93.0,
+     100.0
+    ],
+    39,
+    19
+   ],
+   "another operation": [
+    15.8,
+    [
+     0.0,
+     39.1
+    ],
+    19,
+    9
+   ],
+   "straight": [
+    50.0,
+    [
+     0.0,
+     100.0
+    ],
+    2,
+    2
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    3.5,
+    [
+     0.0,
+     7.7
+    ],
+    141,
+    30
+   ],
+   "library": [
+    30.5,
+    [
+     21.1,
+     41.3
+    ],
+    141,
+    30
+   ],
+   "library, choice told": [
+    30.5,
+    [
+     21.7,
+     40.6
+    ],
+    141,
+    30
+   ],
+   "told": [
+    37.6,
+    [
+     29.8,
+     45.8
+    ],
+    141,
+    30
+   ],
+   "rest alone": [
+    42.6,
+    [
+     33.3,
+     52.2
+    ],
+    141,
+    30
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    31,
+    7
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    31,
+    7
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    31,
+    7
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    31,
+    7
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    31,
+    7
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    30,
+    30
+   ],
+   "it is among the candidates": [
+    76.7,
+    [
+     60.0,
+     90.0
+    ],
+    30,
+    30
+   ],
+   "taken: the operation in either place": [
+    63.3,
+    [
+     46.7,
+     80.0
+    ],
+    30,
+    30
+   ],
+   "taken: its place": 63.3,
+   "taken: other place": 0.0,
+   "taken: another operation": 30.0,
+   "taken: straight": 6.7,
+   "candidates": 84.1
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    7,
+    7
+   ],
+   "it is among the candidates": [
+    85.7,
+    [
+     57.1,
+     100.0
+    ],
+    7,
+    7
+   ],
+   "taken: the operation in either place": [
+    85.7,
+    [
+     57.1,
+     100.0
+    ],
+    7,
+    7
+   ],
+   "taken: its place": 85.7,
+   "taken: other place": 0.0,
+   "taken: another operation": 0.0,
+   "taken: straight": 14.3,
+   "candidates": 138.3
+  }
+ },
+ "operation, then new | all but turn 1,3,6,7": {
+  "all questions": 475,
+  "all questions, new grids right": {
+   "straight": [
+    1.7,
+    [
+     0.7,
+     3.0
+    ],
+    2171,
+    196
+   ],
+   "told": [
+    7.6,
+    [
+     5.5,
+     9.9
+    ],
+    2171,
+    196
+   ],
+   "rest alone": [
+    7.9,
+    [
+     5.7,
+     10.4
+    ],
+    2171,
+    196
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    13.3,
+    [
+     3.0,
+     25.0
+    ],
+    165,
+    58
+   ],
+   "library": [
+    75.8,
+    [
+     66.1,
+     84.1
+    ],
+    165,
+    58
+   ],
+   "library, choice told": [
+    75.2,
+    [
+     63.9,
+     84.9
+    ],
+    165,
+    58
+   ],
+   "told": [
+    95.2,
+    [
+     90.9,
+     98.6
+    ],
+    165,
+    58
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    98.4,
+    [
+     94.9,
+     100.0
+    ],
+    61,
+    30
+   ],
+   "other place": [
+    79.2,
+    [
+     64.3,
+     89.4
+    ],
+    53,
+    24
+   ],
+   "another operation": [
+    19.4,
+    [
+     0.0,
+     33.3
+    ],
+    31,
+    17
+   ],
+   "straight": [
+    85.0,
+    [
+     36.4,
+     100.0
+    ],
+    20,
+    6
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    6.8,
+    [
+     2.0,
+     12.9
+    ],
+    398,
+    58
+   ],
+   "library": [
+    34.7,
+    [
+     27.9,
+     42.3
+    ],
+    398,
+    58
+   ],
+   "library, choice told": [
+    33.9,
+    [
+     27.4,
+     41.3
+    ],
+    398,
+    58
+   ],
+   "told": [
+    39.4,
+    [
+     33.7,
+     45.8
+    ],
+    398,
+    58
+   ],
+   "rest alone": [
+    41.5,
+    [
+     35.8,
+     47.9
+    ],
+    398,
+    58
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    87.8,
+    [
+     80.8,
+     93.9
+    ],
+    82,
+    58
+   ],
+   "it is among the candidates": [
+    81.7,
+    [
+     73.2,
+     89.0
+    ],
+    82,
+    58
+   ],
+   "taken: the operation in either place": [
+    70.7,
+    [
+     62.2,
+     79.3
+    ],
+    82,
+    58
+   ],
+   "taken: its place": 40.2,
+   "taken: other place": 30.5,
+   "taken: another operation": 20.7,
+   "taken: straight": 8.5,
+   "candidates": 89.0
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    66.7,
+    [
+     45.4,
+     85.7
+    ],
+    21,
+    20
+   ],
+   "it is among the candidates": [
+    66.7,
+    [
+     47.6,
+     85.7
+    ],
+    21,
+    20
+   ],
+   "taken: the operation in either place": [
+    66.7,
+    [
+     47.6,
+     85.7
+    ],
+    21,
+    20
+   ],
+   "taken: its place": 52.4,
+   "taken: other place": 14.3,
+   "taken: another operation": 28.6,
+   "taken: straight": 4.8,
+   "candidates": 132.0
+  }
+ },
+ "operation, then new | all but turn 1,3,6,7, first": {
+  "all questions": 475,
+  "all questions, new grids right": {
+   "straight": [
+    1.7,
+    [
+     0.7,
+     3.0
+    ],
+    2171,
+    196
+   ],
+   "told": [
+    7.6,
+    [
+     5.5,
+     9.9
+    ],
+    2171,
+    196
+   ],
+   "rest alone": [
+    7.9,
+    [
+     5.7,
+     10.4
+    ],
+    2171,
+    196
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    13.3,
+    [
+     3.0,
+     25.0
+    ],
+    165,
+    58
+   ],
+   "library": [
+    75.8,
+    [
+     66.1,
+     84.1
+    ],
+    165,
+    58
+   ],
+   "library, choice told": [
+    75.2,
+    [
+     63.9,
+     84.9
+    ],
+    165,
+    58
+   ],
+   "told": [
+    95.2,
+    [
+     90.9,
+     98.6
+    ],
+    165,
+    58
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    98.4,
+    [
+     94.9,
+     100.0
+    ],
+    61,
+    30
+   ],
+   "other place": [
+    79.2,
+    [
+     64.3,
+     89.4
+    ],
+    53,
+    24
+   ],
+   "another operation": [
+    19.4,
+    [
+     0.0,
+     33.3
+    ],
+    31,
+    17
+   ],
+   "straight": [
+    85.0,
+    [
+     36.4,
+     100.0
+    ],
+    20,
+    6
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    6.8,
+    [
+     2.0,
+     12.9
+    ],
+    398,
+    58
+   ],
+   "library": [
+    34.7,
+    [
+     27.9,
+     42.3
+    ],
+    398,
+    58
+   ],
+   "library, choice told": [
+    33.9,
+    [
+     27.4,
+     41.3
+    ],
+    398,
+    58
+   ],
+   "told": [
+    39.4,
+    [
+     33.7,
+     45.8
+    ],
+    398,
+    58
+   ],
+   "rest alone": [
+    41.5,
+    [
+     35.8,
+     47.9
+    ],
+    398,
+    58
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    99,
+    20
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    87.8,
+    [
+     80.8,
+     93.9
+    ],
+    82,
+    58
+   ],
+   "it is among the candidates": [
+    81.7,
+    [
+     73.2,
+     89.0
+    ],
+    82,
+    58
+   ],
+   "taken: the operation in either place": [
+    70.7,
+    [
+     62.2,
+     79.3
+    ],
+    82,
+    58
+   ],
+   "taken: its place": 40.2,
+   "taken: other place": 30.5,
+   "taken: another operation": 20.7,
+   "taken: straight": 8.5,
+   "candidates": 89.0
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    66.7,
+    [
+     45.4,
+     85.7
+    ],
+    21,
+    20
+   ],
+   "it is among the candidates": [
+    66.7,
+    [
+     47.6,
+     85.7
+    ],
+    21,
+    20
+   ],
+   "taken: the operation in either place": [
+    66.7,
+    [
+     47.6,
+     85.7
+    ],
+    21,
+    20
+   ],
+   "taken: its place": 52.4,
+   "taken: other place": 14.3,
+   "taken: another operation": 28.6,
+   "taken: straight": 4.8,
+   "candidates": 132.0
+  }
+ },
+ "operation, then new | its kind is no task's rule": {
+  "all questions": 320,
+  "all questions, new grids right": {
+   "straight": [
+    0.1,
+    [
+     0.0,
+     0.4
+    ],
+    1460,
+    144
+   ],
+   "told": [
+    6.0,
+    [
+     4.1,
+     8.3
+    ],
+    1460,
+    144
+   ],
+   "rest alone": [
+    6.2,
+    [
+     4.3,
+     8.6
+    ],
+    1460,
+    144
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    2.3,
+    [
+     0.0,
+     6.5
+    ],
+    86,
+    37
+   ],
+   "library": [
+    80.2,
+    [
+     69.8,
+     89.2
+    ],
+    86,
+    37
+   ],
+   "library, choice told": [
+    81.4,
+    [
+     72.1,
+     90.4
+    ],
+    86,
+    37
+   ],
+   "told": [
+    96.5,
+    [
+     92.6,
+     100.0
+    ],
+    86,
+    37
+   ]
+  },
+  "the same, library, by what it took": {
+   "its place": [
+    97.6,
+    [
+     93.5,
+     100.0
+    ],
+    42,
+    24
+   ],
+   "other place": [
+    81.8,
+    [
+     63.2,
+     93.6
+    ],
+    33,
+    15
+   ],
+   "another operation": [
+    9.1,
+    [
+     0.0,
+     33.3
+    ],
+    11,
+    9
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    0.9,
+    [
+     0.0,
+     2.1
+    ],
+    233,
+    37
+   ],
+   "library": [
+    30.5,
+    [
+     23.3,
+     38.9
+    ],
+    233,
+    37
+   ],
+   "library, choice told": [
+    31.3,
+    [
+     24.0,
+     40.1
+    ],
+    233,
+    37
+   ],
+   "told": [
+    35.6,
+    [
+     29.3,
+     43.2
+    ],
+    233,
+    37
+   ],
+   "rest alone": [
+    36.9,
+    [
+     30.5,
+     44.6
+    ],
+    233,
+    37
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    70,
+    14
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    70,
+    14
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    70,
+    14
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    70,
+    14
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    70,
+    14
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    86.3,
+    [
+     77.4,
+     94.2
+    ],
+    51,
+    37
+   ],
+   "it is among the candidates": [
+    86.3,
+    [
+     77.8,
+     94.2
+    ],
+    51,
+    37
+   ],
+   "taken: the operation in either place": [
+    82.4,
+    [
+     72.5,
+     91.8
+    ],
+    51,
+    37
+   ],
+   "taken: its place": 51.0,
+   "taken: other place": 31.4,
+   "taken: another operation": 17.6,
+   "taken: straight": 0.0,
+   "candidates": 93.7
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    60.0,
+    [
+     35.7,
+     80.0
+    ],
+    15,
+    14
+   ],
+   "it is among the candidates": [
+    60.0,
+    [
+     35.7,
+     85.7
+    ],
+    15,
+    14
+   ],
+   "taken: the operation in either place": [
+    60.0,
+    [
+     35.7,
+     85.7
+    ],
+    15,
+    14
+   ],
+   "taken: its place": 46.7,
+   "taken: other place": 13.3,
+   "taken: another operation": 33.3,
+   "taken: straight": 6.7,
+   "candidates": 143.5
+  }
+ },
+ "nothing added | nothing": {
+  "all questions": 400,
+  "all questions, new grids right": {
+   "straight": [
+    23.7,
+    [
+     20.8,
+     26.5
+    ],
+    2400,
+    400
+   ],
+   "told": [
+    23.7,
+    [
+     20.8,
+     26.5
+    ],
+    2400,
+    400
+   ],
+   "rest alone": [
+    23.7,
+    [
+     20.8,
+     26.5
+    ],
+    2400,
+    400
+   ]
+  },
+  "WHERE THE REST ALONE IS RIGHT": {
+   "straight": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    95,
+    30
+   ],
+   "library": [
+    95.8,
+    [
+     88.5,
+     100.0
+    ],
+    95,
+    30
+   ],
+   "library, choice told": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    95,
+    30
+   ],
+   "told": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    95,
+    30
+   ]
+  },
+  "the same, library, by what it took": {
+   "another operation": [
+    71.4,
+    [
+     28.6,
+     100.0
+    ],
+    14,
+    5
+   ],
+   "straight": [
+    100.0,
+    [
+     100.0,
+     100.0
+    ],
+    81,
+    25
+   ]
+  },
+  "searched, the rest right somewhere: new grids right": {
+   "straight": [
+    52.8,
+    [
+     42.8,
+     62.8
+    ],
+    180,
+    30
+   ],
+   "library": [
+    53.3,
+    [
+     42.8,
+     64.4
+    ],
+    180,
+    30
+   ],
+   "library, choice told": [
+    52.8,
+    [
+     42.8,
+     62.8
+    ],
+    180,
+    30
+   ],
+   "told": [
+    52.8,
+    [
+     42.8,
+     62.8
+    ],
+    180,
+    30
+   ],
+   "rest alone": [
+    52.8,
+    [
+     42.8,
+     62.8
+    ],
+    180,
+    30
+   ]
+  },
+  "searched, the rest right nowhere: new grids right": {
+   "straight": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ],
+   "library": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ],
+   "library, choice told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ],
+   "told": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ],
+   "rest alone": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    42,
+    7
+   ]
+  },
+  "searched, the rest right somewhere: questions where": {
+   "the library has the operation": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    30,
+    30
+   ],
+   "it is among the candidates": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    30,
+    30
+   ],
+   "taken: the operation in either place": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    30,
+    30
+   ],
+   "taken: its place": 0.0,
+   "taken: other place": 0.0,
+   "taken: another operation": 16.7,
+   "taken: straight": 83.3,
+   "candidates": 84.0
+  },
+  "searched, the rest right nowhere: questions where": {
+   "the library has the operation": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    7,
+    7
+   ],
+   "it is among the candidates": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    7,
+    7
+   ],
+   "taken: the operation in either place": [
+    0.0,
+    [
+     0.0,
+     0.0
+    ],
+    7,
+    7
+   ],
+   "taken: its place": 0.0,
+   "taken: other place": 0.0,
+   "taken: another operation": 57.1,
+   "taken: straight": 42.9,
+   "candidates": 141.9
+  }
+ },
+ "new kinds, read off three pairs: right %, grids": {
+  "('crop alone', 'o4|*|largest')": [
+   3.5,
+   57
+  ],
+  "('crop', 'cells|*|=#')": [
+   0.0,
+   17
+  ],
+  "('join four', 'mirrors')": [
+   22.9,
+   70
+  ],
+  "('join', 'flip along')": [
+   11.8,
+   397
+  ],
+  "('lay panels', 'lines', 'on top', 'own')": [
+   34.8,
+   23
+  ],
+  "('paint', 'cells|*|=#', 'between:hv', 'under', 'own')": [
+   0.0,
+   4
+  ],
+  "('paint', 'cells|*|=#', 'rest', 'over', 'own')": [
+   9.1,
+   11
+  ],
+  "('paint', 'cells|*|figure', 'out4', 'over', '#')": [
+   11.5,
+   139
+  ],
+  "('paint', 'cells|*|figure', 'out4', 'over', 'own')": [
+   5.6,
+   338
+  ],
+  "('paint', 'cells|*|figure', 'out8', 'over', 'own')": [
+   6.6,
+   228
+  ],
+  "('paint', 'cells|*|figure', 'rest', 'over', '#')": [
+   7.5,
+   40
+  ],
+  "('paint', 'cells|*|figure', 'rest', 'over', 'own')": [
+   11.1,
+   45
+  ],
+  "('paint', 'm8|*|any', 'out4', 'over', '#')": [
+   5.5,
+   146
+  ],
+  "('paint', 'm8|*|any', 'out4', 'over', 'own')": [
+   4.0,
+   299
+  ],
+  "('paint', 'm8|*|any', 'out8', 'over', 'own')": [
+   6.3,
+   237
+  ],
+  "('paint', 'o8|*|any', 'inner', 'over', '#')": [
+   4.2,
+   120
+  ]
+ }
+}

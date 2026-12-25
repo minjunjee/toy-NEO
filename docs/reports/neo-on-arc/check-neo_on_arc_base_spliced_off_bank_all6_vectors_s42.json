@@ -1,0 +1,20 @@
+{
+ "run": "neo_on_arc_base_spliced_off_bank_all6_vectors_s42",
+ "questions": 480,
+ "plain right %": 30.4,
+ "handed back, own end places": {
+  "right %": 30.4,
+  "as plain %": 100.0,
+  "written right %": 30.6,
+  "written as checked %": 99.8
+ },
+ "handed back, on cells": {
+  "right %": 30.4,
+  "as plain %": 99.2,
+  "written right %": 30.2,
+  "written as checked %": 99.8
+ },
+ "seconds": 28.1,
+ "GiB": 5.7,
+ "GiB really used": 2.7
+}

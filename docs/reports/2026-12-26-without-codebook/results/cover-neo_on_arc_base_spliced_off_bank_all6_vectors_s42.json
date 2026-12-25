@@ -1,0 +1,113 @@
+{
+ "run": "neo_on_arc_base_spliced_off_bank_all6_vectors_s42",
+ "library": 398,
+ "pairs": 616,
+ "exchange": {
+  "pairs": 352,
+  "some program gives the pair %": 90.6,
+  "of these, one among the nearest n, %": {
+   "1": 49.8,
+   "2": 58.3,
+   "4": 73.0,
+   "6": 84.3,
+   "8": 89.7,
+   "12": 93.4,
+   "16": 93.7,
+   "24": 95.0,
+   "40": 97.5
+  },
+  "operations asked at least twice": 44,
+  "with a library program that does them on 80%": 24,
+  "with exactly one": 16,
+  "none for": [
+   "('exchange', 1, 4)",
+   "('exchange', 0, 7)",
+   "('exchange', 8, 9)",
+   "('exchange', 3, 8)",
+   "('exchange', 0, 1)",
+   "('exchange', 7, 9)",
+   "('exchange', 4, 8)",
+   "('exchange', 1, 3)",
+   "('exchange', 2, 8)",
+   "('exchange', 6, 8)",
+   "('exchange', 5, 8)",
+   "('exchange', 7, 8)",
+   "('exchange', 3, 5)",
+   "('exchange', 4, 6)",
+   "('exchange', 5, 6)",
+   "('exchange', 5, 7)",
+   "('exchange', 4, 5)",
+   "('exchange', 6, 7)",
+   "('exchange', 4, 7)",
+   "('exchange', 1, 5)"
+  ]
+ },
+ "turn 2,4,5": {
+  "pairs": 19,
+  "some program gives the pair %": 100.0,
+  "of these, one among the nearest n, %": {
+   "1": 84.2,
+   "2": 89.5,
+   "4": 94.7,
+   "6": 94.7,
+   "8": 100.0,
+   "12": 100.0,
+   "16": 100.0,
+   "24": 100.0,
+   "40": 100.0
+  },
+  "operations asked at least twice": 3,
+  "with a library program that does them on 80%": 3,
+  "with exactly one": 3,
+  "none for": []
+ },
+ "turn 1,3,6,7": {
+  "pairs": 45,
+  "some program gives the pair %": 26.7,
+  "of these, one among the nearest n, %": {
+   "1": 66.7,
+   "2": 91.7,
+   "4": 100.0,
+   "6": 100.0,
+   "8": 100.0,
+   "12": 100.0,
+   "16": 100.0,
+   "24": 100.0,
+   "40": 100.0
+  },
+  "operations asked at least twice": 4,
+  "with a library program that does them on 80%": 0,
+  "with exactly one": 0,
+  "none for": [
+   "('turn', 7)",
+   "('turn', 3)",
+   "('turn', 6)",
+   "('turn', 1)"
+  ]
+ },
+ "bank": {
+  "pairs": 200,
+  "some program gives the pair %": 98.0,
+  "of these, one among the nearest n, %": {
+   "1": 70.4,
+   "2": 81.1,
+   "4": 89.8,
+   "6": 96.4,
+   "8": 98.0,
+   "12": 99.5,
+   "16": 99.5,
+   "24": 99.5,
+   "40": 99.5
+  }
+ },
+ "exchange, some library program gives the pair %": {
+  "the grid has both colours": [
+   54.8,
+   73
+  ],
+  "it has one, so painting one colour with another gives the same": [
+   100.0,
+   279
+  ]
+ }
+}

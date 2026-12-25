@@ -1,0 +1,36 @@
+{
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": 56.12,
+  "neo_on_arc_base_spliced_off_bank_all6_vectors_s42": 61.38,
+  "neo_on_arc_base_spliced_off_all6_s42": 54.5
+ },
+ "runs": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42": [
+   "neo_on_arc_base_spliced_off_bank_all6_s42"
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_vectors_s42": [
+   "neo_on_arc_base_spliced_off_bank_all6_vectors_s42"
+  ],
+  "neo_on_arc_base_spliced_off_all6_s42": [
+   "neo_on_arc_base_spliced_off_all6_s42"
+  ]
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_base_spliced_off_bank_all6_s42 - neo_on_arc_base_spliced_off_bank_all6_vectors_s42": [
+   -5.25,
+   -8.75,
+   -1.75
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_s42 - neo_on_arc_base_spliced_off_all6_s42": [
+   1.62,
+   -1.88,
+   5.12
+  ],
+  "neo_on_arc_base_spliced_off_bank_all6_vectors_s42 - neo_on_arc_base_spliced_off_all6_s42": [
+   6.88,
+   3.38,
+   10.62
+  ]
+ }
+}

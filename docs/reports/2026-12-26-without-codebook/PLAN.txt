@@ -1,0 +1,23 @@
+Written before anything of the run without a codebook was measured here (its check.py and its score, 61.38, were known). Marks: design text, section 15, "codebook이 공유를 만드는지 확인하는 비교".
+
+What decides the marks, for both runs with the same tools and settings:
+ 1. measure_operations.py 40, "practised kinds", "its own fixed program". The questions are the same for both runs, so the difference is taken question by question, and its interval by drawing the tasks again.
+    Fixed program = ONE reading of six vectors: of up to 8, the one that is right on most of these 8 pairs; ties: the first read (NEO: the commonest, then the smallest number).
+ 2. write_lists.py all 400 with the library of library_bank.py 8 60, row "lists of two or more, strict", column "both". Mark: 2 or fewer / 5 or more. No interval.
+ 3. one_new_step.py with its defaults, row "rule and operation | all but turn 1,3,6,7", "library", where the rest alone is right. Every run has its own grids there, so tasks are drawn again and both shares are taken from the tasks drawn.
+ A mark "the codebook has a share" needs: at least 10 points lower AND an interval that does not reach 0. "No share": the interval holds 0, or the run without a codebook is higher. Anything else: not decided.
+
+Without a mark, beside them:
+ - ties by the reading most like the others; the mean of the readings (measure_operations).
+ - library: NEO tried 60 of 1960 DIFFERENT programs for a pair; here every reading is another program, so 60 are a smaller share of them. Also with 105 = 60 x 3428 / 1960.
+ - "looks most like": dot product of the six vectors behind each other. Every vector has length 1 in both runs (Program.forward normalises), so dot product, cosine and distance give the same order; checked in same.py.
+   A second way, what the executor reads (six vectors through their matrices, summed): LOOK=reads. First it is measured how often a library program that does what a pair shows is among the 4 nearest, both ways, both runs. If it differs, the lists are made both ways.
+ - the row of the first way of counting needs the same library program in two tasks; a library with more spellings of one operation has it harder there. The strict row takes programs that do the same for one.
+ - "one-piece program ... with a shared program" and "pairs that write exactly the fixed program" are 0 or meaningless without a codebook.
+
+Added at 19:20 KST, AFTER the marks' three numbers were seen with NEO's settings (84.2; 5; 65.8), so what follows is a control and no new mark:
+ - the library made with 8 readings an operation lacks 20 of the 44 exchanges for the run without a codebook (NEO lacks 1). Reason, measured (cover.py): a pair whose grid holds one of the two colours is explained by a painting program too, all 279 such pairs are;
+   only 73 of 352 pairs show both colours, too few for three of an operation. NEO's codes for the two are far apart, so the 60 nearest hid the painting programs from its exchange pairs; the vectors are near. More tries (105) make it worse (14 of 44).
+ - control "24 readings": library_bank.py 24 60 for BOTH runs, nothing else changed, no names. Then one_new_step.py for both, and write_lists.py all 400 for the run without a codebook with NEAR=12 instead of 4, because its right program is among the 4 nearest less often (87 against 95 %; 12: about the same).
+ - control "told": one program an operation, found by name, for both (told_library.py). Only if time allows.
+control 24 readings: from 20:00 KST only the questions of the mark are searched (rule and operation, not turns 1 3 6 7, the rest alone right somewhere), the same ones as in the full run; the first start for the vectors was stopped at 80 of 288 to save time

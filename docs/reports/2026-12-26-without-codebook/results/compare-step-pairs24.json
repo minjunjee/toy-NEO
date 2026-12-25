@@ -1,0 +1,650 @@
+{
+ "rule and operation, all but turn 1,3,6,7 | library": {
+  "NEO": [
+   78.2,
+   [
+    66.9,
+    87.5
+   ],
+   206
+  ],
+  "no codebook": [
+   75.7,
+   [
+    64.4,
+    85.3
+   ],
+   243
+  ],
+  "no codebook less NEO, points": [
+   -2.4,
+   [
+    -10.4,
+    5.8
+   ]
+  ],
+  "tasks": 81,
+  "draws where it is higher %": 28.7
+ },
+ "rule and operation, all but turn 1,3,6,7 | library, choice told": {
+  "NEO": [
+   78.2,
+   [
+    66.8,
+    88.0
+   ],
+   206
+  ],
+  "no codebook": [
+   72.0,
+   [
+    60.4,
+    82.1
+   ],
+   243
+  ],
+  "no codebook less NEO, points": [
+   -6.1,
+   [
+    -14.4,
+    2.4
+   ]
+  ],
+  "tasks": 81,
+  "draws where it is higher %": 7.6
+ },
+ "rule and operation, all but turn 1,3,6,7 | straight": {
+  "NEO": [
+   6.8,
+   [
+    1.2,
+    13.6
+   ],
+   206
+  ],
+  "no codebook": [
+   6.6,
+   [
+    0.4,
+    14.8
+   ],
+   243
+  ],
+  "no codebook less NEO, points": [
+   -0.2,
+   [
+    -6.9,
+    7.9
+   ]
+  ],
+  "tasks": 81,
+  "draws where it is higher %": 44.1
+ },
+ "rule and operation, all but turn 1,3,6,7 | told": {
+  "NEO": [
+   97.6,
+   [
+    93.8,
+    100.0
+   ],
+   206
+  ],
+  "no codebook": [
+   97.9,
+   [
+    94.7,
+    100.0
+   ],
+   243
+  ],
+  "no codebook less NEO, points": [
+   0.4,
+   [
+    -1.4,
+    2.3
+   ]
+  ],
+  "tasks": 81,
+  "draws where it is higher %": 66.4
+ },
+ "rule and operation, all but turn 1,3,6,7 | library, only grids that both runs were asked on": {
+  "NEO": [
+   83.9,
+   [
+    70.8,
+    94.8
+   ],
+   149
+  ],
+  "no codebook": [
+   80.5,
+   [
+    66.7,
+    92.1
+   ],
+   149
+  ],
+  "no codebook less NEO, points": [
+   -3.4,
+   [
+    -11.5,
+    3.6
+   ]
+  ],
+  "tasks": 40,
+  "draws where it is higher %": 15.3
+ },
+ "rule and operation, all but turn 1,3,6,7 | the rest alone, all questions": {
+  "NEO": [
+   19.3,
+   [
+    15.4,
+    23.5
+   ],
+   5192
+  ],
+  "no codebook": [
+   22.5,
+   [
+    18.6,
+    26.7
+   ],
+   5192
+  ],
+  "no codebook less NEO, points": [
+   3.2,
+   [
+    1.3,
+    5.3
+   ]
+  ],
+  "tasks": 270,
+  "draws where it is higher %": 99.9
+ },
+ "rule and operation, exchange | library": {
+  "NEO": [
+   94.5,
+   [
+    86.2,
+    98.9
+   ],
+   73
+  ],
+  "no codebook": [
+   97.6,
+   [
+    93.1,
+    100.0
+   ],
+   85
+  ],
+  "no codebook less NEO, points": [
+   3.1,
+   [
+    -3.0,
+    11.5
+   ]
+  ],
+  "tasks": 27,
+  "draws where it is higher %": 84.9
+ },
+ "rule and operation, exchange | library, choice told": {
+  "NEO": [
+   95.9,
+   [
+    88.7,
+    100.0
+   ],
+   73
+  ],
+  "no codebook": [
+   96.5,
+   [
+    90.7,
+    100.0
+   ],
+   85
+  ],
+  "no codebook less NEO, points": [
+   0.6,
+   [
+    -5.7,
+    7.6
+   ]
+  ],
+  "tasks": 27,
+  "draws where it is higher %": 57.4
+ },
+ "rule and operation, exchange | straight": {
+  "NEO": [
+   5.5,
+   [
+    0.0,
+    16.1
+   ],
+   73
+  ],
+  "no codebook": [
+   10.6,
+   [
+    0.0,
+    29.1
+   ],
+   85
+  ],
+  "no codebook less NEO, points": [
+   5.1,
+   [
+    -11.3,
+    24.1
+   ]
+  ],
+  "tasks": 27,
+  "draws where it is higher %": 62.1
+ },
+ "rule and operation, exchange | told": {
+  "NEO": [
+   100.0,
+   [
+    100.0,
+    100.0
+   ],
+   73
+  ],
+  "no codebook": [
+   100.0,
+   [
+    100.0,
+    100.0
+   ],
+   85
+  ],
+  "no codebook less NEO, points": [
+   0.0,
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "tasks": 27,
+  "draws where it is higher %": 0.0
+ },
+ "rule and operation, exchange | library, only grids that both runs were asked on": {
+  "NEO": [
+   100.0,
+   [
+    100.0,
+    100.0
+   ],
+   54
+  ],
+  "no codebook": [
+   100.0,
+   [
+    100.0,
+    100.0
+   ],
+   54
+  ],
+  "no codebook less NEO, points": [
+   0.0,
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "tasks": 13,
+  "draws where it is higher %": 0.0
+ },
+ "rule and operation, exchange | the rest alone, all questions": {
+  "NEO": [
+   21.0,
+   [
+    13.5,
+    29.4
+   ],
+   1171
+  ],
+  "no codebook": [
+   24.6,
+   [
+    16.6,
+    33.4
+   ],
+   1171
+  ],
+  "no codebook less NEO, points": [
+   3.6,
+   [
+    -0.6,
+    8.0
+   ]
+  ],
+  "tasks": 61,
+  "draws where it is higher %": 95.0
+ },
+ "rule and operation, turn 2,4,5 | library": {
+  "NEO": [
+   90.8,
+   [
+    77.8,
+    100.0
+   ],
+   65
+  ],
+  "no codebook": [
+   78.8,
+   [
+    68.2,
+    88.3
+   ],
+   85
+  ],
+  "no codebook less NEO, points": [
+   -11.9,
+   [
+    -27.5,
+    5.1
+   ]
+  ],
+  "tasks": 30,
+  "draws where it is higher %": 7.9
+ },
+ "rule and operation, turn 2,4,5 | library, choice told": {
+  "NEO": [
+   90.8,
+   [
+    77.8,
+    100.0
+   ],
+   65
+  ],
+  "no codebook": [
+   76.5,
+   [
+    66.2,
+    85.7
+   ],
+   85
+  ],
+  "no codebook less NEO, points": [
+   -14.3,
+   [
+    -29.9,
+    3.3
+   ]
+  ],
+  "tasks": 30,
+  "draws where it is higher %": 5.0
+ },
+ "rule and operation, turn 2,4,5 | straight": {
+  "NEO": [
+   0.0,
+   [
+    0.0,
+    0.0
+   ],
+   65
+  ],
+  "no codebook": [
+   0.0,
+   [
+    0.0,
+    0.0
+   ],
+   85
+  ],
+  "no codebook less NEO, points": [
+   0.0,
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "tasks": 30,
+  "draws where it is higher %": 0.0
+ },
+ "rule and operation, turn 2,4,5 | told": {
+  "NEO": [
+   100.0,
+   [
+    100.0,
+    100.0
+   ],
+   65
+  ],
+  "no codebook": [
+   98.8,
+   [
+    96.3,
+    100.0
+   ],
+   85
+  ],
+  "no codebook less NEO, points": [
+   -1.2,
+   [
+    -3.7,
+    0.0
+   ]
+  ],
+  "tasks": 30,
+  "draws where it is higher %": 0.0
+ },
+ "rule and operation, turn 2,4,5 | library, only grids that both runs were asked on": {
+  "NEO": [
+   91.7,
+   [
+    76.6,
+    100.0
+   ],
+   48
+  ],
+  "no codebook": [
+   85.4,
+   [
+    71.7,
+    96.0
+   ],
+   48
+  ],
+  "no codebook less NEO, points": [
+   -6.2,
+   [
+    -23.5,
+    12.5
+   ]
+  ],
+  "tasks": 18,
+  "draws where it is higher %": 19.8
+ },
+ "rule and operation, turn 2,4,5 | the rest alone, all questions": {
+  "NEO": [
+   16.8,
+   [
+    12.4,
+    21.4
+   ],
+   1643
+  ],
+  "no codebook": [
+   21.4,
+   [
+    16.6,
+    26.4
+   ],
+   1643
+  ],
+  "no codebook less NEO, points": [
+   4.6,
+   [
+    1.7,
+    7.8
+   ]
+  ],
+  "tasks": 144,
+  "draws where it is higher %": 99.9
+ },
+ "rule and operation, bank | library": {
+  "NEO": [
+   48.5,
+   [
+    28.8,
+    67.8
+   ],
+   68
+  ],
+  "no codebook": [
+   46.6,
+   [
+    25.9,
+    68.9
+   ],
+   73
+  ],
+  "no codebook less NEO, points": [
+   -2.0,
+   [
+    -16.6,
+    11.8
+   ]
+  ],
+  "tasks": 36,
+  "draws where it is higher %": 42.6
+ },
+ "rule and operation, bank | library, choice told": {
+  "NEO": [
+   47.1,
+   [
+    27.1,
+    68.2
+   ],
+   68
+  ],
+  "no codebook": [
+   38.4,
+   [
+    17.6,
+    60.9
+   ],
+   73
+  ],
+  "no codebook less NEO, points": [
+   -8.7,
+   [
+    -23.7,
+    4.0
+   ]
+  ],
+  "tasks": 36,
+  "draws where it is higher %": 8.8
+ },
+ "rule and operation, bank | straight": {
+  "NEO": [
+   14.7,
+   [
+    0.0,
+    32.0
+   ],
+   68
+  ],
+  "no codebook": [
+   9.6,
+   [
+    0.0,
+    27.5
+   ],
+   73
+  ],
+  "no codebook less NEO, points": [
+   -5.1,
+   [
+    -15.0,
+    1.9
+   ]
+  ],
+  "tasks": 36,
+  "draws where it is higher %": 11.2
+ },
+ "rule and operation, bank | told": {
+  "NEO": [
+   92.6,
+   [
+    81.8,
+    100.0
+   ],
+   68
+  ],
+  "no codebook": [
+   94.5,
+   [
+    84.3,
+    100.0
+   ],
+   73
+  ],
+  "no codebook less NEO, points": [
+   1.9,
+   [
+    -3.5,
+    6.8
+   ]
+  ],
+  "tasks": 36,
+  "draws where it is higher %": 76.6
+ },
+ "rule and operation, bank | library, only grids that both runs were asked on": {
+  "NEO": [
+   57.4,
+   [
+    32.6,
+    84.9
+   ],
+   47
+  ],
+  "no codebook": [
+   53.2,
+   [
+    27.1,
+    82.2
+   ],
+   47
+  ],
+  "no codebook less NEO, points": [
+   -4.3,
+   [
+    -21.4,
+    5.5
+   ]
+  ],
+  "tasks": 14,
+  "draws where it is higher %": 24.0
+ },
+ "rule and operation, bank | the rest alone, all questions": {
+  "NEO": [
+   20.1,
+   [
+    15.4,
+    25.1
+   ],
+   2378
+  ],
+  "no codebook": [
+   22.2,
+   [
+    17.6,
+    27.1
+   ],
+   2378
+  ],
+  "no codebook less NEO, points": [
+   2.1,
+   [
+    -0.1,
+    4.3
+   ]
+  ],
+  "tasks": 195,
+  "draws where it is higher %": 96.5
+ }
+}

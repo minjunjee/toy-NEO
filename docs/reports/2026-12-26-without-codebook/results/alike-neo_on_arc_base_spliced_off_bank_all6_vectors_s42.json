@@ -1,0 +1,3329 @@
+{
+ "run": "neo_on_arc_base_spliced_off_bank_all6_vectors_s42",
+ "readings": 3428,
+ "operations": [
+  [
+   "exchange",
+   "('exchange', 1, 5)",
+   9,
+   1,
+   9
+  ],
+  [
+   "exchange",
+   "('exchange', 1, 9)",
+   9,
+   1,
+   9
+  ],
+  [
+   "exchange",
+   "('exchange', 2, 7)",
+   7,
+   1,
+   7
+  ],
+  [
+   "turn 1,3,6,7",
+   "('turn', 7)",
+   13,
+   1,
+   1
+  ],
+  [
+   "exchange",
+   "('exchange', 3, 9)",
+   6,
+   1,
+   6
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 8)",
+   15,
+   1,
+   15
+  ],
+  [
+   "turn 2,4,5",
+   "('turn', 5)",
+   14,
+   1,
+   14
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 9)",
+   15,
+   1,
+   15
+  ],
+  [
+   "exchange",
+   "('exchange', 4, 6)",
+   5,
+   1,
+   5
+  ],
+  [
+   "exchange",
+   "('exchange', 1, 6)",
+   5,
+   1,
+   5
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 4)",
+   20,
+   1,
+   20
+  ],
+  [
+   "exchange",
+   "('exchange', 1, 8)",
+   11,
+   1,
+   11
+  ],
+  [
+   "exchange",
+   "('exchange', 4, 8)",
+   7,
+   1,
+   7
+  ],
+  [
+   "exchange",
+   "('exchange', 5, 9)",
+   7,
+   1,
+   7
+  ],
+  [
+   "exchange",
+   "('exchange', 5, 8)",
+   10,
+   1,
+   10
+  ],
+  [
+   "turn 2,4,5",
+   "('turn', 2)",
+   11,
+   1,
+   11
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 6)",
+   16,
+   1,
+   16
+  ],
+  [
+   "exchange",
+   "('exchange', 4, 9)",
+   10,
+   1,
+   10
+  ],
+  [
+   "exchange",
+   "('exchange', 3, 4)",
+   6,
+   1,
+   6
+  ],
+  [
+   "exchange",
+   "('exchange', 2, 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "exchange",
+   "('exchange', 2, 4)",
+   14,
+   1,
+   14
+  ],
+  [
+   "exchange",
+   "('exchange', 3, 8)",
+   3,
+   1,
+   3
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 3)",
+   9,
+   1,
+   9
+  ],
+  [
+   "exchange",
+   "('exchange', 2, 9)",
+   4,
+   1,
+   4
+  ],
+  [
+   "exchange",
+   "('exchange', 6, 7)",
+   5,
+   1,
+   5
+  ],
+  [
+   "exchange",
+   "('exchange', 8, 9)",
+   3,
+   1,
+   3
+  ],
+  [
+   "exchange",
+   "('exchange', 2, 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "exchange",
+   "('exchange', 2, 5)",
+   6,
+   1,
+   6
+  ],
+  [
+   "exchange",
+   "('exchange', 4, 5)",
+   3,
+   1,
+   3
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 5)",
+   18,
+   1,
+   18
+  ],
+  [
+   "exchange",
+   "('exchange', 5, 6)",
+   9,
+   1,
+   9
+  ],
+  [
+   "turn 2,4,5",
+   "('turn', 4)",
+   9,
+   1,
+   9
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "turn 1,3,6,7",
+   "('turn', 1)",
+   6,
+   1,
+   1
+  ],
+  [
+   "exchange",
+   "('exchange', 3, 6)",
+   5,
+   1,
+   5
+  ],
+  [
+   "exchange",
+   "('exchange', 0, 7)",
+   10,
+   1,
+   10
+  ],
+  [
+   "exchange",
+   "('exchange', 1, 7)",
+   10,
+   1,
+   10
+  ],
+  [
+   "turn 1,3,6,7",
+   "('turn', 6)",
+   7,
+   2,
+   2
+  ],
+  [
+   "turn 1,3,6,7",
+   "('turn', 3)",
+   11,
+   1,
+   3
+  ],
+  [
+   "exchange",
+   "('exchange', 3, 5)",
+   6,
+   1,
+   6
+  ],
+  [
+   "exchange",
+   "('exchange', 3, 7)",
+   6,
+   1,
+   6
+  ],
+  [
+   "exchange",
+   "('exchange', 1, 3)",
+   5,
+   1,
+   5
+  ],
+  [
+   "exchange",
+   "('exchange', 4, 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "exchange",
+   "('exchange', 5, 7)",
+   4,
+   1,
+   4
+  ],
+  [
+   "exchange",
+   "('exchange', 2, 8)",
+   5,
+   1,
+   5
+  ],
+  [
+   "exchange",
+   "('exchange', 1, 4)",
+   4,
+   1,
+   4
+  ],
+  [
+   "exchange",
+   "('exchange', 1, 2)",
+   4,
+   1,
+   4
+  ],
+  [
+   "exchange",
+   "('exchange', 6, 8)",
+   3,
+   1,
+   3
+  ],
+  [
+   "exchange",
+   "('exchange', 7, 8)",
+   4,
+   1,
+   4
+  ],
+  [
+   "exchange",
+   "('exchange', 6, 9)",
+   4,
+   1,
+   4
+  ],
+  [
+   "exchange",
+   "('exchange', 7, 9)",
+   3,
+   1,
+   3
+  ],
+  [
+   "bank",
+   "('crop', 'cells|*|figure')",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'holes', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('shrink', 'repeated lines')",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out4', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'self', 'over', 9)",
+   6,
+   1,
+   6
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 7)",
+   5,
+   1,
+   5
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 5)",
+   5,
+   1,
+   5
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'self', 'over', 9)",
+   6,
+   1,
+   6
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 1)",
+   7,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 7)",
+   6,
+   1,
+   6
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 6)",
+   8,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('enlarge', 'colours')",
+   8,
+   2,
+   5
+  ],
+  [
+   "bank",
+   "('enlarge', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('half', 'u')",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('half', 'd')",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('half', 'l')",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('half', 'r')",
+   8,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('join four', 'quarters')",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('move', 'm8|*|any', 'u', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('move', 'm8|*|any', 'd', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('move', 'm8|*|any', 'l', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('move', 'm8|*|any', 'r', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=0', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=1', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=2', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=3', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=4', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=5', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=6', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=7', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=8', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 5)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|=9', 'out8', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 'own')",
+   8,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 0)",
+   8,
+   1,
+   6
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 1)",
+   8,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 2)",
+   8,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 4)",
+   8,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 5)",
+   8,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 6)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 7)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'm8|*|any', 'rest', 'over', 9)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 0)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 1)",
+   5,
+   1,
+   5
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 3)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 4)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 5)",
+   7,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 6)",
+   7,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 7)",
+   7,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 8)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('paint', 'o4|*|with hole', 'self', 'over', 9)",
+   7,
+   1,
+   7
+  ],
+  [
+   "bank",
+   "('panels to cells', 'lines', 'fullest')",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('repeat', 1, 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('repeat', 2, 1)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('repeat', 2, 2)",
+   8,
+   1,
+   8
+  ],
+  [
+   "bank",
+   "('tile itself', 'common')",
+   8,
+   1,
+   8
+  ]
+ ],
+ "passed, codes": {
+  "cosine, readings of one operation: mean, 5%, half, 95%": [
+   0.829,
+   0.226,
+   0.926,
+   0.982
+  ],
+  "of two operations": [
+   0.322,
+   -0.156,
+   0.29,
+   0.806
+  ],
+  "the two operations of one kind (the 22 kinds, the exchanges, the turns)": [
+   0.696,
+   0.312,
+   0.745,
+   0.891
+  ],
+  "a pair of one operation looks more alike than a pair of two, %": {
+   "exchange": 82.15,
+   "turn 2,4,5": 98.74,
+   "turn 1,3,6,7": 99.56,
+   "bank": 94.34
+  },
+  "the reading that looks most alike is of the same operation": {
+   "exchange": {
+    "right": 94.2,
+    "ci": [
+     91.8,
+     96.5
+    ],
+    "n": 345,
+    "tasks": 130
+   },
+   "turn 2,4,5": {
+    "right": 91.2,
+    "ci": [
+     80.5,
+     100.0
+    ],
+    "n": 34,
+    "tasks": 31
+   },
+   "turn 1,3,6,7": {
+    "right": 24.3,
+    "ci": [
+     8.6,
+     40.5
+    ],
+    "n": 37,
+    "tasks": 33
+   },
+   "bank": {
+    "right": 75.0,
+    "ci": [
+     71.8,
+     77.7
+    ],
+    "n": 3012,
+    "tasks": 150
+   }
+  }
+ },
+ "passed, reads": {
+  "cosine, readings of one operation: mean, 5%, half, 95%": [
+   0.845,
+   0.288,
+   0.926,
+   0.981
+  ],
+  "of two operations": [
+   0.338,
+   -0.133,
+   0.317,
+   0.794
+  ],
+  "the two operations of one kind (the 22 kinds, the exchanges, the turns)": [
+   0.707,
+   0.381,
+   0.742,
+   0.884
+  ],
+  "a pair of one operation looks more alike than a pair of two, %": {
+   "exchange": 84.93,
+   "turn 2,4,5": 98.99,
+   "turn 1,3,6,7": 99.54,
+   "bank": 95.73
+  },
+  "the reading that looks most alike is of the same operation": {
+   "exchange": {
+    "right": 94.2,
+    "ci": [
+     91.8,
+     96.5
+    ],
+    "n": 345,
+    "tasks": 130
+   },
+   "turn 2,4,5": {
+    "right": 94.1,
+    "ci": [
+     85.3,
+     100.0
+    ],
+    "n": 34,
+    "tasks": 31
+   },
+   "turn 1,3,6,7": {
+    "right": 27.0,
+    "ci": [
+     11.1,
+     44.7
+    ],
+    "n": 37,
+    "tasks": 33
+   },
+   "bank": {
+    "right": 72.7,
+    "ci": [
+     69.5,
+     75.6
+    ],
+    "n": 3012,
+    "tasks": 150
+   }
+  }
+ },
+ "one reading run on the other pairs of its operation, right": {
+  "exchange": {
+   "right": 99.7,
+   "ci": [
+    99.3,
+    100.0
+   ],
+   "n": 3064,
+   "tasks": 130
+  },
+  "turn 2,4,5": {
+   "right": 94.0,
+   "ci": [
+    85.7,
+    100.0
+   ],
+   "n": 364,
+   "tasks": 31
+  },
+  "turn 1,3,6,7": {
+   "right": 10.7,
+   "ci": [
+    6.2,
+    15.4
+   ],
+   "n": 338,
+   "tasks": 33
+  },
+  "bank": {
+   "right": 91.2,
+   "ci": [
+    89.4,
+    92.6
+   ],
+   "n": 20968,
+   "tasks": 150
+  },
+  "exchange, read from a grid with both of its colours": {
+   "right": 98.9,
+   "ci": [
+    96.7,
+    100.0
+   ],
+   "n": 571,
+   "tasks": 39
+  },
+  "exchange, read from a grid with one of its colours": {
+   "right": 99.9,
+   "ci": [
+    99.7,
+    100.0
+   ],
+   "n": 2493,
+   "tasks": 124
+  }
+ },
+ "programs an operation falls into": {
+  "exchange": {
+   "operations": 45,
+   "one program gives all its pairs": 45,
+   "one program gives at least 80% of its pairs": 45,
+   "programs needed, mean": 1.0,
+   "how many need 1, 2, 3, ..": {
+    "1": 45
+   }
+  },
+  "turn 2,4,5": {
+   "operations": 3,
+   "one program gives all its pairs": 3,
+   "one program gives at least 80% of its pairs": 3,
+   "programs needed, mean": 1.0,
+   "how many need 1, 2, 3, ..": {
+    "1": 3
+   }
+  },
+  "turn 1,3,6,7": {
+   "operations": 4,
+   "one program gives all its pairs": 0,
+   "one program gives at least 80% of its pairs": 0,
+   "programs needed, mean": 1.25,
+   "how many need 1, 2, 3, ..": {
+    "1": 3,
+    "2": 1
+   }
+  },
+  "bank": {
+   "operations": 379,
+   "one program gives all its pairs": 370,
+   "one program gives at least 80% of its pairs": 377,
+   "programs needed, mean": 1.0,
+   "how many need 1, 2, 3, ..": {
+    "1": 378,
+    "2": 1
+   }
+  }
+ },
+ "search": {
+  "library": 398,
+  "pairs": 600,
+  "some library program gives the pair": 569,
+  "programs that give a pair, mean where some does": 1.69,
+  "codes": {
+   "among the first 1": {
+    "right": 66.4,
+    "ci": [
+     62.7,
+     69.9
+    ],
+    "n": 569,
+    "tasks": 143
+   },
+   "among the first 2": {
+    "right": 78.0,
+    "ci": [
+     75.0,
+     81.2
+    ],
+    "n": 569,
+    "tasks": 143
+   },
+   "among the first 4": {
+    "right": 87.2,
+    "ci": [
+     84.6,
+     89.9
+    ],
+    "n": 569,
+    "tasks": 143
+   },
+   "among the first 50": {
+    "right": 99.6,
+    "ci": [
+     99.1,
+     100.0
+    ],
+    "n": 569,
+    "tasks": 143
+   }
+  },
+  "reads": {
+   "among the first 1": {
+    "right": 67.5,
+    "ci": [
+     64.0,
+     70.8
+    ],
+    "n": 569,
+    "tasks": 143
+   },
+   "among the first 2": {
+    "right": 78.6,
+    "ci": [
+     75.0,
+     81.8
+    ],
+    "n": 569,
+    "tasks": 143
+   },
+   "among the first 4": {
+    "right": 86.1,
+    "ci": [
+     82.8,
+     89.1
+    ],
+    "n": 569,
+    "tasks": 143
+   },
+   "among the first 50": {
+    "right": 99.3,
+    "ci": [
+     98.3,
+     100.0
+    ],
+    "n": 569,
+    "tasks": 143
+   }
+  }
+ }
+}
