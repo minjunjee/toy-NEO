@@ -1,0 +1,50 @@
+diff -ru -x __pycache__ a/src/neo_program.py b/src/neo_program.py
+--- a/src/neo_program.py	2026-12-25 04:03:27.143295367 +0000
++++ b/src/neo_program.py	2026-12-25 04:03:27.151291795 +0000
+@@ -22,11 +22,17 @@
+ """
+ from __future__ import annotations
+ 
++import os
++
+ import torch
+ import torch.nn as nn
+ import torch.nn.functional as F
+ 
+ FADE = 0.97                                                 # of the running shares and means, an update
++# MDLARC_NEO_BOOK_KEPT=1, for a later stage that learns new tasks: the codes, the matrix that hands them to the executor, the blank and
++# the means the programmer chooses by stay as the stage before left them, and no code is moved, so that a program of a known task goes on
++# meaning the same vectors. Programmer and executor learn as usual.
++KEPT = os.environ.get("MDLARC_NEO_BOOK_KEPT", "0").strip() == "1"
+ 
+ 
+ class Program(nn.Module):
+@@ -42,6 +48,9 @@
+         if entries:
+             self.codes = nn.Parameter(F.normalize(torch.randn(entries, size), dim=-1))
+             self.register_buffer("usage", torch.full((entries,), 1.0 / entries))
++        if KEPT:
++            for part in (self.write, self.blank, *([self.codes] if entries else [])):
++                part.requires_grad_(False)
+ 
+     def _apply(self, fn, recurse=True):
+         """Moves between devices as usual but keeps full precision. Evaluation casts the whole model to half precision, and a rounded
+@@ -80,7 +89,8 @@
+         100 updates is at 5% of its share."""
+         fade = FADE ** (1.0 / batches)
+         mean = raw.float().mean(dim=0)
+-        self.centre.copy_(mean if int(self.batches_seen) == 0 else fade * self.centre + (1.0 - fade) * mean)
++        if not KEPT:
++            self.centre.copy_(mean if int(self.batches_seen) == 0 else fade * self.centre + (1.0 - fade) * mean)
+         self.batches_seen += 1
+         if chosen is None:
+             return None
+@@ -93,6 +103,8 @@
+     def restart(self, raw: torch.Tensor, below: float = 0.1) -> int:
+         """Move the codes whose running share is under `below` times the even share onto vectors of this batch, no vector twice. A vector
+         is drawn in proportion to its squared distance from the nearest code; codes for which no vector is left wait for the next call."""
++        if KEPT:
++            return 0
+         unused = (self.usage < below / self.entries).nonzero().flatten()
+         vectors = F.normalize(raw.float() - self.centre, dim=-1).reshape(-1, self.size)
+         apart = (2 - 2 * (vectors @ F.normalize(self.codes.float(), dim=-1).t()).amax(dim=1)).clamp(min=0)

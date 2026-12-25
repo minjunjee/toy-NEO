@@ -45,3 +45,15 @@ def test_the_two_evaluations_and_a_list_of_tasks(tmp_path, monkeypatch, capsys):
         got = json.loads(capsys.readouterr().out)
         gap = lambda part: part["difference, first less second, 95%"]["a - b"][0]  # noqa: E731
         assert (gap(got), gap(got["in listed"]), gap(got["not in listed"])) == (apart, inside, outside) and (got["in listed"]["tasks"], got["not in listed"]["tasks"]) == (4, 6)
+
+
+def test_a_run_that_went_on_in_the_folder_of_another(tmp_path, monkeypatch):
+    """neo_x_s1_learned has no folder of its own: found by its name, and not taken for neo_x_s1_learned_free or for the first training."""
+    monkeypatch.setattr(m, "WORK", tmp_path)
+    for name, evaluation in (("neo-x-s1-d384-e330", "read_only"), ("neo-x-s1-learned-d384-e180", "after_sleep"), ("neo-x-s1-learned-free-d384-e180", "after_sleep")):
+        (tmp_path / "neo_x_s1/runs" / name / "evals" / evaluation).mkdir(parents=True)
+        (tmp_path / "neo_x_s1/runs" / name / "evals" / evaluation / "submission.json").write_text("{}")
+    found = [m.submission_of(run, evaluation).parts[-4] for run, evaluation in (("neo_x_s1", "read_only"), ("neo_x_s1_learned", "final"), ("neo_x_s1_learned_free", "final"))]
+    assert found == ["neo-x-s1-d384-e330", "neo-x-s1-learned-d384-e180", "neo-x-s1-learned-free-d384-e180"]
+    with pytest.raises(SystemExit):
+        m.submission_of("neo_x_s2_learned")

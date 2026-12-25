@@ -1,0 +1,1869 @@
+{
+ "what": "The 400 ARC-AGI-1 evaluation tasks by the simplest way in which things known by hand solve them. Every way saw the demonstrations only; the tests were used once, to count. one operation, two operations: the first list of operations of src/ops.py (scripts/arc/external/mdlarc_neo_bank.patch) that gives every demonstration, and gives the tests too; background: black, or the commonest colour of each grid. halves of known solutions: a front of one training task's program and a back of another's (evaluation-tasks-two-parts-solve.json). hand-written solver: the public solver that joins up to three of 142 functions, two answers; its author took the functions out of solutions written by hand for 100 training and 100 of these evaluation tasks, so this is an upper bound. none: no way.",
+ "no_codes": "share of these tasks that networks without codes solve, trained with the demonstrations of all 400: best setting, six runs of 2026-12-22-mdlarc-best-setting-per-task.json; one_vector_a_pair: the run neo_once_rearc, which has no codebook",
+ "kinds": {
+  "one operation": {
+   "tasks": 40,
+   "no_codes_mean": 93.8,
+   "no_codes_range": [
+    90.0,
+    97.5
+   ],
+   "one_vector_a_pair": 90.0
+  },
+  "two operations": {
+   "tasks": 20,
+   "no_codes_mean": 98.3,
+   "no_codes_range": [
+    95.0,
+    100.0
+   ],
+   "one_vector_a_pair": 95.0
+  },
+  "halves of known solutions": {
+   "tasks": 28,
+   "no_codes_mean": 94.6,
+   "no_codes_range": [
+    92.9,
+    96.4
+   ],
+   "one_vector_a_pair": 82.1
+  },
+  "hand-written solver": {
+   "tasks": 83,
+   "no_codes_mean": 90.6,
+   "no_codes_range": [
+    88.0,
+    94.0
+   ],
+   "one_vector_a_pair": 85.5
+  },
+  "none": {
+   "tasks": 229,
+   "no_codes_mean": 67.8,
+   "no_codes_range": [
+    66.4,
+    69.4
+   ],
+   "one_vector_a_pair": 59.8
+  }
+ },
+ "tasks": {
+  "00576224": {
+   "kind": "hand-written solver"
+  },
+  "009d5c81": {
+   "kind": "none"
+  },
+  "00dbd492": {
+   "kind": "none"
+  },
+  "03560426": {
+   "kind": "none"
+  },
+  "05a7bcf2": {
+   "kind": "none"
+  },
+  "0607ce86": {
+   "kind": "none"
+  },
+  "0692e18c": {
+   "kind": "hand-written solver"
+  },
+  "070dd51e": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "cells|*|figure",
+     "between:v",
+     "over",
+     "own"
+    ],
+    [
+     "paint",
+     "cells|*|figure",
+     "between:h",
+     "over",
+     "own"
+    ]
+   ],
+   "background": "black"
+  },
+  "08573cc6": {
+   "kind": "none"
+  },
+  "0934a4d8": {
+   "kind": "none"
+  },
+  "09c534e7": {
+   "kind": "none"
+  },
+  "0a1d4ef5": {
+   "kind": "none"
+  },
+  "0a2355a6": {
+   "kind": "none"
+  },
+  "0b17323b": {
+   "kind": "none"
+  },
+  "0bb8deee": {
+   "kind": "none"
+  },
+  "0becf7df": {
+   "kind": "hand-written solver"
+  },
+  "0c786b71": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "join four",
+     "mirrors, turned in"
+    ]
+   ],
+   "background": "black"
+  },
+  "0c9aba6e": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "exchange",
+     2,
+     7
+    ],
+    [
+     "lay panels",
+     "lines",
+     "none",
+     8
+    ]
+   ],
+   "background": "black"
+  },
+  "0d87d2a6": {
+   "kind": "none"
+  },
+  "0e671a1a": {
+   "kind": "none"
+  },
+  "0f63c0b9": {
+   "kind": "hand-written solver"
+  },
+  "103eff5b": {
+   "kind": "none"
+  },
+  "11e1fe23": {
+   "kind": "none"
+  },
+  "12422b43": {
+   "kind": "none"
+  },
+  "12997ef3": {
+   "kind": "hand-written solver"
+  },
+  "12eac192": {
+   "kind": "halves of known solutions"
+  },
+  "136b0064": {
+   "kind": "none"
+  },
+  "13713586": {
+   "kind": "none"
+  },
+  "137f0df0": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "cells|*|=5",
+     "box",
+     "under",
+     2
+    ],
+    [
+     "paint",
+     "cells|*|=2",
+     "ray:4:until",
+     "under",
+     1
+    ]
+   ],
+   "background": "black"
+  },
+  "140c817e": {
+   "kind": "hand-written solver"
+  },
+  "14754a24": {
+   "kind": "none"
+  },
+  "15113be4": {
+   "kind": "none"
+  },
+  "15663ba9": {
+   "kind": "none"
+  },
+  "15696249": {
+   "kind": "none"
+  },
+  "16b78196": {
+   "kind": "none"
+  },
+  "17b80ad2": {
+   "kind": "hand-written solver"
+  },
+  "17cae0c1": {
+   "kind": "none"
+  },
+  "18419cfa": {
+   "kind": "hand-written solver"
+  },
+  "184a9768": {
+   "kind": "none"
+  },
+  "195ba7dc": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "lay panels",
+     "lines",
+     "any",
+     1
+    ]
+   ],
+   "background": "black"
+  },
+  "1990f7a8": {
+   "kind": "none"
+  },
+  "19bb5feb": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "crop alone",
+     "o4|*|size 4"
+    ],
+    [
+     "panels to cells",
+     "lines",
+     "colour"
+    ]
+   ],
+   "background": "black"
+  },
+  "1a2e2828": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "cell",
+     "cells|*|full lines"
+    ]
+   ],
+   "background": "black"
+  },
+  "1a6449f1": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "crop inner",
+     "o4|*|largest"
+    ],
+    [
+     "crop",
+     "cells|*|=0"
+    ]
+   ],
+   "background": "black"
+  },
+  "1acc24af": {
+   "kind": "none"
+  },
+  "1c02dbbe": {
+   "kind": "hand-written solver"
+  },
+  "1c0d0a4b": {
+   "kind": "halves of known solutions"
+  },
+  "1c56ad9f": {
+   "kind": "none"
+  },
+  "1d0a4b61": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "complete",
+     "period",
+     "background"
+    ]
+   ],
+   "background": "black"
+  },
+  "1d398264": {
+   "kind": "hand-written solver"
+  },
+  "1da012fc": {
+   "kind": "none"
+  },
+  "1e81d6f9": {
+   "kind": "none"
+  },
+  "1e97544e": {
+   "kind": "none"
+  },
+  "2037f2c7": {
+   "kind": "none"
+  },
+  "2072aba6": {
+   "kind": "hand-written solver"
+  },
+  "20818e16": {
+   "kind": "hand-written solver"
+  },
+  "20981f0e": {
+   "kind": "none"
+  },
+  "212895b5": {
+   "kind": "none"
+  },
+  "21f83797": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "cells|*|=2",
+     "ray:4:until",
+     "under",
+     2
+    ],
+    [
+     "paint",
+     "cells|*|=2",
+     "holes",
+     "over",
+     1
+    ]
+   ],
+   "background": "black"
+  },
+  "22a4bbc2": {
+   "kind": "none"
+  },
+  "25094a63": {
+   "kind": "none"
+  },
+  "2546ccf6": {
+   "kind": "none"
+  },
+  "256b0a75": {
+   "kind": "none"
+  },
+  "2685904e": {
+   "kind": "none"
+  },
+  "2697da3f": {
+   "kind": "none"
+  },
+  "2753e76c": {
+   "kind": "none"
+  },
+  "27a77e38": {
+   "kind": "hand-written solver"
+  },
+  "27f8ce4f": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "tile itself",
+     "common"
+    ]
+   ],
+   "background": "black"
+  },
+  "281123b4": {
+   "kind": "hand-written solver"
+  },
+  "292dd178": {
+   "kind": "none"
+  },
+  "29700607": {
+   "kind": "none"
+  },
+  "2a5f8217": {
+   "kind": "none"
+  },
+  "2b01abd0": {
+   "kind": "none"
+  },
+  "2c0b0aff": {
+   "kind": "hand-written solver"
+  },
+  "2c737e39": {
+   "kind": "none"
+  },
+  "2f0c5170": {
+   "kind": "none"
+  },
+  "310f3251": {
+   "kind": "none"
+  },
+  "3194b014": {
+   "kind": "hand-written solver"
+  },
+  "319f2597": {
+   "kind": "hand-written solver"
+  },
+  "31adaf00": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "cells|*|blank 3x3",
+     "self",
+     "over",
+     1
+    ],
+    [
+     "paint",
+     "cells|*|blank 2x2",
+     "self",
+     "over",
+     1
+    ]
+   ],
+   "background": "black"
+  },
+  "31d5ba1a": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "lay panels",
+     "2v",
+     "one",
+     6
+    ]
+   ],
+   "background": "black"
+  },
+  "32e9702f": {
+   "kind": "halves of known solutions"
+  },
+  "332efdb3": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "cells|*|even rows",
+     "self",
+     "over",
+     1
+    ],
+    [
+     "paint",
+     "cells|*|even columns",
+     "self",
+     "over",
+     1
+    ]
+   ],
+   "background": "black"
+  },
+  "3391f8c0": {
+   "kind": "none"
+  },
+  "33b52de3": {
+   "kind": "none"
+  },
+  "3490cc26": {
+   "kind": "none"
+  },
+  "34b99a2b": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "lay panels",
+     "lines",
+     "one",
+     2
+    ]
+   ],
+   "background": "black"
+  },
+  "351d6448": {
+   "kind": "none"
+  },
+  "358ba94e": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "move",
+     "o4|*|shape twice",
+     "l",
+     "rim"
+    ],
+    [
+     "crop",
+     "o4|*|smallest"
+    ]
+   ],
+   "background": "black"
+  },
+  "37d3e8b2": {
+   "kind": "none"
+  },
+  "3979b1a8": {
+   "kind": "hand-written solver"
+  },
+  "3a301edc": {
+   "kind": "none"
+  },
+  "3b4c2228": {
+   "kind": "hand-written solver"
+  },
+  "3d31c5b3": {
+   "kind": "hand-written solver"
+  },
+  "3ed85e70": {
+   "kind": "none"
+  },
+  "3ee1011a": {
+   "kind": "none"
+  },
+  "3f23242b": {
+   "kind": "none"
+  },
+  "40f6cd08": {
+   "kind": "none"
+  },
+  "414297c0": {
+   "kind": "none"
+  },
+  "423a55dc": {
+   "kind": "none"
+  },
+  "42918530": {
+   "kind": "none"
+  },
+  "42a15761": {
+   "kind": "none"
+  },
+  "4364c1c4": {
+   "kind": "none"
+  },
+  "456873bc": {
+   "kind": "none"
+  },
+  "45737921": {
+   "kind": "none"
+  },
+  "45bbe264": {
+   "kind": "hand-written solver"
+  },
+  "477d2879": {
+   "kind": "none"
+  },
+  "47996f11": {
+   "kind": "hand-written solver"
+  },
+  "48131b3c": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "repeat",
+     2,
+     2
+    ],
+    [
+     "exchange",
+     "bg",
+     "common"
+    ]
+   ],
+   "background": "black"
+  },
+  "4852f2fa": {
+   "kind": "hand-written solver"
+  },
+  "48f8583b": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "tile itself",
+     "rare"
+    ]
+   ],
+   "background": "black"
+  },
+  "4aab4007": {
+   "kind": "hand-written solver"
+  },
+  "4acc7107": {
+   "kind": "none"
+  },
+  "4b6b68e5": {
+   "kind": "none"
+  },
+  "4c177718": {
+   "kind": "none"
+  },
+  "4cd1b7b2": {
+   "kind": "hand-written solver"
+  },
+  "4e45f183": {
+   "kind": "none"
+  },
+  "4e469f39": {
+   "kind": "none"
+  },
+  "4f537728": {
+   "kind": "halves of known solutions"
+  },
+  "4ff4c9da": {
+   "kind": "none"
+  },
+  "505fff84": {
+   "kind": "none"
+  },
+  "506d28a5": {
+   "kind": "halves of known solutions"
+  },
+  "50a16a69": {
+   "kind": "halves of known solutions"
+  },
+  "50aad11f": {
+   "kind": "none"
+  },
+  "50f325b5": {
+   "kind": "none"
+  },
+  "516b51b7": {
+   "kind": "hand-written solver"
+  },
+  "5207a7b5": {
+   "kind": "none"
+  },
+  "5289ad53": {
+   "kind": "none"
+  },
+  "52fd389e": {
+   "kind": "none"
+  },
+  "54db823b": {
+   "kind": "hand-written solver"
+  },
+  "55059096": {
+   "kind": "none"
+  },
+  "551d5bf1": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "o4|*|any",
+     "box",
+     "under",
+     8
+    ],
+    [
+     "paint",
+     "cells|*|=8",
+     "ray:4:until",
+     "under",
+     8
+    ]
+   ],
+   "background": "black"
+  },
+  "55783887": {
+   "kind": "none"
+  },
+  "575b1a71": {
+   "kind": "none"
+  },
+  "5783df64": {
+   "kind": "hand-written solver"
+  },
+  "5833af48": {
+   "kind": "none"
+  },
+  "58743b76": {
+   "kind": "none"
+  },
+  "58e15b12": {
+   "kind": "none"
+  },
+  "59341089": {
+   "kind": "halves of known solutions"
+  },
+  "5a5a2103": {
+   "kind": "hand-written solver"
+  },
+  "5af49b42": {
+   "kind": "none"
+  },
+  "5b526a93": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "paint",
+     "cells|*|blank lines",
+     "out4",
+     "under",
+     8
+    ]
+   ],
+   "background": "black"
+  },
+  "5b692c0f": {
+   "kind": "none"
+  },
+  "5b6cbef5": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "tile itself",
+     "figure"
+    ]
+   ],
+   "background": "black"
+  },
+  "5d2a5c43": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "lay panels",
+     "lines",
+     "any",
+     8
+    ]
+   ],
+   "background": "black"
+  },
+  "5ffb2104": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "move",
+     "o4|*|any",
+     "r",
+     "stop"
+    ]
+   ],
+   "background": "black"
+  },
+  "604001fa": {
+   "kind": "none"
+  },
+  "60a26a3e": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "paint",
+     "b4|*|off rim",
+     "between:hv",
+     "under",
+     1
+    ]
+   ],
+   "background": "black"
+  },
+  "60c09cac": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "enlarge",
+     2
+    ]
+   ],
+   "background": "black"
+  },
+  "626c0bcc": {
+   "kind": "none"
+  },
+  "62ab2642": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "b4|*|largest",
+     "self",
+     "over",
+     8
+    ],
+    [
+     "paint",
+     "b4|*|smallest",
+     "self",
+     "over",
+     7
+    ]
+   ],
+   "background": "black"
+  },
+  "62b74c02": {
+   "kind": "hand-written solver"
+  },
+  "639f5a19": {
+   "kind": "hand-written solver"
+  },
+  "642248e4": {
+   "kind": "none"
+  },
+  "642d658d": {
+   "kind": "halves of known solutions"
+  },
+  "64a7c07e": {
+   "kind": "none"
+  },
+  "66e6c45b": {
+   "kind": "halves of known solutions"
+  },
+  "66f2d22f": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "lay panels",
+     "2h",
+     "none",
+     5
+    ]
+   ],
+   "background": "black"
+  },
+  "67636eac": {
+   "kind": "hand-written solver"
+  },
+  "67b4a34d": {
+   "kind": "halves of known solutions"
+  },
+  "67c52801": {
+   "kind": "none"
+  },
+  "68b67ca3": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "shrink",
+     "blank lines"
+    ]
+   ],
+   "background": "black"
+  },
+  "692cd3b6": {
+   "kind": "none"
+  },
+  "695367ec": {
+   "kind": "hand-written solver"
+  },
+  "696d4842": {
+   "kind": "none"
+  },
+  "69889d6e": {
+   "kind": "none"
+  },
+  "6a11f6da": {
+   "kind": "none"
+  },
+  "6ad5bdfd": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "pull",
+     "o4|*|size over 2"
+    ]
+   ],
+   "background": "black"
+  },
+  "6df30ad6": {
+   "kind": "hand-written solver"
+  },
+  "6ea4a07e": {
+   "kind": "halves of known solutions"
+  },
+  "6f473927": {
+   "kind": "hand-written solver"
+  },
+  "7039b2d7": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "shrink",
+     "repeated lines"
+    ],
+    [
+     "shrink",
+     "one-coloured lines"
+    ]
+   ],
+   "background": "black"
+  },
+  "705a3229": {
+   "kind": "none"
+  },
+  "712bf12e": {
+   "kind": "none"
+  },
+  "72207abc": {
+   "kind": "none"
+  },
+  "72a961c9": {
+   "kind": "none"
+  },
+  "73182012": {
+   "kind": "halves of known solutions"
+  },
+  "73c3b0d8": {
+   "kind": "none"
+  },
+  "73ccf9c2": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "crop",
+     "o8|*|not mirror lr"
+    ]
+   ],
+   "background": "black"
+  },
+  "759f3fd3": {
+   "kind": "none"
+  },
+  "762cd429": {
+   "kind": "none"
+  },
+  "770cc55f": {
+   "kind": "hand-written solver"
+  },
+  "782b5218": {
+   "kind": "hand-written solver"
+  },
+  "79369cc6": {
+   "kind": "none"
+  },
+  "7953d61e": {
+   "kind": "hand-written solver"
+  },
+  "79fb03f4": {
+   "kind": "none"
+  },
+  "7bb29440": {
+   "kind": "hand-written solver"
+  },
+  "7c8af763": {
+   "kind": "none"
+  },
+  "7c9b52a0": {
+   "kind": "hand-written solver"
+  },
+  "7d18a6fb": {
+   "kind": "none"
+  },
+  "7d1f7ee8": {
+   "kind": "hand-written solver"
+  },
+  "7d419a02": {
+   "kind": "none"
+  },
+  "7e02026e": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "cells|*|=0",
+     "inside",
+     "over",
+     3
+    ],
+    [
+     "paint",
+     "cells|*|=3",
+     "out4",
+     "over",
+     3
+    ]
+   ],
+   "background": "black"
+  },
+  "7ee1c6ea": {
+   "kind": "hand-written solver"
+  },
+  "817e6c09": {
+   "kind": "none"
+  },
+  "81c0276b": {
+   "kind": "hand-written solver"
+  },
+  "833dafe3": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "join four",
+     "mirrors, turned in"
+    ]
+   ],
+   "background": "black"
+  },
+  "845d6e51": {
+   "kind": "none"
+  },
+  "84db8fc4": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "paint",
+     "b4|*|at rim",
+     "self",
+     "over",
+     2
+    ],
+    [
+     "paint",
+     "cells|*|=0",
+     "self",
+     "over",
+     5
+    ]
+   ],
+   "background": "black"
+  },
+  "84f2aca1": {
+   "kind": "halves of known solutions"
+  },
+  "8597cfd7": {
+   "kind": "hand-written solver"
+  },
+  "85b81ff1": {
+   "kind": "none"
+  },
+  "85fa5666": {
+   "kind": "none"
+  },
+  "8719f442": {
+   "kind": "none"
+  },
+  "88207623": {
+   "kind": "none"
+  },
+  "891232d6": {
+   "kind": "none"
+  },
+  "896d5239": {
+   "kind": "none"
+  },
+  "8a371977": {
+   "kind": "hand-written solver"
+  },
+  "8b28cd80": {
+   "kind": "none"
+  },
+  "8ba14f53": {
+   "kind": "hand-written solver"
+  },
+  "8cb8642d": {
+   "kind": "none"
+  },
+  "8dae5dfc": {
+   "kind": "none"
+  },
+  "8e2edd66": {
+   "kind": "halves of known solutions"
+  },
+  "8ee62060": {
+   "kind": "hand-written solver"
+  },
+  "8fbca751": {
+   "kind": "none"
+  },
+  "90347967": {
+   "kind": "none"
+  },
+  "903d1b4a": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "complete",
+     "both",
+     3
+    ]
+   ],
+   "background": "black"
+  },
+  "9110e3c5": {
+   "kind": "none"
+  },
+  "917bccba": {
+   "kind": "hand-written solver"
+  },
+  "929ab4e9": {
+   "kind": "hand-written solver"
+  },
+  "92e50de0": {
+   "kind": "none"
+  },
+  "9356391f": {
+   "kind": "none"
+  },
+  "93b4f4b3": {
+   "kind": "halves of known solutions"
+  },
+  "93c31fbe": {
+   "kind": "hand-written solver"
+  },
+  "94133066": {
+   "kind": "none"
+  },
+  "94414823": {
+   "kind": "hand-written solver"
+  },
+  "94be5b80": {
+   "kind": "none"
+  },
+  "95a58926": {
+   "kind": "hand-written solver"
+  },
+  "963f59bc": {
+   "kind": "none"
+  },
+  "96a8c0cd": {
+   "kind": "none"
+  },
+  "97239e3d": {
+   "kind": "none"
+  },
+  "9772c176": {
+   "kind": "none"
+  },
+  "981571dc": {
+   "kind": "hand-written solver"
+  },
+  "992798f6": {
+   "kind": "none"
+  },
+  "99306f82": {
+   "kind": "none"
+  },
+  "9a4bb226": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "crop",
+     "m4|*|most colours"
+    ]
+   ],
+   "background": "black"
+  },
+  "9b2a60aa": {
+   "kind": "none"
+  },
+  "9b365c51": {
+   "kind": "none"
+  },
+  "9b4c17c4": {
+   "kind": "none"
+  },
+  "9bebae7a": {
+   "kind": "none"
+  },
+  "9c1e755f": {
+   "kind": "none"
+  },
+  "9c56f360": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "move",
+     "cells|*|=3",
+     "l",
+     "stop"
+    ]
+   ],
+   "background": "black"
+  },
+  "9caba7c3": {
+   "kind": "none"
+  },
+  "9ddd00f0": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "complete",
+     "quarter",
+     "background"
+    ]
+   ],
+   "background": "black"
+  },
+  "9def23fe": {
+   "kind": "none"
+  },
+  "9f27f097": {
+   "kind": "none"
+  },
+  "a04b2602": {
+   "kind": "none"
+  },
+  "a096bf4d": {
+   "kind": "none"
+  },
+  "a3f84088": {
+   "kind": "none"
+  },
+  "a406ac07": {
+   "kind": "hand-written solver"
+  },
+  "a57f2f04": {
+   "kind": "none"
+  },
+  "a59b95c0": {
+   "kind": "hand-written solver"
+  },
+  "a680ac02": {
+   "kind": "hand-written solver"
+  },
+  "a8610ef7": {
+   "kind": "hand-written solver"
+  },
+  "a934301b": {
+   "kind": "none"
+  },
+  "aa18de87": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "paint",
+     "cells|*|figure",
+     "between:h",
+     "over",
+     2
+    ]
+   ],
+   "background": "black"
+  },
+  "aa300dc3": {
+   "kind": "none"
+  },
+  "aa4ec2a5": {
+   "kind": "hand-written solver"
+  },
+  "aab50785": {
+   "kind": "none"
+  },
+  "ac0c5833": {
+   "kind": "none"
+  },
+  "ac2e8ecf": {
+   "kind": "none"
+  },
+  "ac3e2b04": {
+   "kind": "none"
+  },
+  "ac605cbb": {
+   "kind": "none"
+  },
+  "ad7e01d0": {
+   "kind": "halves of known solutions"
+  },
+  "ae58858e": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "paint",
+     "o4|*|size over 3",
+     "self",
+     "over",
+     6
+    ]
+   ],
+   "background": "black"
+  },
+  "aee291af": {
+   "kind": "none"
+  },
+  "af22c60d": {
+   "kind": "hand-written solver"
+  },
+  "af24b4cc": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "panels to cells",
+     "lines",
+     "fullest"
+    ],
+    [
+     "surround",
+     0
+    ]
+   ],
+   "background": "black"
+  },
+  "b0722778": {
+   "kind": "none"
+  },
+  "b0f4d537": {
+   "kind": "none"
+  },
+  "b15fca0b": {
+   "kind": "none"
+  },
+  "b1fc8b8e": {
+   "kind": "hand-written solver"
+  },
+  "b20f7c8b": {
+   "kind": "none"
+  },
+  "b457fec5": {
+   "kind": "none"
+  },
+  "b4a43f3b": {
+   "kind": "hand-written solver"
+  },
+  "b7999b51": {
+   "kind": "none"
+  },
+  "b7cb93ac": {
+   "kind": "none"
+  },
+  "b7f8a4d8": {
+   "kind": "hand-written solver"
+  },
+  "b7fb29bc": {
+   "kind": "none"
+  },
+  "b942fd60": {
+   "kind": "none"
+  },
+  "b9630600": {
+   "kind": "none"
+  },
+  "ba9d41b8": {
+   "kind": "hand-written solver"
+  },
+  "baf41dbf": {
+   "kind": "none"
+  },
+  "bb52a14b": {
+   "kind": "none"
+  },
+  "bbb1b8b6": {
+   "kind": "hand-written solver"
+  },
+  "bc4146bd": {
+   "kind": "hand-written solver"
+  },
+  "bcb3040b": {
+   "kind": "none"
+  },
+  "bd14c3bf": {
+   "kind": "none"
+  },
+  "be03b35f": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "corner",
+     "ul",
+     2
+    ],
+    [
+     "turn",
+     3
+    ]
+   ],
+   "background": "black"
+  },
+  "bf32578f": {
+   "kind": "hand-written solver"
+  },
+  "bf699163": {
+   "kind": "halves of known solutions"
+  },
+  "bf89d739": {
+   "kind": "none"
+  },
+  "c074846d": {
+   "kind": "none"
+  },
+  "c1990cce": {
+   "kind": "none"
+  },
+  "c3202e5a": {
+   "kind": "hand-written solver"
+  },
+  "c35c1b4c": {
+   "kind": "hand-written solver"
+  },
+  "c48954c1": {
+   "kind": "hand-written solver"
+  },
+  "c62e2108": {
+   "kind": "none"
+  },
+  "c64f1187": {
+   "kind": "none"
+  },
+  "c658a4bd": {
+   "kind": "none"
+  },
+  "c663677b": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "complete",
+     "period",
+     "background"
+    ]
+   ],
+   "background": "black"
+  },
+  "c6e1b8da": {
+   "kind": "none"
+  },
+  "c7d4e6ad": {
+   "kind": "halves of known solutions"
+  },
+  "c87289bb": {
+   "kind": "none"
+  },
+  "c8b7cc0f": {
+   "kind": "hand-written solver"
+  },
+  "c92b942c": {
+   "kind": "none"
+  },
+  "c97c0139": {
+   "kind": "none"
+  },
+  "ca8de6ea": {
+   "kind": "hand-written solver"
+  },
+  "ca8f78db": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "complete",
+     "period",
+     "background"
+    ]
+   ],
+   "background": "black"
+  },
+  "cad67732": {
+   "kind": "none"
+  },
+  "cb227835": {
+   "kind": "none"
+  },
+  "ccd554ac": {
+   "kind": "halves of known solutions"
+  },
+  "cd3c21df": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "crop",
+     "o4|*|odd shape"
+    ]
+   ],
+   "background": "black"
+  },
+  "ce039d91": {
+   "kind": "halves of known solutions"
+  },
+  "ce8d95cc": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "shrink",
+     "repeated lines"
+    ]
+   ],
+   "background": "black"
+  },
+  "cf133acc": {
+   "kind": "hand-written solver"
+  },
+  "cfb2ce5a": {
+   "kind": "none"
+  },
+  "d017b73f": {
+   "kind": "none"
+  },
+  "d19f7514": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "lay panels",
+     "2v",
+     "any",
+     4
+    ]
+   ],
+   "background": "black"
+  },
+  "d282b262": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "move",
+     "m4|*|any",
+     "r",
+     "stop"
+    ]
+   ],
+   "background": "black"
+  },
+  "d2acf2cb": {
+   "kind": "none"
+  },
+  "d304284e": {
+   "kind": "none"
+  },
+  "d37a1ef5": {
+   "kind": "none"
+  },
+  "d47aa2ff": {
+   "kind": "none"
+  },
+  "d492a647": {
+   "kind": "hand-written solver"
+  },
+  "d4b1c2b1": {
+   "kind": "halves of known solutions"
+  },
+  "d4c90558": {
+   "kind": "none"
+  },
+  "d56f2372": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "crop",
+     "o8|*|mirror lr"
+    ]
+   ],
+   "background": "black"
+  },
+  "d5c634a2": {
+   "kind": "none"
+  },
+  "d931c21c": {
+   "kind": "none"
+  },
+  "d94c3b52": {
+   "kind": "none"
+  },
+  "da2b0fe3": {
+   "kind": "none"
+  },
+  "da515329": {
+   "kind": "none"
+  },
+  "dc2aa30b": {
+   "kind": "none"
+  },
+  "dc2e9a9d": {
+   "kind": "none"
+  },
+  "dd2401ed": {
+   "kind": "none"
+  },
+  "de493100": {
+   "kind": "none"
+  },
+  "df8cc377": {
+   "kind": "none"
+  },
+  "e0fb7511": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "paint",
+     "b4|*|size over 1",
+     "self",
+     "over",
+     8
+    ]
+   ],
+   "background": "black"
+  },
+  "e133d23d": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "lay panels",
+     "lines",
+     "any",
+     2
+    ]
+   ],
+   "background": "black"
+  },
+  "e1baa8a4": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "shrink",
+     "repeated lines"
+    ]
+   ],
+   "background": "black"
+  },
+  "e1d2900e": {
+   "kind": "none"
+  },
+  "e2092e0c": {
+   "kind": "none"
+  },
+  "e21a174a": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "turn",
+     2
+    ],
+    [
+     "turn in place",
+     "o8|*|any",
+     2
+    ]
+   ],
+   "background": "black"
+  },
+  "e345f17b": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "lay panels",
+     "2h",
+     "none",
+     4
+    ]
+   ],
+   "background": "black"
+  },
+  "e4075551": {
+   "kind": "none"
+  },
+  "e41c6fd3": {
+   "kind": "hand-written solver"
+  },
+  "e57337a4": {
+   "kind": "none"
+  },
+  "e5790162": {
+   "kind": "none"
+  },
+  "e5c44e8f": {
+   "kind": "none"
+  },
+  "e619ca6e": {
+   "kind": "none"
+  },
+  "e633a9e5": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "surround",
+     "own"
+    ]
+   ],
+   "background": "black"
+  },
+  "e66aafb8": {
+   "kind": "halves of known solutions"
+  },
+  "e681b708": {
+   "kind": "none"
+  },
+  "e69241bd": {
+   "kind": "hand-written solver"
+  },
+  "e6de6e8f": {
+   "kind": "none"
+  },
+  "e74e1818": {
+   "kind": "hand-written solver"
+  },
+  "e760a62e": {
+   "kind": "none"
+  },
+  "e7639916": {
+   "kind": "halves of known solutions"
+  },
+  "e78887d1": {
+   "kind": "none"
+  },
+  "e7a25a18": {
+   "kind": "halves of known solutions"
+  },
+  "e7b06bea": {
+   "kind": "none"
+  },
+  "e7dd8335": {
+   "kind": "hand-written solver"
+  },
+  "e872b94a": {
+   "kind": "halves of known solutions"
+  },
+  "e88171ec": {
+   "kind": "none"
+  },
+  "e95e3d8e": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "complete",
+     "period",
+     "background"
+    ]
+   ],
+   "background": "black"
+  },
+  "e99362f0": {
+   "kind": "none"
+  },
+  "e9ac8c9e": {
+   "kind": "none"
+  },
+  "e9b4f6fc": {
+   "kind": "none"
+  },
+  "e9bb6954": {
+   "kind": "none"
+  },
+  "e9c9d9a1": {
+   "kind": "hand-written solver"
+  },
+  "ea959feb": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "erase",
+     "cells|*|solid 2x2"
+    ],
+    [
+     "complete",
+     "period",
+     "background"
+    ]
+   ],
+   "background": "black"
+  },
+  "ea9794b1": {
+   "kind": "halves of known solutions"
+  },
+  "ecaa0ec1": {
+   "kind": "none"
+  },
+  "ed74f2f2": {
+   "kind": "none"
+  },
+  "ed98d772": {
+   "kind": "hand-written solver"
+  },
+  "ef26cbf6": {
+   "kind": "hand-written solver"
+  },
+  "f0afb749": {
+   "kind": "hand-written solver"
+  },
+  "f0df5ff0": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "paint",
+     "cells|*|=1",
+     "out8",
+     "under",
+     1
+    ]
+   ],
+   "background": "black"
+  },
+  "f21745ec": {
+   "kind": "none"
+  },
+  "f3b10344": {
+   "kind": "none"
+  },
+  "f3cdc58f": {
+   "kind": "none"
+  },
+  "f3e62deb": {
+   "kind": "none"
+  },
+  "f4081712": {
+   "kind": "halves of known solutions"
+  },
+  "f45f5ca7": {
+   "kind": "none"
+  },
+  "f5aa3634": {
+   "kind": "halves of known solutions"
+  },
+  "f5c89df1": {
+   "kind": "none"
+  },
+  "f823c43c": {
+   "kind": "one operation",
+   "operations": [
+    [
+     "complete",
+     "period",
+     6
+    ]
+   ],
+   "background": "black"
+  },
+  "f83cb3f6": {
+   "kind": "hand-written solver"
+  },
+  "f8be4b64": {
+   "kind": "none"
+  },
+  "f9a67cb5": {
+   "kind": "none"
+  },
+  "f9d67f8b": {
+   "kind": "none"
+  },
+  "fafd9572": {
+   "kind": "none"
+  },
+  "fb791726": {
+   "kind": "hand-written solver"
+  },
+  "fc754716": {
+   "kind": "two operations",
+   "operations": [
+    [
+     "sort",
+     "u"
+    ],
+    [
+     "paint",
+     "cells|*|rim",
+     "self",
+     "over",
+     "common"
+    ]
+   ],
+   "background": "black"
+  },
+  "fd096ab6": {
+   "kind": "none"
+  },
+  "fd4b2b02": {
+   "kind": "none"
+  },
+  "fe9372f3": {
+   "kind": "none"
+  },
+  "fea12743": {
+   "kind": "none"
+  },
+  "ff72ca3e": {
+   "kind": "none"
+  }
+ }
+}

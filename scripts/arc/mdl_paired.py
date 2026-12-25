@@ -8,6 +8,7 @@ about another training seed; with --groups the runs of a group are averaged per 
     python scripts/arc/mdl_paired.py neo_on_arc_base_s42 neo_on_arc_base_vectors_s42 --groups "NEO=neo_on_arc_base_s42,neo_on_arc_base_s43" --out docs/reports/x.json
 
 --evaluation names the evaluation to read: final, or read_only and after_sleep of a two-stage run. --apart gives the same numbers for a list of tasks and for the others as well.
+A run that went on in the folder of another one, as neo_on_arc_rearc_known_arc_s42_learned of mdlarc_neo_known_run.sh did, is found by its own name and read by the one evaluation it has.
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ def difference(a: np.ndarray, b: np.ndarray, draws: int = 10000, seed: int = 0) 
 
 
 def submission_of(run: str, evaluation: str = "final") -> Path:
-    found = sorted((WORK / run).glob(f"runs/*/evals/{evaluation}/submission.json"))
+    found = sorted((WORK / run).glob(f"runs/*/evals/{evaluation}/submission.json")) if (WORK / run).exists() else sorted(WORK.glob(f"*/runs/{run.replace('_', '-')}-d384-e*/evals/*/submission.json"))
     if len(found) != 1:
         raise SystemExit(f"{run}: {len(found)} submissions")
     return found[0]

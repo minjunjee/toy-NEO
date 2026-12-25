@@ -9,8 +9,8 @@ class Mine(Run):
         import torch
         torch.cuda.set_per_process_memory_fraction(0.05)
         W, R = Path("/data/minjun_dev/toy-NEO/arc/external/mdl_work"), Path("/data/minjun_dev/toy-NEO/runs_mdlarc")
-        common, model, saved = mdl_model.load(W / run / "src", R / f"{run.replace('_', '-')}-d384-e330/pretrain" / ck)
-        assert ck != "tiny.pt" or saved.get("epoch") == 330, saved.get("epoch")
+        folder = next(R.glob(f"{run.replace('_', '-')}-d384-e*")); common, model, saved = mdl_model.load(W / run / "src", folder / "pretrain" / ck)      # its name ends in the epochs of the run
+        assert ck != "tiny.pt" or saved.get("epoch") == int(folder.name.rsplit("-e", 1)[1]), saved.get("epoch")
         self.name, self.net, self.torch, self.ck, self.epoch = run, P.Network(common, model, most, True), torch, ck, saved.get("epoch")
         self.tag = run + ("" if ck == "tiny.pt" else "-" + ck.replace("tiny.", "").replace(".pt", ""))
     def raw(self, pairs):
