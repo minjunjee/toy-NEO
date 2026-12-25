@@ -1,0 +1,468 @@
+Raw output of the counting scripts in this folder, 24 December 2026. Parts table: the outside plan's joined-parts.json. Stream: 600 families, seed joined-v2.
+
+######## joined_tasks.py parts, table given / recomputed
+{"programs": 384, "cuts": 4223, "split": {"known": 380, "kept out": 20}, "of known programs": {"front": 2813, "back": 3904}, "of at most 8 lines": {"front": 1185, "back": 421}, "library": {"front": 280, "back": 252}, "of so many programs": 349, "library by kind": {"cells": [52, 52], "object": [59, 59], "objects": [39, 39], "place": [25, 8], "number": [17, 6], "colour": [14, 14], "grid": [74, 74]}}
+
+real	1m28.566s
+user	14m50.398s
+sys	0m8.575s
+
+######## known_pieces.py --parts given/parts.json --out known.png
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+findfont: Font family 'Inter' not found.
+{"known": [0, 10, 25, 50, 100, 150, 200, 250, 300, 350], "functions": [0.0, 11.1, 37.6, 69.8, 90.0, 95.2, 97.8, 98.7, 99.2, 99.6], "functions with values": [0.0, 4.3, 16.6, 36.0, 54.1, 62.6, 69.1, 71.8, 73.6, 75.9], "two parts": [0.0, 0.2, 0.8, 1.6, 3.3, 4.4, 5.8, 6.5, 7.8, 8.1]}
+
+######## lib.py
+front parts 283 in 2+ programs 162 in 3+ 91 classes 257 lines median 2
+back parts 247 in 2+ programs 24 in 3+ 12 classes 221 lines median 4
+fronts that are no grid 211 computed on a turned grid 17
+backs with a fixed colour or number: 148 / 247  fronts: 55 / 283
+fronts that are no function of the content (size only: asindices, shape, height..): 57
+tasks 3000 drawn 208 asked by kind Counter({'grid': 187, 'object': 148, 'cells': 133, 'objects': 86, 'place': 21, 'colour': 13, 'number': 12})
+asked, front on a turned grid and no grid handed on: 48 / 600
+asked, inputs from the front's program 295
+families where a source has inputs of the same program as the asked task 500 / 600
+  among the front sources 294 back sources 241
+different rules in 3000 tasks 2424 parts met 506 median partners met so far 9.0
+mean cells input, output [317, 281]
+
+######## sum1.py
+back names the input:  98.0% (4168/4254)
+  library backs, cuts:  91.7% (311/339)
+run on >=3 grids 4254 | only the size of the input is read (blank grid of same size does as well)   2.9% (124/4254)
+input named and its content needed  97.1% (4130/4254)
+kind      cuts names  size-only | own symbol: written exact with_input | plain: written exact with_input alone
+cells      778   99.9    0.3 |   71.0   71.0   71.0 |   71.0   71.0   71.0    0.4 | bare    0.0 pairs    0.0
+object     697   99.4    2.4 |   81.1   81.1   81.1 |   80.8   50.9   58.0   13.6 | bare    0.0 pairs    0.3
+objects    509   97.6    2.8 |   90.0   77.4   84.1 |   88.2   48.3   61.5   35.6 | bare    5.5 pairs    0.0
+place      495   99.8    0.2 |   52.9   52.9   52.9 |   52.9   52.9   52.9    0.2 | bare    0.0 pairs    0.0
+number     725   99.9    0.3 |    0.0    0.0    0.0 |    0.0    0.0    0.0    0.0 | bare    0.0 pairs    0.0
+colour     369   98.1    2.2 |    0.0    0.0    0.0 |    0.0    0.0    0.0    0.0 | bare    0.0 pairs    0.0
+grid       681   91.2   11.7 |  100.0  100.0  100.0 |  100.0  100.0  100.0   15.7 | bare    0.0 pairs    0.0
+all       4254   98.0    2.9 |   59.2   57.7   58.5 |   58.9   49.3   52.0    9.1 | bare    0.7 pairs    0.0
+writable kinds: 3160 {'exact own': ' 77.7% (2454/3160)', 'with_input own': ' 78.7% (2488/3160)', 'with_input plain': ' 70.0% (2212/3160)', 'alone plain': ' 12.2% (387/3160)'}
+both sides 2.. 3 lines: cuts 28 tasks 24 | grid+input 22 | grid alone 10
+both sides 2.. 5 lines: cuts 79 tasks 51 | grid+input 46 | grid alone 23
+both sides 2.. 8 lines: cuts 245 tasks 108 | grid+input 97 | grid alone 45
+both sides 2.. 99 lines: cuts 3325 tasks 345 | grid+input 331 | grid alone 125
+
+MADE 2792 again 2792 back names input  92.3% (2577/2792)
+asked cells     133 written own   75.9 with_input own   75.9 | plain   75.9 black   75.9 | alone plain    2.3 alone black    2.3 any alone    2.3
+asked object    148 written own   80.4 with_input own   80.4 | plain   52.7 black   16.9 | alone plain   14.9 alone black    4.1 any alone   18.2
+asked objects    86 written own   83.7 with_input own   80.2 | plain   47.7 black   14.0 | alone plain    8.1 alone black    0.0 any alone    8.1
+asked place      21 written own   52.4 with_input own   52.4 | plain   52.4 black   52.4 | alone plain    0.0 alone black    0.0 any alone    0.0
+asked number     12 written own    0.0 with_input own    0.0 | plain    0.0 black    0.0 | alone plain    0.0 alone black    0.0 any alone    0.0
+asked colour     13 written own    0.0 with_input own    0.0 | plain    0.0 black    0.0 | alone plain    0.0 alone black    0.0 any alone    0.0
+asked grid      187 written own  100.0 with_input own  100.0 | plain  100.0 black  100.0 | alone plain   42.2 alone black   42.2 any alone   42.2
+asked all       600 written own   81.7 with_input own   81.2 | plain   69.7 black   56.0 | alone plain   18.5 alone black   14.7 any alone   19.3
+all   cells     602 written own   74.9 with_input own   74.9 | plain   74.9 black   74.9 | alone plain    2.2 alone black    2.2 any alone    2.2
+all   object    698 written own   80.7 with_input own   80.7 | plain   53.6 black   20.5 | alone plain   11.2 alone black    3.9 any alone   14.5
+all   objects   403 written own   81.9 with_input own   75.4 | plain   45.2 black   14.6 | alone plain    9.9 alone black    1.0 any alone   10.7
+all   place     100 written own   54.0 with_input own   54.0 | plain   54.0 black   54.0 | alone plain    0.0 alone black    0.0 any alone    0.0
+all   number     57 written own    0.0 with_input own    0.0 | plain    0.0 black    0.0 | alone plain    0.0 alone black    0.0 any alone    0.0
+all   colour     60 written own    0.0 with_input own    0.0 | plain    0.0 black    0.0 | alone plain    0.0 alone black    0.0 any alone    0.0
+all   grid      872 written own  100.0 with_input own  100.0 | plain  100.0 black  100.0 | alone plain   44.6 alone black   44.6 any alone   44.6
+all   all      2792 written own   81.3 with_input own   80.4 | plain   69.2 black   56.6 | alone plain   18.6 alone black   15.5 any alone   19.6
+distinct pairings 2292 fronts 270 backs 236
+distinct pairings: grid+input  82.7% (1896/2292) grid alone  20.8% (476/2292)
+
+CHAINS programs 400 lines median 18.0 no cut 14 no written 39
+one piece                              largest step: median  18.0  <=3   7.5% (30/400) <=5  13.8% (55/400)  <=8  22.8% (91/400)  <=12  38.5% (154/400)
+grid alone                             largest step: median  16.5  <=3  11.0% (44/400) <=5  17.0% (68/400)  <=8  27.5% (110/400)  <=12  41.0% (164/400)
+input + last grid                      largest step: median  11.0  <=3  16.0% (64/400) <=5  25.5% (102/400)  <=8  38.2% (153/400)  <=12  53.2% (213/400)
+input + all grids                      largest step: median   8.0  <=3  21.5% (86/400) <=5  35.0% (140/400)  <=8  50.5% (202/400)  <=12  64.0% (256/400)
+input + all, numbers and colours too   largest step: median   5.0  <=3  38.5% (154/400) <=5  53.0% (212/400)  <=8  67.0% (268/400)  <=12  76.2% (305/400)
+steps: alone [(2, 291), (3, 81), (4, 23), (5, 3), (9, 1), (6, 1)] all 5.0 any 9.0
+programs with >=2 steps: alone 400 input+last 400 all 361
+two alone tasks with a cut 109 both sides>=2 lines 89 larger side <=8: 41 larger <= 2/3 of whole 29
+two input tasks with a cut 361 both sides>=2 lines 321 larger side <=8: 115 larger <= 2/3 of whole 116
+
+######## second.py 28
+PROGRAM CUTS
+cells    {'input': ' 71.2% (554/778)', 'clipped': ' 84.8% (660/778)', 'alone': '  0.4% (3/778)', 'same': '  0.1% (1/778)'} alone and not same   0.3% (2/778) nothing twice  23.0% (179/778)
+object   {'input': ' 79.8% (556/697)', 'clipped': ' 87.2% (608/697)', 'alone': ' 15.1% (105/697)', 'same': ' 13.8% (96/697)'} alone and not same   3.7% (26/697) nothing twice  31.6% (220/697)
+objects  {'input': ' 84.5% (430/509)', 'clipped': ' 86.2% (439/509)', 'alone': ' 38.5% (196/509)', 'same': ' 42.6% (217/509)'} alone and not same   2.8% (14/509) nothing twice  61.9% (315/509)
+place    {'input': ' 53.7% (266/495)', 'clipped': ' 53.7% (266/495)', 'alone': '  0.2% (1/495)', 'same': '  0.0% (0/495)'} alone and not same   0.2% (1/495) nothing twice  24.0% (119/495)
+number   {'input': '  0.0% (0/725)', 'clipped': '  0.0% (0/725)', 'alone': '  0.0% (0/725)', 'same': '  0.0% (0/725)'} alone and not same   0.0% (0/725) nothing twice  27.7% (201/725)
+colour   {'input': '  0.0% (0/369)', 'clipped': '  0.0% (0/369)', 'alone': '  0.0% (0/369)', 'same': '  0.0% (0/369)'} alone and not same   0.0% (0/369) nothing twice  52.6% (194/369)
+grid     {'input': ' 99.7% (679/681)', 'clipped': ' 99.7% (679/681)', 'alone': ' 15.6% (106/681)', 'same': '  1.2% (8/681)'} alone and not same  14.8% (101/681) nothing twice  29.2% (199/681)
+all      {'input': ' 58.4% (2485/4254)', 'clipped': ' 62.3% (2652/4254)', 'alone': '  9.7% (411/4254)', 'same': '  7.6% (322/4254)'} alone and not same   3.4% (144/4254) nothing twice  33.5% (1427/4254)
+MADE TASKS, all / different pairings
+tasks cells    {'input': ' 74.9% (451/602)', 'clipped': ' 96.2% (579/602)', 'alone': '  2.2% (13/602)', 'same': '  1.8% (11/602)'} alone and not same   0.3% (2/602)
+tasks object   {'input': ' 80.7% (563/698)', 'clipped': ' 95.6% (667/698)', 'alone': ' 14.5% (101/698)', 'same': ' 10.6% (74/698)'} alone and not same   6.4% (45/698)
+tasks objects  {'input': ' 75.4% (304/403)', 'clipped': ' 80.9% (326/403)', 'alone': ' 10.7% (43/403)', 'same': ' 11.4% (46/403)'} alone and not same   3.7% (15/403)
+tasks place    {'input': ' 54.0% (54/100)', 'clipped': ' 54.0% (54/100)', 'alone': '  0.0% (0/100)', 'same': '  0.0% (0/100)'} alone and not same   0.0% (0/100)
+tasks number   {'input': '  0.0% (0/57)', 'clipped': '  0.0% (0/57)', 'alone': '  0.0% (0/57)', 'same': '  0.0% (0/57)'} alone and not same   0.0% (0/57)
+tasks colour   {'input': '  0.0% (0/60)', 'clipped': '  0.0% (0/60)', 'alone': '  0.0% (0/60)', 'same': '  0.0% (0/60)'} alone and not same   0.0% (0/60)
+tasks grid     {'input': ' 99.7% (869/872)', 'clipped': ' 99.7% (869/872)', 'alone': ' 44.4% (387/872)', 'same': '  3.6% (31/872)'} alone and not same  41.2% (359/872)
+tasks all      {'input': ' 80.3% (2241/2792)', 'clipped': ' 89.4% (2495/2792)', 'alone': ' 19.5% (544/2792)', 'same': '  5.8% (162/2792)'} alone and not same  15.1% (421/2792)
+asked cells    {'input': ' 75.9% (101/133)', 'clipped': ' 97.0% (129/133)', 'alone': '  2.3% (3/133)', 'same': '  2.3% (3/133)'} alone and not same   0.0% (0/133)
+asked object   {'input': ' 80.4% (119/148)', 'clipped': ' 94.6% (140/148)', 'alone': ' 18.2% (27/148)', 'same': ' 13.5% (20/148)'} alone and not same   7.4% (11/148)
+asked objects  {'input': ' 80.2% (69/86)', 'clipped': ' 89.5% (77/86)', 'alone': '  8.1% (7/86)', 'same': '  8.1% (7/86)'} alone and not same   3.5% (3/86)
+asked place    {'input': ' 52.4% (11/21)', 'clipped': ' 52.4% (11/21)', 'alone': '  0.0% (0/21)', 'same': '  0.0% (0/21)'} alone and not same   0.0% (0/21)
+asked number   {'input': '  0.0% (0/12)', 'clipped': '  0.0% (0/12)', 'alone': '  0.0% (0/12)', 'same': '  0.0% (0/12)'} alone and not same   0.0% (0/12)
+asked colour   {'input': '  0.0% (0/13)', 'clipped': '  0.0% (0/13)', 'alone': '  0.0% (0/13)', 'same': '  0.0% (0/13)'} alone and not same   0.0% (0/13)
+asked grid     {'input': ' 99.5% (186/187)', 'clipped': ' 99.5% (186/187)', 'alone': ' 41.7% (78/187)', 'same': '  3.2% (6/187)'} alone and not same  38.5% (72/187)
+asked all      {'input': ' 81.0% (486/600)', 'clipped': ' 90.5% (543/600)', 'alone': ' 19.2% (115/600)', 'same': '  6.0% (36/600)'} alone and not same  14.3% (86/600)
+pairings cells    {'input': ' 75.4% (376/499)', 'clipped': ' 96.0% (479/499)', 'alone': '  2.4% (12/499)', 'same': '  2.0% (10/499)'} alone and not same   0.4% (2/499)
+pairings object   {'input': ' 81.8% (462/565)', 'clipped': ' 95.6% (540/565)', 'alone': ' 13.8% (78/565)', 'same': ' 10.1% (57/565)'} alone and not same   6.0% (34/565)
+pairings objects  {'input': ' 76.4% (252/330)', 'clipped': ' 80.6% (266/330)', 'alone': ' 11.5% (38/330)', 'same': ' 12.7% (42/330)'} alone and not same   3.3% (11/330)
+pairings place    {'input': ' 59.1% (39/66)', 'clipped': ' 59.1% (39/66)', 'alone': '  0.0% (0/66)', 'same': '  0.0% (0/66)'} alone and not same   0.0% (0/66)
+pairings number   {'input': '  0.0% (0/34)', 'clipped': '  0.0% (0/34)', 'alone': '  0.0% (0/34)', 'same': '  0.0% (0/34)'} alone and not same   0.0% (0/34)
+pairings colour   {'input': '  0.0% (0/31)', 'clipped': '  0.0% (0/31)', 'alone': '  0.0% (0/31)', 'same': '  0.0% (0/31)'} alone and not same   0.0% (0/31)
+pairings grid     {'input': ' 99.6% (764/767)', 'clipped': ' 99.6% (764/767)', 'alone': ' 45.1% (346/767)', 'same': '  4.0% (31/767)'} alone and not same  41.5% (318/767)
+pairings all      {'input': ' 82.6% (1893/2292)', 'clipped': ' 91.1% (2088/2292)', 'alone': ' 20.7% (474/2292)', 'same': '  6.1% (140/2292)'} alone and not same  15.9% (365/2292)
+PROGRAMS of 400 with a cut that ...
+  grid alone    both sides >= 1 lines:  23.2% (93/400)  and no line worked out twice  15.5% (62/400)  and both sides <= 8 lines   9.2% (37/400)
+  grid alone    both sides >= 2 lines:  19.2% (77/400)  and no line worked out twice   9.8% (39/400)  and both sides <= 8 lines   7.2% (29/400)
+  grid alone    both sides >= 3 lines:  16.0% (64/400)  and no line worked out twice   5.8% (23/400)  and both sides <= 8 lines   4.8% (19/400)
+  input + grid  both sides >= 1 lines:  90.2% (361/400)  and no line worked out twice  65.0% (260/400)  and both sides <= 8 lines  28.8% (115/400)
+  input + grid  both sides >= 2 lines:  80.8% (323/400)  and no line worked out twice  42.5% (170/400)  and both sides <= 8 lines  22.5% (90/400)
+  input + grid  both sides >= 3 lines:  74.5% (298/400)  and no line worked out twice  29.2% (117/400)  and both sides <= 8 lines  18.0% (72/400)
+
+######## sum2.py
+programs 400 with a written value that is not the input: 361
+one piece                  median largest step  18.0  <=3:  7.5% (30) <=5: 13.8% (55) <=8: 22.8% (91) <=12: 38.5% (154)
+alone                      median largest step  16.5  <=3: 11.0% (44) <=5: 17.0% (68) <=8: 27.5% (110) <=12: 41.0% (164)
+input+last grid            median largest step  11.0  <=3: 16.0% (64) <=5: 25.5% (102) <=8: 38.2% (153) <=12: 53.2% (213)
+input+all grids            median largest step   8.0  <=3: 21.5% (86) <=5: 35.0% (140) <=8: 50.5% (202) <=12: 64.0% (256)
+numbers and colours too    median largest step   5.0  <=3: 38.5% (154) <=5: 53.0% (212) <=8: 67.0% (268) <=12: 76.2% (305)
+steps: alone >=2: 109 >=3: 28 | input+last >=2: 361 | all: median 5.0 Counter({10: 82, 3: 54, 2: 53, 5: 41, 1: 39, 4: 36, 6: 33, 7: 25, 8: 21, 9: 16})
+programs longer than 8 lines 309 brought to <=8: alone 19 last 62 all 111 any 177
+steps of input+all, values fixed: 100 1.4%  200 2.3%  350 3.7%  399 2.0%  | steps known at 350: 24.3% | different steps 2117
+steps of input+all, constants out: 100 2.0%  200 3.4%  350 4.9%  399 4.0%  | steps known at 350: 26.5% | different steps 2075
+... and directions out: 100 2.7%  200 4.6%  350 5.9%  399 7.0%  | steps known at 350: 28.5% | different steps 2035
+new steps needed at 350 known (0,1,2,3+): {0: '5.9%', 1: '20.9%', 2: '14.1%', 3: '59.1%'}
+
+######## state2.py 24
+current picture + selection: median largest step 12.0 {3: '16.0% (64)', 5: '24.8% (99)', 8: '37.0% (148)', 12: '51.5% (206)'} two steps or more in the best list 345
+programs with a cut, both sides >= 1 328 and at most 8: 100
+programs with a cut, both sides >= 2 293 and at most 8: 81
+made pairings 1670 / 2292 72.9% exact writing 64.4%
+
+######## odd.py
+any of these                                                           213/600 35.5%
+front depends on the size of the grid only                             104/600 17.3%
+selection made on a turned or cut grid, used on the original           66/600 11.0%
+selection runs off the grid in 3 pairs or more                         65/600 10.8%
+place handed on                                                        21/600 3.5%
+front leaves the grid as it is in half of the pairs or more            10/600 1.7%
+
+######## fits.py, limits (names, partners, reader), readers.py
+pairs 600 own programme found within the time 99.3% (596/600)
+another front fits too 38.3% (230/600) ... with another job 28.7% (172/600)
+another back fits too  24.7% (148/600) ... with another job 15.5% (93/600)
+other front or other back 54.5% (327/600) ... with another job 39.8% (239/600)
+any other program at all 60.5% (363/600) ... with another job 46.5% (279/600)
+median number of programs that fit 2.0
+  cells     133 other front 21%  other back 24%
+  object    148 other front 32%  other back 20%
+  objects    86 other front 27%  other back 7%
+  place      21 other front 29%  other back 0%
+  number     12 other front 58%  other back 0%
+  colour     13 other front 23%  other back 0%
+  grid      187 other front 31%  other back 14%
+{
+ "comparisons": 349,
+ "one name, %": {
+  "front": 64.1,
+  "back": 59.9,
+  "both": 61.9
+ }
+}
+{
+ "usable pairings by kind": {
+  "cells": 1465,
+  "object": 1374,
+  "objects": 693,
+  "place": 93,
+  "number": 45,
+  "colour": 18,
+  "grid": 3217
+ },
+ "usable pairings": 6905,
+ "partners of a part": 26.1,
+ "tasks of a pairing": 32.7,
+ "tasks of a part": 899
+}
+{
+ "questions": 140,
+ "families": 140,
+ "right from own pairs, %": 97.9,
+ "right from one pair of each of four other tasks, %": 89.3,
+ "of those right from own pairs, %": 89.8
+}
+families 140 questions 280
+1 own pair                   83.6% (234/280)
+2 own pair                   94.6% (265/280)
+4 own pairs                  97.1% (272/280)
+four sources, told which     89.3% (250/280)
+programs left, told          median 1, 90% 2
+four sources, not told       88.9% (249/280)
+programs left, not told      median 1, 90% 2
+answers left, not told       median 1, 90% 2
+front sources alone          1.8% (5/280)
+back sources alone           5.0% (14/280)
+told, of those right from own: 244 / 272
+not told, of those right from own: 243 / 272
+
+######## names_right.py 28 600
+front       68.8% (413/600)  +-3.7
+back        69.8% (419/600)  +-3.7
+whole       54.2% (325/600)  +-4.0
+same_front  77.0% (462/600)  +-3.4
+same_back   80.7% (484/600)  +-3.2
+front2      75.8% (455/600)  +-3.4
+back2       78.8% (473/600)  +-3.3
+whole2      65.2% (391/600)  +-3.8
+
+######## twins.py 28 300
+twin 103/300 = 34.3% +-5.4
+different pairings 85/241 = 35.3%
+   cells 32 / 69
+   object 26 / 75
+   objects 18 / 48
+   place 1 / 10
+   number 0 / 3
+   colour 0 / 1
+   grid 26 / 94
+
+######## overlap.py 24 600
+task 441 one operation of the bank does it: 41 | of the 22 practised kinds: 3
+front 72 one operation of the bank does it: 39 | of the 22 practised kinds: 10
+(('task', 24, 'object'), [['paint', 'o4|*|any', 'self', 'over', '4'], ['paint', 'o8|*|any', 'self', 'over', '4'], ['paint', 'm8|*|any', 'self', 'over', '4'], ['paint', 'cells|*|figure', 'self', 'over', '4'], ['paint', 'cells|*|common', 'self', 'over', '4']], True)
+(('task', 23, 'cells'), [['paint', 'b4|*|at rim', 'self', 'over', '4']], False)
+(('task', 0, 'cells'), [['erase', 'cells|*|=3']], False)
+(('task', 56, 'grid'), [['join', 'd', '4']], False)
+(('task', 21, 'cells'), [['paint', 'cells|*|rim', 'self', 'over', '4']], False)
+(('task', 51, 'cells'), [['paint', 'cells|*|figure', 'ray:4:until', 'under', '3'], ['paint', 'cells|*|figure', 'ray:8:until', 'under', '3'], ['paint', 'o8|*|any', 'ray:4:until', 'under', '3'], ['paint', 'o8|*|any', 'ray:8:until', 'under', '3'], ['paint', 'm8|*|any', 'ray:4:until', 'under', '3']], False)
+(('task', 11, 'cells'), [['paint', 'b4|*|at rim', 'self', 'over', '8'], ['paint', 'cells|*|blank lines', 'self', 'over', '8']], False)
+(('task', 62, 'object'), [['paint', 'o4|*|no hole', 'self', 'over', '8'], ['paint', 'o8|*|no hole', 'self', 'over', '8'], ['paint', 'o8|*|any', 'holes', 'over', '8'], ['paint', 'o8|*|size over 1', 'holes', 'over', '8']], False)
+(('task', 67, 'object'), [['paint', 'o4|*|any', 'self', 'over', '0'], ['paint', 'o4|*|no hole', 'self', 'over', '0'], ['paint', 'o8|*|any', 'self', 'over', '0'], ['paint', 'o8|*|no hole', 'self', 'over', '0'], ['paint', 'm8|*|any', 'self', 'over', '0']], True)
+(('task', 136, 'object'), [['paint', 'cells|*|corners', 'self', 'over', '0']], False)
+(('task', 144, 'object'), [['turn', '2']], False)
+(('task', 121, 'cells'), [['crop inner', 'o4|*|any'], ['crop inner', 'o4|*|all but largest'], ['crop inner', 'o4|*|full box'], ['crop inner', 'o4|*|no hole'], ['crop inner', 'o8|*|any']], False)
+(('task', 158, 'grid'), [['erase', 'o4|*|all but largest'], ['keep', 'cells|*|common']], False)
+(('task', 151, 'cells'), [['paint', 'o8|*|largest', 'self', 'over', 'rare']], False)
+(('task', 181, 'objects'), [['paint', 'o8|*|any', 'holes', 'over', 'own'], ['paint', 'o8|*|size over 1', 'holes', 'over', 'own']], False)
+(('task', 228, 'cells'), [['paint', 'cells|*|other diagonal', 'self', 'over', '1']], False)
+(('task', 235, 'object'), [['paint', 'o4|*|largest', 'self', 'over', '1'], ['paint', 'o8|*|largest', 'self', 'over', '1'], ['paint', 'm8|*|largest', 'self', 'over', '1'], ['paint', 'o8|*|largest', 'box', 'over', '1']], False)
+(('task', 265, 'colour'), [['move', 'cells|*|=7', 'u', 'stop']], False)
+(('task', 246, 'object'), [['erase', 'o4|*|all but largest'], ['erase', 'o8|*|all but largest'], ['erase', 'cells|*|not solid 2x2'], ['keep', 'o4|*|largest'], ['keep', 'o8|*|largest']], False)
+(('task', 308, 'grid'), [['turn', '6']], False)
+(('task', 327, 'cells'), [['paint', 'cells|*|figure', 'ray:h:until', 'under', '8'], ['paint', 'o8|*|any', 'ray:h:until', 'under', '8'], ['paint', 'o8|*|size 1', 'ray:h:until', 'under', '8'], ['paint', 'm8|*|any', 'ray:h:until', 'under', '8']], False)
+(('task', 332, 'objects'), [['paint', 'o8|*|any', 'rest', 'over', '8'], ['paint', 'o8|*|largest', 'rest', 'over', '8'], ['paint', 'o8|*|size over 1', 'rest', 'over', '8']], False)
+(('task', 348, 'cells'), [['paint', 'o4|*|largest', 'self', 'over', '8'], ['paint', 'o4|*|size over 1', 'self', 'over', '8'], ['paint', 'o4|*|odd shape', 'self', 'over', '8'], ['paint', 'o8|*|largest', 'self', 'over', '8'], ['paint', 'o8|*|size over 1', 'self', 'over', '8']], False)
+(('task', 310, 'grid'), [['exchange', '1', '5']], False)
+(('task', 365, 'cells'), [['paint', 'cells|*|figure', 'ray:d:until', 'under', '1'], ['paint', 'o8|*|any', 'ray:d:until', 'under', '1'], ['paint', 'm8|*|any', 'ray:d:until', 'under', '1']], False)
+(('task', 385, 'grid'), [['turn', '7']], False)
+(('task', 382, 'object'), [['erase', 'o4|*|size over 1'], ['erase', 'cells|*|common'], ['keep', 'o4|*|size 1'], ['keep', 'o8|*|smallest'], ['keep', 'cells|*|rare']], False)
+(('task', 415, 'object'), [['erase', 'o4|*|largest'], ['erase', 'o4|*|top'], ['erase', 'o4|*|not full box'], ['erase', 'o8|*|largest'], ['erase', 'o8|*|top']], False)
+(('task', 440, 'grid'), [['crop inner', 'o4|*|any'], ['crop inner', 'o4|*|at rim'], ['crop inner', 'o4|*|size over 1'], ['crop inner', 'o4|*|not full box'], ['crop inner', 'o8|*|any']], False)
+(('task', 457, 'object'), [['copy', 'm8|*|any', 'd', 'beside'], ['copy', 'o8|*|any', 'd', 'beside']], False)
+(('task', 468, 'cells'), [['paint', 'cells|*|rare', 'self', 'over', '4']], False)
+(('task', 452, 'grid'), [['turn', '1']], False)
+(('task', 481, 'object'), [['turn', '2']], False)
+(('task', 486, 'cells'), [['paint', 'o4|*|largest', 'self', 'over', '4'], ['paint', 'o4|*|size over 1', 'self', 'over', '4'], ['paint', 'o4|*|odd shape', 'self', 'over', '4'], ['paint', 'o8|*|largest', 'self', 'over', '4'], ['paint', 'o8|*|size over 1', 'self', 'over', '4']], False)
+(('task', 482, 'cells'), [['paint', 'o8|*|any', 'frame', 'over', '4'], ['paint', 'o8|*|size over 1', 'frame', 'over', '4'], ['paint', 'm8|*|any', 'frame', 'over', '4']], False)
+(('task', 507, 'cells'), [['paint', 'cells|*|diagonal', 'self', 'over', '1']], False)
+(('task', 547, 'objects'), [['paint', 'cells|*|full lines', 'self', 'over', '3']], False)
+(('task', 578, 'objects'), [['paint', 'b4|*|size 1', 'self', 'over', '8']], False)
+(('task', 581, 'object'), [['paint', 'o4|*|any', 'self', 'over', '8'], ['paint', 'o4|*|no hole', 'self', 'over', '8'], ['paint', 'o8|*|any', 'self', 'over', '8'], ['paint', 'm8|*|any', 'self', 'over', '8'], ['paint', 'cells|*|figure', 'self', 'over', '8']], True)
+(('task', 584, 'cells'), [['paint', 'o4|*|smallest', 'self', 'over', '4'], ['paint', 'o4|*|all but largest', 'self', 'over', '4'], ['paint', 'o4|*|no hole', 'self', 'over', '4'], ['paint', 'o8|*|smallest', 'self', 'over', '4'], ['paint', 'o8|*|all but largest', 'self', 'over', '4']], False)

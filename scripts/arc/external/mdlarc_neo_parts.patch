@@ -1,0 +1,725 @@
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/build.py b/src/build.py
+--- a/src/build.py	2026-12-25 01:29:17.166176937 +0000
++++ b/src/build.py	2026-12-25 01:29:17.154176893 +0000
+@@ -18,6 +18,9 @@
+ from common import (
+     OUTPUT_RULES,
+     BANK,
++    TWO_GRIDS,
++    PARTS,
++    PARTS_SHARE,
+     SPLICED,
+     SPLICED_PLACE,
+     build_augmentor,
+@@ -585,6 +588,25 @@
+                 from bank_practice import recorded as practised
+                 if checkpoint.get("bank") != practised(BANK):
+                     raise ValueError(f"The checkpoint was trained with a bank of {checkpoint.get('bank')}, this run asks for {practised(BANK)}; set MDLARC_NEO_BANK as it was.")
++            if not is_eval and checkpoint is not None and get_checkpoint_mode(args) == "resume":
++                if PARTS != "off":
++                    from parts_practice import recorded as steps
++                else:
++                    from two_grids import recorded as steps
++                if checkpoint.get("two_grids") != steps(TWO_GRIDS):
++                    raise ValueError(f"The checkpoint was trained with steps on two grids {checkpoint.get('two_grids')}, this run asks for {steps(TWO_GRIDS)}; set MDLARC_NEO_TWO_GRIDS, MDLARC_NEO_PARTS and MDLARC_NEO_PARTS_SHARE as they were.")
++            if not is_eval and PARTS != "off":
++                if int(os.environ.get("WORLD_SIZE", "1")) > 1:
++                    raise NotImplementedError("MDLARC_NEO_PARTS trains on one GPU only.")
++                from parts_practice import steps
++                steps()
++                dataset.two_grids = TWO_GRIDS
++                print(f"Parts: {TWO_GRIDS} questions about halves of ARC rules ({PARTS}) are added to every training batch, {PARTS_SHARE:g} of the answers' loss (parts_practice.py).")
++            elif not is_eval and TWO_GRIDS:
++                from two_grids import steps
++                steps()
++                dataset.two_grids = TWO_GRIDS
++                print(f"Two grids: {TWO_GRIDS} steps that read a second grid beside the input are added to every training batch (two_grids.py).")
+             if not is_eval and BANK:
+                 from bank_practice import practice
+                 practice()
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/common.py b/src/common.py
+--- a/src/common.py	2026-12-25 01:29:17.163176926 +0000
++++ b/src/common.py	2026-12-25 01:29:17.153176889 +0000
+@@ -142,6 +142,22 @@
+ BANK = int(os.environ.get("MDLARC_NEO_BANK", "0"))
+ if BANK < 0 or (BANK and (PROGRAM == "off" or CODE_PASSES != "split")):
+     raise ValueError("MDLARC_NEO_BANK is a number of sequences a batch and needs a program and MDLARC_NEO_CODE_PASSES=split.")
++# A pair may show TWO grids and then the answer: pair["beside"], a second grid, stands before pair["input"], as in  beside SEP input SEP output END. The input keeps its place, its role and its
++# number, so a pair without the second grid is read as ever. The number is how many such steps are added to every training batch (two_grids.py); 0: off, a pair with a second grid is refused.
++TWO_GRIDS = int(os.environ.get("MDLARC_NEO_TWO_GRIDS", "0"))
++if TWO_GRIDS < 0 or (TWO_GRIDS and CODE_PASSES != "split"):
++    raise ValueError("MDLARC_NEO_TWO_GRIDS is a number of sequences a batch and needs MDLARC_NEO_CODE_PASSES=split.")
++# What the added steps are. off: two_grids.py's own. list: halves of the ARC training tasks' programs, each asked alone, with the chosen cells written down between them (parts_practice.py).
++# told: the control, the same rules in one go from picture to answer, never an answer with marks. Both use a token more: 14, an empty cell of a marking.
++# MDLARC_NEO_PARTS_SHARE: the share that these steps have in the loss of the answers, whatever their number of tokens; the other sequences keep their weights among themselves.
++PARTS = os.environ.get("MDLARC_NEO_PARTS", "off")
++PARTS_SHARE = float(os.environ.get("MDLARC_NEO_PARTS_SHARE", "0"))
++EMPTY_TOKEN_ID = 14
++if PARTS not in ("off", "list", "told") or (PARTS != "off") != (0 < PARTS_SHARE < 1) or (PARTS != "off" and not TWO_GRIDS):
++    raise ValueError("MDLARC_NEO_PARTS is off, list or told; list and told need MDLARC_NEO_TWO_GRIDS, a number of steps a batch, and MDLARC_NEO_PARTS_SHARE between 0 and 1.")
++if PARTS != "off":
++    VOCAB_SIZE = 15
++BESIDE = 1000  # added to the number of a grid that stands beside an input: grid 3 is an input, grid 1003 the one beside it
+ IGNORE_INDEX = -100
+ 
+ AUGMENTATION_SAMPLING_MODES = ("full_task_prefix", "single_grid_prefix", "context_palette")
+@@ -176,7 +192,7 @@
+ ) -> Set[int]:
+     colors: Set[int] = set()
+     for pair in pairs:
+-        grid = pair.get(key) or []
++        grid = [*((pair.get("beside") or ()) if key == "input" else ()), *(pair.get(key) or ())]
+         for row in grid:
+             for val in row:
+                 val_i = int(val)
+@@ -462,7 +478,7 @@
+ def pair_scale_specs(pair, *, anisotropic: bool = True,
+                      max_specs: Optional[int] = DEFAULT_SCALE_MAX_SPECS) -> Tuple[ScaleSpec, ...]:
+     """One pair's pool from its input and (when present) output dimensions."""
+-    rows, cols = grid_dims(pair["input"])
++    rows, cols = map(max, grid_dims(pair["input"]), grid_dims(pair.get("beside")))
+     out_rows, out_cols = grid_dims(pair.get("output"))
+     return scale_specs_for_dims(rows, cols, out_rows, out_cols,
+                                 anisotropic=anisotropic, max_specs=max_specs)
+@@ -680,7 +696,7 @@
+ # =============================================================================
+ 
+ def _value_to_token_id(value: int) -> int:
+-    if value not in range(10):
++    if value not in range(10) and not (value == EMPTY_TOKEN_ID and PARTS != "off"):
+         raise ValueError(f"Grid values must be digits in [0, 9], received {value}")
+     return value
+ 
+@@ -754,6 +770,10 @@
+     for index, pair in enumerate([*demonstrations, target]):
+         if index < len(demonstrations) and pair.get("output") is None:
+             raise ValueError("Demonstrations must have outputs.")
++        if pair.get("beside") is not None:
++            if not TWO_GRIDS:
++                raise ValueError("A pair with a second grid needs MDLARC_NEO_TWO_GRIDS.")
++            tokens.extend(grid_to_tokens(view(pair["beside"]), IO_SEPARATOR_TOKEN_ID))
+         tokens.extend(grid_to_tokens(view(pair["input"]), IO_SEPARATOR_TOKEN_ID))
+         if index == len(demonstrations):
+             target_sep = len(tokens) - 1
+@@ -1011,6 +1031,27 @@
+                 x += 1
+ 
+ 
++@njit
++def _number_beside_numba(ids, mask, out, sep_id, end_id, beside):
++    """Sequences in which some pairs show two grids. A grid that ends in a separator, before one that does too, stands beside it: it gets the number of that one plus `beside`,
++    and the grids after it are counted as if it were not there. An ordinary pair ends  input SEP output END, so nothing in it changes."""
++    B, S = ids.shape
++    for b in range(B):
++        stands = np.zeros(S, dtype=np.bool_)
++        this, following = -1, -1                    # what the grid of token t ends in, and the grid after it
++        for t in range(S - 1, -1, -1):
++            if mask[b, t] and out[b, t, 2] > 0:
++                if ids[b, t] == sep_id or ids[b, t] == end_id:
++                    this, following = ids[b, t], this
++                stands[t] = this == sep_id and following == sep_id
++        passed = 0
++        for t in range(S):
++            if mask[b, t] and out[b, t, 2] > 0:
++                out[b, t, 2] += (beside if stands[t] else 0) - passed
++                if stands[t] and ids[b, t] == sep_id:
++                    passed += 1
++
++
+ def compute_positions_3d(
+     input_ids: torch.Tensor, attention_mask: Optional[torch.Tensor] = None
+ ) -> torch.Tensor:
+@@ -1038,6 +1079,8 @@
+         END_PAIR_TOKEN_ID,
+         NEXT_LINE_TOKEN_ID,
+     )
++    if TWO_GRIDS:
++        _number_beside_numba(ids_np, mask_np, pos_np, IO_SEPARATOR_TOKEN_ID, END_PAIR_TOKEN_ID, BESIDE)
+ 
+     return torch.from_numpy(pos_np).to(device=input_ids.device)
+ 
+@@ -1074,6 +1117,7 @@
+     spliced = 0.0  # share of the known tasks' training sequences whose program is put together from two readings (spliced_programs.py); build.py sets it for training only
+     iterations = 6  # of the loop, for the places of such a program; set beside it
+     bank = 0  # questions about one operation added to every training batch (bank_practice.py); build.py sets it for training only
++    two_grids = 0  # steps that read two grids, added to every training batch (two_grids.py); build.py sets it for training only
+     output_rules = 0.0  # share of the training sequences whose outputs get one more operation; build.py sets it for training only
+ 
+     def __init__(
+@@ -1579,7 +1623,7 @@
+                                example.split, example.pair_index),
+             vertices=self.pair_identity_vertices)
+         for slot, pair in enumerate(visible):
+-            ids[(positions[..., 2] == 2 * slot + 1) | (positions[..., 2] == 2 * slot + 2)] = assignment[pair]
++            ids[(positions[..., 2] % BESIDE == 2 * slot + 1) | (positions[..., 2] == 2 * slot + 2)] = assignment[pair]
+         return ids
+ 
+     def __len__(self) -> int:
+@@ -2215,10 +2259,19 @@
+         selected.append((example, tokens, positions, seq_len, sep_index, dihedral_id))
+         views.append((transform_index, mapping))
+ 
+-    if getattr(dataset, "bank", 0):                                                    # each in the colours and orientation of one sequence of the batch
++    added = []                                                                         # each in the colours and orientation of one sequence of the batch
++    if getattr(dataset, "bank", 0):
+         from bank_practice import sequence
+-        for example, view in zip(batch[: dataset.bank], views):
+-            tokens, sep_index = sequence(dataset, example, *view)
++        added += [(sequence, example, view) for example, view in zip(batch[: dataset.bank], views)]
++    if getattr(dataset, "two_grids", 0):
++        if PARTS != "off":
++            from parts_practice import sequence as step
++        else:
++            from two_grids import sequence as step
++        added += [(step, example, view) for example, view in zip(batch[: dataset.two_grids], views)]
++    if added:
++        for make, example, view in added:
++            tokens, sep_index = make(dataset, example, *view)
+             positions = compute_positions_3d(tokens.unsqueeze(0), torch.ones_like(tokens, dtype=torch.bool).unsqueeze(0)).squeeze(0)
+             selected.append((example, tokens, positions, int(tokens.size(0)), sep_index, int(view[0] or 0)))
+             places.append(None)
+@@ -2275,6 +2328,13 @@
+         many = torch.bincount(plan["pair_sequence"], minlength=batch_size).tolist()
+         plan["code_place"] = torch.tensor([row for place, n in zip(places, many) for row in (place or [usual] * n)], dtype=torch.long).view(-1, dataset.iterations + 1)
+         plan["exec_layout"]["early"] = torch.repeat_interleave(torch.tensor(asked_early), seq_lengths.long())[plan["exec_rows"]]
++    steps_here = min(len(views), getattr(dataset, "two_grids", 0))                     # they stand last
++    if PARTS != "off" and steps_here:
++        plan = prefix_layout["code_once_plan"]
++        answers = seq_lengths.long() - sep_indices.long() - 1
++        weight = torch.ones(batch_size)
++        weight[-steps_here:] = PARTS_SHARE / (1 - PARTS_SHARE) * float(answers[:-steps_here].sum()) / float(answers[-steps_here:].sum())
++        plan["exec_layout"]["weight"] = torch.repeat_interleave(weight, seq_lengths.long())[plan["exec_rows"]]
+ 
+     return {**({"pair_identity_ids": pair_identity_ids} if pair_identity_ids is not None else {}),
+         "input_ids": input_ids,
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/context_palette.py b/src/context_palette.py
+--- a/src/context_palette.py	2026-12-25 01:29:17.163176926 +0000
++++ b/src/context_palette.py	2026-12-25 01:29:17.132176812 +0000
+@@ -18,12 +18,17 @@
+     return {int(color) for row in grid for color in row if 0 <= int(color) < 10}
+ 
+ 
++def input_colors(pair):
++    """Of everything the answer is made from: the input and, if there is one, the grid beside it."""
++    return grid_colors(pair['input']) | grid_colors(pair.get('beside') or ())
++
++
+ def protection_schedule(dataset, example, count, *, visits=None):
+     """Test answers and gold target output never contribute to V."""
+     pairs = dataset.demonstration_pairs(example)
+-    pair_colors = [grid_colors(p['input']) | grid_colors(p['output']) for p in pairs]
++    pair_colors = [input_colors(p) | grid_colors(p['output']) for p in pairs]
+     targets = dataset.test_pairs_by_task[example.task_id] if example.split == 'test' else pairs
+-    target_colors = grid_colors(targets[example.pair_index]['input'])
++    target_colors = input_colors(targets[example.pair_index])
+     known = set(example.variation_colors if getattr(example, 'variation_path', None)
+                 else dataset.task_colors[example.task_id])
+     protected = []
+@@ -170,9 +175,9 @@
+         visit = self._visit(example)
+         pairs = self.dataset.demonstration_pairs(example)
+         target = pairs[example.pair_index]
+-        visible = grid_colors(target['input'])
++        visible = input_colors(target)
+         for index in self.dataset.demonstration_indices(example, visit):
+-            visible |= grid_colors(pairs[index]['input']) | grid_colors(pairs[index]['output'])
++            visible |= input_colors(pairs[index]) | grid_colors(pairs[index]['output'])
+         pinned = grid_colors(target['output']) - visible
+         legal = [color for color in range(10) if color not in pinned]
+         palette_seed = schedule_seed(self.seed, example.task_id, example.split, example.pair_index,
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/evaluate.py b/src/evaluate.py
+--- a/src/evaluate.py	2026-12-25 01:29:17.163176926 +0000
++++ b/src/evaluate.py	2026-12-25 01:29:17.132176812 +0000
+@@ -27,6 +27,7 @@
+     load_checkpoint,
+ )
+ from common import (
++    BESIDE,
+     CROSS_KEYS,
+     CROSS_TAIL,
+     END_PAIR_TOKEN_ID,
+@@ -828,7 +829,7 @@
+     if getattr(model.config, "split_target_demo_attention", False):
+         # Keep prefix membership explicitly with the KV cache. Output slots
+         # always belong to the target branch, including speculative blocks.
+-        z = prompt_positions[..., 2]
++        z = prompt_positions[..., 2] % BESIDE                   # a grid beside an input belongs where the input does
+         demo_mask = attention_mask & (z > 0) & (z < z[:, -1:])
+         cross_mask = demo_mask & pair_tail(demo_mask & (input_ids == END_PAIR_TOKEN_ID), CROSS_TAIL) if CROSS_KEYS == "end" else None
+         full_demo_mask = torch.zeros_like(full_attention_mask)
+@@ -1509,6 +1510,7 @@
+             else train_pairs
+         )
+         target_input = target_pairs[example.pair_index]["input"]
++        target = {key: target_pairs[example.pair_index][key] for key in ("beside", "input") if key in target_pairs[example.pair_index]}
+         source_colors = dataset.task_colors[example.task_id]
+         augments = unique_schedules.get((example.task_id, split, example.pair_index))
+         if use_aug and mode == "context_palette":
+@@ -1550,7 +1552,7 @@
+             scale = scale_views[visit]
+             prompt_tensor, _ = dataset.build_context_sequence(
+                 example,
+-                {"input": target_input},
++                target,
+                 schedule_item.dihedral_index,
+                 schedule_item.color_mapping,
+                 visit=visit,
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/group_attention.py b/src/group_attention.py
+--- a/src/group_attention.py	2026-12-25 01:29:17.163176926 +0000
++++ b/src/group_attention.py	2026-12-25 01:29:17.132176812 +0000
+@@ -7,7 +7,7 @@
+ 
+ import torch
+ 
+-from common import DEMO_READS, END_PAIR_TOKEN_ID, START_TOKEN_ID
++from common import BESIDE, DEMO_READS, END_PAIR_TOKEN_ID, START_TOKEN_ID, TWO_GRIDS
+ 
+ 
+ def pair_tail(demo_ends: torch.Tensor, tail: int) -> torch.Tensor:
+@@ -31,11 +31,18 @@
+     target_input_z is the serialized grid number at the target separator,
+     broadcastable to positions[..., 2]. Keep the counters in the caller's
+     data/streaming state; only the positions passed to RoPE use fixed roles.
++    A grid that stands beside an input has the input's role plus 4: 5 in a demo, 7 in the
++    target, so that both lie equally far from the grids of their own pair.
+     """
+     z = positions[..., 2]
++    beside = z >= BESIDE
++    if TWO_GRIDS:
++        z = z.remainder(BESIDE)
+     roles = (z - 1).remainder(2) + 1
+     roles = torch.where(z >= target_input_z, roles + 2, roles)
+     roles = torch.where(z > 0, roles, 0)
++    if TWO_GRIDS:
++        roles = torch.where(beside, roles + 4, roles)
+     return torch.cat((positions[..., :2], roles.unsqueeze(-1)), dim=-1)
+ 
+ 
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/parts_practice.py b/src/parts_practice.py
+--- a/src/parts_practice.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/parts_practice.py	2026-12-25 01:29:17.157176904 +0000
+@@ -0,0 +1,162 @@
++"""Halves of the ARC training tasks' programs as steps, beside every training batch (toy-NEO, 2026-12-25).
++
++A rule is a choice (which cells) and an act (what is done with them). The chosen cells are written down as a marking: the cells in their own colours, every other cell the token "empty" (14).
++MDLARC_NEO_PARTS=list, a third of the questions each, never two steps in one question:
++    choice     shown 1 to 3 pairs  picture -> marking  of one choice                                                 asked  picture -> marking
++    act        shown 1 to 3 pairs  picture, marking -> answer  of one act after different choices                    asked  picture, marking -> answer
++    between    shown one pair  picture, answer -> marking  of an unrelated rule                                      asked  picture, answer -> marking
++MDLARC_NEO_PARTS=told, the control: the same rules in one go, picture -> answer; half of the questions show three pairs of the rule itself, half show two pairs of its choice alone and two of its act
++alone, as the list does. So this control is told as much as the list; only the marking is never written on the way to an answer.
++Every question can be answered from what it shows: every other half (for `told` every other joining) that explains all shown pairs gives the same answer on the asked picture.
++Halves, pictures, markings and answers come from parts_table.npz (make_parts.py, make_lists.py), made with hand-written programs of the training tasks: knowledge the model is given. Halves are
++drawn by class, so that ten halves that differ in a colour or a direction alone are not practised ten times as often. What is kept back is not in the table's lists at all.
++"""
++from __future__ import annotations
++
++import hashlib
++import random
++from pathlib import Path
++
++import numpy as np
++
++from common import EMPTY_TOKEN_ID, PARTS, PARTS_SHARE
++from pair_identity import schedule_seed
++
++FORMAT, CELLS_A_SEQUENCE, TABLE = "parts-practice-v1", 1500, Path(__file__).with_name("parts_table.npz")
++
++
++def recorded(many: int):
++    """What a checkpoint says about it; None without."""
++    return {"a batch": int(many), "form": FORMAT, "arm": PARTS, "share": PARTS_SHARE, "table": hashlib.sha256(TABLE.read_bytes()).hexdigest()[:16]} if many else None
++
++
++class Parts:
++    def __init__(self, table=TABLE):
++        t = np.load(table); self.t = {k: t[k] for k in t.files}; t = self.t
++        cells = t["picture_size"].astype(np.int64).prod(1); self.picture_at = np.concatenate(([0], np.cumsum(cells))); self.first = t["first"]
++        owner = np.repeat(np.arange(len(cells)), np.diff(self.first)); self.owner = owner; self.mark_at = np.concatenate(([0], np.cumsum(cells[owner])))
++        self.answer_at = np.concatenate(([0], np.cumsum(t["answer_size"].astype(np.int64).prod(1)))); self.answer_no = {(int(p), int(i)): n for n, (p, i) in enumerate(t["answer_key"])}
++        self.of, self.ids, self.task, self.joined = t["marks_of"], t["answer"], t["picture_task"], t["joined"]
++        self.cc, self.cb = t["choice_class"], t["act_class"]
++        self.choices = {}                                                                                # class -> [(choice, the pictures it can be asked on)]
++        for c in np.flatnonzero(t["choice_asked"]):
++            at = np.flatnonzero((self.of[:, c] >= 0) & ~t["part_of_task"][c][self.task])
++            if len(at): self.choices.setdefault(int(self.cc[c]), []).append((int(c), at))
++        self.after, self.rule = {}, {}                                                                   # act -> its (picture, marking, choices that give the marking); joining -> its (picture, marking)
++        for p, w, b in t["entry"].tolist():
++            cs = [int(c) for c in np.flatnonzero((self.of[p] == w) & self.joined[:, b]) if not t["part_of_task"][c][self.task[p]]]
++            if cs:
++                self.after.setdefault(b, []).append((p, w, cs))
++                for c in cs: self.rule.setdefault((c, b), []).append((p, w))
++        self.acts = {}
++        for b in sorted(self.after): self.acts.setdefault(int(self.cb[b]), []).append(b)
++        self.rules = {}
++        for (c, b), v in sorted(self.rule.items()):
++            if len({self.task[p] for p, _ in v}) >= 4: self.rules.setdefault(int(self.cb[b]), []).append((c, b))
++
++    # grids -------------------------------------------------------------------------------------------------------------------------------------------------
++    def _grid(self, flat, at, size): return flat[at: at + int(size[0]) * int(size[1])].reshape(int(size[0]), int(size[1])).tolist()
++    def picture(self, p): return self._grid(self.t["pictures"], self.picture_at[p], self.t["picture_size"][p])
++    def marking(self, p, w): return self._grid(self.t["marks"], self.mark_at[self.first[p] + w], self.t["picture_size"][p])
++    def answer(self, p, w, b):
++        n = self.answer_no[p, int(self.ids[self.first[p] + w, b])]; return self._grid(self.t["answers"], self.answer_at[n], self.t["answer_size"][n])
++
++    def _all(self, p):
++        """[choice, act]: the answer of every joining on picture p as a number, 0 where there is none."""
++        of = self.of[p]; return np.where(of[:, None] >= 0, self.ids[self.first[p] + np.maximum(of, 0)], 0)
++
++    def _apart(self, rng, entries, many, tasks, tries=30):
++        got = []
++        for _ in range(tries):
++            e = entries[rng.randrange(len(entries))]
++            if self.task[e[0]] in tasks: continue
++            got.append(e); tasks.add(self.task[e[0]])
++            if len(got) == many: return got
++        return None
++
++    # questions: numbers first ------------------------------------------------------------------------------------------------------------------------------
++    def choice(self, rng):
++        c, at = rng.choice(self.choices[rng.choice(self._cc)]); many = rng.choice((1, 2, 3)); e = self._apart(rng, [(int(p),) for p in rng.choices(at, k=12)], many + 1, set())
++        if e is None: return None
++        *shown, (x,) = e; fits = np.logical_and.reduce([self.of[p] == self.of[p, c] for p, in shown]); there = self.of[x][fits]
++        return dict(form="choice", part=c, shown=[p for p, in shown], asked=x) if (there[there >= 0] == self.of[x, c]).all() else None
++
++    def _acts_shown(self, rng, b, many, tasks, but=None):
++        """Markings of different choices before act b, as far as it has that many partners."""
++        entries, got, seen = self.after[b], [], set() if but is None else {but}; few = len({int(self.cc[c]) for c in np.flatnonzero(self.joined[:, b])}) <= many + 1
++        for _ in range(60):
++            p, w, cs = entries[rng.randrange(len(entries))]; c = rng.choice(cs); k = int(self.cc[c])
++            if self.task[p] in tasks or k == but or (k in seen and not few): continue
++            got.append((p, w, c)); tasks.add(self.task[p]); seen.add(k)
++            if len(got) == many: return got
++        return None
++
++    def act(self, rng):
++        b = rng.choice(self.acts[rng.choice(self._cb)]); e = self._acts_shown(rng, b, rng.choice((1, 2, 3)) + 1, set())
++        if e is None: return None
++        row = lambda q: self.ids[self.first[q[0]] + q[1]]  # noqa: E731
++        fits = np.logical_and.reduce([row(q) == row(q)[b] for q in e[:-1]]); there = row(e[-1])[fits]
++        return dict(form="act", part=b, shown=e[:-1], asked=e[-1]) if (there[there > 0] == row(e[-1])[b]).all() else None
++
++    def between(self, rng):
++        b, o = (rng.choice(self.acts[k]) for k in rng.sample(self._cb, 2)); p, w, cs = rng.choice(self.after[b]); q, v, ds = rng.choice(self.after[o]); mine = self.ids[self.first[p]: self.first[p + 1], b]
++        if self.task[p] == self.task[q] or {int(self.cc[c]) for c in cs} & {int(self.cc[c]) for c in ds} or (mine == mine[w]).sum() > 1: return None        # another marking before the same act gives this answer
++        return dict(form="between", part=b, shown=[(q, v, o)], asked=(p, w, b))
++
++    def own(self, rng):
++        c, b = rng.choice(self.rules[rng.choice(self._rb)]); e = self._apart(rng, self.rule[c, b], 4, set())
++        if e is None: return None
++        fits = np.logical_and.reduce([(t := self._all(p)) == t[c, b] for p, _ in e[:-1]]); there = self._all(e[-1][0]); goal = there[c, b]; there = there[fits]
++        return dict(form="own", part=(c, b), shown=e[:-1], asked=e[-1]) if (there[there > 0] == goal).all() else None
++
++    def told(self, rng):
++        c, b = rng.choice(self.rules[rng.choice(self._rb)]); x, w = rng.choice(self.rule[c, b]); tasks = {self.task[x]}; at = next(v for d, v in self.choices[int(self.cc[c])] if d == c)
++        first = self._apart(rng, [(int(p),) for p in rng.choices(at, k=12)], 2, tasks); then = first and self._acts_shown(rng, b, 2, tasks, int(self.cc[c]))
++        if not then: return None
++        fc = np.logical_and.reduce([self.of[p] == self.of[p, c] for p, in first]); fb = np.logical_and.reduce([(r := self.ids[self.first[p] + v]) == r[b] for p, v, _ in then])
++        there = self._all(x); goal = there[c, b]; there = there[np.ix_(fc, fb)]
++        return dict(form="told", part=(c, b), choice=[p for p, in first], act=then, asked=(x, w)) if (there[there > 0] == goal).all() else None
++
++    # and as grids ------------------------------------------------------------------------------------------------------------------------------------------
++    def pairs(self, q):
++        """(shown pairs, asked pair) of the numbers of a question"""
++        X, W, Y = self.picture, self.marking, self.answer; form, b = q["form"], q["part"]
++        if form == "choice": *shown, asked = ({"input": X(p), "output": W(p, self.of[p, b])} for p in (*q["shown"], q["asked"]))
++        elif form == "act": *shown, asked = ({"beside": X(p), "input": W(p, w), "output": Y(p, w, b)} for p, w, _ in (*q["shown"], q["asked"]))
++        elif form == "between": *shown, asked = ({"beside": X(p), "input": Y(p, w, a), "output": W(p, w)} for p, w, a in (*q["shown"], q["asked"]))
++        elif form == "own": *shown, asked = ({"input": X(p), "output": Y(p, w, b[1])} for p, w in (*q["shown"], q["asked"]))
++        else:
++            c, b = b; p, w = q["asked"]; asked = {"input": X(p), "output": Y(p, w, b)}
++            shown = [{"input": X(p), "output": W(p, self.of[p, c])} for p in q["choice"]] + [{"beside": X(p), "input": W(p, w), "output": Y(p, w, b)} for p, w, _ in q["act"]]
++        return shown, asked
++
++    def draw_numbers(self, seed: int, arm: str = PARTS, form: str | None = None) -> dict:
++        rng = random.Random(seed); self._cc, self._cb, self._rb = sorted(self.choices), sorted(self.acts), sorted(self.rules); form = form or rng.choice(("choice", "act", "between") if arm == "list" else ("own", "told"))
++        for _ in range(4000):
++            q = getattr(self, form)(rng)
++            if q is None: continue
++            shown, asked = self.pairs(q)
++            if sum(len(g) * len(g[0]) for p in (*shown, asked) for g in p.values()) <= CELLS_A_SEQUENCE: return q
++        raise RuntimeError("no question in 4000 tries")
++
++    def draw(self, seed: int) -> dict:
++        shown, asked = self.pairs(self.draw_numbers(seed)); return {"shown": shown, "asked": asked}
++
++
++_made: list = []
++
++
++def steps() -> Parts:
++    if not _made: _made.append(Parts())                     # build.py calls it once before the loader's processes start, so that they share it
++    return _made[0]
++
++
++def sequence(dataset, example, transform_index, mapping):
++    """(tokens, separator) of one question, in the orientation and the colours of `example`, a sequence of the same batch. From a private seed of (task, pair, visit)."""
++    visit = example.demo_visit_override
++    if visit is None: visit = int(example.augment_epoch_override or 0)
++    q = steps().draw(schedule_seed(dataset.seed, example.task_id, example.split, example.pair_index, FORMAT, int(visit)))
++    return dataset.build_context_sequence(example, q["asked"], int(transform_index or 0), mapping, visit=visit, demos=q["shown"])
++
++
++assert EMPTY_TOKEN_ID == 14                                  # the table writes an empty cell as 14
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/spliced_programs.py b/src/spliced_programs.py
+--- a/src/spliced_programs.py	2026-12-25 01:29:17.164176930 +0000
++++ b/src/spliced_programs.py	2026-12-25 01:29:17.132176812 +0000
+@@ -90,7 +90,7 @@
+             continue
+         after = carried_out(rule, target["output"])
+         if kind == "alone":
+-            return op, dict(target, input=target["output"], output=after), None, True
++            return op, dict(target, beside=None, input=target["output"], output=after), None, True
+         demos = shown if kind == "apart" else [dict(p, output=carried_out(rule, p["output"])) for p in shown]
+         rows = [[0, 0, *range(1, iterations)]] * len(shown) + [[0, 1] + [0] * (iterations - 1)] * len(op)
+         return demos + op, dict(target, output=after), rows if place == "first" else None, False
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/target_demo_attention.py b/src/target_demo_attention.py
+--- a/src/target_demo_attention.py	2026-12-25 01:29:17.164176930 +0000
++++ b/src/target_demo_attention.py	2026-12-25 01:29:17.132176812 +0000
+@@ -11,7 +11,7 @@
+ import torch
+ import torch.nn.functional as F
+ from group_attention import packed_prefix_layout, pair_tail
+-from common import CODE, CROSS_KEYS, CROSS_TAIL, END_PAIR_TOKEN_ID, START_TOKEN_ID
++from common import CODE, CROSS_KEYS, CROSS_TAIL, END_PAIR_TOKEN_ID, START_TOKEN_ID, TWO_GRIDS
+ 
+ 
+ def _cu(lengths):
+@@ -333,6 +333,8 @@
+ def padded_attention(q, k, v, original_bias, roles, gate_logits, dropout_p):
+     """Independent dense reference/fallback for training and prompt prefill."""
+     demo_keys = (roles == 1) | (roles == 2)
++    if TWO_GRIDS:
++        demo_keys = demo_keys | (roles == 5)
+     target_queries = ~demo_keys
+     local_bias = original_bias.masked_fill(demo_keys[:, None, None, :], float('-inf'))
+     demo_bias = original_bias.masked_fill(~demo_keys[:, None, None, :], float('-inf'))
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/tinytransformer.py b/src/tinytransformer.py
+--- a/src/tinytransformer.py	2026-12-25 01:29:17.164176930 +0000
++++ b/src/tinytransformer.py	2026-12-25 01:29:17.154176893 +0000
+@@ -60,6 +60,7 @@
+     PROGRAM_READ,
+     PROGRAM_WRITE,
+     START_TOKEN_ID,
++    TWO_GRIDS,
+     VOCAB_SIZE,
+     compute_positions_3d,
+     normalize_attention_pattern,
+@@ -193,6 +194,8 @@
+             raise ValueError("split_target_demo_attention must be boolean.")
+         if self.split_target_demo_attention and self.attention_pattern != "pair_group":
+             raise ValueError("Split target/demo attention requires attention_pattern='pair_group'.")
++        if TWO_GRIDS and self.attention_pattern != "pair_group":
++            raise ValueError("MDLARC_NEO_TWO_GRIDS requires attention_pattern='pair_group'.")
+         if not isinstance(self.task_embeddings, bool):
+             raise ValueError("task_embeddings must be a boolean.")
+         if not isinstance(self.dihedral_embeddings, bool):
+@@ -1341,6 +1344,9 @@
+ class TinyTransformer(nn.Module):
+     def __init__(self, config: TinyTransformerConfig) -> None:
+         super().__init__()
++        wanted = config
++        if config.vocab_size == 15:                             # MDLARC_NEO_PARTS: built with the 14 tokens of every other run and widened at the end, so that all other weights start the same for a given seed
++            config = dataclasses.replace(config, vocab_size=14)
+         self.config = config
+         # Training-loss option (not architecture, not saved in the config): the
+         # saturation-safe hard-target CE of stable_losses.py instead of F.cross_entropy.
+@@ -1457,6 +1463,13 @@
+                 if block.attention.value_embed_gate is not None:
+                     block.attention.value_embed_gate.requires_grad_(False)
+ 
++        if wanted.vocab_size != config.vocab_size:
++            self.config = wanted
++            for table in (self.token_embedding, self.lm_head, *self.lm_head_mtp):
++                old = table.weight.detach()                     # the empty cell starts as the mean of the ten colours
++                table.weight = nn.Parameter(torch.cat((old, old[:10].mean(0, keepdim=True))))
++                setattr(table, "num_embeddings" if isinstance(table, nn.Embedding) else "out_features", 15)
++
+         # Cache structural mask metadata by device, capacity, and KV block.
+         self._decode_block_mask_cache: Dict[tuple, object] = {}
+         self._decode_block_size = 128
+@@ -2376,6 +2389,7 @@
+         *,
+         cu_seqlens: Optional[torch.Tensor] = None,
+         return_token_counts: bool = False,
++        weight: Optional[torch.Tensor] = None,
+     ):
+         """Offsets 2..K share the trunk and supervise only output-side queries.
+ 
+@@ -2423,9 +2437,11 @@
+                 head_logits.reshape(-1, self.config.vocab_size),
+                 head_targets.reshape(-1),
+                 ignore_index=IGNORE_INDEX,
+-                reduction="sum",
++                reduction="sum" if weight is None else "none",
+             )
+             count = valid.sum()
++            if weight is not None:                              # MDLARC_NEO_PARTS: a mean in which every query has the weight of its sequence
++                raw, count = (raw * weight).sum(), (valid * weight).sum()
+             losses.append(raw / count.clamp(min=1))
+             token_counts.append(count)
+         head_losses = torch.stack(losses)
+@@ -2943,21 +2959,23 @@
+             ignore_index=IGNORE_INDEX,
+             reduction="none",
+         )
+-        num_output_tokens = valid_output.sum()
++        weight = None if prefix_layout is None else prefix_layout.get("weight")     # MDLARC_NEO_PARTS: what a token of every sequence counts in the loss
++        counted = valid_output if weight is None else valid_output * weight
++        num_output_tokens = counted.sum()
+ 
+-        output_loss = (raw_losses * valid_output).sum() / num_output_tokens.clamp(min=1)
++        output_loss = (raw_losses * counted).sum() / num_output_tokens.clamp(min=1)
+         mtp_loss = None
+         mtp_losses = None
+         mtp_token_counts = None
+         if compute_mtp_loss:
+             mtp_loss, mtp_losses, mtp_token_counts = self._compute_mtp_loss(
+-                hidden_states, targets, valid_output, cu_seqlens=cu_seqlens, return_token_counts=True,
++                hidden_states, targets, valid_output, cu_seqlens=cu_seqlens, return_token_counts=True, weight=weight,
+             )
+         loss = output_loss
+         if mtp_loss is not None:
+             loss = output_loss + self.config.mtp_weight * mtp_loss
+         early = None if prefix_layout is None else prefix_layout.get("early")       # spliced_programs.py: tokens of the sequences that are asked after the earlier iterations too
+-        loop_exit_loss = self._loop_exit_loss(exit_states, self.lm_head, targets, valid_output if early is None else valid_output & early, num_output_tokens)
++        loop_exit_loss = self._loop_exit_loss(exit_states, self.lm_head, targets, counted if early is None else counted * early, num_output_tokens)
+         if loop_exit_loss is not None:
+             loss = loss + self.config.loop_exit_weight * loop_exit_loss
+         latent_sources = None
+@@ -3323,10 +3341,10 @@
+         self.d_y = py * 2
+         self.d_z = pz * 2
+ 
+-        # Dense contexts use z=1..6; pair-group uses fixed roles z=1..4.
++        # Dense contexts use z=1..6; pair-group uses fixed roles z=1..4, and 5 and 7 for a grid beside an input.
+         self.max_x = 32
+         self.max_y = 32
+-        self.max_z = 7
++        self.max_z = 8 if TWO_GRIDS else 7
+ 
+         # Precompute and register caches
+         self._register_cache("x", self.d_x, self.max_x)
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/train.py b/src/train.py
+--- a/src/train.py	2026-12-25 01:29:17.166176937 +0000
++++ b/src/train.py	2026-12-25 01:29:17.154176893 +0000
+@@ -2049,6 +2049,13 @@
+     if getattr(dataset, "bank", 0):
+         from bank_practice import recorded as practised
+         checkpoint["bank"] = practised(dataset.bank)
++    if getattr(dataset, "two_grids", 0):
++        from common import PARTS
++        if PARTS != "off":
++            from parts_practice import recorded as steps
++        else:
++            from two_grids import recorded as steps
++        checkpoint["two_grids"] = steps(dataset.two_grids)
+     if hasattr(dataset, "training_data_metadata"):
+         checkpoint["task_data"] = dataset.training_data_metadata
+     else:
+diff -ruN -x __pycache__ -x '*.npz' -x fast.so a/src/two_grids.py b/src/two_grids.py
+--- a/src/two_grids.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/two_grids.py	2026-12-25 01:29:17.132176812 +0000
+@@ -0,0 +1,102 @@
++"""Steps that read TWO grids and answer with a third, beside every training batch (toy-NEO, 2026-12-24).
++
++A rule is often a choice and then an act: take the largest thing out of the grid. Let the choice be written down as a grid, in which the largest thing stands alone. The act cannot be done from
++that grid by itself, because what lay around the thing is gone, and not from the task's own input by itself, because the choice is not in it. So the second step reads both:
++
++    pair = {"beside": the task's own input, "input": the grid written by the step before, "output": the answer}         read as  beside SEP input SEP output END
++
++MDLARC_NEO_TWO_GRIDS=<n>, 0 unless set: n such questions are added to every training batch, as bank_practice.py adds its own. Demonstration pairs are of the same form and are read one by one, as
++ever; nothing says that two questions share a step. The sequences of the batch itself stay the same token for token.
++
++The questions here are the simplest that need both grids; they exist so that the reading can be trained and tested. The first step is "keep a selection" of the bank (ops.py), the second one of
++TAKE AWAY, PAINT in one of ten colours, CUT OUT what the written grid shows. The selection changes from pair to pair, so what the pairs of a question share is the second step alone. A question
++is asked only when no other second step explains a shown pair and answers differently. Operations, selections and their joining are ours: knowledge the model is given.
++One in eight joinings of a kind of selection with a second step is never practised (`apart`), for the test of joinings never met.
++
++Steps cut from real rules can take their place: `steps` has to give an object whose draw(seed) is {"shown": [pairs], "asked": pair}.
++"""
++from __future__ import annotations
++
++import random
++
++import numpy as np
++
++import kinds
++from bank import mark, result
++from ops import View
++from pair_identity import schedule_seed
++
++FORMAT, CELLS_A_SEQUENCE = "two-grids-v1", 1500
++SECOND = ("erase",), ("crop",), *(("paint", c) for c in range(10))
++
++
++def recorded(many: int):
++    """What a checkpoint says about it; None without."""
++    return {"a batch": int(many), "form": FORMAT} if many else None
++
++
++def apart(selection: str, second: tuple) -> bool:
++    """Is this selection never practised with this second step? The same in every run, and the same for all turns and colours of both."""
++    return random.Random(f"two grids {kinds.selection(selection)} {second[0]} v1").random() < 0.125
++
++
++class Steps:
++    def __init__(self, bank=None, task_ok=lambda task: True):
++        from bank_practice import practice
++        b = self.bank = bank or practice().bank; number = {op: i for i, op in enumerate(b.ops)}
++        op = lambda s, second: ("paint", s, "self", "over", second[1]) if second[0] == "paint" else (second[0], s)  # noqa: E731
++        self.selections = [s for s in dict.fromkeys(o[1] for o in b.ops if o[0] == "keep") if ("crop alone", s) in number and all(op(s, second) in number for second in SECOND)]
++        self.keep = np.array([number["keep", s] for s in self.selections])
++        self.ops = np.array([[number[op(s, second)] for second in SECOND] for s in self.selections])
++        self.after = b.table[:, self.ops]                                                                   # [grid, selection, second step]: the answer as one number, 0 if there is none
++        written, own, alone = b.table[:, self.keep], b.same[:, None], b.table[:, [number["crop alone", s] for s in self.selections]]
++        blank = np.array([mark(np.full_like(g, np.bincount(g.ravel(), minlength=10).argmax())) for _, g in b.grids], np.uint32)[:, None]           # a choice of background cells leaves no trace in the written grid
++        ok = (self.after != 0) & (self.after != own[..., None]) & (self.after != written[..., None]) & (self.after != alone[..., None]) & ((written != 0) & (written != own) & (written != blank))[..., None]
++        ok &= np.array([task_ok(t) for t in b.task])[:, None, None]
++        kept = np.array([[apart(s, second) for second in SECOND] for s in self.selections])
++        self.where = {k: [np.argwhere(ok[:, :, i] & (kept[:, i] == k)) for i in range(len(SECOND))] for k in (False, True)}         # (grid, selection) on which second step i can be asked
++
++    def draw_numbers(self, seed: int, kept: bool = False) -> dict:
++        """{"second", "shown": [(grid, selection)], "asked": (grid, selection)}; kept: the asked joining is one that is never practised, the shown ones are not."""
++        rng, b = random.Random(seed), self.bank
++        for turn in range(4000):
++            if turn % 200 == 0: act = rng.choice(("erase", "crop", "paint"))
++            i = rng.choice([n for n, s in enumerate(SECOND) if s[0] == act]); asked_from, shown_from = self.where[kept][i], self.where[False][i]
++            if not len(asked_from) or not len(shown_from): continue
++            g, s = asked_from[rng.randrange(len(asked_from))]; goal = self.after[g, s]; many, shown, tasks = rng.choice((1, 2, 3)), [], {b.task[g]}
++            for _ in range(20):
++                h, t = shown_from[rng.randrange(len(shown_from))]
++                same = self.after[h, t] == self.after[h, t, i]
++                if b.task[h] in tasks or not ((goal[same] == goal[i]) | (goal[same] == 0)).all(): continue
++                shown.append((int(h), int(t))); tasks.add(b.task[h])
++                if len(shown) == many: break
++            if len(shown) == many and sum(x.size for at in (*shown, (g, s)) for x in self.grids(at, i)) <= CELLS_A_SEQUENCE:
++                return {"second": i, "shown": shown, "asked": (int(g), int(s))}
++        raise RuntimeError("no question in 4000 tries")
++
++    def grids(self, at, i: int) -> tuple:
++        """The task's own grid, the grid that the first step wrote, the answer."""
++        g, s = at; own = self.bank.grids[g][1]; v = View(own)
++        return own, result(v, self.bank.ops[self.keep[s]]), result(v, self.bank.ops[self.ops[s, i]])
++
++    def pair(self, at, i: int) -> dict:
++        own, written, answer = self.grids(at, i); return {"beside": own.tolist(), "input": written.tolist(), "output": answer.tolist()}
++
++    def draw(self, seed: int, kept: bool = False) -> dict:
++        q = self.draw_numbers(seed, kept); return {"shown": [self.pair(at, q["second"]) for at in q["shown"]], "asked": self.pair(q["asked"], q["second"])}
++
++
++_made: list = []
++
++
++def steps() -> Steps:
++    if not _made: _made.append(Steps())                     # build.py calls it once before the loader's processes start, so that they share it
++    return _made[0]
++
++
++def sequence(dataset, example, transform_index, mapping):
++    """(tokens, separator) of one question, in the orientation and the colours of `example`, a sequence of the same batch. From a private seed of (task, pair, visit)."""
++    visit = example.demo_visit_override
++    if visit is None: visit = int(example.augment_epoch_override or 0)
++    q = steps().draw(schedule_seed(dataset.seed, example.task_id, example.split, example.pair_index, FORMAT, int(visit)))
++    return dataset.build_context_sequence(example, q["asked"], int(transform_index or 0), mapping, visit=visit, demos=q["shown"])
