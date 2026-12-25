@@ -1,18 +1,18 @@
 # 인수인계
 
-## 2026-12-25 14:48, 따로 배운 code가 처음 보는 과제에서 이어지는지 보는 실험계획서가 승인을 기다린다
+## 2026-12-25 20:07, 처음 보는 과제를 code의 조합으로 풀고 그 뜻을 지키며 배우는지 보는 실험계획서가 승인을 기다린다
 
-Claude Code가 클라우드 세션에서 썼다. 먼저 `docs/reports/2026-12-25-new-tasks-plan.md`를 읽는다. 서버에서 도는 학습은 연구 로그의 25일 항목에 있다.
+Claude Code가 클라우드 세션에서 썼다. 먼저 `docs/reports/2026-12-25-new-tasks-plan.md`를 읽는다. 24일의 계획과 25일 14:48의 계획을 대신한다. 서버에서 도는 학습은 연구 로그의 25일 항목에 있다.
 
-- 된 것. 계획서, 학습 없이 code만으로 새 과제를 푸는지 보는 시험 `scripts/arc/lists/new_tasks.py`, 학습 과제 둘의 조각을 이어 만든 규칙 400개 `scripts/arc/lists/joined_rules.json.gz`, 새 과제를 배운 뒤 아는 과제를 보는 `scripts/arc/lists/kept_tasks.py`, 두 단계 학습의 실행 스크립트 `scripts/arc/external/mdlarc_neo_known_run.sh`와 codebook을 고정하는 패치 `mdlarc_neo_kept.patch`. CPU에서 작은 신경망으로만 돌려 봤다. GPU에서는 짧은 시험부터 한다.
+- 된 것. 계획서. 조작 27종류를 연습하되 평가 과제를 보지 않는 학습의 실행 스크립트 `scripts/arc/external/mdlarc_neo_known_run.sh`의 `PRACTISED=1`, 그 신경망이 codebook을 고정한 채 평가 과제를 배우는 `mdlarc_neo_replay_run.sh`. 배우기 전에 아는 program을 셋까지 이어 평가 과제를 푸는 `scripts/arc/lists/known_lists.py`, 배운 뒤 지켜진 것을 재는 `scripts/arc/lists/kept_tasks.py`. 맞는 조작을 이어 풀 수 있는 과제를 센 `scripts/arc/lists_ceiling.py`, 연습할 조각과 시험할 짝을 정한 `scripts/arc/shared_pieces_practice.py`. 모두 CPU에서 작은 신경망이나 실제 과제의 격자로만 돌려 봤다. GPU에서는 아주 짧은 학습부터 한다.
 - 도는 것. 이 세션이 건 것은 없다.
-- 사용자가 정할 것. 계획서 1절의 네 가지. 승인되면 `docs/decisions.md`에 적고 계획서 10절의 순서로 돌린다.
-- 먼저 볼 것. 빠른 시험의 결과 `docs/reports/neo-on-arc/new_tasks-recoloured-*.json`과 `new_tasks-joined-*.json`이다. 다음 구조를 정하는 값이 여기서 나온다.
-- push. 이 세션은 `claude/serene-pascal-bg1668`에만 올린다. 서버에서 받는 명령은 계획서 10절에 있다.
+- 사용자가 정할 것. 계획서 1절의 새 과제 학습과 조각 연습. 조각 연습은 풀이를 자른 자리와 고른 칸을 모델에게 보여 준다. 승인되면 `docs/decisions.md`에 적고 계획서 부록의 순서로 돌린다.
+- 먼저 볼 것. 서버의 `neo_on_arc_rearc_bank_all6_s42`가 연습한 조작 22종류를 75% 이상 맞히는지. 그래야 새 과제 학습을 시작한다. 조각 연습은 코드 네 가지를 먼저 만들어야 시작할 수 있다. 조각 24개로 문제를 만드는 것, 다 배운 모델에서 이어서 시작하는 것, 조각마다 program 하나를 정해 재는 것, 짝을 모두 실행해 보는 것이다.
+- push. 이 세션은 `claude/serene-pascal-bg1668`에만 올린다. 서버에서 받는 명령은 계획서 부록에 있다.
 
 ## 2026-12-24 20:33, 조각을 이은 과제로 학습하는 실험계획서
 
-이 계획은 그대로 돌리지 않는다. 사용자가 서버의 Claude Code에게 참고로 주었고, 서버가 25일에 검토를 끝내 `docs/reports/2026-12-25-parts-of-rules/`에 적었다. 거기서 나온 고르기와 하기의 학습이 25일 12:42에 시작했다. 아래는 그때 적은 내용이다.
+이 계획은 그대로 돌리지 않는다. 사용자가 서버의 Claude Code에게 참고로 주었고, 서버가 25일에 검토를 끝내 `docs/reports/2026-12-25-parts-of-rules/`에 적었다. 거기서 나온 고르기와 하기의 학습은 25일 12:42에 시작했고 15:11에 멈췄다. 아래는 그때 적은 내용이다.
 
 Claude Code가 클라우드 세션에서 썼다. 먼저 `docs/reports/2026-12-24-composable-codes-plan.md`를 읽는다. 그 앞의 사정은 `docs/research-log.md`의 24일 항목과 `docs/reports/2026-12-23-neo-on-arc-design.md` 11절부터 14절에 있다.
 
