@@ -63,6 +63,12 @@ def library(tag, folder=REPORTS, name="library"):
     return [tuple(d) for d in json.loads((Path(folder) / f"{name}-{tag}.json").read_text())]
 
 
+def folder(run):
+    """(its checkpoints, its epochs), as its own file says; the runs before that file have 330"""
+    own = WORK / run / f"specs/neo/{run}.json"; s = json.loads(own.read_text()) if own.exists() else {}
+    return RUNS / s.get("run_name", f"{run.replace('_', '-')}-d384-e330"), s.get("pretrain", {}).get("epochs", 330)
+
+
 def grids(assets):
     """{"own", "unseen"}: mdl_edit_list.py makes them in half a minute, the same in every call. Kept in cache/ under the name of what the run was trained on and of the maker's state."""
     trained = assets / "rearc_challenges.json"; what = f"{trained.resolve().parents[1].name}-{trained.stat().st_size}" if trained.exists() else "base"
@@ -82,8 +88,8 @@ class Run(P.Network):
         work, name = WORK / run, os.environ.get("CKPT", "tiny.pt"); switches = work / f"specs/neo/{run}.environment.json"
         if wrong := {k: v for k, v in (json.loads(switches.read_text()) if switches.exists() else {}).items() if os.environ.get(k) != v}: raise SystemExit(f"{run}: start it with run.sh, it was trained with {wrong}")
         lists = grids(work / "assets"); torch.cuda.set_per_process_memory_fraction(memory)
-        common, model, saved = mdl_model.load(work / "src", RUNS / f"{run.replace('_', '-')}-d384-e330/pretrain" / name)
-        if saved.get("epoch") != 330 and name == "tiny.pt": raise SystemExit(f"{run}: the checkpoint is of epoch {saved.get('epoch')}")
+        checkpoints, epochs = folder(run); common, model, saved = mdl_model.load(work / "src", checkpoints / "pretrain" / name)
+        if saved.get("epoch") != epochs and name == "tiny.pt": raise SystemExit(f"{run}: the checkpoint is of epoch {saved.get('epoch')}")
         sys.path.append(str(TREE)); import output_rules, spliced_programs              # behind the run's own code, which has its own of them if it practised operations
         self.writer = copy.deepcopy(model).to(torch.bfloat16).eval()                   # evaluate.py casts to half precision before it decodes
         super().__init__(common, model, most, True); right = model._compute_training_metric_counts
