@@ -1,0 +1,105 @@
+207368 checks, 1525 left | 405 s
+4575 checks, 1525 left | 418 s
+15222 checks, 1525 left | 505 s
+a step and a task whose whole rule is the very same operation:
+   step ('crop', 'cells|*|figure') of 2013d3e2 by the program of 1cf80156: right on 31% of 16 grids | the step shown alone writes 1.0 of 6 codes of it
+   step ('crop alone', 'cells|*|common') of 28bf18c6 by the program of 1cf80156: right on 100% of 16 grids | the step shown alone writes 2.8 of 6 codes of it
+   step ('crop alone', 'cells|*|figure') of 28bf18c6 by the program of 1cf80156: right on 100% of 16 grids | the step shown alone writes 2.8 of 6 codes of it
+   step ('crop alone', 'o4|*|any') of 28bf18c6 by the program of 1cf80156: right on 100% of 16 grids | the step shown alone writes 2.8 of 6 codes of it
+   step ('crop', 'cells|*|figure') of 28bf18c6 by the program of 1cf80156: right on 100% of 16 grids | the step shown alone writes 2.8 of 6 codes of it
+   step ('repeat', 1, 2) of 28bf18c6 by the program of a416b8f3: right on 94% of 16 grids | the step shown alone writes 0.5 of 6 codes of it
+   step ('enlarge', 2) of 46f33fce by the program of c59eb873: right on 0% of 16 grids | the step shown alone writes 4.0 of 6 codes of it
+   step ('shrink', 'one-coloured lines') of 47c1f68c by the program of 1cf80156: right on 0% of 13 grids | the step shown alone writes 0.0 of 6 codes of it
+   step ('shrink', 'repeated lines') of 4be741c5 by the program of eb5a1d5d: right on 0% of 16 grids | the step shown alone writes 0.0 of 6 codes of it
+   step ('paint', 'cells|*|figure', 'holes', 'over', 4) of 543a7ed5 by the program of 00d62c1b: right on 86% of 7 grids | the step shown alone writes 3.8 of 6 codes of it
+   step ('crop', 'cells|*|figure') of 7468f01a by the program of 1cf80156: right on 81% of 16 grids | the step shown alone writes 0.5 of 6 codes of it
+   step ('crop', 'cells|*|figure') of 90c28cc7 by the program of 1cf80156: right on 100% of 15 grids | the step shown alone writes 0.2 of 6 codes of it
+   step ('shrink', 'repeated lines') of 90c28cc7 by the program of 746b3537: right on 80% of 15 grids | the step shown alone writes 1.0 of 6 codes of it
+   step ('shrink', 'repeated lines') of 90c28cc7 by the program of eb5a1d5d: right on 81% of 16 grids | the step shown alone writes 0.2 of 6 codes of it
+   step ('turn', 4) of 9f236235 by the program of 67a3c6ac: right on 100% of 16 grids | the step shown alone writes 3.2 of 6 codes of it
+   step ('move', 'm8|*|any', 'd', 1) of a79310a0 by the program of 25ff71a9: right on 88% of 16 grids | the step shown alone writes 1.2 of 6 codes of it
+   step ('paint', 'cells|*|figure', 'between:hv', 'under', 'own') of b548a754 by the program of 22168020: right on 50% of 10 grids | the step shown alone writes 1.0 of 6 codes of it
+   step ('paint', 'cells|*|figure', 'between:hv', 'under', 'own') of b548a754 by the program of ded97339: right on 40% of 10 grids | the step shown alone writes 0.5 of 6 codes of it
+   step ('crop alone', 'cells|*|figure') of b94a9452 by the program of 1cf80156: right on 25% of 16 grids | the step shown alone writes 0.0 of 6 codes of it
+   step ('crop', 'cells|*|figure') of b94a9452 by the program of 1cf80156: right on 25% of 16 grids | the step shown alone writes 0.0 of 6 codes of it
+   step ('paint', 'cells|*|figure', 'out8', 'over', 1) of ce22a75a by the program of 4258a5f9: right on 100% of 9 grids | the step shown alone writes 5.2 of 6 codes of it
+   step ('paint', 'cells|*|figure', 'between:hv', 'under', 8) of d4f3cd78 by the program of dbc1a6ce: right on 25% of 16 grids | the step shown alone writes 3.8 of 6 codes of it
+   step ('crop alone', 'cells|*|common') of f25fbde4 by the program of 1cf80156: right on 100% of 16 grids | the step shown alone writes 1.8 of 6 codes of it
+   step ('crop alone', 'cells|*|figure') of f25fbde4 by the program of 1cf80156: right on 100% of 16 grids | the step shown alone writes 1.8 of 6 codes of it
+   step ('crop', 'cells|*|figure') of f25fbde4 by the program of 1cf80156: right on 100% of 16 grids | the step shown alone writes 1.8 of 6 codes of it
+   step ('enlarge', 2) of f25fbde4 by the program of c59eb873: right on 100% of 16 grids | the step shown alone writes 0.8 of 6 codes of it
+steps done on half of their grids or more: 18 of 26 | by a program of any other task that does not have it: 2.15 % | 512 s
+tasks | lists of two or three: 45 tasks | every step done by a program of a task with another rule: 6 ['28bf18c6', '8731374e', '90c28cc7', 'b94a9452', 'ce22a75a', 'f25fbde4'] | 512 s
+   0520fde7 ['paint', 'cells|*|common', 'edge', 'over', 5] 0% by ['b527c5c6'] then ['lay panels', 'lines', 'all', 2] 0% by ['b527c5c6']
+   0962bcdd ['paint', 'cells|*|figure', 'out4', 'over', 'own'] 0% by ['b527c5c6'] then ['paint', 'o4|*|all smallest', 'outx', 'over', 'own'] 0% by ['b527c5c6'] then ['paint', 'o4|*|all smallest', 'outx', 'under', 'own'] 0% by ['b527c5c6']
+   0ca9ddb6 ['paint', 'cells|*|=1', 'out4', 'over', 7] 0% by ['b527c5c6'] then ['paint', 'cells|*|=2', 'outx', 'over', 4] 8% by ['67a423a3']
+   10fcaaa3 ['repeat', 2, 2] 0% by ['b527c5c6'] then ['paint', 'cells|*|figure', 'outx', 'over', 8] 0% by ['b527c5c6']
+   178fcbfb ['paint', 'cells|*|=2', 'ray:v:through', 'under', 'own'] 0% by ['b527c5c6'] then ['paint', 'o4|*|all smallest', 'ray:h:through', 'over', 'own'] 12% by ['1bfc4729']
+   2013d3e2 ['crop', 'cells|*|figure'] 81% by ['6b9890af'] then ['half', 'l'] 25% by ['2dee498d'] then ['half', 'u'] 31% by ['7b7f7511']
+   25d8a9c8 ['paint', 'cells|*|one-coloured rows', 'self', 'over', 5] 0% by ['b527c5c6'] then ['keep', 'cells|*|full lines'] 7% by ['6e02f1e3']
+   28bf18c6 ['crop', 'cells|*|figure'] 100% by ['e50d258f'] then ['repeat', 1, 2] 94% by ['a416b8f3']
+   31aa019c ['keep', 'cells|*|rare'] 0% by ['b527c5c6'] then ['paint', 'cells|*|figure', 'out8', 'over', 2] 0% by ['b527c5c6']
+   3de23699 ['exchange', 'common', 'rare'] 0% by ['b527c5c6'] then ['crop inner', 'cells|*|figure'] 81% by ['72ca375d']
+   40853293 ['paint', 'cells|*|figure', 'between:h', 'over', 'own'] 13% by ['f1cefba8'] then ['paint', 'o4|*|all smallest', 'between:hv', 'over', 'own'] 71% by ['ba97ae07']
+   445eab21 ['paint', 'o4|*|biggest box', 'flood', 'under', 'own'] 0% by ['b527c5c6'] then ['corner', 'dl', 2] 0% by ['b527c5c6']
+   46f33fce ['enlarge', 2] 0% by ['b527c5c6'] then ['copy', 'o4|*|any', 'l', 'beside'] 0% by ['b527c5c6'] then ['copy', 'm4|*|any', 'u', 'beside'] 0% by ['b527c5c6']
+   47c1f68c ['paint', 'cells|*|background', 'ray:4:through', 'over', 'common'] 100% by ['2204b7a8'] then ['shrink', 'one-coloured lines'] 0% by ['b527c5c6'] then ['complete', 'both', 'background'] 8% by ['4c5c2cf0']
+   49d1d64f ['surround', 'own'] 0% by ['b527c5c6'] then ['erase', 'cells|*|corners'] 0% by ['b527c5c6']
+   4be741c5 ['paint', 'o8|*|any', 'box', 'over', 'own'] 31% by ['b548a754'] then ['shrink', 'repeated lines'] 100% by ['5614dbcf']
+   543a7ed5 ['paint', 'm4|*|any', 'frame', 'over', 3] 43% by ['b27ca6d3'] then ['paint', 'cells|*|figure', 'holes', 'over', 4] 100% by ['36fdfd69']
+   6455b5f5 ['paint', 'b4|*|all smallest', 'self', 'over', 8] 38% by ['b2862040'] then ['paint', 'b4|*|all largest', 'self', 'over', 1] 25% by ['6cf79266']
+   6773b310 ['panels to cells', 'lines', 'fullest'] 12% by ['ae4f1146'] then ['paint', 'cells|*|figure', 'self', 'over', 1] 88% by ['b230c067']
+   694f12f3 ['paint', 'cells|*|common', 'inside', 'over', 1] 100% by ['3aa6fb7a'] then ['paint', 'm4|*|all but smallest', 'inner', 'over', 2] 0% by ['b527c5c6']
+   7468f01a ['crop', 'cells|*|figure'] 94% by ['88a62173'] then ['turn', 4] 14% by ['496994bd']
+   8731374e ['crop', 'cells|*|blank 3x3'] 56% by ['0b148d64'] then ['paint', 'cells|*|common', 'ray:4:through', 'over', 'common'] 75% by ['178fcbfb']
+   8d5021e8 ['join four', 'mirrors ur'] 0% by ['b527c5c6'] then ['repeat', 3, 1] 0% by ['b527c5c6'] then ['half', 'd'] 0% by ['b527c5c6']
+   90c28cc7 ['crop', 'cells|*|figure'] 67% by ['0b148d64'] then ['shrink', 'repeated lines'] 87% by ['9f236235']
+   913fb3ed ['paint', 'cells|*|=3', 'out8', 'over', 6] 0% by ['b527c5c6'] then ['paint', 'cells|*|=8', 'out8', 'over', 4] 0% by ['b527c5c6'] then ['paint', 'cells|*|=2', 'out8', 'over', 1] 8% by ['4258a5f9']
+   97999447 ['paint', 'm8|*|full box', 'next:r', 'over', 5] 0% by ['b527c5c6'] then ['copy', 'm8|*|any', 'r', 'on and on'] 0% by ['b527c5c6'] then ['paint', 'cells|*|figure', 'next:r', 'over', 5] 0% by []
+   9f236235 ['panels to cells', 'lines', 'fullest'] 0% by ['b527c5c6'] then ['turn', 4] 100% by ['67a3c6ac']
+   a61f2674 ['paint', 'm4|*|all but smallest', 'edge', 'over', 1] 0% by ['b527c5c6'] then ['erase', 'o4|1|all but largest'] 7% by ['dc1df850'] then ['paint', 'cells|*|rare', 'box', 'over', 2] 75% by ['b230c067']
+   a740d043 ['paint', 'cells|*|background', 'box', 'under', 0] 0% by ['b527c5c6'] then ['crop', 'cells|*|figure'] 100% by ['6b9890af']
+   a79310a0 ['move', 'm8|*|any', 'd', 1] 88% by ['25ff71a9'] then ['paint', 'cells|*|figure', 'self', 'over', 2] 25% by ['150deff5']
+   b230c067 ['paint', 'cells|*|figure', 'self', 'over', 1] 0% by ['b527c5c6'] then ['paint', 'm8|*|odd shape', 'self', 'over', 2] 25% by ['44d8ac46']
+   b548a754 ['paint', 'cells|*|blank lines', 'out4', 'over', 'common'] 10% by ['0dfd9992'] then ['paint', 'cells|*|common', 'inner', 'over', 'rare'] 0% by ['b527c5c6'] then ['paint', 'cells|*|figure', 'between:hv', 'under', 'own'] 90% by ['56ff96f3']
+   b94a9452 ['exchange', 'common', 'rare'] 100% by ['aabf363d'] then ['crop', 'cells|*|figure'] 94% by ['e50d258f']
+   c0f76784 ['paint', 'cells|*|figure', 'holes', 'over', 8] 100% by ['dbc1a6ce'] then ['paint', 'o4|*|size 4', 'box corners', 'over', 7] 8% by ['60b61512'] then ['paint', 'cells|*|not solid 2x2', 'inside', 'over', 6] 0% by ['b527c5c6']
+   ce22a75a ['paint', 'cells|*|figure', 'out8', 'over', 1] 100% by ['4258a5f9'] then ['paint', 'cells|*|figure', 'self', 'over', 1] 78% by ['7e0986d6', '7f4411dc', '91714a58']
+   ce4f8723 ['paint', 'cells|*|solid 2x2', 'edge', 'over', 3] 0% by ['b527c5c6'] then ['lay panels', 'lines', 'any', 3] 0% by ['b527c5c6']
+   d2abd087 ['paint', 'cells|*|figure', 'self', 'over', 1] 0% by ['b527c5c6'] then ['paint', 'm4|*|size 6', 'self', 'over', 2] 7% by ['44d8ac46']
+   d4f3cd78 ['paint', 'cells|*|figure', 'between:hv', 'under', 8] 0% by ['b527c5c6'] then ['paint', 'cells|*|=8', 'ray:4:until', 'under', 'own'] 6% by ['b527c5c6']
+   d5d6de2d ['paint', 'cells|*|figure', 'holes', 'over', 3] 93% by ['32597951'] then ['keep', 'cells|*|=3'] 36% by ['99b1bc43']
+   e3497940 ['complete about', 'o4|*|all largest', 'lr'] 15% by ['4938f0c2'] then ['half', 'l'] 100% by ['2dee498d']
+   e8593010 ['paint', 'cells|*|figure', 'self', 'over', 2] 80% by ['b1948b0a'] then ['paint', 'm4|*|size 3', 'self', 'over', 1] 0% by ['b527c5c6'] then ['paint', 'm4|*|all smallest', 'box corners', 'over', 3] 0% by ['b527c5c6']
+   e9614598 ['paint', 'cells|*|common', 'centre', 'over', 3] 0% by ['b527c5c6'] then ['paint', 'cells|*|=3', 'out4', 'over', 3] 7% by ['ecdecbb3']
+   f25fbde4 ['crop', 'cells|*|figure'] 100% by ['e50d258f'] then ['enlarge', 2] 100% by ['c59eb873']
+   f5b8619d ['paint', 'cells|*|blank columns', 'ray:4:through', 'under', 8] 0% by ['b527c5c6'] then ['repeat', 2, 2] 0% by ['b527c5c6']
+   f76d97a5 ['exchange', 'bg', 'common'] 25% by ['bda2d7a6'] then ['exchange', 0, 5] 0% by ['b527c5c6']
+rules | lists of two or three: 26 tasks | every step done by a program of a task with another rule: 15 ['1c786137', '1cf80156', '28bf18c6', '3af2c5a8', '3c9b0459', '445eab21', '4c4377d9', '6150a2bd', '62c24649', '67a3c6ac', '67e8384a', '8be77c9e', 'b94a9452', 'ce4f8723', 'f25fbde4'] | 512 s
+   007bbfb7 6fa7a44f 100% by ['6fa7a44f', '8be77c9e'] then b190f7f5 0% by ['b527c5c6']
+   1c786137 1f85a75f 94% by ['0b148d64'] then e50d258f 100% by ['e50d258f']
+   1cf80156 28bf18c6 100% by ['28bf18c6'] then 7b7f7511 50% by ['a87f7484']
+   28bf18c6 0b148d64 100% by ['e50d258f'] then a416b8f3 94% by ['a416b8f3']
+   3af2c5a8 6d0aefbc 100% by ['6d0aefbc', 'c9e6f938'] then 6fa7a44f 100% by ['6fa7a44f', '8be77c9e']
+   3c9b0459 67a3c6ac 100% by ['67a3c6ac'] then 68b16354 100% by ['68b16354']
+   445eab21 de1cd16c 79% by ['239be575', 'b9b7f026', 'd9fac9be'] then 10fcaaa3 100% by ['d13f3404']
+   4c4377d9 68b16354 100% by ['68b16354'] then 6fa7a44f 100% by ['6fa7a44f', '8be77c9e']
+   5582e5ca 1e0a9b12 0% by ['b527c5c6'] then 321b1fc6 50% by ['321b1fc6']
+   6150a2bd 67a3c6ac 100% by ['67a3c6ac'] then 68b16354 100% by ['68b16354']
+   62c24649 6d0aefbc 100% by ['6d0aefbc', 'c9e6f938'] then 6fa7a44f 100% by ['6fa7a44f', '8be77c9e']
+   67a3c6ac 3c9b0459 100% by ['3c9b0459', '6150a2bd'] then 68b16354 100% by ['68b16354']
+   67e8384a 6d0aefbc 100% by ['6d0aefbc', 'c9e6f938'] then 6fa7a44f 100% by ['6fa7a44f', '8be77c9e']
+   68b16354 74dd1130 0% by ['b527c5c6'] then ed36ccf7 0% by ['b527c5c6']
+   74dd1130 67a3c6ac 100% by ['67a3c6ac'] then ed36ccf7 0% by ['b527c5c6']
+   8be77c9e 68b16354 100% by ['68b16354'] then 4c4377d9 100% by ['4c4377d9']
+   9f236235 67a3c6ac 75% by ['67a3c6ac'] then 780d0b14 19% by ['5bd6f4ac']
+   a79310a0 25ff71a9 87% by ['25ff71a9'] then b230c067 27% by ['150deff5']
+   b94a9452 1f85a75f 100% by ['88a62173'] then bda2d7a6 100% by ['bda2d7a6']
+   b9b7f026 5daaa586 0% by ['b527c5c6'] then 4be741c5 100% by ['48d8fb45']
+   c9e6f938 3af2c5a8 100% by ['3af2c5a8', '62c24649', '67e8384a'] then 7b7f7511 17% by ['7b7f7511']
+   ce22a75a d2abd087 29% by ['b230c067'] then 4258a5f9 100% by ['4258a5f9']
+   ce4f8723 dae9d2b5 100% by ['dae9d2b5'] then 7b6016b9 75% by ['2bcee788']
+   e3497940 496994bd 8% by ['3906de3d'] then e6721834 100% by ['2dee498d']
+   ed36ccf7 67a3c6ac 100% by ['67a3c6ac'] then 74dd1130 0% by ['b527c5c6']
+   f25fbde4 0b148d64 100% by ['e50d258f'] then c59eb873 100% by ['c59eb873']
+GiB 5.7 | 512 s

@@ -1,0 +1,43 @@
+all of 384 programs of tasks tried on the two smallest choosing grids of 452 operations | 637 s
+counted | 710 s
+neo_on_arc_rearc_all6_s42 {'epoch': 330, 'changed sequences': None, 'bank': None}
+practised
+    ('crop', 'cells|*|figure') | operations 1 | exist shown 0 tasks 0 either 0 | right shown 50% tasks 17% either 17% | another operation's 0% | whole rule of ['1cf80156'] | supplied by []
+    ('paint', 'cells|*|figure', 'holes', 'over', '#') | operations 10 | exist shown 0 tasks 0 either 0 | right shown 35% tasks 23% either 37% | another operation's 2% | whole rule of ['00d62c1b', 'a5313dff'] | supplied by []
+    ('paint', 'cells|*|figure', 'self', 'over', '#') | operations 10 | exist shown 7 tasks 1 either 7 | right shown 85% tasks 13% either 87% | another operation's 0% | whole rule of ['9565186b', 'b1948b0a'] | supplied by ['9565186b']
+    ('shrink', 'repeated lines') | operations 1 | exist shown 0 tasks 0 either 0 | right shown 0% tasks 0% either 0% | another operation's 0% | whole rule of ['746b3537', 'eb5a1d5d'] | supplied by []
+    ('paint', 'cells|*|=#', 'out4', 'over', '#') | operations 100 | exist shown 0 tasks 0 either 0 | right shown 5% tasks 1% either 5% | another operation's 1% | whole rule of [] | supplied by []
+    ('paint', 'cells|*|=#', 'self', 'over', '#') | operations 90 | exist shown 0 tasks 0 either 0 | right shown 12% tasks 2% either 12% | another operation's 0% | whole rule of ['b1948b0a', 'c8f0f002'] | supplied by []
+    ('paint', 'cells|*|figure', 'between:hv', 'under', '#') | operations 10 | exist shown 0 tasks 0 either 0 | right shown 20% tasks 3% either 20% | another operation's 0% | whole rule of ['253bf280', 'dbc1a6ce', 'ded97339'] | supplied by []
+    ('paint', 'cells|*|figure', 'out8', 'over', '#') | operations 10 | exist shown 1 tasks 0 either 1 | right shown 38% tasks 5% either 38% | another operation's 2% | whole rule of ['4258a5f9', 'c8f0f002'] | supplied by []
+    ('paint', 'cells|*|not solid 2x2', 'self', 'over', '#') | operations 10 | exist shown 3 tasks 0 either 3 | right shown 57% tasks 10% either 57% | another operation's 5% | whole rule of ['7f4411dc', '91714a58', '9565186b', 'b1948b0a'] | supplied by []
+    ('enlarge', 'colours') | operations 1 | exist shown 0 tasks 0 either 0 | right shown 33% tasks 33% either 33% | another operation's 0% | whole rule of ['ac0a08a4', 'b91ae062'] | supplied by []
+    ('enlarge', 2) | operations 1 | exist shown 0 tasks 0 either 0 | right shown 67% tasks 50% either 67% | another operation's 0% | whole rule of ['c59eb873'] | supplied by []
+    ('half',) | operations 4 | exist shown 0 tasks 0 either 0 | right shown 17% tasks 21% either 21% | another operation's 0% | whole rule of [] | supplied by []
+    ('join four', 'quarters') | operations 1 | exist shown 0 tasks 1 either 1 | right shown 0% tasks 100% either 100% | another operation's 0% | whole rule of ['46442a0e', '7fe24cdd'] | supplied by ['46442a0e']
+    ('move', 'm8|*|any', 'one way', 1) | operations 4 | exist shown 0 tasks 0 either 0 | right shown 21% tasks 0% either 21% | another operation's 0% | whole rule of ['25ff71a9'] | supplied by []
+    ('paint', 'cells|*|=#', 'out8', 'over', '#') | operations 100 | exist shown 0 tasks 0 either 0 | right shown 7% tasks 2% either 7% | another operation's 0% | whole rule of ['4258a5f9', 'b1948b0a', 'dc1df850'] | supplied by []
+    ('paint', 'cells|*|figure', 'between:hv', 'under', 'own') | operations 1 | exist shown 0 tasks 0 either 0 | right shown 0% tasks 0% either 0% | another operation's 17% | whole rule of ['22168020', '22eb0ac0', 'ded97339'] | supplied by []
+    ('paint', 'm8|*|any', 'rest', 'over', '#') | operations 10 | exist shown 0 tasks 0 either 0 | right shown 20% tasks 2% either 20% | another operation's 0% | whole rule of ['3aa6fb7a', '60b61512', '6d75e8bb'] | supplied by []
+    ('paint', 'o4|*|with hole', 'self', 'over', '#') | operations 10 | exist shown 0 tasks 0 either 0 | right shown 40% tasks 7% either 40% | another operation's 2% | whole rule of ['810b9b61', 'b2862040'] | supplied by []
+    ('panels to cells', 'lines', 'fullest') | operations 1 | exist shown 0 tasks 0 either 0 | right shown 0% tasks 0% either 0% | another operation's 0% | whole rule of [] | supplied by []
+    ('repeat', 1, 2) | operations 2 | exist shown 0 tasks 1 either 0 | right shown 58% tasks 50% either 58% | another operation's 0% | whole rule of ['a416b8f3'] | supplied by ['a416b8f3']
+    ('repeat', 2, 2) | operations 1 | exist shown 0 tasks 0 either 0 | right shown 67% tasks 17% either 67% | another operation's 0% | whole rule of [] | supplied by []
+    ('tile itself', 'common') | operations 1 | exist shown 0 tasks 0 either 0 | right shown 0% tasks 0% either 0% | another operation's 0% | whole rule of ['007bbfb7', 'c3e719e8'] | supplied by []
+held out
+    ('join', 'flip along') | operations 4 | exist shown 4 tasks 3 either 4 | right shown 96% tasks 75% either 96% | another operation's 0% | whole rule of ['4c4377d9', '6d0aefbc', '6fa7a44f', '8be77c9e'] | supplied by ['4c4377d9', '6fa7a44f', '8be77c9e', '6d0aefbc']
+    ('crop alone', 'o4|*|largest') | operations 1 | exist shown 0 tasks 0 either 0 | right shown 17% tasks 17% either 17% | another operation's 0% | whole rule of ['1f85a75f', 'be94b721'] | supplied by []
+    ('paint', 'o8|*|any', 'inner', 'over', '#') | operations 10 | exist shown 0 tasks 0 either 0 | right shown 7% tasks 3% either 8% | another operation's 0% | whole rule of ['4347f46a', '50cb2852', 'bb43febb'] | supplied by []
+    ('join four', 'mirrors') | operations 4 | exist shown 4 tasks 1 either 4 | right shown 96% tasks 33% either 96% | another operation's 4% | whole rule of ['3af2c5a8', '62c24649', '67e8384a'] | supplied by ['3af2c5a8', '62c24649', '67e8384a']
+    ('lay panels', 'lines', 'on top', 'own') | operations 2 | exist shown 0 tasks 0 either 0 | right shown 0% tasks 8% either 8% | another operation's 0% | whole rule of ['2dc579da', 'a68b268e', 'cf98881b', 'e98196ab'] | supplied by []
+simple
+    ('turn', 'quarter') | operations 2 | exist shown 0 tasks 0 either 0 | right shown 0% tasks 0% either 0% | another operation's 0% | whole rule of ['ed36ccf7'] | supplied by []
+    ('turn', 'half turn') | operations 1 | exist shown 1 tasks 1 either 1 | right shown 100% tasks 100% either 100% | another operation's 0% | whole rule of ['3c9b0459', '6150a2bd'] | supplied by ['3c9b0459', '6150a2bd']
+    ('turn', 'flip') | operations 2 | exist shown 2 tasks 2 either 2 | right shown 100% tasks 100% either 100% | another operation's 0% | whole rule of ['67a3c6ac', '68b16354'] | supplied by ['67a3c6ac', '68b16354']
+    ('turn', 'diagonal flip') | operations 2 | exist shown 0 tasks 0 either 0 | right shown 0% tasks 0% either 0% | another operation's 0% | whole rule of ['74dd1130', '9dfd6313'] | supplied by []
+    ('exchange', '#', '#') | operations 45 | exist shown 0 tasks 1 either 0 | right shown 11% tasks 2% either 11% | another operation's 0% | whole rule of ['b1948b0a', 'c8f0f002', 'd511f180'] | supplied by ['d511f180']
+practised, a whole rule of a task {'shown': {'kinds': 18, 'exist_kinds': np.int64(1), 'operations': 273, 'exist': 11, 'mean_over_kinds': np.float64(30.2)}, 'tasks': {'kinds': 18, 'exist_kinds': np.int64(1), 'operations': 273, 'exist': 3, 'mean_over_kinds': np.float64(17.6)}, 'either': {'kinds': 18, 'exist_kinds': np.int64(2), 'operations': 273, 'exist': 12, 'mean_over_kinds': np.float64(34.1)}, 'another': np.float64(1.5)}
+practised, only a part {'shown': {'kinds': 4, 'exist_kinds': np.int64(0), 'operations': 106, 'exist': 0, 'mean_over_kinds': np.float64(22.1)}, 'tasks': {'kinds': 4, 'exist_kinds': np.int64(0), 'operations': 106, 'exist': 0, 'mean_over_kinds': np.float64(9.6)}, 'either': {'kinds': 4, 'exist_kinds': np.int64(0), 'operations': 106, 'exist': 0, 'mean_over_kinds': np.float64(23.1)}, 'another': np.float64(0.2)}
+held out, a whole rule of a task {'shown': {'kinds': 5, 'exist_kinds': np.int64(2), 'operations': 21, 'exist': 8, 'mean_over_kinds': np.float64(43.0)}, 'tasks': {'kinds': 5, 'exist_kinds': np.int64(1), 'operations': 21, 'exist': 4, 'mean_over_kinds': np.float64(27.3)}, 'either': {'kinds': 5, 'exist_kinds': np.int64(2), 'operations': 21, 'exist': 8, 'mean_over_kinds': np.float64(45.0)}, 'another': np.float64(0.8)}
+simple, a whole rule of a task {'shown': {'kinds': 5, 'exist_kinds': np.int64(2), 'operations': 52, 'exist': 3, 'mean_over_kinds': np.float64(42.2)}, 'tasks': {'kinds': 5, 'exist_kinds': np.int64(2), 'operations': 52, 'exist': 4, 'mean_over_kinds': np.float64(40.4)}, 'either': {'kinds': 5, 'exist_kinds': np.int64(2), 'operations': 52, 'exist': 3, 'mean_over_kinds': np.float64(42.2)}, 'another': np.float64(0.1)}
+GiB 5.4 | 719 s

@@ -1,0 +1,25 @@
+{
+ "run": "neo_on_arc_rearc_s42",
+ "questions": 480,
+ "plain right %": 74.0,
+ "handed back, own end places": {
+  "right %": 74.0,
+  "as plain %": 100.0,
+  "written right %": 73.8,
+  "written as checked %": 99.4
+ },
+ "handed back, on cells": {
+  "right %": 73.8,
+  "as plain %": 98.5,
+  "written right %": 73.3,
+  "written as checked %": 99.2
+ },
+ "chain, right after 1, 2, 3 %": [
+  11.7,
+  10.0,
+  1.7
+ ],
+ "seconds": 86.0,
+ "GiB": 5.7,
+ "GiB really used": 2.6
+}

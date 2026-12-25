@@ -1,0 +1,25 @@
+{
+ "run": "neo_on_arc_rearc_all6_s42-epoch200",
+ "questions": 480,
+ "plain right %": 46.0,
+ "handed back, own end places": {
+  "right %": 45.6,
+  "as plain %": 99.6,
+  "written right %": 45.2,
+  "written as checked %": 99.6
+ },
+ "handed back, on cells": {
+  "right %": 45.6,
+  "as plain %": 98.3,
+  "written right %": 45.2,
+  "written as checked %": 99.6
+ },
+ "chain, right after 1, 2, 3 %": [
+  18.3,
+  5.0,
+  1.7
+ ],
+ "seconds": 95.6,
+ "GiB": 5.4,
+ "GiB really used": 2.6
+}

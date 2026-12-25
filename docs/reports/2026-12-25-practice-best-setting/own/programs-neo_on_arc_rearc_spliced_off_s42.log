@@ -1,0 +1,11 @@
+neo_on_arc_rearc_spliced_off_s42 {'epoch': 330, 'changed sequences': {'share': 0.33, 'place': 'off', 'form': 'spliced-v1'}, 'bank': None} | 3 s
+4904 pairs read, 2088 different programs, 39024 checks | 18 s
+works at home (4 of the 8 counting pairs): 282 tasks | right on the counting pairs 67.5 % | 223 s
+tasks asked elsewhere (10 or more grids of other tasks): 386 of them working at home 272 | 503 s
+   all asked        elsewhere       right on a grid, mean over tasks (np.float64(10.2), [8.2, 12.3]) | right on half or more: 22 tasks
+   all asked        best_elsewhere  right on a grid, mean over tasks (np.float64(10.9), [8.8, 13.1]) | right on half or more: 27 tasks
+   all asked        floor           right on a grid, mean over tasks (np.float64(0.2), [0.1, 0.3]) | right on half or more: 0 tasks
+   working at home  elsewhere       right on a grid, mean over tasks (np.float64(12.7), [10.1, 15.3]) | right on half or more: 22 tasks
+   working at home  best_elsewhere  right on a grid, mean over tasks (np.float64(13.6), [11.0, 16.3]) | right on half or more: 26 tasks
+   working at home  floor           right on a grid, mean over tasks (np.float64(0.2), [0.1, 0.3]) | right on half or more: 0 tasks
+carried out elsewhere: 3af2c5a8 3c9b0459 42a50994 4c4377d9 5582e5ca 6150a2bd 62c24649 67a3c6ac 67e8384a 68b16354 6d0aefbc 6f8cd79b 6fa7a44f 83302e8f 8be77c9e 9565186b a416b8f3 c3e719e8 c59eb873 c8f0f002 c9e6f938 d511f180 | GiB 5.7 | 503 s

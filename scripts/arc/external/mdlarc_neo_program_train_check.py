@@ -16,6 +16,9 @@ stand in iteration 1 of the changed sequences, and with MDLARC_NEO_SPLICED_PLACE
 Under MDLARC_NEO_SPLICED_ADD=1 (both settings) also: the ordinary loss and accuracies are those of the first sequences of a batch alone, as they are counted here from the logits; the added
 sequences' loss is their sum over the ordinary number of tokens times the weight; the codebook loss is two sums over the ordinary number of pairs; the log line of the added sequences is right;
 the checkpoint says so, and a run with other switches refuses to go on from it.
+Under MDLARC_NEO_BANK=<n> (both settings, n at most 4 and 2) the same for the questions about one operation, in a tree that knows MDLARC_NEO_BANK_WEIGHT; and what is counted of every kind, on
+which its share of the next epoch rests, is what a count by hand gives, stands in the checkpoint, is what a resumed run starts from, and makes it ask the same questions; a kind that is answered wrong
+gets the larger share; the log line of the codebook tells of the ordinary pairs alone. With rearc also which tokens every part of the loss is over and which number it is divided by.
 """
 import argparse
 import contextlib
@@ -53,6 +56,8 @@ cells = lambda t: sum(len(g) * len(g[0]) for p in t["train"] for g in (p["input"
 options.update(epochs=EPOCHS, batch_size=batch, d_model=96, n_heads=4, d_ff=192, n_layers=4, loop_iterations=3, loop_start_layer=1, loop_end_layer=3, num_task_embedding_latents=8, num_workers=2,
                data_path=out / "small.json", save_path=out / "tiny.pt", checkpoint_path=None, train_log_file=None, rolling_checkpoint_every=0, kept_checkpoint_every=EPOCHS - 1, dropout=0.0,
                embedding_dropout=0.0, attention_dropout=0.0, scale_augmentation=False)
+if getattr(common, "BANK", 0) and hasattr(common, "BANK_WEIGHT"):
+    options["mtp_decay"] = (0.3, 0.9, 0.2)                    # as in the best setting nothing would fade in the end, and a loss of the questions that does not fade would not be noticed
 train.BOOK_RESTART_EVERY, neo_program.FADE = 2, 0.5           # so that means and moves matter within these few updates
 seen = dict(forward=[], backward=[], clip=[], moves=[], centre=[])
 now = {}
@@ -71,6 +76,8 @@ def watched(model, args=None, **more):
             beside = more["prefix_layout"]["code_once_plan"].get("added_pairs")
             if ADDED:
                 r.update(by_hand(given[0], more, got))
+                if BANK and scope == "blocks":
+                    parts_by_hand(more, got)
             raw = got["code_raw"]
             assert not raw.requires_grad
             vectors = F.normalize(raw.float() - p.centre, dim=-1)
@@ -86,6 +93,7 @@ def watched(model, args=None, **more):
                     pull = (each[~beside].sum() + WEIGHT * each[beside].sum()) / int((~beside).sum())
                     r["eager_ordinary"] = float(1.25 * each[~beside].mean().detach())
                 r.update(same=bool(torch.equal(chosen, got["code_chosen"])), eager=float(1.25 * pull.detach()), gradient=torch.autograd.grad(pull, codes)[0], chosen=got["code_chosen"].clone(), sequence=got["code_sequence"].tolist())
+                r["told_of"] = ~beside if BANK else torch.ones_like(got["code_sequence"], dtype=torch.bool)      # the pairs the codebook's log line is about
             r["memory"] = torch.cuda.memory_allocated()
             seen["forward"].append(r)
     compiled.register_forward_hook(after, with_kwargs=True)
@@ -94,7 +102,36 @@ def watched(model, args=None, **more):
 
 
 PRACTICE = getattr(common, "PRACTICE", 0.0)
-ADDED, WEIGHT = getattr(common, "SPLICED_ADD", False), getattr(common, "SPLICED_ADD_WEIGHT", 1.0)
+BANK = common.BANK if hasattr(common, "BANK_WEIGHT") else 0    # questions beside the batch with a loss of their own; the first form of the bank had one loss for all
+ADDED, WEIGHT = getattr(common, "SPLICED_ADD", False) or BANK > 0, common.BANK_WEIGHT if BANK else getattr(common, "SPLICED_ADD_WEIGHT", 1.0)
+KINDS_ASKED = []
+if BANK:
+    take = train._DeviceBatchIterator.__next__
+
+    def noted(self):
+        batch = take(self); KINDS_ASKED.append(batch["bank_kinds"].tolist()); return batch
+    train._DeviceBatchIterator.__next__ = noted
+CALLS = []
+if BANK and scope == "blocks":                              # the glue between the blocks runs as it is written, so its calls can be looked at
+    import tinytransformer as tt
+
+    def noting(name):
+        was = getattr(tt.TinyTransformer, name)
+
+        def call(self, *a, **k):
+            result = was(self, *a, **k); CALLS.append((name, a, result)); return result
+        setattr(tt.TinyTransformer, name, call)
+    noting("_loop_exit_loss"); noting("_compute_mtp_loss")
+
+
+def parts_by_hand(more, got):
+    """The loss after the earlier iterations and that of the later tokens: over the ordinary tokens first, then over the questions', both divided by the ORDINARY numbers."""
+    theirs = more["prefix_layout"]["code_once_plan"]["exec_layout"]["added"]; n = int(got["num_output_tokens"]); near = lambda a, b: abs(float(a) - float(b)) < 1e-4 * abs(float(b))  # noqa: E731
+    exits, later = ([c for c in CALLS if c[0] == name] for name in ("_loop_exit_loss", "_compute_mtp_loss")); CALLS.clear()
+    assert len(exits) == len(later) == 2 and not bool((exits[0][1][3] & theirs).any() or (later[0][1][2] & theirs).any()) and not bool((exits[1][1][3] & ~theirs).any() or (later[1][1][2] & ~theirs).any())
+    assert all(int(c[1][4]) == n for c in exits) and int(exits[0][1][3].sum()) == n, "the loss after an earlier iteration is divided by another number"
+    assert near(got["loop_exit_loss"], exits[0][2]) and near(got["mtp_loss"], later[0][2][0]) and near(got["added_loss"], WEIGHT * (got["added_sums"][0] / n + 0.3 * exits[1][2]))
+    means, many = later[1][2][1:]; assert near(got["added_mtp_loss"], WEIGHT * (means * many / later[0][2][2].clamp(min=1)).mean()), "the loss of the questions' later tokens"
 
 
 def by_hand(ids, more, got):
@@ -103,6 +140,7 @@ def by_hand(ids, more, got):
     apart = plan["exec_layout"]["added"]; owner = torch.bucketize(plan["exec_rows"], more["cu_seqlens"][1:].long(), right=True)
     short = plan["exec_layout"].get("practice", torch.zeros_like(apart)); few = len(torch.unique(owner[short])); joined = len(ends) - 1 - few      # the last ones: an operation alone on small grids
     ordinary = joined - len(torch.unique(owner[apart]))
+    assert not BANK or "bank_kinds" not in more and len(ends) - 1 - ordinary == min(BANK, ordinary) == len(KINDS_ASKED[-1])
     assert ordinary in (batch, last_batch) and few == round(PRACTICE * ordinary) and torch.equal(short, owner >= joined) and torch.equal(apart, (owner >= ordinary) & (owner < joined)) and torch.equal(plan["added_pairs"], plan["pair_sequence"] >= ordinary)
     sums, counts, right = [], [], []
     for a, b, sep in zip(ends[:-1], ends[1:], seps):
@@ -110,9 +148,13 @@ def by_hand(ids, more, got):
         sums.append(float(F.cross_entropy(logits, target, reduction="sum"))); counts.append(len(target)); right.append(bool((logits.argmax(-1) == target).all()))
     n = sum(counts[:ordinary]); rest = sum(sums[joined:]); sums, counts, right = sums[:joined], counts[:joined], right[:joined]
     assert (got.get("practice_loss") is None) == (not few) and (not few or abs(float(got["practice_loss"]) - common.PRACTICE_WEIGHT * rest / n) < 2e-3 * common.PRACTICE_WEIGHT * rest / n)
-    early = plan["exec_layout"]["early"]; alone = [bool(early[owner == i].all()) for i in range(len(counts))]
+    early = plan["exec_layout"].get("early", torch.ones_like(apart)); alone = [bool(early[owner == i].all()) for i in range(len(counts))]
     assert all(alone[:ordinary]) and all(alone[i] or not bool(early[owner == i].any()) for i in range(ordinary, len(counts)))
     assert int(got["num_output_tokens"]) == n and int(got["training_metric_counts"][4]) == sum(right[:ordinary]) and int(got["training_metric_counts"][5]) == ordinary
+    if BANK:
+        assert got["added_right"].tolist() == [True] * ordinary + right[ordinary:] and torch.allclose(got["added_sums"].cpu(), torch.tensor([sum(sums[ordinary:]), sum(counts[ordinary:])]), rtol=2e-3)
+        return dict(hand_output=sum(sums[:ordinary]) / n, hand_added=sum(sums[ordinary:]) / n, added=len(counts) - ordinary, alone=len(counts) - ordinary, added_sum=sum(sums[ordinary:]), added_tokens=sum(counts[ordinary:]),
+                    right_of=right[ordinary:], exits=float(got["added_loss"]) / WEIGHT - sum(sums[ordinary:]) / n)
     assert got["added_metric_counts"][:, 5].tolist() == [sum(alone[ordinary:]), len(counts) - ordinary - sum(alone[ordinary:])] and int(got["added_metric_counts"][:, 4].sum()) == sum(right[ordinary:])
     return dict(hand_output=sum(sums[:ordinary]) / n, hand_added=sum(sums[ordinary:]) / n, added=len(counts) - ordinary, alone=sum(alone[ordinary:]), added_sum=sum(sums[ordinary:]), added_tokens=sum(counts[ordinary:]),
                 right_alone=sum(r for r, k in zip(right[ordinary:], alone[ordinary:]) if k), right_joined=sum(r for r, k in zip(right[ordinary:], alone[ordinary:]) if not k),
@@ -213,6 +255,7 @@ def go(config):
         global last_batch
         model, dataset, loader, device, path = build.build_model_and_data(config)
         last_batch = len(list(loader.batch_sampler)[-1])
+        now["starts from"] = dataset.bank_counts.clone() if BANK else None
         train.train_model(config, model=model, dataloader=loader, dataset=dataset, device=device, data_path=path)
     if common.SPLICED:
         now["looking"] = True
@@ -273,7 +316,7 @@ if BOOK:
     for e, loss, used, even, by_step, shared, live, _, within, within_live, by_slot, slots_shared, slots_live, moved, told, agree, told_slot, agree_slot, told_inside in lines:
         e = int(e) - 1
         mine = runs[e * per: (e + 1) * per]
-        table = torch.stack([torch.bincount(torch.cat([f["chosen"][:, s] for f in mine]), minlength=64) for s in range((PROGRAM_LENGTH or 3) * SLOTS)]).double()
+        table = torch.stack([torch.bincount(torch.cat([f["chosen"][f["told_of"], s] for f in mine]), minlength=64) for s in range((PROGRAM_LENGTH or 3) * SLOTS)]).double()
         spread = lambda row: float(torch.exp(-sum(q * q.log() for q in row[row > 0] / row.sum())))  # noqa: E731
         if SLOTS > 1:                                       # every place alone; the steps of a slot together; then the slots of a step together
             pairs = Counter((k, code) for t in range(3) for k in range(SLOTS) for code in range(64) if table[t * SLOTS + k, code] >= 0.1 * table[t * SLOTS + k].sum() / 64)
@@ -283,8 +326,8 @@ if BOOK:
             slot_holds = slot_table >= 0.1 * slot_table.sum(1, keepdim=True) / 64
             assert all(abs(int(v) - spread(row)) < 1 for v, row in zip(by_slot.split("/"), slot_table, strict=True))
             assert int(slots_shared) == int((slot_holds.sum(0) > 1).sum()) and int(slots_live) == int(slot_holds.any(0).sum())
-        columns = torch.cat([f["chosen"] for f in mine]).t().tolist()
-        sequence = [(n, int(s)) for n, f in enumerate(mine) for s in f["sequence"]]
+        columns = torch.cat([f["chosen"][f["told_of"]] for f in mine]).t().tolist()
+        sequence = [(n, int(s)) for n, f in enumerate(mine) for s, told in zip(f["sequence"], f["told_of"].tolist()) if told]
         before = [told_by(columns[i - SLOTS], columns[i]) for i in range(SLOTS, len(columns))]
         equal = [agree_at(sequence, column) for column in columns]
         assert near(told, [mean(before[i: i + SLOTS]) for i in range(0, len(before), SLOTS)]) and near(agree, [mean(equal[i: i + SLOTS]) for i in range(0, len(equal), SLOTS)])
@@ -311,7 +354,22 @@ if EXECUTED:
             assert near(repeats, [sum(again) / max(len(again), 1)]) and near(distinct, [sum(len(set(p)) for p in programs) / len(programs)])
             assert near(top, [max(map(c.count, c)) / len(c) for c in steps])
     print(f"left: the logged numbers of missing tokens and what stands after them are right in all {EPOCHS} epochs")
-if ADDED:
+if BANK:
+    import bank_practice as BP
+    lines = re.findall(r"^bank epoch=(\d+) questions=(\d+) tokens=(\d+) loss=([\d.]+)(?: pairs=(\d+)/(\d+) evenly=(\d+)_with_theirs)? right_by_kind=(\S+)$", said.getvalue(), re.M)
+    assert len(lines) == EPOCHS and len(KINDS_ASKED) == len(runs)
+    kept = torch.zeros(2, len(BP.DRAWN), dtype=torch.double); KEPT = []
+    for e, many, tokens, loss, pairs, of, even, by_kind in lines:
+        mine = slice((int(e) - 1) * per, int(e) * per); total = lambda k: sum(f[k] for f in runs[mine])  # noqa: E731
+        hand = Counter((k, r) for ks, f in zip(KINDS_ASKED[mine], runs[mine]) for k, r in zip(ks, f["right_of"], strict=True))
+        assert by_kind == ",".join(f"{hand[k, True]}/{hand[k, True] + hand[k, False]}" for k in range(len(BP.DRAWN))) and (int(many), int(tokens)) == (total("added"), total("added_tokens")) and abs(float(loss) - total("added_sum") / total("added_tokens")) < 2e-3 * float(loss)
+        if BOOK:
+            n = torch.bincount(torch.cat([f["chosen"].flatten() for f in runs[mine]]), minlength=64).double(); q = n[n > 0] / n.sum()
+            assert (int(pairs), int(of)) == (sum(int((~f["told_of"]).sum()) for f in runs[mine]), sum(len(f["told_of"]) for f in runs[mine])) and abs(int(even) - float(torch.exp(-(q * q.log()).sum()))) < 1
+        kept = kept * BP.FADE + torch.tensor([[hand[k, True] for k in range(len(BP.DRAWN))], [hand[k, True] + hand[k, False] for k in range(len(BP.DRAWN))]]); KEPT.append(kept)
+    wrong, right_ones = BP.shares(torch.tensor([[0.0, 10.0], [10.0, 10.0]], dtype=torch.double)); assert abs(wrong / right_ones - (1 + BP.FLOOR) / BP.FLOOR) < 1e-9 and not bool(now["starts from"].any())
+    print(f"bank: {sum(f['added'] for f in runs)} questions beside {len(runs) * batch} ordinary sequences; both losses, the count of every kind and the log line are as counted by hand; a token weighs {WEIGHT:g}")
+elif ADDED:
     lines = re.findall(r"^added epoch=(\d+) sequences=(\d+) alone=(\d+) tokens=(\d+) loss=([\d.]+) exact_alone=(\S+) exact_beside_a_task=(\S+)$", said.getvalue(), re.M)
     assert len(lines) == EPOCHS
     share = lambda k, n: f"{100 * k / n:.2f}%" if n else "n/a"  # noqa: E731
@@ -328,6 +386,19 @@ names |= {"program.past"} if getattr(common, "PROGRAM_PAST", 0) else set()
 names |= ({"program.nothing"} | ({"program.drafted"} if common.PROGRAM_LEFT == "wrong" else set())) if EXECUTED else set()
 assert {k for k in saved if k.startswith("program.")} == names and all(torch.equal(v.cpu(), saved[k]) for k, v in model.state_dict().items()) and int(saved["program.batches_seen"]) == len(runs)
 kept, = [p for p in out.iterdir() if ".epoch" in p.name]
+if BANK:
+    says = torch.load(kept, map_location="cpu", weights_only=False); asked_last = KINDS_ASKED[(EPOCHS - 1) * per:]
+    assert says["bank"] == {"a batch": BANK, "weight": WEIGHT, "form": BP.FORMAT} and torch.equal(says["bank_counts"], KEPT[EPOCHS - 2]) and torch.equal(torch.load(out / "tiny.pt", map_location="cpu", weights_only=False)["bank_counts"], KEPT[-1])
+    for name, module, other in (("BANK", build, BANK - 1), ("BANK_WEIGHT", BP, WEIGHT * 2), ("BANK", build, 0)):
+        was = getattr(module, name); setattr(module, name, other)
+        try:
+            build.build_model_and_data(argparse.Namespace(**dict(options, checkpoint_path=kept, checkpoint_mode="resume")))
+            raise SystemExit("a run with other switches went on from the checkpoint")
+        except ValueError as error:
+            assert "MDLARC_NEO_BANK" in str(error), error
+        finally:
+            setattr(module, name, was)
+    print(f"the checkpoint says {says['bank']} and holds the counts; a run with another number, another weight or without questions refuses to go on from it")
 if common.SPLICED:
     import spliced_programs
     says = torch.load(kept, map_location="cpu", weights_only=False)["spliced"]
@@ -347,6 +418,7 @@ last = [m for m in seen["moves"] if m[1] > (EPOCHS - 1) * per]
 before = [(f["output_loss"], f.get("chosen")) for f in runs[(EPOCHS - 1) * per:]]
 go(argparse.Namespace(**dict(options, checkpoint_path=kept, checkpoint_mode="resume", save_path=out / "resumed.pt", kept_checkpoint_every=0)))
 again = torch.load(out / "resumed.pt", map_location="cpu", weights_only=False)["model_state"]
+assert not BANK or KINDS_ASKED[-per:] == asked_last and torch.equal(now["starts from"], KEPT[EPOCHS - 2]), "the resumed run asks other questions or starts from other counts"
 apart = max(float((saved[k].float() - again[k].float()).abs().max()) for k in saved)
 print(f"checkpoint holds the program; a run resumed after epoch {EPOCHS - 1} ends within {apart:.1e} of the uninterrupted one (moves {[m for *_, m in last]} and {[m for *_, m in seen['moves']]})")
 # The batches up to the first update must be the same to the last digit and those of the next update nearly so. From there on rounding grows: a
@@ -355,4 +427,4 @@ print(f"checkpoint holds the program; a run resumed after epoch {EPOCHS - 1} end
 for i, ((loss, codes), f) in enumerate(zip(before[: 2 * accum], seen["forward"])):
     assert abs(loss - f["output_loss"]) < (1e-6 if i < accum else 5e-3) * loss and (codes is None or i >= accum or torch.equal(codes, f["chosen"])), (i, loss, f["output_loss"])
 print(f"the first {accum} batches after the resume are the same to the last digit, the next {accum} within 0.5% of the loss")
-print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}, {SLOTS} codes an iteration" + (f", spliced {common.SPLICED:g}" + (", added" if ADDED else "") + (f", practice {PRACTICE:g}" if PRACTICE else "") if common.SPLICED else ""))
+print(f"training checks passed: {setting}, MDLARC_NEO_PROGRAM={PROGRAM}, {SLOTS} codes an iteration" + (f", spliced {common.SPLICED:g}" + (", added" if ADDED else "") + (f", practice {PRACTICE:g}" if PRACTICE else "") if common.SPLICED else "") + (f", bank {BANK}" if BANK else ""))
