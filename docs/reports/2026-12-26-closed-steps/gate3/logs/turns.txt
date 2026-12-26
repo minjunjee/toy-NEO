@@ -1,0 +1,21 @@
+start 2026-12-26 19:16:31 few_practice colour_practice
+processes 1297216 1297217
+2026-12-26 20:08:46 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 3135 s: gate3.py few_practice colour_practice 50 3000
+turn over at update 990 of 3000, 3132 s, peak 4.5 GiB
+turn over at update 991 of 3000, 3133 s, peak 4.2 GiB
+few_practice 990 marks right [46.8]
+colour_practice 991 marks right [47.5]
+start 2026-12-26 20:08:46 few_practice colour_practice
+processes 1435400 1435401
+2026-12-26 21:00:18 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 3092 s: gate3.py few_practice colour_practice 50 3000
+turn over at update 2092 of 3000, 3089 s, peak 4.2 GiB
+turn over at update 2091 of 3000, 3087 s, peak 4.3 GiB
+few_practice 2092 marks right [46.8, 60.9]
+colour_practice 2091 marks right [47.5, 65.2]
+start 2026-12-26 21:00:18 few_practice colour_practice
+processes 1563856 1563857
+2026-12-26 21:37:35 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 2237 s: gate3.py few_practice colour_practice 50 3000
+turn over at update 3000 of 3000, 2235 s, peak 4.4 GiB
+turn over at update 3000 of 3000, 2232 s, peak 4.4 GiB
+few_practice 3000 marks right [46.8, 60.9, 69.7]
+colour_practice 3000 marks right [47.5, 65.2, 70.1]

@@ -1,0 +1,9 @@
+practised operations 405 | with three pairs or more 405 6 s
+3205 pairs without names, 3194 different programs 4 s
+192300 checks 125 s
+library 350 programs; pairs explained {'exchange': '83%', 'turn 2,4,5': '97%', 'turn 1,3,6,7': '54%', 'bank': '95%'}
+exchange | operations asked at least twice 43 | with a library program that does them on 80% of the other half's grids 15 | with exactly one 15
+turn 2,4,5 | operations asked at least twice 3 | with a library program that does them on 80% of the other half's grids 2 | with exactly one 2
+turn 1,3,6,7 | operations asked at least twice 4 | with a library program that does them on 80% of the other half's grids 1 | with exactly one 1
+bank | operations asked at least twice 353 | with a library program that does them on 80% of the other half's grids 314 | with exactly one 302
+224 s, GiB 2.0

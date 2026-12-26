@@ -1,0 +1,30 @@
+neo_on_arc_rearc_bank_all6_vectors_s42 {'epoch': 330, 'changed sequences': None, 'bank': {'a batch': 8, 'weight': 0.5, 'form': 'bank-practice-v3'}} | library 350 | 2281 questions 137 s
+straight, told, rest alone 206 s
+Speculative decoding: MTP; 3 draft tokens per verification; greedy main-head verification.
+10 library programs are undone by one 326 s
+296 to search 373 s
+40 838 s
+80 1194 s
+120 1397 s
+160 1603 s
+200 1882 s
+240 2108 s
+280 2346 s
+296 2437 s
+
+new grids right where the rest alone is right, %, over tasks | the built operation taken, % of the questions, in its place + at the other end
+rule and operation | exchange                   115 grids  23 tasks | straight 0.9 [0.0, 3.5] | library 33.0 [17.6, 52.2] | library, choice told 21.7 [7.2, 42.6] | told 96.5 [88.6, 100.0] | 10.0 + 6.7, straight 10.0
+rule and operation | turn 2,4,5                 158 grids  29 tasks | straight 3.2 [0.0, 10.3] | library 94.3 [89.5, 98.0] | library, choice told 88.6 [77.7, 96.9] | told 100.0 [100.0, 100.0] | 50.0 + 33.3, straight 3.3
+rule and operation | turn 1,3,6,7               156 grids  27 tasks | straight 0.0 [0.0, 0.0] | library 28.2 [18.0, 37.0] | library, choice told 3.2 [0.0, 8.7] | told 56.4 [49.3, 62.7] | 3.3 + 3.3, straight 3.3
+rule and operation | bank                       111 grids  29 tasks | straight 3.6 [0.8, 7.2] | library 42.3 [25.5, 59.4] | library, choice told 40.5 [23.5, 56.8] | told 93.7 [88.9, 97.7] | 30.0 + 23.3, straight 10.0
+rule and operation | all but turn 1,3,6,7       384 grids  72 tasks | straight 2.6 [0.5, 5.7] | library 60.9 [50.5, 70.7] | library, choice told 54.7 [43.4, 65.7] | told 97.1 [94.4, 99.2] | 30.0 + 21.1, straight 7.8
+rule and operation | all but turn 1,3,6,7, last  210 grids  44 tasks | straight 2.9 [0.0, 8.3] | library 56.2 [42.5, 69.2] | library, choice told 54.8 [40.6, 68.1] | told 96.7 [92.1, 99.5] | 26.5 + 24.5, straight 10.2
+rule and operation | all but turn 1,3,6,7, first  174 grids  33 tasks | straight 2.3 [0.5, 5.3] | library 66.7 [51.6, 81.6] | library, choice told 54.6 [38.6, 71.4] | told 97.7 [94.8, 99.5] | 34.1 + 17.1, straight 4.9
+operation, then new | exchange                   96 grids  30 tasks | straight 0.0 [0.0, 0.0] | library 35.4 [17.4, 53.1] | library, choice told 22.9 [3.8, 41.7] | told 96.9 [92.5, 100.0] | 10.0 + 6.7, straight 3.3
+operation, then new | turn 2,4,5                 88 grids  30 tasks | straight 31.8 [8.7, 53.0] | library 83.0 [71.1, 93.1] | library, choice told 83.0 [71.1, 93.1] | told 100.0 [100.0, 100.0] | 33.3 + 36.7, straight 23.3
+operation, then new | bank                       87 grids  30 tasks | straight 4.6 [0.0, 14.8] | library 81.6 [68.2, 93.8] | library, choice told 78.2 [60.6, 93.1] | told 92.0 [82.9, 98.7] | 76.7 + 0.0, straight 3.3
+operation, then new | all but turn 1,3,6,7      271 grids  81 tasks | straight 11.8 [3.9, 20.7] | library 65.7 [56.5, 74.7] | library, choice told 60.1 [49.5, 70.2] | told 96.3 [92.9, 98.9] | 40.0 + 14.4, straight 10.0
+operation, then new | all but turn 1,3,6,7, first  271 grids  81 tasks | straight 11.8 [3.9, 20.7] | library 65.7 [56.5, 74.7] | library, choice told 60.1 [49.5, 70.2] | told 96.3 [92.9, 98.9] | 40.0 + 14.4, straight 10.0
+operation, then new | its kind is no task's rule  146 grids  54 tasks | straight 2.7 [0.0, 8.6] | library 63.7 [50.4, 74.8] | library, choice told 63.7 [49.6, 75.4] | told 97.9 [94.4, 100.0] | 45.8 + 16.9, straight 5.1
+nothing added | nothing                         146 grids  30 tasks | straight 100.0 [100.0, 100.0] | library 100.0 [100.0, 100.0] | library, choice told 100.0 [100.0, 100.0] | told 100.0 [100.0, 100.0] | 0.0 + 0.0, straight 100.0
+2449 s GiB 5.7

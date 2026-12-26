@@ -1,0 +1,155 @@
+{
+ "arm": "few",
+ "tasks": 402,
+ "codes read": 52,
+ "codes with their colour": 171,
+ "own code, by what can name the choice": {
+  "colour only": {
+   "tasks": 43,
+   "own code": 83.7,
+   "some code right on the three shown": 100.0,
+   "and the first such on the asked": 83.7
+  },
+  "colour and other": {
+   "tasks": 136,
+   "own code": 93.4,
+   "some code right on the three shown": 100.0,
+   "and the first such on the asked": 90.4
+  },
+  "other only": {
+   "tasks": 223,
+   "own code": 52.5,
+   "some code right on the three shown": 51.1,
+   "and the first such on the asked": 38.6
+  },
+  "all": {
+   "tasks": 402,
+   "own code": 69.7,
+   "some code right on the three shown": 72.9,
+   "and the first such on the asked": 60.9
+  }
+ },
+ "two tasks, by what their choices have in common": {
+  "a word that is no colour": {
+   "couples": 39106,
+   "the same code": 15.8,
+   "another task's OTHER code, own colour": 55.2,
+   "another task's OTHER code with its colour": 41.3
+  },
+  "nothing": {
+   "couples": 97486,
+   "the same code": 1.9,
+   "another task's OTHER code, own colour": 27.1,
+   "another task's OTHER code with its colour": 10.7
+  },
+  "only a colour, another": {
+   "couples": 19602,
+   "the same code": 1.3,
+   "another task's OTHER code, own colour": 61.4,
+   "another task's OTHER code with its colour": 9.9
+  },
+  "only a colour, any": {
+   "couples": 24610,
+   "the same code": 1.3,
+   "another task's OTHER code, own colour": 62.2,
+   "another task's OTHER code with its colour": 21.2
+  },
+  "only a colour, the same": {
+   "couples": 5008,
+   "the same code": 1.2,
+   "another task's OTHER code, own colour": 65.3,
+   "another task's OTHER code with its colour": 65.3
+  }
+ },
+ "behaviours that differ on 5% of the tasks or more": {
+  "codes that are read": 23,
+  "all codes": 24
+ },
+ "greedy cover, tasks right on all four pictures": {
+  "20 codes": 270,
+  "any code": 270,
+  "own code": 233,
+  "codes": [
+   [
+    7,
+    188
+   ],
+   [
+    48,
+    46
+   ],
+   [
+    45,
+    10
+   ],
+   [
+    39,
+    9
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    13,
+    3
+   ],
+   [
+    56,
+    3
+   ],
+   [
+    16,
+    2
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    14,
+    1
+   ],
+   [
+    19,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ]
+ }
+}

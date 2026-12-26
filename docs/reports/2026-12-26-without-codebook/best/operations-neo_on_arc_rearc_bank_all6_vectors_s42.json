@@ -1,0 +1,533 @@
+{
+ "run": "neo_on_arc_rearc_bank_all6_vectors_s42",
+ "epoch": 330,
+ "pairs that write exactly the fixed program %": 13.0,
+ "exchange": {
+  "its own fixed program": {
+   "right": 80.0,
+   "ci": [
+    73.5,
+    86.8
+   ],
+   "n": 120,
+   "tasks": 63
+  },
+  "another operation's program": {
+   "right": 0.8,
+   "ci": [
+    0.0,
+    2.6
+   ],
+   "n": 120,
+   "tasks": 63
+  },
+  "read fresh from one pair": {
+   "right": 43.3,
+   "ci": [
+    34.2,
+    53.0
+   ],
+   "n": 120,
+   "tasks": 63
+  },
+  "the one most like the others": {
+   "right": 80.8,
+   "ci": [
+    74.2,
+    87.5
+   ],
+   "n": 120,
+   "tasks": 63
+  },
+  "their mean": {
+   "right": 33.3,
+   "ci": [
+    24.8,
+    42.5
+   ],
+   "n": 120,
+   "tasks": 63
+  },
+  "different programs / operations": [
+   40,
+   40
+  ]
+ },
+ "turns 2, 4, 5": {
+  "its own fixed program": {
+   "right": 98.1,
+   "ci": [
+    96.4,
+    99.5
+   ],
+   "n": 360,
+   "tasks": 155
+  },
+  "another operation's program": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 360,
+   "tasks": 155
+  },
+  "read fresh from one pair": {
+   "right": 82.5,
+   "ci": [
+    78.6,
+    86.1
+   ],
+   "n": 360,
+   "tasks": 155
+  },
+  "the one most like the others": {
+   "right": 99.7,
+   "ci": [
+    99.1,
+    100.0
+   ],
+   "n": 360,
+   "tasks": 155
+  },
+  "their mean": {
+   "right": 100.0,
+   "ci": [
+    100.0,
+    100.0
+   ],
+   "n": 360,
+   "tasks": 155
+  },
+  "different programs / operations": [
+   3,
+   3
+  ]
+ },
+ "turns 1, 3, 6, 7": {
+  "its own fixed program": {
+   "right": 56.5,
+   "ci": [
+    52.1,
+    60.9
+   ],
+   "n": 480,
+   "tasks": 174
+  },
+  "another operation's program": {
+   "right": 15.9,
+   "ci": [
+    12.3,
+    19.3
+   ],
+   "n": 454,
+   "tasks": 171
+  },
+  "read fresh from one pair": {
+   "right": 37.9,
+   "ci": [
+    33.6,
+    42.6
+   ],
+   "n": 480,
+   "tasks": 174
+  },
+  "the one most like the others": {
+   "right": 55.6,
+   "ci": [
+    51.5,
+    60.0
+   ],
+   "n": 480,
+   "tasks": 174
+  },
+  "their mean": {
+   "right": 47.1,
+   "ci": [
+    42.5,
+    52.0
+   ],
+   "n": 480,
+   "tasks": 174
+  },
+  "different programs / operations": [
+   4,
+   4
+  ]
+ },
+ "practised kinds": {
+  "its own fixed program": {
+   "right": 94.3,
+   "ci": [
+    92.5,
+    96.0
+   ],
+   "n": 860,
+   "tasks": 296
+  },
+  "another operation's program": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 860,
+   "tasks": 296
+  },
+  "read fresh from one pair": {
+   "right": 78.5,
+   "ci": [
+    75.7,
+    81.3
+   ],
+   "n": 860,
+   "tasks": 296
+  },
+  "the one most like the others": {
+   "right": 94.7,
+   "ci": [
+    92.7,
+    96.3
+   ],
+   "n": 860,
+   "tasks": 296
+  },
+  "their mean": {
+   "right": 92.3,
+   "ci": [
+    90.4,
+    94.2
+   ],
+   "n": 860,
+   "tasks": 296
+  },
+  "different programs / operations": [
+   139,
+   139
+  ],
+  "by kind": {
+   "('crop', 'cells|*|figure')": [
+    100.0,
+    87.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'holes', 'over', '#')": [
+    95.0,
+    87.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'self', 'over', '#')": [
+    97.5,
+    72.5,
+    40
+   ],
+   "('shrink', 'repeated lines')": [
+    100.0,
+    100.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'out4', 'over', '#')": [
+    100.0,
+    72.5,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'self', 'over', '#')": [
+    95.0,
+    65.0,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'between:hv', 'under', '#')": [
+    92.5,
+    67.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'out8', 'over', '#')": [
+    90.0,
+    60.0,
+    40
+   ],
+   "('paint', 'cells|*|not solid 2x2', 'self', 'over', '#')": [
+    97.5,
+    62.5,
+    40
+   ],
+   "('enlarge', 'colours')": [
+    97.5,
+    77.5,
+    40
+   ],
+   "('enlarge', 2)": [
+    100.0,
+    100.0,
+    40
+   ],
+   "('half',)": [
+    95.0,
+    92.5,
+    40
+   ],
+   "('join four', 'quarters')": [
+    100.0,
+    84.2,
+    38
+   ],
+   "('move', 'm8|*|any', 'one way', 1)": [
+    100.0,
+    90.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'out8', 'over', '#')": [
+    95.0,
+    67.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'between:hv', 'under', 'own')": [
+    72.5,
+    55.0,
+    40
+   ],
+   "('paint', 'm8|*|any', 'rest', 'over', '#')": [
+    87.5,
+    52.5,
+    40
+   ],
+   "('paint', 'o4|*|with hole', 'self', 'over', '#')": [
+    82.5,
+    70.0,
+    40
+   ],
+   "('panels to cells', 'lines', 'fullest')": [
+    80.0,
+    72.5,
+    40
+   ],
+   "('repeat', 1, 2)": [
+    100.0,
+    100.0,
+    40
+   ],
+   "('repeat', 2, 2)": [
+    100.0,
+    100.0,
+    40
+   ],
+   "('tile itself', 'common')": [
+    100.0,
+    100.0,
+    22
+   ]
+  }
+ },
+ "new combinations of practised parts": {
+  "its own fixed program": {
+   "right": 9.5,
+   "ci": [
+    7.4,
+    11.8
+   ],
+   "n": 640,
+   "tasks": 268
+  },
+  "another operation's program": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 640,
+   "tasks": 268
+  },
+  "read fresh from one pair": {
+   "right": 5.5,
+   "ci": [
+    3.9,
+    7.2
+   ],
+   "n": 640,
+   "tasks": 268
+  },
+  "the one most like the others": {
+   "right": 10.2,
+   "ci": [
+    7.8,
+    12.5
+   ],
+   "n": 640,
+   "tasks": 268
+  },
+  "their mean": {
+   "right": 10.6,
+   "ci": [
+    8.2,
+    13.0
+   ],
+   "n": 640,
+   "tasks": 268
+  },
+  "different programs / operations": [
+   96,
+   99
+  ],
+  "by kind": {
+   "('paint', 'cells|*|figure', 'out4', 'over', 'own')": [
+    2.5,
+    0.0,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'out4', 'over', '#')": [
+    62.5,
+    22.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'out8', 'over', 'own')": [
+    0.0,
+    0.0,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'rest', 'over', 'own')": [
+    0.0,
+    2.5,
+    40
+   ],
+   "('paint', 'cells|*|figure', 'rest', 'over', '#')": [
+    2.5,
+    2.5,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'holes', 'over', 'own')": [
+    0.0,
+    0.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'holes', 'over', '#')": [
+    2.5,
+    2.5,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'rest', 'over', 'own')": [
+    5.0,
+    2.5,
+    40
+   ],
+   "('paint', 'm8|*|any', 'out4', 'over', 'own')": [
+    0.0,
+    0.0,
+    40
+   ],
+   "('paint', 'm8|*|any', 'out4', 'over', '#')": [
+    40.0,
+    15.0,
+    40
+   ],
+   "('paint', 'm8|*|any', 'out8', 'over', 'own')": [
+    0.0,
+    0.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'between:hv', 'under', 'own')": [
+    0.0,
+    0.0,
+    40
+   ],
+   "('paint', 'cells|*|=#', 'between:hv', 'under', '#')": [
+    10.0,
+    15.0,
+    40
+   ],
+   "('crop', 'o4|*|with hole')": [
+    0.0,
+    15.0,
+    40
+   ],
+   "('crop', 'm8|*|with hole')": [
+    15.0,
+    2.5,
+    40
+   ],
+   "('crop', 'cells|*|=#')": [
+    12.5,
+    7.5,
+    40
+   ]
+  }
+ },
+ "kinds held out": {
+  "its own fixed program": {
+   "right": 47.5,
+   "ci": [
+    40.5,
+    54.5
+   ],
+   "n": 200,
+   "tasks": 158
+  },
+  "another operation's program": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 200,
+   "tasks": 158
+  },
+  "read fresh from one pair": {
+   "right": 26.0,
+   "ci": [
+    20.0,
+    32.2
+   ],
+   "n": 200,
+   "tasks": 158
+  },
+  "the one most like the others": {
+   "right": 50.0,
+   "ci": [
+    43.6,
+    56.6
+   ],
+   "n": 200,
+   "tasks": 158
+  },
+  "their mean": {
+   "right": 46.5,
+   "ci": [
+    40.1,
+    53.4
+   ],
+   "n": 200,
+   "tasks": 158
+  },
+  "different programs / operations": [
+   21,
+   21
+  ],
+  "by kind": {
+   "('join', 'flip along')": [
+    90.0,
+    67.5,
+    40
+   ],
+   "('crop alone', 'o4|*|largest')": [
+    15.0,
+    12.5,
+    40
+   ],
+   "('paint', 'o8|*|any', 'inner', 'over', '#')": [
+    10.0,
+    0.0,
+    40
+   ],
+   "('join four', 'mirrors')": [
+    95.0,
+    45.0,
+    40
+   ],
+   "('lay panels', 'lines', 'on top', 'own')": [
+    27.5,
+    5.0,
+    40
+   ]
+  }
+ },
+ "programs that share the first place, of up to 8, mean": 3.82
+}

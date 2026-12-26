@@ -1,0 +1,156 @@
+Speculative decoding: MTP; 3 draft tokens per verification; greedy main-head verification.
+400 questions | 350 programs, real | loaded and compiled in 7 s
+13 programs are undone by one of the library, 8 of them by themselves 17 s
+    idle {'written': 4174, 'checked': 36980, 'read': 1655} 29 s
+    one step {'written': 47801, 'checked': 47111, 'read': 1655} 250 s
+    likely {'written': 47801, 'checked': 72861, 'read': 21261} 324 s
+    one from either end {'written': 47801, 'checked': 114896, 'read': 28911} 402 s
+    two from the front {'written': 53748, 'checked': 121739, 'read': 32336} 444 s
+    given {'written': 54429, 'checked': 122624, 'read': 32336, 'lists not tried': 0, 'lists that fit, not judged': 70} 447 s
+130 judged {'written': 65660, 'checked': 130004, 'read': 33367, 'lists not tried': 0, 'lists that fit, not judged': 70} 583 s
+    idle {'written': 67740, 'checked': 150544, 'read': 33915, 'lists not tried': 0, 'lists that fit, not judged': 70} 24 s
+    one step {'written': 114023, 'checked': 161012, 'read': 33915, 'lists not tried': 0, 'lists that fit, not judged': 70} 207 s
+    likely {'written': 114023, 'checked': 187445, 'read': 54032, 'lists not tried': 0, 'lists that fit, not judged': 70} 261 s
+    one from either end {'written': 114023, 'checked': 230177, 'read': 61680, 'lists not tried': 0, 'lists that fit, not judged': 70} 317 s
+    two from the front {'written': 120070, 'checked': 237257, 'read': 65224, 'lists not tried': 0, 'lists that fit, not judged': 70} 353 s
+    given {'written': 120798, 'checked': 238458, 'read': 65224, 'lists not tried': 0, 'lists that fit, not judged': 225} 358 s
+260 judged {'written': 132911, 'checked': 246215, 'read': 66276, 'lists not tried': 0, 'lists that fit, not judged': 225} 1070 s
+    idle {'written': 134991, 'checked': 267028, 'read': 66827, 'lists not tried': 0, 'lists that fit, not judged': 225} 28 s
+    one step {'written': 183127, 'checked': 276928, 'read': 66827, 'lists not tried': 0, 'lists that fit, not judged': 225} 249 s
+    likely {'written': 183127, 'checked': 305911, 'read': 88888, 'lists not tried': 0, 'lists that fit, not judged': 225} 312 s
+    one from either end {'written': 183127, 'checked': 350683, 'read': 96369, 'lists not tried': 0, 'lists that fit, not judged': 225} 375 s
+    two from the front {'written': 189246, 'checked': 357460, 'read': 99763, 'lists not tried': 0, 'lists that fit, not judged': 225} 412 s
+    given {'written': 189689, 'checked': 358002, 'read': 99763, 'lists not tried': 0, 'lists that fit, not judged': 225} 414 s
+390 judged {'written': 200964, 'checked': 365288, 'read': 100750, 'lists not tried': 0, 'lists that fit, not judged': 225} 1618 s
+    idle {'written': 201124, 'checked': 366702, 'read': 100790, 'lists not tried': 0, 'lists that fit, not judged': 225} 1 s
+    one step {'written': 204067, 'checked': 367558, 'read': 100790, 'lists not tried': 0, 'lists that fit, not judged': 225} 11 s
+    likely {'written': 204067, 'checked': 369286, 'read': 102095, 'lists not tried': 0, 'lists that fit, not judged': 225} 14 s
+    one from either end {'written': 204067, 'checked': 371884, 'read': 102522, 'lists not tried': 0, 'lists that fit, not judged': 225} 17 s
+    two from the front {'written': 204469, 'checked': 372387, 'read': 102774, 'lists not tried': 0, 'lists that fit, not judged': 225} 19 s
+    given {'written': 204504, 'checked': 372438, 'read': 102774, 'lists not tried': 0, 'lists that fit, not judged': 225} 20 s
+400 judged {'written': 205268, 'checked': 372985, 'read': 102858, 'lists not tried': 0, 'lists that fit, not judged': 225} 1653 s
+run neo_on_arc_rearc_bank_all6_vectors_s42
+library library_bank
+programs 350
+floor real
+what all
+limits 
+    shown                        3
+    near                         4
+    beam                         3
+    wide                         60
+    combos                       100
+    later                        4
+    private                      8
+    read_from                    6
+    tried                        300
+    judged                       40
+undone 13
+seconds a question 4.3
+work {'written': 205859, 'checked': 393087, 'read': 102858, 'lists not tried': 0, 'lists that fit, not judged': 225}
+GiB 5.7
+all 
+    tasks                        400
+    one-piece program            {'accepted': 330, 'right on 4 of 8 measuring grids': 316, 'with a shared program': 0, 'both': 0}
+    lists                        {'accepted': 50, 'right on 4 of 8 measuring grids': 44, 'with a shared program': 30, 'both': 26}
+    lists of two or more         {'accepted': 18, 'right on 4 of 8 measuring grids': 15, 'with a shared program': 14, 'both': 11}
+    length 1, library only       {'accepted': 32, 'right on 4 of 8 measuring grids': 29, 'with a shared program': 16, 'both': 15}
+    length 2, library only       {'accepted': 11, 'right on 4 of 8 measuring grids': 11, 'with a shared program': 8, 'both': 8}
+    length 3, library only       {'accepted': 3, 'right on 4 of 8 measuring grids': 2, 'with a shared program': 3, 'both': 2}
+    length 2, one private        {'accepted': 4, 'right on 4 of 8 measuring grids': 2, 'with a shared program': 3, 'both': 1}
+    length 3, one private        {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    lists of two or more, strict {'accepted': 14, 'right on 4 of 8 measuring grids': 13, 'with a shared program': 11, 'both': 10, 'left out': {'hidden': 4}}
+drawn at random 
+    tasks                        359
+    one-piece program            {'accepted': 295, 'right on 4 of 8 measuring grids': 281, 'with a shared program': 0, 'both': 0}
+    lists                        {'accepted': 37, 'right on 4 of 8 measuring grids': 31, 'with a shared program': 21, 'both': 17}
+    lists of two or more         {'accepted': 5, 'right on 4 of 8 measuring grids': 2, 'with a shared program': 5, 'both': 2}
+    length 1, library only       {'accepted': 32, 'right on 4 of 8 measuring grids': 29, 'with a shared program': 16, 'both': 15}
+    length 2, library only       {'accepted': 1, 'right on 4 of 8 measuring grids': 1, 'with a shared program': 1, 'both': 1}
+    length 3, library only       {'accepted': 1, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 1, 'both': 0}
+    length 2, one private        {'accepted': 3, 'right on 4 of 8 measuring grids': 1, 'with a shared program': 3, 'both': 1}
+    length 3, one private        {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    lists of two or more, strict {'accepted': 2, 'right on 4 of 8 measuring grids': 1, 'with a shared program': 2, 'both': 1, 'left out': {'hidden': 3}}
+one step missing 
+    tasks                        17
+    one-piece program            {'accepted': 16, 'right on 4 of 8 measuring grids': 16, 'with a shared program': 0, 'both': 0}
+    lists                        {'accepted': 4, 'right on 4 of 8 measuring grids': 4, 'with a shared program': 2, 'both': 2}
+    lists of two or more         {'accepted': 4, 'right on 4 of 8 measuring grids': 4, 'with a shared program': 2, 'both': 2}
+    length 1, library only       {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    length 2, library only       {'accepted': 4, 'right on 4 of 8 measuring grids': 4, 'with a shared program': 2, 'both': 2}
+    length 3, library only       {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    length 2, one private        {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    length 3, one private        {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    lists of two or more, strict {'accepted': 4, 'right on 4 of 8 measuring grids': 4, 'with a shared program': 2, 'both': 2, 'left out': {}}
+other 
+    tasks                        14
+    one-piece program            {'accepted': 12, 'right on 4 of 8 measuring grids': 12, 'with a shared program': 0, 'both': 0}
+    lists                        {'accepted': 1, 'right on 4 of 8 measuring grids': 1, 'with a shared program': 0, 'both': 0}
+    lists of two or more         {'accepted': 1, 'right on 4 of 8 measuring grids': 1, 'with a shared program': 0, 'both': 0}
+    length 1, library only       {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    length 2, library only       {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    length 3, library only       {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    length 2, one private        {'accepted': 1, 'right on 4 of 8 measuring grids': 1, 'with a shared program': 0, 'both': 0}
+    length 3, one private        {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    lists of two or more, strict {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0, 'left out': {'hidden': 1}}
+practised 
+    tasks                        10
+    one-piece program            {'accepted': 7, 'right on 4 of 8 measuring grids': 7, 'with a shared program': 0, 'both': 0}
+    lists                        {'accepted': 8, 'right on 4 of 8 measuring grids': 8, 'with a shared program': 7, 'both': 7}
+    lists of two or more         {'accepted': 8, 'right on 4 of 8 measuring grids': 8, 'with a shared program': 7, 'both': 7}
+    length 1, library only       {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    length 2, library only       {'accepted': 6, 'right on 4 of 8 measuring grids': 6, 'with a shared program': 5, 'both': 5}
+    length 3, library only       {'accepted': 2, 'right on 4 of 8 measuring grids': 2, 'with a shared program': 2, 'both': 2}
+    length 2, one private        {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    length 3, one private        {'accepted': 0, 'right on 4 of 8 measuring grids': 0, 'with a shared program': 0, 'both': 0}
+    lists of two or more, strict {'accepted': 8, 'right on 4 of 8 measuring grids': 8, 'with a shared program': 7, 'both': 7, 'left out': {}}
+   6d75e8bb | drawn at random | list (224,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   7b7f7511 | drawn at random | list (152,) judge 4 without [0] measure 4 | one piece 7 8 | accepted 2  
+   90c28cc7 | practised | list (180, 153) judge 8 without [0, 0] measure 8 | one piece 8 8 | accepted 2  
+   1cf80156 | drawn at random | list (153,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   b94a9452 | drawn at random | list (153, 123) judge 6 without [0, 0] measure 7 | one piece 8 8 | accepted 1  
+   f25fbde4 | practised | list (153, 36) judge 7 without [0, 0] measure 8 | one piece 8 8 | accepted 2  
+   dbc1a6ce | drawn at random | list (209,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   25ff71a9 | drawn at random | list (181,) judge 8 without [0] measure 8 | one piece 1 0 | accepted 1  
+   bda2d7a6 | drawn at random | list (123,) judge 6 without [0] measure 5 | one piece 8 8 | accepted 1  
+   b91ae062 | drawn at random | list (36,) judge 7 without [0] measure 6 | one piece 8 6 | accepted 1  
+   ce22a75a | practised | list (69, 171) judge 8 without [5, 0] measure 8 | one piece 8 8 | accepted 9  
+   46442a0e | drawn at random | list (192,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   543a7ed5 | one step missing | list (258, 88) judge 8 without [4, 0] measure 8 | one piece 8 8 | accepted 1  
+   ac0a08a4 | drawn at random | list (36,) judge 5 without [0] measure 4 | one piece 5 5 | accepted 1  
+   e9afcf9a | drawn at random | list (22, 'private') judge 6 without [0, 0] measure 3 | one piece 2 5 | accepted 2  | hidden
+   a5313dff | drawn at random | list (106,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   60b61512 | drawn at random | list (200,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   9565186b | drawn at random | list (71,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   746b3537 | drawn at random | list (180,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   3c9b0459 | drawn at random | list (75,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 3  
+   780d0b14 | drawn at random | list (210,) judge 6 without [0] measure 2 | one piece 8 8 | accepted 1  
+   00d62c1b | drawn at random | list (147,) judge 8 without [0] measure 7 | one piece 8 8 | accepted 1  
+   4258a5f9 | drawn at random | list (185,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 2  
+   7468f01a | practised | list (75, 153, 22) judge 8 without [0, 0, 1] measure 8 | one piece 7 8 | accepted 4  
+   2013d3e2 | practised | list (153, 152, 211) judge 6 without [0, 0, 0] measure 7 | one piece 2 1 | accepted 2  
+   ded97339 | drawn at random | list (256,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   ea32f347 | other | list ('private', 323) judge 4 without [0, 0] measure 4 | one piece 2 5 | accepted 1  | hidden
+   feca6190 | drawn at random | list ('private', 22) judge 5 without [0, 0] measure 4 | one piece 1 0 | accepted 1  | hidden
+   68b16354 | drawn at random | list (22,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 3  
+   6150a2bd | drawn at random | list (75,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 3  
+   eb5a1d5d | drawn at random | list (180,) judge 7 without [0] measure 8 | one piece 8 8 | accepted 1  
+   b2862040 | drawn at random | list (263,) judge 8 without [0] measure 7 | one piece 8 8 | accepted 1  
+   a79310a0 | practised | list (77, 181) judge 8 without [0, 0] measure 8 | one piece 8 8 | accepted 2  
+   5582e5ca | drawn at random | list (293,) judge 4 without [0] measure 4 | one piece 8 8 | accepted 2  
+   9f236235 | practised | list (210, 154) judge 7 without [0, 0] measure 7 | one piece 0 4 | accepted 1  
+   67a3c6ac | drawn at random | list (154,) judge 8 without [0] measure 5 | one piece 8 8 | accepted 3  
+   c8f0f002 | drawn at random | list (334,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 3  
+   28bf18c6 | practised | list (153, 179) judge 8 without [0, 0] measure 8 | one piece 8 8 | accepted 1  
+   b1948b0a | drawn at random | list (11,) judge 8 without [0] measure 8 | one piece 0 0 | accepted 2  
+   7fe24cdd | drawn at random | list (192,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   74dd1130 | drawn at random | list (154, 136, 22) judge 4 without [0, 2, 0] measure 2 | one piece 5 4 | accepted 1  
+   7b6016b9 | one step missing | list (149, 30) judge 5 without [0, 0] measure 4 | one piece 8 8 | accepted 1  
+   a740d043 | one step missing | list (283, 153) judge 8 without [1, 0] measure 8 | one piece 8 8 | accepted 1  
+   a416b8f3 | drawn at random | list (179,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   6e02f1e3 | drawn at random | list ('private', 154) judge 6 without [0, 1] measure 3 | one piece 1 4 | accepted 1  | hidden
+   810b9b61 | drawn at random | list (284,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
+   3aa6fb7a | drawn at random | list (197,) judge 4 without [0] measure 3 | one piece 8 8 | accepted 1  
+   f76d97a5 | one step missing | list (105, 123) judge 6 without [1, 0] measure 6 | one piece 7 8 | accepted 2  
+   ed36ccf7 | drawn at random | list (70,) judge 6 without [0] measure 1 | one piece 8 1 | accepted 1  
+   22168020 | drawn at random | list (256,) judge 8 without [0] measure 8 | one piece 8 8 | accepted 1  
