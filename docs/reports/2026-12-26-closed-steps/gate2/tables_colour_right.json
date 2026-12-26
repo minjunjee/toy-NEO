@@ -1,0 +1,155 @@
+{
+ "arm": "colour",
+ "tasks": 402,
+ "codes read": 115,
+ "codes with their colour": 147,
+ "own code, by what can name the choice": {
+  "colour only": {
+   "tasks": 43,
+   "own code": 14.0,
+   "some code right on the three shown": 4.7,
+   "and the first such on the asked": 0.0
+  },
+  "colour and other": {
+   "tasks": 136,
+   "own code": 72.8,
+   "some code right on the three shown": 79.4,
+   "and the first such on the asked": 64.0
+  },
+  "other only": {
+   "tasks": 223,
+   "own code": 57.8,
+   "some code right on the three shown": 61.0,
+   "and the first such on the asked": 50.2
+  },
+  "all": {
+   "tasks": 402,
+   "own code": 58.2,
+   "some code right on the three shown": 61.2,
+   "and the first such on the asked": 49.5
+  }
+ },
+ "two tasks, by what their choices have in common": {
+  "a word that is no colour": {
+   "couples": 39106,
+   "the same code": 7.2,
+   "another task's OTHER code, own colour": 51.6,
+   "another task's OTHER code with its colour": 50.6
+  },
+  "nothing": {
+   "couples": 97486,
+   "the same code": 0.8,
+   "another task's OTHER code, own colour": 17.2,
+   "another task's OTHER code with its colour": 15.2
+  },
+  "only a colour, another": {
+   "couples": 19602,
+   "the same code": 0.3,
+   "another task's OTHER code, own colour": 17.4,
+   "another task's OTHER code with its colour": 15.2
+  },
+  "only a colour, any": {
+   "couples": 24610,
+   "the same code": 0.3,
+   "another task's OTHER code, own colour": 17.9,
+   "another task's OTHER code with its colour": 15.7
+  },
+  "only a colour, the same": {
+   "couples": 5008,
+   "the same code": 0.3,
+   "another task's OTHER code, own colour": 19.9,
+   "another task's OTHER code with its colour": 17.9
+  }
+ },
+ "behaviours that differ on 5% of the tasks or more": {
+  "codes that are read": 19,
+  "all codes": 29
+ },
+ "greedy cover, tasks right on all four pictures": {
+  "20 codes": 222,
+  "any code": 222,
+  "own code": 182,
+  "codes": [
+   [
+    233,
+    88
+   ],
+   [
+    108,
+    47
+   ],
+   [
+    104,
+    37
+   ],
+   [
+    78,
+    10
+   ],
+   [
+    106,
+    9
+   ],
+   [
+    7,
+    7
+   ],
+   [
+    210,
+    4
+   ],
+   [
+    211,
+    4
+   ],
+   [
+    63,
+    2
+   ],
+   [
+    68,
+    2
+   ],
+   [
+    138,
+    2
+   ],
+   [
+    182,
+    2
+   ],
+   [
+    19,
+    1
+   ],
+   [
+    25,
+    1
+   ],
+   [
+    101,
+    1
+   ],
+   [
+    150,
+    1
+   ],
+   [
+    171,
+    1
+   ],
+   [
+    189,
+    1
+   ],
+   [
+    190,
+    1
+   ],
+   [
+    206,
+    1
+   ]
+  ]
+ }
+}

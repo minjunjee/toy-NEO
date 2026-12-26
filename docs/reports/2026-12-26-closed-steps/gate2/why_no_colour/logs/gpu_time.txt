@@ -1,0 +1,16 @@
+2026-12-26 17:22:49 109 s, exit 1: measure.py few
+2026-12-26 17:22:50 110 s, exit 1: measure.py colour
+2026-12-26 17:27:32 190 s, exit 0: measure.py few
+2026-12-26 17:28:36 254 s, exit 0: measure.py colour
+2026-12-26 17:30:08 325 s, exit 0: train.py colour 4.5 B_told
+2026-12-26 17:30:09 326 s, exit 0: train.py colour 4.5 A_control
+2026-12-26 17:37:26 393 s, exit 0: train.py colour 5.5 C_all_no_tries
+2026-12-26 17:37:28 395 s, exit 0: train.py colour 5.5 D_all_tries
+2026-12-26 17:38:45 76 s, exit 0: push.py colour _right
+2026-12-26 17:39:54 145 s, exit 1: train.py colour 5.5 E_told_usual
+2026-12-26 17:40:01 76 s, exit 0: push.py colour _trial
+2026-12-26 17:43:35 366 s, exit 0: train.py colour 8 F_told_and_none
+2026-12-26 17:48:37 11 s, exit 1: shock.py
+2026-12-26 17:50:06 84 s, exit 0: shock.py
+2026-12-26 17:51:12 423 s, exit 0: train.py colour 6 E_told_usual
+2026-12-26 17:53:01 125 s, exit 0: place_alone.py

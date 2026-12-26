@@ -1,0 +1,403 @@
+{
+ "arm": "old",
+ "updates": 3000,
+ "log": [
+  [
+   3000,
+   {
+    "marks right": 58.7,
+    "marks, likeness": 69.8,
+    "two steps right": 31.6,
+    "over the rule's marks": 48.3,
+    "nothing marked": 4.7,
+    "nothing marked, picture kept": 79.1,
+    "twin in: over the rule's marks": 51.2,
+    "same questions without twin": 52.0,
+    "twin itself left alone": 100.0,
+    "twins": 256.0,
+    "marks nothing": 17.7,
+    "six codes": 0.0,
+    "different codes": [
+     106,
+     135
+    ],
+    "commonest code %": [
+     6.2,
+     5.2
+    ]
+   },
+   {
+    "own first code": 58.7,
+    "another task's": 24.6
+   }
+  ]
+ ],
+ "usual 400": {
+  "marks right": 18.8,
+  "marks, likeness": 50.4,
+  "two steps right": 12.2,
+  "over the rule's marks": 31.8,
+  "nothing marked": 1.8,
+  "nothing marked, picture kept": 74.8,
+  "twin in: over the rule's marks": 35.8,
+  "same questions without twin": 36.4,
+  "twin itself left alone": 100.0,
+  "twins": 176.0,
+  "marks nothing": 28.5,
+  "six codes": 0.0,
+  "different codes": [
+   138,
+   145
+  ],
+  "commonest code %": [
+   3.8,
+   4.2
+  ]
+ },
+ "exchange": {
+  "hand-made tasks right": 15.0,
+  "their marks right": 16.9,
+  "which": {
+   "moved, all squares": 7.7,
+   "wrong part": 3.1,
+   "nothing moved": 2.7,
+   "squares": 260,
+   "host and donor right": 3,
+   "moved there": 0.0,
+   "wrong part there": 0.0,
+   "same code, host and wanted": 1.9,
+   "same code, host and wrong": 0.8
+  },
+  "do": {
+   "moved, all squares": 12.3,
+   "wrong part": 0.0,
+   "nothing moved": 0.0,
+   "squares": 260,
+   "host and donor right": 7,
+   "moved there": 100.0,
+   "wrong part there": 0.0,
+   "same code, host and wanted": 33.8,
+   "same code, host and wrong": 0.4
+  }
+ },
+ "names": {
+  "other choice, other deed": {
+   "pairs": 159491,
+   "first": 1.1,
+   "second": 0.2
+  },
+  "other choice, same deed": {
+   "pairs": 12680,
+   "first": 1.1,
+   "second": 37.4
+  },
+  "same choice, other deed": {
+   "pairs": 6649,
+   "first": 2.5,
+   "second": 0.3
+  },
+  "same choice, same deed": {
+   "pairs": 629,
+   "first": 3.8,
+   "second": 47.7
+  }
+ },
+ "over the right marks": {
+  "do": {
+   "right with the code of: want": 54.2,
+   "right with the code of: donor": 52.7,
+   "right with the code of: wrong": 0.8,
+   "right with the code of: host": 1.2,
+   "squares": 260,
+   "where the wanted task's own code is right": 141,
+   "donor there": 93.6,
+   "wrong there": 1.4,
+   "wrong there, the two differing in more than a colour": [
+    1.2,
+    84
+   ],
+   "the very same code: donor, wrong": [
+    33.8,
+    0.4
+   ],
+   "by deed (squares, own, donor, wrong, same code)": {
+    "erase": [
+     81,
+     93.8,
+     93.8,
+     1.2,
+     29.6
+    ],
+    "paint/ray:h:until": [
+     50,
+     0.0,
+     0.0,
+     0.0,
+     32.0
+    ],
+    "paint/ray:v:until": [
+     48,
+     0.0,
+     0.0,
+     0.0,
+     45.8
+    ],
+    "paint/self": [
+     81,
+     80.2,
+     75.3,
+     1.2,
+     32.1
+    ]
+   }
+  },
+  "which": {
+   "right with the code of: want": 12.3,
+   "right with the code of: donor": 4.2,
+   "right with the code of: wrong": 2.3,
+   "right with the code of: host": 2.7,
+   "squares": 260,
+   "where the wanted task's own code is right": 32,
+   "donor there": 25.0,
+   "wrong there": 15.6,
+   "wrong there, the two differing in more than a colour": [
+    15.6,
+    32
+   ],
+   "the very same code: donor, wrong": [
+    1.9,
+    0.8
+   ]
+  }
+ },
+ "coloured": {
+  "colour only": {
+   "tasks": 43,
+   "marks right": 11.6,
+   "names no colour": 100.0,
+   "names the right colour": 0.0,
+   "chance: another such task's colour": 0.0,
+   "marks right where the colour is right": null
+  },
+  "colour and other": {
+   "tasks": 136,
+   "marks right": 74.3,
+   "names no colour": 100.0,
+   "names the right colour": 0.0,
+   "chance: another such task's colour": 0.0,
+   "marks right where the colour is right": null
+  },
+  "other only": {
+   "tasks": 223,
+   "marks right": 58.3,
+   "names no colour": 100.0
+  }
+ },
+ "shared": {
+  "deeds with their colour, as in the first gate": {
+   "same choice, same deed": {
+    "pairs": 921,
+    "first": 3.4,
+    "second": 49.2,
+    "first and its colour": 3.4
+   },
+   "same choice, other deed": {
+    "pairs": 12293,
+    "first": 2.8,
+    "second": 0.6,
+    "first and its colour": 2.8
+   },
+   "other choice, same deed": {
+    "pairs": 12388,
+    "first": 1.0,
+    "second": 37.1,
+    "first and its colour": 1.0
+   },
+   "other choice, other deed": {
+    "pairs": 153847,
+    "first": 1.0,
+    "second": 0.2,
+    "first and its colour": 1.0
+   }
+  },
+  "deeds without their colour": {
+   "same choice, same deed": {
+    "pairs": 5888,
+    "first": 3.2,
+    "second": 7.7,
+    "first and its colour": 3.2
+   },
+   "same choice, other deed": {
+    "pairs": 7326,
+    "first": 2.6,
+    "second": 1.0,
+    "first and its colour": 2.6
+   },
+   "other choice, same deed": {
+    "pairs": 85142,
+    "first": 1.0,
+    "second": 5.4,
+    "first and its colour": 1.0
+   },
+   "other choice, other deed": {
+    "pairs": 81093,
+    "first": 1.0,
+    "second": 0.3,
+    "first and its colour": 1.0
+   }
+  },
+  "same choice, other deed, taken apart": {
+   "a colour": {
+    "pairs": 6423,
+    "first": 3.2
+   },
+   "no colour": {
+    "pairs": 5870,
+    "first": 2.5
+   }
+  },
+  "which, choices by colour": {
+   "tasks": 117,
+   "names the right colour": 0.0,
+   "chance: another such task's colour": 0.0,
+   "names none": 100.0,
+   "names none on the others": 100.0
+  },
+  "do, deeds that paint": {
+   "tasks": 517,
+   "names the right colour": 0.0,
+   "chance: another such task's colour": 0.0,
+   "names none": 100.0,
+   "names none on the others": 100.0
+  }
+ },
+ "code alone": {
+  "marks right with": {
+   "own first code": 58.7,
+   "another task's": 24.6
+  },
+  "exchange": {
+   "hand-made tasks right": 15.0,
+   "their marks right": 16.9,
+   "which": {
+    "moved, all squares": 7.7,
+    "wrong part": 3.1,
+    "nothing moved": 2.7,
+    "squares": 260,
+    "host and donor right": 3,
+    "moved there": 0.0,
+    "wrong part there": 0.0,
+    "same code, host and wanted": 1.9,
+    "same code, host and wrong": 0.8
+   },
+   "do": {
+    "moved, all squares": 12.3,
+    "wrong part": 0.0,
+    "nothing moved": 0.0,
+    "squares": 260,
+    "host and donor right": 7,
+    "moved there": 100.0,
+    "wrong part there": 0.0,
+    "same code, host and wanted": 33.8,
+    "same code, host and wrong": 0.4
+   }
+  },
+  "over the right marks": {
+   "do": {
+    "right with the code of: want": 54.2,
+    "right with the code of: donor": 52.7,
+    "right with the code of: wrong": 0.8,
+    "right with the code of: host": 1.2,
+    "squares": 260,
+    "where the wanted task's own code is right": 141,
+    "donor there": 93.6,
+    "wrong there": 1.4,
+    "wrong there, the two differing in more than a colour": [
+     1.2,
+     84
+    ],
+    "the very same code: donor, wrong": [
+     33.8,
+     0.4
+    ],
+    "by deed (squares, own, donor, wrong, same code)": {
+     "erase": [
+      81,
+      93.8,
+      93.8,
+      1.2,
+      29.6
+     ],
+     "paint/ray:h:until": [
+      50,
+      0.0,
+      0.0,
+      0.0,
+      32.0
+     ],
+     "paint/ray:v:until": [
+      48,
+      0.0,
+      0.0,
+      0.0,
+      45.8
+     ],
+     "paint/self": [
+      81,
+      80.2,
+      75.3,
+      1.2,
+      32.1
+     ]
+    }
+   },
+   "which": {
+    "right with the code of: want": 12.3,
+    "right with the code of: donor": 4.2,
+    "right with the code of: wrong": 2.3,
+    "right with the code of: host": 2.7,
+    "squares": 260,
+    "where the wanted task's own code is right": 32,
+    "donor there": 25.0,
+    "wrong there": 15.6,
+    "wrong there, the two differing in more than a colour": [
+     15.6,
+     32
+    ],
+    "the very same code: donor, wrong": [
+     1.9,
+     0.8
+    ]
+   }
+  }
+ },
+ "limits": {
+  "marks right >= 50": [
+   58.7,
+   "passed"
+  ],
+  "another task's first code and colour >= 20 lower": [
+   24.6,
+   "passed"
+  ],
+  "same first code, same choice and other deed >= 10 and >= 3 x nothing in common": [
+   [
+    2.8,
+    1.0
+   ],
+   "MISSED"
+  ],
+  "second code over right marks: same deed >= 70, other deed <= 10": [
+   [
+    93.6,
+    1.4
+   ],
+   "passed"
+  ],
+  "NEW marks right on the colour-only tasks >= 50": [
+   11.6,
+   "MISSED"
+  ],
+  "the first gate's four": "between"
+ }
+}

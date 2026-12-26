@@ -1,0 +1,15 @@
+   before held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 16.3, "own": 7.0, "none": 7.0, "right": 0.0, "wrong": 7.0}, "colour and other": {"names right": 3.7, "own": 69.1, "none": 71.3, "right": 68.4, "wrong": 67.6}}
+  all 402 held {'own first code': 53.0, "another task's": 26.3}
+/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/after_gate/why_no_colour/place_alone.py:12: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  if i in (50, 100, 200): say("after", i, "steps of 12 told tasks, loss", round(float(l), 3)); look(f"place alone, {i}"); say("  all 402 held", foreign(HELD)); m.eval(); s.eval()
+after 50 steps of 12 told tasks, loss 2.095
+   place alone, 50 held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 30.2, "own": 4.7, "none": 7.0, "right": 0.0, "wrong": 7.0}, "colour and other": {"names right": 23.5, "own": 67.6, "none": 71.3, "right": 68.4, "wrong": 67.6}}
+  all 402 held {'own first code': 50.2, "another task's": 22.7}
+after 100 steps of 12 told tasks, loss 2.341
+   place alone, 100 held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 39.5, "own": 2.3, "none": 7.0, "right": 0.0, "wrong": 7.0}, "colour and other": {"names right": 18.4, "own": 67.6, "none": 71.3, "right": 68.4, "wrong": 67.6}}
+  all 402 held {'own first code': 50.2, "another task's": 22.6}
+after 200 steps of 12 told tasks, loss 1.548
+   place alone, 200 held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 69.8, "own": 2.3, "none": 7.0, "right": 0.0, "wrong": 7.0}, "colour and other": {"names right": 45.6, "own": 69.9, "none": 71.3, "right": 68.4, "wrong": 67.6}}
+  all 402 held {'own first code': 50.5, "another task's": 22.3}
+123 s

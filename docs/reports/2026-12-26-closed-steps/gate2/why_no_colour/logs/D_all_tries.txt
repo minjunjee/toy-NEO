@@ -1,0 +1,11 @@
+D_all_tries colour from at1855 1855 | share of colour tasks all | tries 1 | told 0.0 | put in 0 | taken by right | u 0.62
+   before held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 16.3, "own": 7.0, "none": 7.0, "right": 0.0, "wrong": 7.0}, "colour and other": {"names right": 3.7, "own": 69.1, "none": 71.3, "right": 68.4, "wrong": 67.6}}
+/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/final/arc/gate.py:64: UserWarning: index_reduce() is in beta and the API may change at any time. (Triggered internally at /pytorch/aten/src/ATen/native/cuda/Indexing.cu:1469.)
+  update 50 133 s over/own/foretell/guess [0.1512, 0.2672, 0.1354, 0.0312] training colour tasks: named right % 8.3 seen 1200 | took another code % [20.5, 21.0]
+   after 50 held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 16.3, "own": 16.3, "none": 16.3, "right": 14.0, "wrong": 20.9}, "colour and other": {"names right": 11.0, "own": 70.6, "none": 69.9, "right": 71.3, "wrong": 71.3}}
+  update 100 288 s over/own/foretell/guess [0.141, 0.2505, 0.1212, 0.0237] training colour tasks: named right % 9.8 seen 2400 | took another code % [22.5, 25.8]
+   after 100 held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 2.3, "own": 7.0, "none": 11.6, "right": 9.3, "wrong": 4.7}, "colour and other": {"names right": 2.2, "own": 69.1, "none": 69.1, "right": 67.6, "wrong": 64.0}}
+   end, 110 held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 7.0, "own": 4.7, "none": 20.9, "right": 9.3, "wrong": 9.3}, "colour and other": {"names right": 3.7, "own": 72.1, "none": 73.5, "right": 72.1, "wrong": 72.1}}
+  marks right, all 402 held {"own first code": 50.7, "another task's": 26.9}
+  shared, no colour / a colour {"a colour": {"pairs": 6423, "first": 4.4}, "no colour": {"pairs": 5870, "first": 3.4}, "no colour, other choice, other deed": {"pairs": 100262, "first": 1.4}} which: {"tasks": 117, "names the right colour": 4.3, "chance: another such task's colour": 4.1, "names none": 2.6, "names none on the others": 10.6} nothing in common {'pairs': 153847, 'first': 1.4, 'second': 2.6, 'first and its colour': 1.4}
+D_all_tries: 110 updates, 393 s, peak 4.2 GiB

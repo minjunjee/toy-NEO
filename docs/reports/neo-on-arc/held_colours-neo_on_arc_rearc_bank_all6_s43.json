@@ -1,0 +1,284 @@
+{
+ "run": "neo_on_arc_rearc_bank_all6_s43",
+ "epoch": 330,
+ "all four": {
+  "colours held out, read": {
+   "right": 88.5,
+   "ci": [
+    84.0,
+    92.4
+   ],
+   "n": 192,
+   "tasks": 130
+  },
+  "colours held out, put together": {
+   "right": 82.3,
+   "ci": [
+    76.8,
+    87.2
+   ],
+   "n": 192,
+   "tasks": 130
+  },
+  "colours held out, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 192,
+   "tasks": 130
+  },
+  "colours practised, read": {
+   "right": 89.1,
+   "ci": [
+    84.8,
+    93.3
+   ],
+   "n": 256,
+   "tasks": 134
+  },
+  "colours practised, put together": {
+   "right": 73.4,
+   "ci": [
+    67.3,
+    80.2
+   ],
+   "n": 256,
+   "tasks": 134
+  },
+  "colours practised, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 256,
+   "tasks": 134
+  }
+ },
+ "('paint', 'cells|*|figure', 'holes', 'over', '#')": {
+  "colours held out, read": {
+   "right": 93.8,
+   "ci": [
+    85.7,
+    100.0
+   ],
+   "n": 48,
+   "tasks": 39
+  },
+  "colours held out, put together": {
+   "right": 95.8,
+   "ci": [
+    88.9,
+    100.0
+   ],
+   "n": 48,
+   "tasks": 39
+  },
+  "colours held out, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 48,
+   "tasks": 39
+  },
+  "colours practised, read": {
+   "right": 96.9,
+   "ci": [
+    92.1,
+    100.0
+   ],
+   "n": 64,
+   "tasks": 36
+  },
+  "colours practised, put together": {
+   "right": 95.3,
+   "ci": [
+    90.0,
+    100.0
+   ],
+   "n": 64,
+   "tasks": 36
+  },
+  "colours practised, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 64,
+   "tasks": 36
+  }
+ },
+ "('paint', 'cells|*|=#', 'out4', 'over', '#')": {
+  "colours held out, read": {
+   "right": 81.2,
+   "ci": [
+    70.2,
+    91.3
+   ],
+   "n": 48,
+   "tasks": 36
+  },
+  "colours held out, put together": {
+   "right": 47.9,
+   "ci": [
+    35.4,
+    59.2
+   ],
+   "n": 48,
+   "tasks": 36
+  },
+  "colours held out, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 48,
+   "tasks": 36
+  },
+  "colours practised, read": {
+   "right": 100.0,
+   "ci": [
+    100.0,
+    100.0
+   ],
+   "n": 64,
+   "tasks": 39
+  },
+  "colours practised, put together": {
+   "right": 35.9,
+   "ci": [
+    25.0,
+    47.5
+   ],
+   "n": 64,
+   "tasks": 39
+  },
+  "colours practised, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 64,
+   "tasks": 39
+  }
+ },
+ "('paint', 'cells|*|figure', 'between:hv', 'under', '#')": {
+  "colours held out, read": {
+   "right": 87.5,
+   "ci": [
+    79.2,
+    95.7
+   ],
+   "n": 48,
+   "tasks": 40
+  },
+  "colours held out, put together": {
+   "right": 95.8,
+   "ci": [
+    89.1,
+    100.0
+   ],
+   "n": 48,
+   "tasks": 40
+  },
+  "colours held out, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 48,
+   "tasks": 40
+  },
+  "colours practised, read": {
+   "right": 92.2,
+   "ci": [
+    85.9,
+    98.3
+   ],
+   "n": 64,
+   "tasks": 48
+  },
+  "colours practised, put together": {
+   "right": 87.5,
+   "ci": [
+    79.3,
+    94.4
+   ],
+   "n": 64,
+   "tasks": 48
+  },
+  "colours practised, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 64,
+   "tasks": 48
+  }
+ },
+ "('paint', 'cells|*|not solid 2x2', 'self', 'over', '#')": {
+  "colours held out, read": {
+   "right": 91.7,
+   "ci": [
+    83.7,
+    98.0
+   ],
+   "n": 48,
+   "tasks": 36
+  },
+  "colours held out, put together": {
+   "right": 89.6,
+   "ci": [
+    80.9,
+    97.7
+   ],
+   "n": 48,
+   "tasks": 36
+  },
+  "colours held out, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 48,
+   "tasks": 36
+  },
+  "colours practised, read": {
+   "right": 67.2,
+   "ci": [
+    56.1,
+    78.3
+   ],
+   "n": 64,
+   "tasks": 41
+  },
+  "colours practised, put together": {
+   "right": 75.0,
+   "ci": [
+    62.5,
+    86.4
+   ],
+   "n": 64,
+   "tasks": 41
+  },
+  "colours practised, other colour": {
+   "right": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "n": 64,
+   "tasks": 41
+  }
+ }
+}

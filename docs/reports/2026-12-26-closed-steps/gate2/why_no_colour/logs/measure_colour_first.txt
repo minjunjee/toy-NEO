@@ -1,0 +1,22 @@
+colour network of update 1855
+training colour tasks, 5 namings: names the right colour % 6.5 names none % 47.1 | what it names, demonstrations' naming: {0: 339, 1: 167, 2: 462, 3: 374, 4: 428, 5: 436, 6: 249, 7: 7, 8: 16, 9: 115, 10: 2312} | the right ones: {0: 462, 1: 482, 2: 478, 3: 498, 4: 503, 5: 503, 6: 457, 7: 516, 8: 475, 9: 531}
+does the first CODE tell the demonstrations' colour? the commonest colour of its code is right in % 13.6 (chance 10); codes in use by colour tasks 134
+one task, two namings: same first code % 33.0 | two colour tasks: 3.5
+commonest first codes of colour tasks: (code, % of colour tasks, % of other tasks) [(31, 10.2, 2.1), (102, 8.1, 3.9), (152, 6.0, 3.9), (202, 5.3, 2.8), (193, 4.2, 2.6), (50, 3.6, 1.4), (104, 3.5, 0.8), (65, 3.2, 1.3), (28, 2.5, 1.1), (187, 2.2, 4.9), (111, 2.0, 0.5), (209, 1.7, 3.0)] commonest of others [(187, 4.9, 2.2), (102, 3.9, 8.1), (152, 3.9, 6.0), (29, 3.8, 0.1), (181, 3.4, 0.8), (71, 3.3, 0.9), (192, 3.1, 0.4), (209, 3.0, 1.7)]
+linear probe on the first place's state, right %: training 100.0 {'held colour only': 100.0, 'held colour and other': 98.4} | the place itself on them: {'held colour only': 8.6, 'held colour and other': 7.3} tasks 35 123
+training colour tasks 400 | marks right % with own 51.2 none 51.5 the right colour 50.2 a wrong one 48.8 | loss a picture: none 10.56 right 10.82 wrong 10.91 | the right colour is the best of ten in % 12.0 | how far the loss of one task moves over ten colours (standard deviation) 0.585
+   by code (code, tasks, right with none, with the right colour, with a wrong one): [(31, 38, 86.8, 81.6, 81.6), (102, 35, 85.7, 82.9, 84.4), (152, 29, 10.3, 0.0, 0.8), (104, 21, 95.2, 95.2, 93.1), (193, 20, 25.0, 20.0, 13.9), (202, 19, 36.8, 47.4, 39.2), (65, 14, 28.6, 28.6, 22.2), (16, 13, 92.3, 100.0, 99.1)]
+Traceback (most recent call last):
+  File "/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/after_gate/why_no_colour/measure.py", line 38, in <module>
+    _, d = look1(tasks, tr, 50, True); q = torch.arange(len(d["right"]), device=DEV); t = d["right"]; L, O = d["loss"], d["ok"]; other = torch.ones_like(L, dtype=bool); other[q, t] = False; other[:, 10] = False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/after_gate/why_no_colour/measure.py", line 15, in look1
+    b = ready(cuda(batch(tasks[z:z + 40], r, train, False, guess=False))); v, _ = read(b, False); h = s.nearest(v); B = len(h); t = torch.full((B,), -1, device=DEV); t[b["seq"][b["marks"]]] = b["x"][b["marks"]].long()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/final/arc/gate.py", line 23, in batch
+    for i in range(0, len(keys), 40):
+                                      
+  File "/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/final/arc/gate.py", line 23, in <listcomp>
+    for i in range(0, len(keys), 40):
+                                      
+TypeError: 'Tensor' object is not callable

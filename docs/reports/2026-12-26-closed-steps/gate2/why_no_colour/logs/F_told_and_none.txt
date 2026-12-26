@@ -1,0 +1,9 @@
+F_told_and_none colour from at1855 1855 | share of colour tasks half | tries 1 | told 0.5 | also none 1 | put in 0 | taken by right | u 0.62
+   before held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 16.3, "own": 7.0, "none": 7.0, "right": 0.0, "wrong": 7.0}, "colour and other": {"names right": 3.7, "own": 69.1, "none": 71.3, "right": 68.4, "wrong": 67.6}}
+/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/final/arc/gate.py:64: UserWarning: index_reduce() is in beta and the API may change at any time. (Triggered internally at /pytorch/aten/src/ATen/native/cuda/Indexing.cu:1469.)
+  update 50 216 s over/own/foretell/guess [0.2516, 0.4265, 0.2008, 0.0331] training colour tasks: named right % 38.6 seen 666 | took another code % [8.2, 16.8]
+   after 50 held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 100.0, "own": 2.3, "none": 0.0, "right": 2.3, "wrong": 0.0}, "colour and other": {"names right": 95.6, "own": 14.0, "none": 16.9, "right": 13.2, "wrong": 8.1}}
+   end, 75 held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 90.7, "own": 4.7, "none": 0.0, "right": 4.7, "wrong": 0.0}, "colour and other": {"names right": 93.4, "own": 28.7, "none": 22.1, "right": 28.7, "wrong": 27.2}}
+  marks right, all 402 held {"own first code": 21.9, "another task's": 9.4}
+  shared, no colour / a colour {"a colour": {"pairs": 6423, "first": 8.3}, "no colour": {"pairs": 5870, "first": 4.9}, "no colour, other choice, other deed": {"pairs": 100262, "first": 3.5}} which: {"tasks": 117, "names the right colour": 53.8, "chance: another such task's colour": 7.1, "names none": 45.3, "names none on the others": 92.3} nothing in common {'pairs': 153847, 'first': 3.6, 'second': 2.1, 'first and its colour': 2.7}
+F_told_and_none: 75 updates, 363 s, peak 4.5 GiB

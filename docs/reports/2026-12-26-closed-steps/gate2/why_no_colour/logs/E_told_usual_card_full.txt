@@ -1,0 +1,15 @@
+E_told_usual colour from at1855 1855 | share of colour tasks usual | tries 1 | told 0.5 | also none 0 | put in 0 | taken by right | u 0.62
+   before held, marks right % with own / no / right / wrong colour {"colour only": {"names right": 16.3, "own": 7.0, "none": 7.0, "right": 0.0, "wrong": 7.0}, "colour and other": {"names right": 3.7, "own": 69.1, "none": 71.3, "right": 68.4, "wrong": 67.6}}
+/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/final/arc/gate.py:64: UserWarning: index_reduce() is in beta and the API may change at any time. (Triggered internally at /pytorch/aten/src/ATen/native/cuda/Indexing.cu:1469.)
+Traceback (most recent call last):
+  File "/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/after_gate/why_no_colour/train.py", line 38, in <module>
+    l.backward(); torch.nn.utils.clip_grad_norm_(par, 1.0); opt.step(); opt.zero_grad(set_to_none=True); s.after(v.detach(), h); i += 1; run = run + parts
+    ^^^^^^^^^^^^
+  File "/data/minjun_dev/toy-NEO/arc/external/venv_mdl211/lib/python3.11/site-packages/torch/_tensor.py", line 631, in backward
+    torch.autograd.backward(
+  File "/data/minjun_dev/toy-NEO/arc/external/venv_mdl211/lib/python3.11/site-packages/torch/autograd/__init__.py", line 381, in backward
+    _engine_run_backward(
+  File "/data/minjun_dev/toy-NEO/arc/external/venv_mdl211/lib/python3.11/site-packages/torch/autograd/graph.py", line 869, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 94.97 GiB of which 6.38 MiB is free. Process 956912 has 4.78 GiB memory in use. Process 956913 has 4.74 GiB memory in use. Process 990563 has 58.70 GiB memory in use. Process 1004161 has 2.68 GiB memory in use. Process 1004159 has 7.37 GiB memory in use. Process 1005004 has 4.46 GiB memory in use. Including non-PyTorch memory, this process has 4.57 GiB memory in use. Process 1007996 has 7.62 GiB memory in use. 8.00 GiB allowed; Of the allocated memory 3.84 GiB is allocated by PyTorch, and 87.44 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

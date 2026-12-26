@@ -1,0 +1,13 @@
+/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/final/arc/gate.py:64: UserWarning: index_reduce() is in beta and the API may change at any time. (Triggered internally at /pytorch/aten/src/ATen/native/cuda/Indexing.cu:1469.)
+ordinary                 the network                                  gradient ['1.384', '902.293'] (second: length of Adam's step in units of the rate)
+ordinary                 the place that names (ask, key, none, lean)  gradient ['0.117', '41.889'] (second: length of Adam's step in units of the rate)
+ordinary                 the other new parts                          gradient ['1.284', '123.937'] (second: length of Adam's step in units of the rate)
+ordinary                 whole                                        gradient, clipped by ['1.899', '0.530'] 
+with the telling at .5   the network                                  gradient ['3.875', '919.646'] (second: length of Adam's step in units of the rate)
+with the telling at .5   the place that names (ask, key, none, lean)  gradient ['1.614', '194.217'] (second: length of Adam's step in units of the rate)
+with the telling at .5   the other new parts                          gradient ['1.284', '112.688'] (second: length of Adam's step in units of the rate)
+with the telling at .5   whole                                        gradient, clipped by ['4.412', '0.234'] 
+with the telling at .1   the network                                  gradient ['1.591', '905.942'] (second: length of Adam's step in units of the rate)
+with the telling at .1   the place that names (ask, key, none, lean)  gradient ['0.345', '120.766'] (second: length of Adam's step in units of the rate)
+with the telling at .1   the other new parts                          gradient ['1.284', '121.757'] (second: length of Adam's step in units of the rate)
+with the telling at .1   whole                                        gradient, clipped by ['2.079', '0.484'] 
