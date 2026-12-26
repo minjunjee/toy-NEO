@@ -1,0 +1,11 @@
+epoch 330, in %
+neo_on_arc_base_spliced_off_bank_all6_s42                  MOVED PARTS   0.3 (wrong part 0.0)  SAME THINGS   2.3  NEW TASKS RIGHT  13.5 | exchange  12.3 [42.6, 5.7, 0.0, 0.7] on [291, 158, 106, 144] squares, part share  31.9, old share 4.2, hand-made tasks right 62.6 | training questions right 78.9, further ones None, 42.0 s an epoch, 55.02 GiB
+neo_on_arc_base_spliced_off_bank_all6_s43                  MOVED PARTS   1.6 (wrong part 1.4)  SAME THINGS   1.8  NEW TASKS RIGHT  13.5 | exchange  15.7 [44.6, 15.1, 1.7, 1.4] on [294, 152, 118, 140] squares, part share  32.2, old share 4.7, hand-made tasks right 63.2 | training questions right 78.4, further ones None, 65.3 s an epoch, 53.71 GiB
+neo_on_arc_base_spliced_off_bank_all6_many_s42             MOVED PARTS   3.6 (wrong part 1.3)  SAME THINGS   1.3  NEW TASKS RIGHT  30.2 | exchange  18.3 [50.1, 16.1, 4.8, 2.4] on [447, 286, 353, 420] squares, part share  36.7, old share 3.6, hand-made tasks right 75.8 | training questions right 76.9, further ones 29.0, 127.4 s an epoch, 55.98 GiB
+   intervals over squares and tasks, not over seeds: moved parts [2.3, 4.9]  same things [0.8, 1.8]  new tasks right [28.3, 32.1]    pool a0a28ca47c2b74f0
+   barc04261, keep only the largest thing: 115 413 476 65 333 280   right
+   barc04506, paint the largest thing yellow: 155 116 388 267 217 55   right
+
+NOT SHARED: neither which things nor what is done with them is shared. No FEW, no second seed
+SCORE UP: 61.75 against 56.5 (60.5 or more is up, 52.5 or less down). Tasks wholly solved +5.4 points, over tasks [2.2, 8.6]
+NEXT: no more tasks for the sake of sharing. One run with these tasks in the best setting for the score, reported as outside data. Sharing: codes carried out one after another
