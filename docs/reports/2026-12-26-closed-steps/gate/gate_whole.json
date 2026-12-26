@@ -1,0 +1,134 @@
+{
+ "arm": "whole",
+ "updates": 3000,
+ "log": [
+  [
+   1688,
+   {
+    "marks right": 36.6,
+    "marks, likeness": 51.2,
+    "two steps right": 23.6,
+    "over the rule's marks": 44.0,
+    "nothing marked": 1.5,
+    "nothing marked, picture kept": 76.9,
+    "twin in: over the rule's marks": 48.4,
+    "same questions without twin": 50.0,
+    "twin itself left alone": 99.2,
+    "twins": 256.0,
+    "marks nothing": 32.8,
+    "six codes": 0.0,
+    "different codes": [
+     130,
+     104
+    ],
+    "commonest code %": [
+     5.7,
+     12.4
+    ]
+   },
+   {
+    "own first code": 36.6,
+    "another task's": 16.2
+   }
+  ],
+  [
+   3000,
+   {
+    "marks right": 51.0,
+    "marks, likeness": 64.0,
+    "two steps right": 31.1,
+    "over the rule's marks": 45.3,
+    "nothing marked": 3.0,
+    "nothing marked, picture kept": 82.6,
+    "twin in: over the rule's marks": 50.8,
+    "same questions without twin": 50.4,
+    "twin itself left alone": 99.6,
+    "twins": 256.0,
+    "marks nothing": 21.9,
+    "six codes": 0.0,
+    "different codes": [
+     137,
+     115
+    ],
+    "commonest code %": [
+     7.5,
+     8.0
+    ]
+   },
+   {
+    "own first code": 51.0,
+    "another task's": 20.9
+   }
+  ]
+ ],
+ "usual 400": {
+  "marks right": 16.2,
+  "marks, likeness": 45.4,
+  "two steps right": 11.0,
+  "over the rule's marks": 27.8,
+  "nothing marked": 1.8,
+  "nothing marked, picture kept": 76.2,
+  "twin in: over the rule's marks": 34.7,
+  "same questions without twin": 33.0,
+  "twin itself left alone": 100.0,
+  "twins": 176.0,
+  "marks nothing": 35.0,
+  "six codes": 0.0,
+  "different codes": [
+   155,
+   145
+  ],
+  "commonest code %": [
+   3.2,
+   4.0
+  ]
+ },
+ "exchange": {
+  "hand-made tasks right": 16.4,
+  "their marks right": 15.5,
+  "which": {
+   "moved, all squares": 6.2,
+   "wrong part": 4.2,
+   "nothing moved": 5.0,
+   "squares": 260,
+   "host and donor right": 4,
+   "moved there": 0.0,
+   "wrong part there": 25.0,
+   "same code, host and wanted": 3.8,
+   "same code, host and wrong": 0.8
+  },
+  "do": {
+   "moved, all squares": 10.4,
+   "wrong part": 0.0,
+   "nothing moved": 0.0,
+   "squares": 260,
+   "host and donor right": 10,
+   "moved there": 100.0,
+   "wrong part there": 0.0,
+   "same code, host and wanted": 40.4,
+   "same code, host and wrong": 0.4
+  }
+ },
+ "names": {
+  "other choice, other deed": {
+   "pairs": 159491,
+   "first": 1.2,
+   "second": 0.2
+  },
+  "other choice, same deed": {
+   "pairs": 12680,
+   "first": 3.8,
+   "second": 39.5
+  },
+  "same choice, other deed": {
+   "pairs": 6649,
+   "first": 3.4,
+   "second": 0.4
+  },
+  "same choice, same deed": {
+   "pairs": 629,
+   "first": 10.3,
+   "second": 51.5
+  }
+ }
+}

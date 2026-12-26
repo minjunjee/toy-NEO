@@ -1,0 +1,133 @@
+pictures 1608 | a code marks nothing on average in 29.5 %
+code  53 read by  26 tasks | best word *|smallest                    69.3% of 722 pictures | nothing 13.4% everything  0.2% | next [('*|smallest', 67), ('cells|*|rare', 66), ('*|no hole', 62)]
+code 173 read by  18 tasks | best word *|with hole                   64.9% of 291 pictures | nothing  7.8% everything  0.1% | next [('cells|*|full lines', 63), ('*|odd shape', 63), ('*|odd shape', 62)]
+code 235 read by  18 tasks | best word cells|*|common                64.7% of 1244 pictures | nothing  5.1% everything  0.4% | next [('*|with hole', 64), ('*|with hole', 58), ('cells|*|full lines', 53)]
+code 169 read by  17 tasks | best word *|no hole                     68.7% of 291 pictures | nothing  1.5% everything  2.6% | next [('*|smallest', 66), ('cells|*|rare', 66), ('*|smallest', 65)]
+code 255 read by  14 tasks | best word *|with hole                   66.7% of 291 pictures | nothing  5.9% everything  0.1% | next [('cells|*|common', 64), ('cells|*|full lines', 61), ('*|odd shape', 59)]
+code 174 read by  13 tasks | best word *|with hole                   66.7% of 291 pictures | nothing  6.1% everything  0.1% | next [('cells|*|common', 61), ('cells|*|full lines', 60), ('*|odd shape', 60)]
+code 250 read by  12 tasks | best word *|smallest                    69.8% of 722 pictures | nothing  4.5% everything  0.6% | next [('cells|*|rare', 68), ('*|smallest', 68), ('*|no hole', 65)]
+code  36 read by  11 tasks | best word *|with hole                   61.2% of 291 pictures | nothing  3.9% everything  1.0% | next [('cells|*|common', 59), ('*|with hole', 56), ('cells|*|full lines', 48)]
+code 221 read by  11 tasks | best word *|smallest                    69.0% of 722 pictures | nothing  1.9% everything  2.2% | next [('cells|*|rare', 68), ('*|smallest', 68), ('*|no hole', 66)]
+code 204 read by  11 tasks | best word *|no hole                     69.4% of 291 pictures | nothing  0.4% everything  5.9% | next [('*|no hole', 62), ('*|smallest', 62), ('cells|*|rare', 61)]
+code 186 read by  10 tasks | best word *|with hole                   51.2% of 291 pictures | nothing  3.1% everything 10.6% | next [('*|with hole', 46), ('cells|*|common', 45), ('*|size over 1', 38)]
+code  86 read by   8 tasks | best word *|smallest                    62.5% of 722 pictures | nothing 39.3% everything  0.0% | next [('*|smallest', 61), ('cells|*|rare', 56), ('*|no hole', 55)]
+code 176 read by   8 tasks | best word *|no hole                     69.4% of 291 pictures | nothing  1.2% everything  2.6% | next [('*|smallest', 65), ('cells|*|rare', 65), ('*|smallest', 63)]
+code  64 read by   8 tasks | best word cells|*|full lines            49.1% of 161 pictures | nothing 53.0% everything  0.0% | next [('*|odd shape', 29), ('*|odd colour', 28), ('*|odd shape', 28)]
+code 151 read by   7 tasks | best word *|with hole                   58.4% of 291 pictures | nothing  3.1% everything  3.4% | next [('cells|*|common', 56), ('*|with hole', 54), ('cells|*|full lines', 43)]
+code 188 read by   7 tasks | best word *|no hole                     69.1% of 291 pictures | nothing  1.1% everything  4.4% | next [('*|smallest', 64), ('cells|*|rare', 63), ('*|no hole', 62)]
+code  41 read by   6 tasks | best word cells|*|common                63.4% of 1244 pictures | nothing  3.7% everything  0.3% | next [('*|with hole', 63), ('*|with hole', 56), ('cells|*|full lines', 51)]
+code 116 read by   6 tasks | best word *|with hole                   64.9% of 291 pictures | nothing  6.5% everything  0.1% | next [('*|odd shape', 63), ('*|odd shape', 60), ('cells|*|common', 58)]
+code 254 read by   6 tasks | best word *|with hole                   65.6% of 291 pictures | nothing 10.8% everything  0.3% | next [('cells|*|common', 65), ('cells|*|full lines', 61), ('*|with hole', 58)]
+code 224 read by   6 tasks | best word *|odd shape                   59.4% of 313 pictures | nothing 22.6% everything  0.0% | next [('*|odd shape', 58), ('*|with hole', 55), ('*|largest', 51)]
+code 144 read by   5 tasks | best word *|with hole                   62.9% of 291 pictures | nothing  5.9% everything  0.0% | next [('cells|*|common', 62), ('*|with hole', 56), ('*|odd shape', 55)]
+code 190 read by   5 tasks | best word cells|*|full lines            64.0% of 161 pictures | nothing 20.1% everything  0.1% | next [('*|odd shape', 63), ('*|odd shape', 58), ('*|with hole', 50)]
+code 100 read by   5 tasks | best word *|odd shape                   64.2% of 313 pictures | nothing 16.2% everything  0.0% | next [('cells|*|full lines', 60), ('*|odd shape', 59), ('*|with hole', 52)]
+code 112 read by   5 tasks | best word cells|*|common                65.4% of 1244 pictures | nothing  4.3% everything  0.1% | next [('*|with hole', 63), ('*|with hole', 56), ('*|largest', 52)]
+code  94 read by   4 tasks | best word *|no hole                     69.8% of 291 pictures | nothing  0.7% everything  3.7% | next [('*|no hole', 63), ('*|smallest', 62), ('cells|*|rare', 62)]
+code  91 read by   4 tasks | best word *|no hole                     69.1% of 291 pictures | nothing  3.4% everything  0.6% | next [('*|smallest', 68), ('cells|*|rare', 68), ('*|smallest', 66)]
+code  97 read by   4 tasks | best word *|smallest                    25.1% of 722 pictures | nothing 66.0% everything  0.0% | next [('*|smallest', 25), ('cells|*|rare', 20), ('*|smallest', 17)]
+code  47 read by   4 tasks | best word *|no hole                     69.1% of 291 pictures | nothing  3.5% everything  1.1% | next [('*|smallest', 63), ('cells|*|rare', 63), ('*|no hole', 62)]
+code 149 read by   4 tasks | best word *|smallest                    29.4% of 722 pictures | nothing 73.9% everything  0.0% | next [('*|smallest', 29), ('*|no hole', 29), ('*|no hole', 26)]
+code 152 read by   4 tasks | best word *|no hole                     68.0% of 291 pictures | nothing  0.2% everything  8.8% | next [('*|no hole', 61), ('*|smallest', 58), ('*|smallest', 56)]
+code 170 read by   4 tasks | best word *|with hole                   50.9% of 291 pictures | nothing  1.3% everything 10.4% | next [('cells|*|common', 47), ('*|with hole', 47), ('*|size over 1', 37)]
+code 181 read by   4 tasks | best word *|odd colour                   8.4% of 299 pictures | nothing 92.7% everything  0.0% | next [('*|odd colour', 8), ('cells|*|full lines', 7), ('cells|*|rare', 3)]
+code 114 read by   3 tasks | best word *|with hole                   47.1% of 291 pictures | nothing  0.7% everything 23.4% | next [('*|with hole', 41), ('cells|*|common', 40), ('*|size over 1', 34)]
+code 119 read by   3 tasks | best word *|with hole                   63.9% of 291 pictures | nothing  5.7% everything  0.1% | next [('cells|*|common', 62), ('*|odd shape', 57), ('*|with hole', 56)]
+code  73 read by   3 tasks | best word *|no hole                     19.6% of 291 pictures | nothing 84.6% everything  0.0% | next [('*|no hole', 18), ('*|odd colour', 17), ('*|odd colour', 15)]
+code  82 read by   3 tasks | best word *|smallest                    70.4% of 722 pictures | nothing 21.5% everything  0.0% | next [('*|smallest', 69), ('cells|*|rare', 65), ('*|no hole', 62)]
+code  23 read by   3 tasks | best word *|no hole                     47.1% of 291 pictures | nothing  5.3% everything  2.3% | next [('*|smallest', 46), ('*|smallest', 45), ('cells|*|rare', 44)]
+code 147 read by   3 tasks | best word *|odd shape                   65.5% of 313 pictures | nothing 18.8% everything  0.0% | next [('*|odd shape', 60), ('cells|*|full lines', 52), ('*|with hole', 49)]
+code 191 read by   3 tasks | best word *|with hole                   59.1% of 291 pictures | nothing  3.4% everything  2.5% | next [('cells|*|common', 55), ('*|with hole', 53), ('cells|*|full lines', 47)]
+code 209 read by   3 tasks | best word *|no hole                     69.8% of 291 pictures | nothing  0.4% everything  4.8% | next [('*|no hole', 63), ('*|smallest', 62), ('cells|*|rare', 61)]
+code 195 read by   3 tasks | best word *|odd colour                   6.4% of 299 pictures | nothing 95.3% everything  0.0% | next [('*|odd colour', 6), ('cells|*|full lines', 4), ('cells|*|rare', 2)]
+code 146 read by   3 tasks | best word *|odd shape                   29.1% of 313 pictures | nothing 46.5% everything  0.0% | next [('*|odd shape', 29), ('*|odd colour', 15), ('*|odd colour', 15)]
+code 136 read by   3 tasks | best word *|no hole                     11.3% of 291 pictures | nothing 89.5% everything  0.0% | next [('*|odd colour', 10), ('*|odd colour', 10), ('*|no hole', 10)]
+code 175 read by   3 tasks | best word *|no hole                     69.8% of 291 pictures | nothing  0.2% everything  7.1% | next [('*|no hole', 62), ('*|smallest', 59), ('cells|*|rare', 58)]
+code 104 read by   3 tasks | best word *|smallest                    51.1% of 722 pictures | nothing 60.2% everything  0.0% | next [('*|smallest', 51), ('*|no hole', 50), ('*|no hole', 44)]
+code  44 read by   3 tasks | best word cells|*|full lines            50.3% of 161 pictures | nothing 87.9% everything  0.0% | next [('*|odd colour', 20), ('*|odd colour', 20), ('*|with hole', 13)]
+code  81 read by   3 tasks | best word *|smallest                    67.7% of 722 pictures | nothing 10.7% everything  0.0% | next [('*|smallest', 66), ('cells|*|rare', 64), ('*|no hole', 64)]
+code 142 read by   2 tasks | best word *|odd shape                   65.4% of 260 pictures | nothing  9.4% everything  0.0% | next [('*|odd shape', 64), ('*|with hole', 62), ('*|largest', 57)]
+code 182 read by   2 tasks | best word *|smallest                    65.4% of 722 pictures | nothing 42.5% everything  0.0% | next [('*|smallest', 63), ('*|no hole', 55), ('cells|*|rare', 55)]
+code 160 read by   2 tasks | best word *|no hole                     66.7% of 291 pictures | nothing  0.2% everything  7.0% | next [('*|no hole', 60), ('*|smallest', 58), ('cells|*|rare', 56)]
+code 165 read by   2 tasks | best word *|no hole                     13.1% of 291 pictures | nothing 89.8% everything  0.0% | next [('*|odd colour', 13), ('*|odd colour', 12), ('*|no hole', 12)]
+code 180 read by   2 tasks | best word *|smallest                    59.7% of 722 pictures | nothing 48.8% everything  0.0% | next [('*|smallest', 58), ('*|no hole', 54), ('cells|*|rare', 52)]
+code  71 read by   2 tasks | best word *|with hole                   50.9% of 291 pictures | nothing  1.0% everything 11.4% | next [('cells|*|common', 49), ('*|with hole', 46), ('*|not full box', 35)]
+code  84 read by   2 tasks | best word *|no hole                     69.4% of 291 pictures | nothing  2.5% everything  1.6% | next [('cells|*|rare', 65), ('*|smallest', 65), ('*|no hole', 63)]
+code  19 read by   2 tasks | best word *|with hole                   60.5% of 291 pictures | nothing  8.7% everything  0.0% | next [('cells|*|common', 57), ('*|odd shape', 56), ('*|with hole', 54)]
+code  12 read by   2 tasks | best word *|no hole                      2.1% of 192 pictures | nothing 96.4% everything  0.0% | next [('*|no hole', 2), ('*|no hole', 1), ('*|smallest', 1)]
+code  45 read by   2 tasks | best word *|smallest                    69.0% of 722 pictures | nothing 22.0% everything  0.0% | next [('*|smallest', 68), ('cells|*|rare', 63), ('*|no hole', 61)]
+code  48 read by   2 tasks | best word *|with hole                   63.9% of 291 pictures | nothing  4.8% everything  0.1% | next [('cells|*|common', 64), ('*|with hole', 58), ('*|odd shape', 53)]
+code  95 read by   2 tasks | best word cells|*|full lines            37.3% of 161 pictures | nothing 57.3% everything  0.0% | next [('*|odd shape', 27), ('*|odd shape', 27), ('*|odd colour', 25)]
+code  99 read by   2 tasks | best word *|no hole                     33.7% of 291 pictures | nothing 77.6% everything  0.0% | next [('*|no hole', 30), ('*|smallest', 27), ('*|smallest', 27)]
+codes that are read and mark one word's cells on half of the pictures or more: {'*|no hole': [0, 27, 47, 84, 91, 94, 145, 152, 160, 169, 175, 176, 188, 204, 208, 209, 217], '*|smallest': [13, 33, 45, 53, 81, 82, 86, 104, 117, 162, 180, 182, 218, 221, 250], '*|with hole': [19, 36, 48, 50, 71, 116, 119, 124, 132, 144, 151, 155, 164, 170, 171, 173, 174, 186, 191, 203, 212, 216, 254, 255], 'cells|*|common': [41, 72, 112, 235], 'cells|*|full lines': [44, 190], '*|odd shape': [100, 142, 147, 158, 207, 224, 226, 236]}
+best code for every word:
+  o4|*|smallest                pictures  722  best code  70.5%
+  o4|*|no hole                 pictures  291  best code  69.8%
+  o8|*|smallest                pictures  767  best code  68.7%
+  cells|*|rare                 pictures 1091  best code  68.5%
+  o4|*|odd shape               pictures  313  best code  68.1%
+  o8|*|odd shape               pictures  260  best code  66.9%
+  o4|*|with hole               pictures  291  best code  66.7%
+  cells|*|common               pictures 1244  best code  65.4%
+  cells|*|full lines           pictures  161  best code  64.0%
+  o8|*|no hole                 pictures  351  best code  63.2%
+  o8|*|with hole               pictures  351  best code  59.0%
+  o4|*|largest                 pictures 1222  best code  57.8%
+  o8|*|largest                 pictures 1237  best code  55.8%
+  o4|*|all but largest         pictures 1385  best code  52.9%
+  o8|*|all but largest         pictures 1398  best code  52.2%
+  m8|*|smallest                pictures  586  best code  49.1%
+  o4|*|size 1                  pictures  849  best code  49.0%
+  o8|*|size 1                  pictures  810  best code  46.3%
+  o4|*|size over 1             pictures  849  best code  45.3%
+  o4|*|full box                pictures  864  best code  45.0%
+  o4|*|not full box            pictures  864  best code  44.2%
+  o8|*|size over 1             pictures  810  best code  43.0%
+  o8|*|odd colour              pictures  299  best code  41.5%
+  o4|*|odd colour              pictures  308  best code  40.9%
+  o8|*|full box                pictures  942  best code  40.2%
+  m8|*|size 1                  pictures  511  best code  39.7%
+  o8|*|not full box            pictures  942  best code  39.7%
+  o8|*|bottom                  pictures 1095  best code  36.7%
+  m8|*|size over 1             pictures  511  best code  36.4%
+  o8|*|rightmost               pictures 1115  best code  35.5%
+  o4|*|bottom                  pictures 1098  best code  35.2%
+  o4|*|rightmost               pictures 1110  best code  35.1%
+  o8|*|top                     pictures 1072  best code  34.9%
+  m8|*|odd shape               pictures  141  best code  34.8%
+  o4|*|top                     pictures 1073  best code  34.1%
+  m8|*|all but largest         pictures  959  best code  33.8%
+  o8|*|leftmost                pictures 1132  best code  33.6%
+  m8|*|largest                 pictures  880  best code  33.2%
+  o4|*|leftmost                pictures 1137  best code  32.5%
+  o4|*|commonest shape         pictures  644  best code  30.0%
+  cells|*|=1                   pictures  718  best code  28.4%
+  cells|*|solid 2x2            pictures  913  best code  28.4%
+  cells|*|not solid 2x2        pictures  913  best code  27.7%
+  cells|*|=3                   pictures  622  best code  27.0%
+  cells|*|=5                   pictures  469  best code  26.0%
+  cells|*|=4                   pictures  642  best code  26.0%
+  o8|*|commonest shape         pictures  630  best code  24.9%
+  cells|*|=2                   pictures  518  best code  22.2%
+  m8|*|no hole                 pictures  192  best code  21.9%
+  m8|*|full box                pictures  598  best code  21.1%
+  m8|*|not full box            pictures  598  best code  20.9%
+  m8|*|rightmost               pictures  829  best code  20.9%
+  m8|*|top                     pictures  816  best code  20.0%
+  m8|*|bottom                  pictures  815  best code  19.6%
+  cells|*|=6                   pictures  413  best code  19.6%
+  m8|*|off rim                 pictures  696  best code  19.3%
+  m8|*|leftmost                pictures  866  best code  18.8%
+  o8|*|off rim                 pictures 1021  best code  18.3%
+  o4|*|off rim                 pictures 1070  best code  17.9%
+  m8|*|at rim                  pictures  696  best code  17.8%
+  m8|*|with hole               pictures  192  best code  17.2%
+  cells|*|=7                   pictures  374  best code  16.6%
+  cells|*|=9                   pictures  381  best code  16.3%
+  o8|*|at rim                  pictures 1021  best code  16.3%
+  o4|*|at rim                  pictures 1070  best code  15.8%
+  cells|*|=8                   pictures  328  best code  14.3%
+  m8|*|commonest shape         pictures  391  best code  13.6%
+  m8|*|most colours            pictures  367  best code   8.7%
+  cells|*|rim                  pictures 1580  best code   2.9%
+  cells|*|corners              pictures 1590  best code   0.3%

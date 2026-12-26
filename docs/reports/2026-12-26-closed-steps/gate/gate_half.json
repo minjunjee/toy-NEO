@@ -1,0 +1,163 @@
+{
+ "arm": "half",
+ "updates": 3000,
+ "log": [
+  [
+   1416,
+   {
+    "marks right": 44.8,
+    "marks, likeness": 55.6,
+    "two steps right": 24.1,
+    "over the rule's marks": 45.8,
+    "nothing marked": 4.7,
+    "nothing marked, picture kept": 72.9,
+    "twin in: over the rule's marks": 50.4,
+    "same questions without twin": 50.8,
+    "twin itself left alone": 100.0,
+    "twins": 256.0,
+    "marks nothing": 30.3,
+    "six codes": 0.0,
+    "different codes": [
+     86,
+     132
+    ],
+    "commonest code %": [
+     6.5,
+     5.7
+    ]
+   },
+   {
+    "own first code": 44.8,
+    "another task's": 19.7
+   }
+  ],
+  [
+   2873,
+   {
+    "marks right": 60.2,
+    "marks, likeness": 70.1,
+    "two steps right": 32.3,
+    "over the rule's marks": 49.0,
+    "nothing marked": 3.5,
+    "nothing marked, picture kept": 80.3,
+    "twin in: over the rule's marks": 52.3,
+    "same questions without twin": 52.7,
+    "twin itself left alone": 100.0,
+    "twins": 256.0,
+    "marks nothing": 17.2,
+    "six codes": 0.0,
+    "different codes": [
+     105,
+     138
+    ],
+    "commonest code %": [
+     6.2,
+     5.2
+    ]
+   },
+   {
+    "own first code": 60.2,
+    "another task's": 25.5
+   }
+  ],
+  [
+   3000,
+   {
+    "marks right": 58.7,
+    "marks, likeness": 69.8,
+    "two steps right": 31.6,
+    "over the rule's marks": 48.3,
+    "nothing marked": 4.7,
+    "nothing marked, picture kept": 79.1,
+    "twin in: over the rule's marks": 51.2,
+    "same questions without twin": 52.0,
+    "twin itself left alone": 100.0,
+    "twins": 256.0,
+    "marks nothing": 17.7,
+    "six codes": 0.0,
+    "different codes": [
+     106,
+     135
+    ],
+    "commonest code %": [
+     6.2,
+     5.2
+    ]
+   },
+   {
+    "own first code": 58.7,
+    "another task's": 24.6
+   }
+  ]
+ ],
+ "usual 400": {
+  "marks right": 18.8,
+  "marks, likeness": 50.4,
+  "two steps right": 12.2,
+  "over the rule's marks": 31.8,
+  "nothing marked": 1.8,
+  "nothing marked, picture kept": 74.8,
+  "twin in: over the rule's marks": 35.8,
+  "same questions without twin": 36.4,
+  "twin itself left alone": 100.0,
+  "twins": 176.0,
+  "marks nothing": 28.5,
+  "six codes": 0.0,
+  "different codes": [
+   138,
+   145
+  ],
+  "commonest code %": [
+   3.8,
+   4.2
+  ]
+ },
+ "exchange": {
+  "hand-made tasks right": 15.0,
+  "their marks right": 16.9,
+  "which": {
+   "moved, all squares": 7.7,
+   "wrong part": 3.1,
+   "nothing moved": 2.7,
+   "squares": 260,
+   "host and donor right": 3,
+   "moved there": 0.0,
+   "wrong part there": 0.0,
+   "same code, host and wanted": 1.9,
+   "same code, host and wrong": 0.8
+  },
+  "do": {
+   "moved, all squares": 12.3,
+   "wrong part": 0.0,
+   "nothing moved": 0.0,
+   "squares": 260,
+   "host and donor right": 7,
+   "moved there": 100.0,
+   "wrong part there": 0.0,
+   "same code, host and wanted": 33.8,
+   "same code, host and wrong": 0.4
+  }
+ },
+ "names": {
+  "other choice, other deed": {
+   "pairs": 159491,
+   "first": 1.1,
+   "second": 0.2
+  },
+  "other choice, same deed": {
+   "pairs": 12680,
+   "first": 1.1,
+   "second": 37.4
+  },
+  "same choice, other deed": {
+   "pairs": 6649,
+   "first": 2.5,
+   "second": 0.3
+  },
+  "same choice, same deed": {
+   "pairs": 629,
+   "first": 3.8,
+   "second": 47.7
+  }
+ }
+}

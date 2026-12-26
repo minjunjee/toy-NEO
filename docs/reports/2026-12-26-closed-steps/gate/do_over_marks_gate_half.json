@@ -1,0 +1,60 @@
+{
+ "do": {
+  "right with the code of: want": 54.2,
+  "right with the code of: donor": 52.7,
+  "right with the code of: wrong": 0.8,
+  "right with the code of: host": 1.2,
+  "squares": 260,
+  "where the wanted task's own code is right": 141,
+  "donor there": 93.6,
+  "wrong there": 1.4,
+  "the very same code: donor, wrong": [
+   33.8,
+   0.4
+  ],
+  "by deed (squares, own, donor, wrong, same code)": {
+   "erase": [
+    81,
+    93.8,
+    93.8,
+    1.2,
+    29.6
+   ],
+   "paint/ray:h:until": [
+    50,
+    0.0,
+    0.0,
+    0.0,
+    32.0
+   ],
+   "paint/ray:v:until": [
+    48,
+    0.0,
+    0.0,
+    0.0,
+    45.8
+   ],
+   "paint/self": [
+    81,
+    80.2,
+    75.3,
+    1.2,
+    32.1
+   ]
+  }
+ },
+ "which": {
+  "right with the code of: want": 12.3,
+  "right with the code of: donor": 4.2,
+  "right with the code of: wrong": 2.3,
+  "right with the code of: host": 2.7,
+  "squares": 260,
+  "where the wanted task's own code is right": 32,
+  "donor there": 25.0,
+  "wrong there": 15.6,
+  "the very same code: donor, wrong": [
+   1.9,
+   0.8
+  ]
+ }
+}

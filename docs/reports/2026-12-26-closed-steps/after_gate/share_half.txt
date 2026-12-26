@@ -1,0 +1,13 @@
+own code, asked right, by what can name the choice:
+  colour and other   136 tasks  own  74.3  best of all codes on shown  80.9
+  colour only         43 tasks  own  11.6  best of all codes on shown  11.6
+  other only         223 tasks  own  58.3  best of all codes on shown  57.8
+another task's OTHER code, nothing in common: right 13.9% of 116350
+another task's OTHER code, share a word that is no colour: right 49.2% of 36774
+another task's OTHER code, share only a colour: right 17.9% of 4972
+same code at all: {}
+the same code, nothing in common: 0.6% of 58544
+the same code, share a word that is no colour: 6.0% of 19553
+the same code, share only a colour: 0.7% of 2504
+greedy cover, tasks right on all four pictures: [(72, 83), (91, 81), (226, 17), (133, 7), (33, 5), (27, 4), (114, 3), (105, 2), (112, 2), (221, 2), (3, 1), (14, 1), (66, 1), (71, 1), (86, 1), (96, 1), (116, 1), (117, 1), (128, 1), (166, 1)] covered 216 of 402 | any code 220 | own code 182
+107 codes read; behaviours that differ on 5% of the tasks or more: 20
