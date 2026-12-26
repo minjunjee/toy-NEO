@@ -1,0 +1,37 @@
+{
+ "run": "neo_on_arc_rearc_bank_all6_known_arc_s42",
+ "tasks": 380,
+ "grids a task": 8,
+ "reads itself": {
+  "right": 71.2,
+  "ci": [
+   67.3,
+   74.6
+  ],
+  "n": 3040,
+  "tasks": 380
+ },
+ "old programs": {
+  "right": 66.9,
+  "ci": [
+   63.3,
+   70.5
+  ],
+  "n": 3040,
+  "tasks": 380
+ },
+ "practised": {
+  "right": 87.4,
+  "ci": [
+   84.4,
+   90.4
+  ],
+  "n": 1412,
+  "tasks": 353,
+  "operations": 353
+ },
+ "same codes of 6": 6.0,
+ "codes turned by": 0.0,
+ "seconds": 24,
+ "GiB": 5.4
+}
