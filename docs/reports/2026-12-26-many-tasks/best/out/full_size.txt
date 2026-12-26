@@ -1,0 +1,14 @@
+16:00:58 lock taken, 97250 MiB free
+pool: the one of 26 December, 01:28 KST, by its sha256
+specification, theirs -> ours: run_name 'neo-on-arc-rearc-bank-all6-s42-d384-e330' -> 'neo-on-arc-rearc-bank-all6-many-s42-d384-e330'
+switches: those of the finished run, and MDLARC_NEO_MORE=4000 MDLARC_NEO_MORE_FROM=/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/pool MDLARC_NEO_MORE_IDS=/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/pool/many.txt MDLARC_NEO_MORE_TOKENS=60000 MDLARC_NEO_MORE_WEIGHT=0.6
+an epoch: the batches, practised questions and updates of the finished run, and 4000 further questions about 100149 tasks (72680 tasks kept out); a task comes 13.2 times in 330 epochs
+neo_on_arc_rearc_bank_all6_many_s42 (4000 further questions an epoch at weight 0.6, 330 epochs, seed 42) on GPU 2, log /data/minjun_dev/toy-NEO/many_best_test/full/runs/neo_on_arc_rearc_bank_all6_many_s42.log
+reserved 40 GiB for this training: 40.0 GiB in its allocator
+neo_on_arc_rearc_bank_all6_many_s42: the training itself is pid 744431, started by pid 742613 (kept in /data/minjun_dev/toy-NEO/many_best_test/full/runs/neo_on_arc_rearc_bank_all6_many_s42.pids). To stop it: ps -o pid,args -p 744431, and if that is this run, kill 744431; pid 742613 then ends by itself
+16:02:23 started, training pid 744431, launcher's 742613
+ 744431 /data/minjun_dev/toy-NEO/arc/external/venv_mdl211/bin/python -u /data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/la
+16:06:49 stopped
+reserved 40 GiB for this training: 40.0 GiB in its allocator
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/data/minjun_dev/toy-NEO/arc/external/venv_mdl211/bin/python', '-u', '/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/launch_run.py', '--config', '/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_a

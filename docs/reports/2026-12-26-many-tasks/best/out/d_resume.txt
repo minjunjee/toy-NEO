@@ -1,0 +1,10 @@
+epoch=4 lr=4.00e-07 loss=2.0139 mtp_loss=2.9297 total_loss=9.2397 color_accuracy=49.13% special_token_accuracy=3.61% exact_output_accuracy=0.00%
+bank epoch=4 questions=96 tokens=12759 loss=1.9298 pairs=171/436 evenly=104_with_theirs right_by_kind=0/2,0/3,0/9,0/2,0/4,0/4,0/1,0/7,0/5,0/4,0/4,0/2,0/7,0/1,0/3,0/4,0/2,0/2,0/4,0/5,0/3,0/3,0/1,0/3,0/3,0/4,0/4
+codebook epoch=4 loss=0.03722 used=196/512 evenly=92 evenly_by_step=22/14/15/18/17/25 shared=39/196 nearest=0.454 moved=0 told=0.31/0.35/0.30/0.32/0.30 agree=0.19/0.21/0.19/0.16/0.19/0.15
+more epoch=4 asked=24 right=0.00% color_accuracy=74.30% loss=1.3842 mtp_loss=2.8215 total_loss=2.6860 weight=0.6 tasks_this_epoch=24 tasks_so_far=96/100149 round=1 parts=6
+codebook_more epoch=4 loss=0.03694 used=132/512 evenly=93 evenly_by_step=15/13/16/26/19/19 shared=13/132 nearest=0.458 told=0.46/0.47/0.27/0.28/0.42 agree=0.46/0.52/0.46/0.28/0.38/0.40
+72 batches and parts, all different, the same in the run that was stopped after epoch 2; log lines equal: 20 of 20; weights at the end differ by at most 0.0; checkpoint: {'questions': 24, 'tasks': 100149, 'pool': 'a0a28ca47c2b74f0', 'weight': 0.6, 'form': 'more-tasks-v1'}, {'a batch': 8, 'weight': 0.5, 'form': 'bank-practice-v3'}
+refused: other_weight
+refused: other_pool
+refused: without
+ALL PASSED

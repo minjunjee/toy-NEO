@@ -1,0 +1,18 @@
+Bank: 8 questions about one operation, on 14044 grids, are added to every training batch, a token of theirs weighs 0.5 (bank_practice.py).
+Scale augmentation: up to 12 block-upscale specs per sequence (identity included), anisotropic=True; regular ARC tasks only (ReARC/NVARC unscaled).
+Depth loop: layers [1, 3) x 6; 4 physical blocks, 14 logical applications / independent KV caches.
+Loop extensions: loop_dense_mixing=False, loop_iteration_embedding=False, loop_gate=none, loop_gate_init=1.0, loop_ffn=all, loop_iteration_norms=False, loop_streams=0, loop_stream_gate=dynamic
+Further questions: 100 an epoch about 1000 tasks of /data/minjun_dev/toy-NEO/arc/barc/packed/few.txt, 12.5 beside every one of the 8 updates in parts of at most 6000 tokens, weight 0.6, pool 9edcb34a3fb8f802 (more_tasks.py).
+epoch=2 step=8 lr=0.00e+00 loss=3.2689 mtp_loss=3.4237 total_loss=8.6662
+epoch=2 lr=0.00e+00 loss=3.2689 mtp_loss=3.4237 total_loss=8.6662 color_accuracy=8.64% special_token_accuracy=3.52% exact_output_accuracy=0.00%
+bank epoch=2 questions=256 tokens=25555 loss=3.4906 pairs=487/1176 evenly=225_with_theirs right_by_kind=0/12,0/9,0/14,0/12,0/11,0/5,0/9,0/14,0/7,0/10,0/8,0/6,0/5,0/13,0/12,0/6,0/8,0/8,0/9,0/11,0/6,0/10,0/5,0/8,0/16,0/12,0/10
+codebook epoch=2 loss=0.03826 used=390/512 evenly=222 evenly_by_step=55/55/57/57/53/41 shared=179/390 nearest=0.489 moved=0 told=0.33/0.34/0.35/0.33/0.44 agree=0.18/0.17/0.18/0.18/0.18/0.20
+more epoch=2 asked=100 right=0.00% color_accuracy=13.38% loss=3.1161 mtp_loss=3.5334 total_loss=4.6760 weight=0.6 tasks_this_epoch=100 tasks_so_far=200/1000 round=1 parts=25 waited=0.1s
+codebook_more epoch=2 loss=0.03842 used=286/512 evenly=166 evenly_by_step=34/41/35/39/32/31 shared=82/286 nearest=0.477 told=0.47/0.49/0.44/0.41/0.49 agree=0.58/0.43/0.51/0.51/0.49/0.49
+
+update 1: 3 parts of [4970, 5202, 5066] tokens; their gradient differs from that of all in one batch by 3.0e-04
+update 2: 4 parts of [4283, 4047, 4421, 4456] tokens; their gradient differs from that of all in one batch by 2.4e-04
+8 updates of 4 batches; mean loss of the ordinary 4.8305 (22327 answer tokens), the practised 7.6714 (25555), the further ones 4.6760 (16121)
+log: total_loss 8.6662 against 8.6662 by hand (ordinary + 0.5 practised); more total_loss 4.676 against 4.6760
+largest relative difference of a parameter's gradient from ordinary + 0.5 practised + 0.6 further: 2.1e-06 (the codebook reckons in single precision); the three largest [('blocks.2.token_input_skip_scale', 2.1134294495134743e-06), ('blocks.1.hidden_state_scale', 1.7755112206977654e-06), ('blocks.3.hidden_state_scale', 6.510912850627009e-07)] of 60 | without the codebook's own 2.1134294495134743e-06
+ALL PASSED

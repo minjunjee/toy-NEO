@@ -1,0 +1,15 @@
+Bank: 8 questions about one operation, on 14044 grids, are added to every training batch, a token of theirs weighs 0.5 (bank_practice.py).
+Scale augmentation: up to 12 block-upscale specs per sequence (identity included), anisotropic=True; regular ARC tasks only (ReARC/NVARC unscaled).
+Depth loop: layers [2, 6) x 6; 8 physical blocks, 28 logical applications / independent KV caches.
+Loop extensions: loop_dense_mixing=False, loop_iteration_embedding=False, loop_gate=none, loop_gate_init=1.0, loop_ffn=all, loop_iteration_norms=False, loop_streams=0, loop_stream_gate=dynamic
+30 (65283,) 71121
+60 (65283,) 71121
+90 (65283,) 71121
+120 (65283,) 71121
+150 (65283,) 71121
+180 (65283,) 71121
+210 (65283,) 71121
+240 (65283,) 71121
+270 (65283,) 71121
+300 (65962,) 71121
+330 epochs, 158400 batches: most ordinary tokens (65962, 4469, 284, 28), most practised (46023, 8541, 233, 284), largest together 71121 (65283, 5838, 1, 168); the bound: 74503

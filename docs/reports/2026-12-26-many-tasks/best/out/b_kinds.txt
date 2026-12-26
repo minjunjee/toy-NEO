@@ -1,0 +1,5 @@
+epoch 1: ordinary questions the same 7680 of 7680, practised 3840 of 3840
+epoch 2: ordinary questions the same 7680 of 7680, practised 3840 of 3840
+epoch 50: ordinary questions the same 7680 of 7680, practised 3557 of 3840
+epoch 165: ordinary questions the same 7680 of 7680, practised 3169 of 3840
+epoch 290: ordinary questions the same 7680 of 7680, practised 1508 of 3840

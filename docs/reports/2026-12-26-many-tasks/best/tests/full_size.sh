@@ -1,0 +1,9 @@
+#!/bin/bash
+# full_size.sh     card 2 alone, under its lock, when 70 GiB are free: the launcher with nothing changed but the folders and what it holds from the start (40 GiB, so that the log shows the real peak above it), stopped by its literal pid 6 minutes after the start at the latest. out/full_size.log has the time before every line.
+B=$(cd "$(dirname "$0")/.." && pwd); T=/data/minjun_dev/toy-NEO/many_best_test/full; N=neo_on_arc_rearc_bank_all6_many_s42; exec 9> $B/../closed_steps/build/gpu2.lock; flock 9
+say() { TZ=Asia/Seoul date "+%H:%M:%S $*"; }; G=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9; FREE=$(nvidia-smi --id=$G --query-gpu=memory.free --format=csv,noheader,nounits); say "lock taken, $FREE MiB free"; [ $FREE -ge 71680 ] || { say "less than 70 GiB free"; exit 1; }
+mkdir -p $T/work $T/runs $T/numba; export MDL_WORK=$T/work MDL_RUNS=$T/runs NEED=70 HOLD=40 NUMBA_CACHE_DIR=$T/numba OMP_NUM_THREADS=8; END=$(($(date +%s) + 350)); L=$T/runs/$N.log
+( until [ -f $L ]; do sleep 0.1; done; exec tail -n +1 -F $L 2> /dev/null ) | while IFS= read -r l; do printf '%s %s\n' "$(date +%s.%N | cut -c1-14)" "$l"; done > $B/out/full_size.log & W=$!
+timeout 340 nice -n 10 $B/mdlarc_neo_many_best_run.sh $N 2; read BACK P < $T/runs/$N.pids; say "started, training pid $P, launcher's $BACK"
+while [ $(date +%s) -lt $END ] && kill -0 $P 2> /dev/null; do nvidia-smi --id=$G --query-compute-apps=pid,used_memory --format=csv,noheader | tr '\n' ' ' >> $B/out/full_memory.txt; date +%s >> $B/out/full_memory.txt; sleep 5; grep -q "^epoch_stats epoch=2 " $L && break; done
+ps -o pid,args -p $P | tail -1 | cut -c1-160; kill $P; while kill -0 $BACK 2> /dev/null; do sleep 1; done; say "stopped"; sleep 3; for c in $(pgrep -P $W) $W; do kill $c 2> /dev/null; done; grep "^reserved\|^epoch=[0-9]* lr\|^more\|^bank\|^epoch_stats\|Error" $L | cut -c1-300

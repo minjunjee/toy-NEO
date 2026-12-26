@@ -1,0 +1,14 @@
+Bank: 8 questions about one operation, on 14044 grids, are added to every training batch, a token of theirs weighs 0.5 (bank_practice.py).
+Scale augmentation: up to 12 block-upscale specs per sequence (identity included), anisotropic=True; regular ARC tasks only (ReARC/NVARC unscaled).
+Depth loop: layers [1, 3) x 6; 4 physical blocks, 14 logical applications / independent KV caches.
+Loop extensions: loop_dense_mixing=False, loop_iteration_embedding=False, loop_gate=none, loop_gate_init=1.0, loop_ffn=all, loop_iteration_norms=False, loop_streams=0, loop_stream_gate=dynamic
+epoch=1 step=8 lr=5.00e-02 loss=2.4515 mtp_loss=3.5024 total_loss=7.5676
+epoch=1 lr=5.00e-02 loss=2.4515 mtp_loss=3.5024 total_loss=7.5676 color_accuracy=27.67% special_token_accuracy=5.62% exact_output_accuracy=0.00%
+bank epoch=1 questions=256 tokens=28030 loss=2.5182 pairs=501/1218 evenly=348_with_theirs right_by_kind=0/10,0/7,0/7,0/11,0/11,0/10,0/9,0/6,0/11,0/11,0/9,0/14,0/8,0/11,0/12,0/10,0/14,0/6,0/7,0/9,0/9,0/6,0/3,0/11,0/10,0/14,0/10
+codebook epoch=1 loss=0.03192 used=496/512 evenly=334 evenly_by_step=74/62/80/81/78/84 shared=258/496 nearest=0.529 moved=131 told=0.37/0.25/0.28/0.27/0.28 agree=0.17/0.18/0.17/0.15/0.15/0.15
+epoch=2 step=8 lr=5.00e-06 loss=1.5575 mtp_loss=3.0425 total_loss=5.3932
+epoch=2 lr=5.00e-06 loss=1.5575 mtp_loss=3.0425 total_loss=5.3932 color_accuracy=70.59% special_token_accuracy=0.60% exact_output_accuracy=0.00%
+bank epoch=2 questions=256 tokens=25453 loss=1.7261 pairs=486/1175 evenly=277_with_theirs right_by_kind=0/12,0/9,0/14,0/12,0/11,0/5,0/9,0/14,0/7,0/10,0/8,0/6,0/5,0/13,0/12,0/6,0/8,0/8,0/9,0/11,0/6,0/10,0/5,0/8,0/16,0/12,0/10
+codebook epoch=2 loss=0.02634 used=457/512 evenly=274 evenly_by_step=53/47/51/55/54/55 shared=143/457 nearest=0.666 moved=174 told=0.39/0.33/0.31/0.33/0.36 agree=0.18/0.20/0.17/0.18/0.17/0.21
+
+batches [32, 32] forward passes 64 updates 16

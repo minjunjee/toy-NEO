@@ -1,0 +1,24 @@
+ok     seed 42: pool: the one of 26 December, 01:28 KST, by its sha256 specification, theirs -> ours: run_name 'neo-on-arc-rearc-bank-all6-s42-d384-e330' -> 'neo-on-arc-rearc-bank-all6-many-s42-d384-e330' 
+       differs from neo_on_arc_rearc_bank_all6_s42 in: Files neo_on_arc_rearc_bank_all6_s42/src/train.py and neo_on_arc_rearc_bank_all6_many_s42/src/train.py differ;Only in neo_on_arc_rearc_bank_all6_many_s42: pool;Only in neo_on_arc_rearc_bank_all6_many_s42/src: more_tasks.py;
+ok     settings differ in ['run_name'] switches in ['MDLARC_NEO_MORE', 'MDLARC_NEO_MORE_FROM', 'MDLARC_NEO_MORE_IDS', 'MDLARC_NEO_MORE_TOKENS', 'MDLARC_NEO_MORE_WEIGHT']
+ok     more_tasks.py is that of the base run with the further questions
+ok     seed 43: pool: the one of 26 December, 01:28 KST, by its sha256 specification, theirs -> ours: defaults.seed 42 -> 43; run_name 'neo-on-arc-rearc-bank-all6-s42-d384-e330' -> 'neo-on-arc-rearc-bank-all6-many-s43-d384-e330' 
+       differs from neo_on_arc_rearc_bank_all6_s43 in: Files neo_on_arc_rearc_bank_all6_s43/src/train.py and neo_on_arc_rearc_bank_all6_many_s43/src/train.py differ;Only in neo_on_arc_rearc_bank_all6_many_s43: pool;Only in neo_on_arc_rearc_bank_all6_many_s43/src: more_tasks.py;
+ok     settings differ in ['run_name'] switches in ['MDLARC_NEO_MORE', 'MDLARC_NEO_MORE_FROM', 'MDLARC_NEO_MORE_IDS', 'MDLARC_NEO_MORE_TOKENS', 'MDLARC_NEO_MORE_WEIGHT']
+ok     more_tasks.py is that of the base run with the further questions
+ok     refuses: /data/minjun_dev/toy-NEO/many_best_test/files/work/neo_on_arc_rearc_bank_all6_many_s42 exists
+ok     refuses: GPU 0 to 3 only
+ok     refuses: the name says another seed than 43
+ok     refuses: the name is neo_on_arc_rearc_bank_all6_many[_x<word>]_s<seed>, not neo_on_arc_base_spliced_off_bank_all6_many_s42
+ok     refuses: the name is neo_on_arc_rearc_bank_all6_many[_x<word>]_s<seed>, not neo_on_arc_rearc_bank_all6_s42
+ok     refuses: the packed tasks are not finished: no README.md or many.txt in /data/minjun_dev/toy-NEO/many_best_test/files/none
+ok     refuses: other settings than MORE=4000 WEIGHT=0.6, 330 epochs and the usual pool need _x<word> in the name
+ok     refuses: other settings than MORE=4000 WEIGHT=0.6, 330 epochs and the usual pool need _x<word> in the name
+ok     refuses: VIEWS and OVER are for tests: with MDL_WORK and MDL_RUNS in other folders
+ok     refuses: /data/minjun_dev/toy-NEO/many_best_test/files/runs holds a run or a log of neo_on_arc_rearc_bank_all6_many_s45
+ok     refuses: less than 6 GiB free for /data/minjun_dev/toy-NEO/many_best_test/files/work/neo_on_arc_rearc_bank_all6_many_s46
+ok     refuses: GPU 2 has 75 GiB free, this run needs 200
+ok     the strict checks of a real start accept the files, the same settings come out
+ok     refuses another weight of the practice: the switches are not those of neo_on_arc_rearc_bank_all6_s42
+ok     nothing was made in mdl_work
+ALL PASSED

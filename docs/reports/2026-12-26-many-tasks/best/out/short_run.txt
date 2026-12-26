@@ -1,0 +1,43 @@
+17:54:48 lock taken
+2, 19709 MiB, 77542 MiB
+pool: the one of 26 December, 01:28 KST, by its sha256
+specification, theirs -> ours: defaults.d_ff 1536 -> 384; defaults.d_model 384 -> 96; defaults.epochs 330 -> 3; defaults.kept_checkpoint_every 50 -> 0; defaults.loop_end_layer 6 -> 3; defaults.loop_start_layer 2 -> 1; defaults.n_heads 6 -> 4; defaults.n_layers 8 -> 4; defaults.num_task_embedding_latents 3072 -> 8; defaults.rolling_checkpoint_every 10 -> 1; eval_defaults.batch_size 96 -> 32; eval_defaults.max_augments 80 -> 2; pretrain.epochs 330 -> 3; run_name 'neo-on-arc-rearc-bank-all6-s42-d384-e330' -> 'neo-on-arc-rearc-bank-all6-many-s42-d384-e3'
+switches: those of the finished run, and MDLARC_NEO_MORE=4000 MDLARC_NEO_MORE_FROM=/data/minjun_dev/toy-NEO/many_best_test/short/work/neo_on_arc_rearc_bank_all6_many_s42/pool MDLARC_NEO_MORE_IDS=/data/minjun_dev/toy-NEO/many_best_test/short/work/neo_on_arc_rearc_bank_all6_many_s42/pool/many.txt MDLARC_NEO_MORE_TOKENS=60000 MDLARC_NEO_MORE_WEIGHT=0.6
+an epoch: the batches, practised questions and updates of the finished run, and 4000 further questions about 100149 tasks (72680 tasks kept out); a task comes 0.1 times in 3 epochs
+neo_on_arc_rearc_bank_all6_many_s42 (4000 further questions an epoch at weight 0.6, 3 epochs, seed 42) on GPU 2, log /data/minjun_dev/toy-NEO/many_best_test/short/runs/neo_on_arc_rearc_bank_all6_many_s42.log
+neo_on_arc_rearc_bank_all6_many_s42: the training itself is pid 1061996, started by pid 1058101 (kept in /data/minjun_dev/toy-NEO/many_best_test/short/runs/neo_on_arc_rearc_bank_all6_many_s42.pids). To stop it: ps -o pid,args -p 1061996, and if that is this run, kill 1061996; pid 1058101 then ends by itself
+1061996 /data/minjun_dev/toy-NEO/arc/external/venv_mdl211/bin/python -u /data/minjun_dev/toy-NEO/many_best_test/short/work/neo_on_arc_rearc_bank_all6_many_s42/l
+18:01:19 stopped, pid 1061996
+total 5520
+drwxrwxr-x 2 minjun_dev minjun_dev    4096 Dec 26 09:01 .
+drwxrwxr-x 3 minjun_dev minjun_dev    4096 Dec 26 08:55 ..
+-rw------- 1 minjun_dev minjun_dev 5641531 Dec 26 09:01 tiny.rolling.pt
+neo_on_arc_rearc_bank_all6_many_s42 goes on from /data/minjun_dev/toy-NEO/many_best_test/short/runs/neo-on-arc-rearc-bank-all6-many-s42-d384-e3/pretrain/tiny.rolling.pt on GPU 2 pid 1077382
+18:01:36 gone on as 1077382
+18:07:02 ended
+Further questions: 4000 an epoch about 100149 tasks of /data/minjun_dev/toy-NEO/many_best_test/short/work/neo_on_arc_rearc_bank_all6_many_s42/pool/many.txt, 33.3 beside every one of the 120 updates in parts of at most 60000 tokens, weight 0.6, pool a0a28ca47c2b74f0 (more_tasks.py).
+epoch=1 lr=4.00e-03 loss=1.1414 mtp_loss=1.5759 total_loss=2.2366 color_accuracy=70.31% special_token_accuracy=25.12% exact_output_accuracy=0.00%
+bank epoch=1 questions=3840 tokens=424737 loss=1.2925 pairs=7306/29848 evenly=194_with_theirs right_by_kind=0/147,0/126,0/163,0/138,0/156,0/151,0/148,0/134,0/151,0/153,0/136,0/153,0/135,0/153,0/134,0/144,0/135,0/143,0/142,0/130,0/146,0/153,0/128,0/127,0/146,0/148,0/120
+more epoch=1 asked=4000 right=0.00% color_accuracy=78.77% loss=0.9255 mtp_loss=1.3933 total_loss=1.6549 weight=0.6 tasks_this_epoch=4000 tasks_so_far=4000/100149 round=1 parts=240 waited=0.0s
+codebook_more epoch=1 loss=0.02992 used=510/512 evenly=217 evenly_by_step=57/40/40/40/69/36 shared=258/500 nearest=0.640 told=0.43/0.41/0.46/0.35/0.49 agree=0.60/0.59/0.63/0.62/0.57/0.62
+epoch_stats epoch=1 seconds=151.0 peak_allocated_gib=5.63 peak_reserved_gib=5.85
+epoch=2 lr=4.00e-03 loss=0.6515 mtp_loss=1.0015 total_loss=1.3127 color_accuracy=76.78% special_token_accuracy=91.03% exact_output_accuracy=0.01%
+bank epoch=2 questions=3840 tokens=428565 loss=0.7555 pairs=7349/29763 evenly=261_with_theirs right_by_kind=0/144,0/167,1/165,0/136,0/131,0/152,0/149,0/150,0/147,0/135,0/149,0/118,0/142,0/151,0/141,0/143,0/134,0/125,0/126,0/130,0/143,0/137,0/145,0/141,0/140,0/149,0/150
+more epoch=2 asked=4000 right=0.00% color_accuracy=85.41% loss=0.4494 mtp_loss=0.7874 total_loss=0.8397 weight=0.6 tasks_this_epoch=4000 tasks_so_far=8000/100149 round=1 parts=240 waited=0.0s
+codebook_more epoch=2 loss=0.01215 used=460/512 evenly=262 evenly_by_step=36/49/46/47/44/42 shared=4/452 nearest=0.927 told=0.32/0.37/0.34/0.32/0.32 agree=0.44/0.38/0.42/0.41/0.40/0.36
+epoch_stats epoch=2 seconds=130.6 peak_allocated_gib=5.63 peak_reserved_gib=5.87
+Traceback (most recent call last):
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/data/minjun_dev/toy-NEO/arc/external/venv_mdl211/bin/python', '-u', '/data/minjun_dev/toy-NEO/many_best_test/short/work/neo_on_arc_rearc_bank_all6_many_s42/launch_run.py', '--config', '/data/minjun_dev/toy-NEO/many_best_test/short/work/neo_on_arc_rearc_bank_all6_many_s42/specs/neo/neo_on_arc_rearc_bank_all6_many_s42.json', '--train-stage', 'pretrain']' di
+== goes on from /data/minjun_dev/toy-NEO/many_best_test/short/runs/neo-on-arc-rearc-bank-all6-many-s42-d384-e3/pretrain/tiny.rolling.pt, 2026-12-26 18:01 KST
+reserved 12 GiB for this training: 12.0 GiB in its allocator
+Resuming training from global_step=960.
+Resuming training from epoch 3/3.
+Further questions: 4000 an epoch about 100149 tasks of /data/minjun_dev/toy-NEO/many_best_test/short/work/neo_on_arc_rearc_bank_all6_many_s42/pool/many.txt, 33.3 beside every one of the 120 updates in parts of at most 60000 tokens, weight 0.6, pool a0a28ca47c2b74f0 (more_tasks.py).
+epoch=3 lr=4.00e-07 loss=0.4703 mtp_loss=0.7661 total_loss=0.9824 color_accuracy=83.78% special_token_accuracy=95.48% exact_output_accuracy=0.13%
+bank epoch=3 questions=3840 tokens=429986 loss=0.6061 pairs=7392/29813 evenly=304_with_theirs right_by_kind=0/153,0/130,6/134,0/155,0/153,0/126,0/132,0/139,3/141,0/151,0/126,0/119,0/169,1/133,0/165,0/144,0/155,1/140,0/142,0/144,0/132,0/134,0/163,0/137,0/138,0/140,0/145
+more epoch=3 asked=4000 right=0.65% color_accuracy=89.22% loss=0.3206 mtp_loss=0.5485 total_loss=0.6011 weight=0.6 tasks_this_epoch=4000 tasks_so_far=12000/100149 round=1 parts=240 waited=0.0s
+codebook_more epoch=3 loss=0.01368 used=493/512 evenly=304 evenly_by_step=50/47/56/50/53/52 shared=21/453 nearest=0.925 told=0.29/0.24/0.27/0.25/0.26 agree=0.30/0.28/0.27/0.29/0.29/0.28
+epoch_stats epoch=3 seconds=140.2 peak_allocated_gib=12.00 peak_reserved_gib=12.30
+Top-2: 0/400 (0.00%) | Oracle@2: 0 (0.00%) | after filters: 0.00% | top2_votes: 0 (0.00%)
+Official ARC style scoring: 0.0/400 (0.0%)

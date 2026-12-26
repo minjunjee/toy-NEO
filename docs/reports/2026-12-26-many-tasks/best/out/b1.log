@@ -1,0 +1,10 @@
+Bank: 8 questions about one operation, on 14044 grids, are added to every training batch, a token of theirs weighs 0.5 (bank_practice.py).
+Scale augmentation: up to 12 block-upscale specs per sequence (identity included), anisotropic=True; regular ARC tasks only (ReARC/NVARC unscaled).
+Depth loop: layers [2, 6) x 6; 8 physical blocks, 28 logical applications / independent KV caches.
+Loop extensions: loop_dense_mixing=False, loop_iteration_embedding=False, loop_gate=none, loop_gate_init=1.0, loop_ffn=all, loop_iteration_norms=False, loop_streams=0, loop_stream_gate=dynamic
+batches an epoch [480] initial network da827c3b841775a1 random state 26446a4f67a322eb
+Further questions: 4000 an epoch about 100149 tasks of /data/minjun_dev/toy-NEO/arc/barc/packed/many.txt, 33.3 beside every one of the 120 updates in parts of at most 60000 tokens, weight 0.6, pool a0a28ca47c2b74f0 (more_tasks.py).
+epoch 1: 480 batches, 20251632 tokens, answers 2091139 ordinary and 425690 practised, largest batch 71121, practised of each kind, answer tokens and pairs as in the log of the finished run: True; further beside 4000; 16 s, random state 779d542f1d4b4b8f
+epoch 2: 480 batches, 20097270 tokens, answers 2087392 ordinary and 427300 practised, largest batch 56933, practised of each kind, answer tokens and pairs as in the log of the finished run: True; further beside 4000; 13 s, random state 779d542f1d4b4b8f
+epoch 165: 480 batches, 20121120 tokens, answers 2081016 ordinary and 404592 practised, largest batch 62483, practised of each kind, answer tokens and pairs as in the log of the finished run: True; further beside 4000; 12 s, random state 779d542f1d4b4b8f
+epoch 330: 480 batches, 20125253 tokens, answers 2096035 ordinary and 399199 practised, largest batch 57361, practised of each kind, answer tokens and pairs as in the log of the finished run: True; further beside 4000; 12 s, random state 779d542f1d4b4b8f

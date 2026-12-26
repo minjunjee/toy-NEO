@@ -1,0 +1,4 @@
+mdlARC_neo_bank_beside, 3 epochs: bank epoch=1 tokens=424737 pairs=7306/29848
+tree, 3 epochs: bank epoch=1 tokens=424737 pairs=7306/29848
+mdlARC_neo_bank_beside, 330 epochs: bank epoch=1 tokens=425690 pairs=7319/29861
+tree, 330 epochs: bank epoch=1 tokens=425690 pairs=7319/29861

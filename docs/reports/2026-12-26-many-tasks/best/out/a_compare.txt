@@ -1,0 +1,1 @@
+{'losses': 1664, 'gradients': 424626, 'lr': 16, 'weights': 213279, 'log': 1, 'step': 1, 'random': 5056, 'bank_counts': 54} values the same to the last bit: every loss of 64 batches, gradients of the first 2 updates, all weights after 16 updates, the log, the random state

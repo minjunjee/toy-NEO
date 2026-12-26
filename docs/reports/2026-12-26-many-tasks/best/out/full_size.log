@@ -1,0 +1,36 @@
+1798268468.278 Compiling model for decoding step...
+1798268493.996 Native CUDA ablation validation passed.
+1798268496.572 Using experiment spec: /data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/specs/neo/neo_on_arc_rearc_bank_all6_many_s42.json
+1798268496.574 Resolved run name: neo-on-arc-rearc-bank-all6-many-s42-d384-e330
+1798268496.576 Starting training stage 'pretrain' in an isolated process...
+1798268498.318 Modules imported successfully.
+1798268498.320 Building pretrain...
+1798268542.379 Bank: 8 questions about one operation, on 14044 grids, are added to every training batch, a token of theirs weighs 0.5 (bank_practice.py).
+1798268542.380 Scale augmentation: up to 12 block-upscale specs per sequence (identity included), anisotropic=True; regular ARC tasks only (ReARC/NVARC unscaled).
+1798268542.901 reserved 40 GiB for this training: 40.0 GiB in its allocator
+1798268542.906 Depth loop: layers [2, 6) x 6; 8 physical blocks, 28 logical applications / independent KV caches.
+1798268542.907 Loop extensions: loop_dense_mixing=False, loop_iteration_embedding=False, loop_gate=none, loop_gate_init=1.0, loop_ffn=all, loop_iteration_norms=False, loop_streams=0, loop_stream_gate=dynamic
+1798268542.909 Starting pretrain...
+1798268543.156 Enabled compiled NorMuon optimizer update path.
+1798268614.613 Further questions: 4000 an epoch about 100149 tasks of /data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/pool/many.txt, 33.3 beside every one of the 120 updates in parts of at most 60000 tokens, weight 0.6, pool a0a28ca47c2b74f0 (more_tasks.py).
+1798268614.619 Compiling 8 transformer blocks for training speedup (looped blocks reuse their compiled graph; glue between blocks runs eager)...
+1798268614.621 Compiling model for training speedup with compile_scope=blocks...
+1798268614.623 Epoch 1/330
+1798268652.259 epoch=1 step=10 lr=2.02e-04 loss=3.1903 mtp_loss=3.2297 total_loss=5.8068
+1798268663.163 epoch=1 step=20 lr=4.04e-04 loss=2.6231 mtp_loss=3.1372 total_loss=4.9316
+1798268674.429 epoch=1 step=30 lr=6.06e-04 loss=1.8560 mtp_loss=2.8963 total_loss=3.7589
+1798268684.924 epoch=1 step=40 lr=8.08e-04 loss=1.5334 mtp_loss=2.5371 total_loss=3.1173
+1798268721.056 epoch=1 step=50 lr=1.01e-03 loss=1.2981 mtp_loss=2.0187 total_loss=2.6221
+1798268774.680 epoch=1 step=60 lr=1.21e-03 loss=1.1851 mtp_loss=1.6744 total_loss=2.3384
+1798268808.969 Traceback (most recent call last):
+1798268808.970   File "/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/launch_run.py", line 1690, in <module>
+1798268808.972     main()
+1798268808.974   File "/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/launch_run.py", line 1686, in main
+1798268808.975     execute_plan(plan)
+1798268808.977   File "/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/launch_run.py", line 1622, in execute_plan
+1798268808.978     run_training_stage_isolated(plan, "pretrain")
+1798268808.979   File "/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/launch_run.py", line 1455, in run_training_stage_isolated
+1798268808.980     subprocess.run(command, check=True, cwd=REPO_ROOT, env=env)
+1798268808.982   File "/home/minjun_dev/.local/share/uv/python/cpython-3.11.16-linux-x86_64-gnu/lib/python3.11/subprocess.py", line 571, in run
+1798268808.983     raise CalledProcessError(retcode, process.args,
+1798268808.984 subprocess.CalledProcessError: Command '['/data/minjun_dev/toy-NEO/arc/external/venv_mdl211/bin/python', '-u', '/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/launch_run.py', '--config', '/data/minjun_dev/toy-NEO/many_best_test/full/work/neo_on_arc_rearc_bank_all6_many_s42/specs/neo/neo_on_arc_rearc_bank_all6_many_s42.json', '--train-stage', 'pretrain']' died with <Signals.SIGTERM: 15>.

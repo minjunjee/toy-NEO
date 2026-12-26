@@ -1,0 +1,14 @@
+18:26:34 lock taken, 17463 MiB free
+check.py neo_on_arc_rearc_bank_all6_many_s42 20: ended with 0
+ "GiB": 1.1,
+ "GiB really used": 0.6
+}
+measure_operations.py neo_on_arc_rearc_bank_all6_many_s42 4: ended with 0
+      [0.0, 0.0, 4] ('join four', 'mirrors')
+      [0.0, 0.0, 4] ('lay panels', 'lines', 'on top', 'own')
+GiB 0.3
+early_gate.py neo_on_arc_rearc_bank_all6_many_s42: ended with 0
+  376
+ ]
+} GiB 0.3
+18:30:37 ended with 0

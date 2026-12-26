@@ -1,0 +1,2 @@
+seed 42: 1920 batches of epochs 1, 2, 165, 330, different: 0; practice as in the log of the finished run: True
+seed 43: 1440 batches of epochs 1, 165, 290, different: 0; practice as in the log of the finished run: True

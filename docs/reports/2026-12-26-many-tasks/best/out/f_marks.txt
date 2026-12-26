@@ -1,0 +1,13 @@
+operations of the held-out kinds: {('join', 'flip along'): 4, ('crop alone', 'o4|*|largest'): 1, ('paint', 'o8|*|any', 'inner', 'over', '#'): 10, ('join four', 'mirrors'): 4, ('lay panels', 'lines', 'on top', 'own'): 2} | of the kinds with held-out colours: {('paint', 'cells|*|figure', 'holes', 'over', '#'): (10, 'never in', (0, 9)), ('paint', 'cells|*|=#', 'out4', 'over', '#'): (100, 'never in', (2, 6)), ('paint', 'cells|*|figure', 'between:hv', 'under', '#'): (10, 'never in', (3, 4)), ('paint', 'cells|*|not solid 2x2', 'self', 'over', '#'): (10, 'never in', (5, 7))}
+control: 302 of 302 pairs of the bank are explained by their operation
+held-out kind ('join', 'flip along'): 184 tasks, 2428 questions in 330 epochs, for instance ['h000347', 'h000847', 'h001225', 'h002298']
+held-out kind ('crop alone', 'o4|*|largest'): 78 tasks, 1032 questions in 330 epochs, for instance ['h006121', 'h022315', 'h030093', 'h031886']
+held-out kind ('paint', 'o8|*|any', 'inner', 'over', '#'): 175 tasks, 2307 questions in 330 epochs, for instance ['h004011', 'h006121', 'h006976', 'h010879']
+held-out kind ('join four', 'mirrors'): 74 tasks, 975 questions in 330 epochs, for instance ['h002694', 'h004165', 'h008097', 'h008307']
+held-out kind ('lay panels', 'lines', 'on top', 'own'): 9 tasks, 117 questions in 330 epochs, for instance ['h007889', 'h009934', 'h011770', 'h021225']
+all five held-out kinds: 499 tasks 6581 questions
+kind with held-out colours ('paint', 'cells|*|figure', 'holes', 'over', '#'): 170 tasks, 2240 questions, of these painted in a held-out colour as the network sees it: 463 (20.7%)
+kind with held-out colours ('paint', 'cells|*|=#', 'out4', 'over', '#'): 545 tasks, 7182 questions, of these painted in a held-out colour as the network sees it: 1476 (20.6%)
+kind with held-out colours ('paint', 'cells|*|figure', 'between:hv', 'under', '#'): 61 tasks, 806 questions, of these painted in a held-out colour as the network sees it: 174 (21.6%)
+kind with held-out colours ('paint', 'cells|*|not solid 2x2', 'self', 'over', '#'): 621 tasks, 8191 questions, of these painted in a held-out colour as the network sees it: 1644 (20.1%)
+all four kinds: [1397, 18419, 3757]

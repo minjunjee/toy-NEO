@@ -1,0 +1,23 @@
+installed: 23 files
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+ended with 0
+26 Dec 17:55 waiting for 58368 MiB on GPU 1, pid of the waiting 1059592: /data/minjun_dev/toy-NEO/many_best_test/installed/external/mdlarc_neo_many_best_run.sh neo_on_arc_rearc_bank_all6_many_s42 1
+26 Dec 17:55 GPU 1 has 95630 MiB free
+pool: the one of 26 December, 01:28 KST, by its sha256
+specification, theirs -> ours: run_name 'neo-on-arc-rearc-bank-all6-s42-d384-e330' -> 'neo-on-arc-rearc-bank-all6-many-s42-d384-e330'
+switches: those of the finished run, and MDLARC_NEO_MORE=4000 MDLARC_NEO_MORE_FROM=/data/minjun_dev/toy-NEO/many_best_test/installed/work/neo_on_arc_rearc_bank_all6_many_s42/pool MDLARC_NEO_MORE_IDS=/data/minjun_dev/toy-NEO/many_best_test/installed/work/neo_on_arc_rearc_bank_all6_many_s42/pool/many.txt MDLARC_NEO_MORE_TOKENS=60000 MDLARC_NEO_MORE_WEIGHT=0.6
+an epoch: the batches, practised questions and updates of the finished run, and 4000 further questions about 100149 tasks (72680 tasks kept out); a task comes 13.2 times in 330 epochs
+files made in /data/minjun_dev/toy-NEO/many_best_test/installed/work/neo_on_arc_rearc_bank_all6_many_s42, nothing started
+Only in neo_on_arc_rearc_bank_all6_many_s42: pool
+Only in neo_on_arc_rearc_bank_all6_s42: runs
+Only in neo_on_arc_rearc_bank_all6_many_s42/specs/neo: neo_on_arc_rearc_bank_all6_many_s42.environment.json
+Only in neo_on_arc_rearc_bank_all6_many_s42/specs/neo: neo_on_arc_rearc_bank_all6_many_s42.json
+Only in neo_on_arc_rearc_bank_all6_s42/specs/neo: neo_on_arc_rearc_bank_all6_s42.environment.json
+Only in neo_on_arc_rearc_bank_all6_s42/specs/neo: neo_on_arc_rearc_bank_all6_s42.json
+Only in neo_on_arc_rearc_bank_all6_many_s42/src: more_tasks.py
+Only in neo_on_arc_rearc_bank_all6_s42/src: __pycache__
+Files neo_on_arc_rearc_bank_all6_many_s42/src/train.py and neo_on_arc_rearc_bank_all6_s42/src/train.py differ
+held memory asked for by the launcher:
+RESERVE_GIB=46
+PYTHONPATH=/data/minjun_dev/toy-NEO/many_best_test/installed/external/reserve
+/data/minjun_dev/toy-NEO/many_best_test/installed/external/reserve/sitecustomize.py
