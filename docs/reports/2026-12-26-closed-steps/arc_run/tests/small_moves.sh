@@ -1,0 +1,5 @@
+#!/bin/bash
+# small_moves.sh     processor, no card, after small.sh. (d) again over 20 epochs, so that the stop falls among updates in which unused codes are moved (they begin about 75 updates after the start; small.sh is too short for that).
+B=$(cd "$(dirname "$0")/.." && pwd); cd $B/tests; PY="nice -n 10 /data/minjun_dev/toy-NEO/arc/external/venv_mdl211/bin/python -B"; S=$B/scratch/small; export CPU=1 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=${OMP_NUM_THREADS:-8} NUMBA_CACHE_DIR=$B/scratch/numba MDLARC_NEO_LISTS=64 MDLARC_NEO_LISTS_START=$S/many_old/tiny.epoch02.pt MDLARC_NEO_LISTS_HALF=1; T=$B/tree
+$PY small_run.py $T long 20 > $S/long.log 2>&1 & $PY small_run.py $T long_stopped 20 13 > $S/long_stopped.log 2>&1; FROM=$S/long_stopped/tiny.rolling.pt $PY small_run.py $T long_on 20 > $S/long_on.log 2>&1; wait
+o=$($PY compare_small.py $S/long/tiny.pt $S/long_on/tiny.pt 2>&1) && echo "ok     (d) with moved codes, stopped after epoch 13 of 20: $o" || echo "WRONG  $(tail -1 <<< "$o")"; grep "^lists " $S/long.log | grep -o "epoch=[0-9]*\|moved=[0-9]*" | paste -sd ' '; grep "^lists " $S/long_on.log | grep -o "epoch=[0-9]*\|moved=[0-9]*" | paste -sd ' '

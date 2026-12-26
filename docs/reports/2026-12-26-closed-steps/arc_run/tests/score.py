@@ -1,0 +1,4 @@
+"""score.py <folder of list_search.py> <today's submission.json>      the scorer, after both submissions are written: official score of both, and which second attempts of lists are right"""
+import json, sys; sys.path.insert(0, "/home/minjun_dev/toy-NEO/scripts/arc"); import mdl_paired as P
+truth = json.loads(P.SOLUTIONS.read_text()); f = sys.argv[1]; a, b = json.load(open(sys.argv[2])), json.load(open(f + "/submission.json")); L = json.load(open(f + "/lists.json")); s = {n: 100 * P.by_task(v, truth).mean() for n, v in (("without lists", a), ("with lists", b))}; print({k: round(float(v), 3) for k, v in s.items()}, "difference", P.difference(P.by_task(b, truth), P.by_task(a, truth)))
+for m in L["second_attempts"]: t, i = m["task"], m["test"]; print(t, i, "votes", m["votes"], "| the list's answer is right:", b[t][i]["attempt_2"] == truth[t][i], "| before, first attempt right:", a[t][i]["attempt_1"] == truth[t][i], ", second:", a[t][i]["attempt_2"] == truth[t][i])

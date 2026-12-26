@@ -1,0 +1,6 @@
+#!/bin/bash
+# small_gpu.sh     behind gpu.sh: small_run.py on the card in bfloat16, under 9 GiB. (a) and (b) again, not compiled (compiling takes six minutes a run; `half` compiled as in the run: see README), with a second run of the MANY tree to see what repeats at all on the card.
+B=$(cd "$(dirname "$0")/.." && pwd); cd $B/tests; PY="/data/minjun_dev/toy-NEO/arc/external/venv_mdl211/bin/python -B"; export SMALL=$B/scratch/small_gpu_${SCOPE:=none} SCOPE NUMBA_CACHE_DIR=$B/scratch/numba; S=$SMALL; OLD=$(cd $B/../../many_tasks/final/tree && pwd); T=$B/tree; mkdir -p $S
+L="MDLARC_NEO_LISTS=64 MDLARC_NEO_LISTS_START=$S/many_old/tiny.epoch02.pt"; run() { local n=$1 t=$2; shift 2; local s=$(date +%s); env "$@" $PY small_run.py $t $n 4 > $S/$n.log 2>&1; echo "$n exit $? $(($(date +%s) - s)) s, $(grep -o 'peak_allocated_gib=[0-9.]*' $S/$n.log | tail -1)"; }
+run many_old $OLD A=1; run zero $T $L MDLARC_NEO_LISTS_HALF=1 MDLARC_NEO_LISTS_WEIGHT=0; run many_again $OLD A=1; run many_new $T A=1; run half $T $L MDLARC_NEO_LISTS_HALF=1; run whole $T $L MDLARC_NEO_LISTS_HALF=0
+for p in "many_old many_again" "many_old many_new" "many_old zero usual"; do set -- $p; echo "$1 against $2: $($PY compare_small.py $S/$1/tiny.pt $S/$2/tiny.pt $3 2>&1 | tail -1)"; done; grep -h "^lists \|Error\|recompil" $S/{half,zero,whole}.log | cut -c1-420

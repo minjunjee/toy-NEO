@@ -1,0 +1,1334 @@
+diff -ruN a/src/ablation_validation.py b/src/ablation_validation.py
+--- a/src/ablation_validation.py	2026-12-23 23:30:26.041733639 +0000
++++ b/src/ablation_validation.py	2026-12-26 04:22:54.569949884 +0000
+@@ -4,9 +4,12 @@
+ No checkpoint, optimizer state, data, or RNG is shared with the experiment.
+ """
+ import json
++import os
+ import sys
+ from pathlib import Path
+ 
++os.environ.pop("MDLARC_NEO_LISTS", None)               # the ordinary network is tried here; the two closed steps beside it (list_steps.py) have no gradient in an ordinary pass
++
+ import torch
+ 
+ from common import CODE, CODE_PASSES, END_PAIR_TOKEN_ID, PROGRAM, encode_context, compute_positions_3d
+diff -ruN a/src/build.py b/src/build.py
+--- a/src/build.py	2026-12-24 12:04:49.440736513 +0000
++++ b/src/build.py	2026-12-26 03:32:28.756279580 +0000
+@@ -40,6 +40,7 @@
+     TinyTransformerConfig,
+     normalize_flash_attention_version,
+ )
++from list_steps import LISTS_START
+ from variations import VariationTrainingDataset, create_variation_dataloader
+ from research_options import RESEARCH_DEFAULTS, research_parameter_shapes
+ 
+@@ -451,6 +452,10 @@
+     if device.type == "cuda" and distributed.active() and not is_eval:
+         device = torch.device("cuda", torch.cuda.current_device())
+     checkpoint = checkpoint if checkpoint is not None else load_checkpoint(args.checkpoint_path)
++    begins = bool(checkpoint is None and LISTS_START and not is_eval)                         # else the run is its own already, or is evaluated
++    if begins:
++        from list_start import opened
++        checkpoint = opened(LISTS_START, args)
+     if checkpoint is not None:
+         _validate_checkpoint_format(checkpoint)
+     selected_mode = getattr(args, "augmentation_sampling_mode", None)
+@@ -799,6 +804,9 @@
+     if checkpoint is None and isinstance(dataset, VariationTrainingDataset) and model.config.task_embeddings:
+         dataset.initialize_task_factors(model.task_factor_embedding)
+ 
++    if begins:
++        from list_start import joined
++        joined(model, checkpoint)
+     if checkpoint:
+         _load_model_state(
+             model, checkpoint, dataset.embedding_task_ids,
+diff -ruN a/src/changed.py b/src/changed.py
+--- a/src/changed.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/changed.py	2026-12-26 03:28:20.966868579 +0000
+@@ -0,0 +1,31 @@
++"""What changed, read from a pair by one fixed rule, for ARC grids (numpy). The same for every task: no name, no hand-made program.
++Things: cells of one colour that touch by a side, the commonest colour of the input is the ground. Marked: the things that hold a changed cell; if only ground changed, the touching things of the
++colour that came in, or else the things that changed cells touch most. None where the two grids differ in size."""
++import numpy as np
++
++def around(a, f):
++    """f (minimum or maximum) over the 3 x 3 cells around each cell"""
++    p = np.pad(a, 1, mode="edge"); h, w = a.shape
++    return f.reduce([p[i:i + h, j:j + w] for i in range(3) for j in range(3)])
++
++def things(x, ground):
++    lab = np.arange(1, x.size + 1).reshape(x.shape); lab[x == ground] = 0; big = x.size + 9; h, w = x.shape; X = np.pad(x, 1, constant_values=-1); nb = [(1, 1), (0, 1), (2, 1), (1, 0), (1, 2)]
++    same = [X[i:i + h, j:j + w] == x for i, j in nb]
++    while True:
++        P = np.pad(lab, 1, constant_values=big); new = np.minimum.reduce([np.where(s, P[i:i + h, j:j + w], big) for s, (i, j) in zip(same, nb)]); new[x == ground] = 0
++        if (new == lab).all(): break
++        lab = new
++    u = np.unique(lab[lab > 0]); out = np.zeros_like(lab); out[lab > 0] = np.searchsorted(u, lab[lab > 0]) + 1
++    return out, len(u)
++
++def changed(x, y):
++    x, y = np.asarray(x), np.asarray(y)
++    if x.shape != y.shape: return None
++    ground = np.bincount(x.ravel(), minlength=10).argmax(); lab, n = things(x, ground); ch = x != y; fig = lab > 0
++    if not n: return np.zeros(x.shape, bool)
++    if (ch & fig).any(): keep = np.unique(lab[ch & fig])
++    else:
++        near = around(ch.astype(int), np.maximum) > 0; size = np.bincount(lab.ravel(), minlength=n + 1)[1:]; share = np.bincount(lab.ravel(), near.ravel().astype(float), minlength=n + 1)[1:] / size
++        colour = np.array([x[lab == i][0] for i in range(1, n + 1)]); new = np.unique(y[ch & ~fig]); alike = (share > 0) & np.isin(colour, new)
++        take = alike if alike.any() else (share > 0) & (share >= 0.75 * max(share.max(), 1e-9)); keep = np.flatnonzero(take) + 1
++    return np.isin(lab, keep) & fig
+diff -ruN a/src/evaluate.py b/src/evaluate.py
+--- a/src/evaluate.py	2026-12-23 23:30:26.042733655 +0000
++++ b/src/evaluate.py	2026-12-26 08:54:35.488755463 +0000
+@@ -2399,6 +2399,29 @@
+     return submission_data
+ 
+ 
++def _submission_with_lists(checkpoint_path: Path, data_path: Path, solutions_path: Path, submission: dict, base_run_dir: Path, device) -> None:
++    """A second submission beside today's: the same first attempts, and as second attempts the answers of lists of two closed steps (list_search.py), in <evaluation>_with_lists with a score.json of its own.
++
++    Today's submission is written before and is not touched. The search is given the file of the demonstrations and test inputs only; the answers are read by the scorer, after the second submission is written."""
++    folder = base_run_dir.with_name(base_run_dir.name + "_with_lists")
++    for name in ("submission.json", "score.json", "lists.json"):                    # of an evaluation before this one: if the search fails now, they must not pass as its result
++        (folder / name).unlink(missing_ok=True)
++    try:                                                    # a search that fails must not cost the ordinary evaluation
++        import list_search
++        torch.cuda.empty_cache()
++        written = list_search.second_attempts(checkpoint_path, data_path, submission, folder, device=str(device))
++        if Path(solutions_path).is_file():
++            from utils import score_arc_submission
++            with contextlib.redirect_stdout(None):          # the log keeps one line "Official ARC style scoring", today's
++                scored = score_arc_submission(solutions_path, written)
++            written.with_name("score.json").write_text(json.dumps({**scored, "run_name": str(folder), "checkpoint": str(checkpoint_path)}, indent=2))
++            print(f"With lists as second attempts: {scored['score']}/{scored['max_score']} ({scored['percentage']}%)")
++    except Exception as exc:
++        import traceback
++        traceback.print_exc()
++        print(f"The search for lists failed: {exc!r}. Today's submission stands; by hand: src/list_search.py")
++
++
+ def run_evaluation(
+     cfg: argparse.Namespace,
+     *,
+@@ -2611,6 +2634,8 @@
+     submission_data = _build_submission_from_aaivr(aaivr_results)
+     with submission_path.open("w") as handle:
+         json.dump(submission_data, handle)
++    if checkpoint.get("lists"):
++        _submission_with_lists(checkpoint_path, data_path, solutions_path, submission_data, base_run_dir, device)
+ 
+     t_duration = perf_counter() - t_start
+     print(f"Finished {run_name}. Submission saved to {submission_path}")
+diff -ruN a/src/list_search.py b/src/list_search.py
+--- a/src/list_search.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/list_search.py	2026-12-26 08:54:35.488755463 +0000
+@@ -0,0 +1,247 @@
++"""The search for a list of two closed steps at test time (toy-NEO, 2026-12-26). evaluate.py calls it only when the run has lists (MDLARC_NEO_LISTS), after today's submission is written.
++
++For a task whose demonstrations all keep their size and in which the fixed rule (changed.py) marks some things, not all:
++  1. every one of the 256 first codes marks the smallest demonstration. The FIRST that come nearest to the rule's marks go on to all demonstrations; codes that mark all of them alike count as one set of marks, and up
++     to SETS sets go on: those that repeat the rule's marks best on all demonstrations, or on all but one
++  2. every one of the 256 second codes paints over each of these sets on the smallest demonstration; the SECOND best go on to all demonstrations
++  3. a list COUNTS only if its own two steps repeat every demonstration exactly, and if with each demonstration left out in turn the best list for the others repeats the one left out ("holds")
++  4. the best list (smallest loss on the demonstrations) is carried out on the test inputs
++The check on a left-out demonstration is weaker for the smallest one, on which the codes of 1 and 2 are chosen: if FIRST first codes or SECOND second codes repeat it, a better list for the others that misses it is
++never seen. With hand-made steps 16 right second codes were enough to be accepted against such a rival. On the gate's network a search over all 256 x 256 codes changed none of 31 verdicts, so it is left as it is.
++
++All of this is done on the plain task and then on VIEWS - 1 turned and recoloured copies of it, as in training, while the time lasts: tasks with small pictures first. Every view in which a list holds has one vote;
++the answer with the most votes becomes the SECOND attempt, where it differs from the first. The first attempt and all other tasks stay as they are.
++
++Read are the demonstrations and the inputs of the tests, never an answer of a test: there is no way for a solutions file into this module.
++
++    python -B list_search.py <checkpoint> <challenges.json> <submission.json> <new folder>       the same by hand, for a finished run, under its switches (specs/neo/<run>.environment.json)"""
++from __future__ import annotations
++
++import json
++import os
++import random
++import sys
++import time
++from collections import Counter, defaultdict
++from pathlib import Path
++
++import numpy as np
++import torch
++import torch.nn.functional as F
++
++import list_steps
++from changed import changed
++from common import apply_dihedral_transform, apply_inverse_dihedral_transform
++
++BOOK = 256
++FIRST = int(os.environ.get("MDLARC_NEO_LISTS_FIRST", "32"))                      # first codes that go on after the smallest demonstration
++SETS = int(os.environ.get("MDLARC_NEO_LISTS_SETS", "3"))                         # sets of marks that go on to the second codes
++SECOND = int(os.environ.get("MDLARC_NEO_LISTS_SECOND", "16"))                    # second codes that go on after the smallest demonstration
++LISTS = 8                                                                        # lists of a view that are carried out on the tests; the best one answers, the others are kept for the record
++ENDS = 3                                                                         # a step has one end token a demonstration; training had two or three
++VIEWS = int(os.environ.get("MDLARC_NEO_LISTS_VIEWS", "8"))
++MINUTES = float(os.environ.get("MDLARC_NEO_LISTS_MINUTES", "12"))                # no new view is begun that would end later
++CELLS = int(os.environ.get("MDLARC_NEO_LISTS_CELLS", "60000"))                   # cells of a batch
++
++
++def views(n: int, seed: int = 0) -> list:
++    """The plain task, then turns in order, each with its own exchange of the ten colours."""
++    r = random.Random(seed)
++    return [(0, list(range(10)))] + [(k % 8, r.sample(range(10), 10)) for k in range(1, n)]
++
++
++def seen(grid, view) -> np.ndarray:
++    return np.asarray(view[1])[np.array(apply_dihedral_transform(np.asarray(grid).tolist(), view[0]))]
++
++
++def unseen(grid, view) -> list:
++    return np.argsort(view[1])[np.array(apply_inverse_dihedral_transform(np.asarray(grid).tolist(), view[0]))].tolist()
++
++
++def summed(b, c):
++    """over the cells of each picture, exact for whole numbers"""
++    return torch.zeros(len(b["many"]), dtype=c.dtype, device=c.device).index_add_(0, b["seq"], c)
++
++
++def parts(sizes: list, most: int) -> list:
++    """places in order, in parts of at most `most` cells"""
++    out, full = [[]], 0
++    for i, n in enumerate(sizes):
++        if out[-1] and full + n > most:
++            out.append([]); full = 0
++        out[-1].append(i); full += n
++    return [p for p in out if p]
++
++
++class Search:
++    """One view of many tasks. tasks: {name: {"train": [(x, y), ...], "test": [x, ...]}} of numpy grids, only such as list_steps.fits() accepts."""
++
++    def __init__(self, lists, tasks: dict, view=(0, list(range(10)))):
++        self.L, self.view, self.names = lists, view, list(tasks)
++        self.x = [[seen(x, view) for x, _ in tasks[t]["train"]] for t in self.names]
++        self.y = [[seen(y, view) for _, y in tasks[t]["train"]] for t in self.names]
++        turned = lambda m: np.array(apply_dihedral_transform(m.astype(int).tolist(), view[0])).astype(bool)  # noqa: E731
++        self.m = [[turned(changed(x, y)) for x, y in tasks[t]["train"]] for t in self.names]              # the rule on the plain pair, then turned, as in training
++        self.test = [[seen(x, view) for x in tasks[t]["test"]] for t in self.names]
++        self.ends = [[y.shape for y in ys[:ENDS]] for ys in self.y]
++
++    def asked(self, jobs: list):
++        """jobs: (task, picture) -> batches of at most CELLS cells: (places, batch)"""
++        for at in parts([x.size for _, x in jobs], CELLS):
++            yield at, self.L.asked([jobs[i][1] for i in at], [self.ends[jobs[i][0]] for i in at])
++
++    # --- step 1 -----------------------------------------------------------------------------------------------------------------------------------------
++    def every_code(self, jobs: list, ask) -> tuple:
++        """jobs: (task, demonstration); ask(code, batch, places of jobs) -> wrong cells, loss, both (cells of the batch,) -> (256, jobs) each"""
++        wrong, loss = [], []
++        for at, b in self.asked([(t, self.x[t][i]) for t, i in jobs]):
++            got = [torch.stack([summed(b, v.double()) for v in ask(c, b, at)]) for c in range(BOOK)]; got = torch.stack(got).cpu().numpy(); wrong.append(got[:, 0]); loss.append(got[:, 1])
++        return np.concatenate(wrong, 1), np.concatenate(loss, 1)
++
++    def first(self) -> None:
++        """-> per task: self.codes (FIRST,) the first codes that went on, self.wrong and self.loss (FIRST, demonstrations) against the rule's marks, self.name a number that names the marks (0: nothing marked), self.marks the marks"""
++        self.small = [min(range(len(xs)), key=lambda i: xs[i].size) for xs in self.x]; jobs = [(t, i) for t, i in enumerate(self.small)]; T = range(len(self.names))
++        def ask(w, b, at): z = self.L.step1(w, b).float(); m = self._told(b, [jobs[k] for k in at]); return (z > 0) != m, F.binary_cross_entropy_with_logits(z, m.float(), reduction="none")
++        wrong, loss = self.every_code(jobs, ask); self.codes = [np.lexsort((loss[:, t], wrong[:, t] > 0))[:FIRST] for t in T]; self.nearest = [np.argsort(np.argsort(loss[:, t])) for t in T]
++        jobs = [(t, i) for t in T for i in range(len(self.x[t]))]; got, marks = np.zeros((3, FIRST, len(jobs))), [None] * len(jobs)
++        for at, b in self.asked([(t, self.x[t][i]) for t, i in jobs]):
++            m = self._told(b, [jobs[k] for k in at]); g = torch.Generator(device=m.device).manual_seed(1); key = torch.randint(1, 2 ** 40, m.shape, generator=g, device=m.device); kept, out = [], []
++            for r in range(FIRST):
++                z = self.L.step1(torch.tensor([int(self.codes[jobs[k][0]][r]) for k in at], device=m.device), b).float(); a = z > 0; kept.append(a)
++                out.append(torch.stack([summed(b, v.double()) for v in (a != m, F.binary_cross_entropy_with_logits(z, m.float(), reduction="none"), a * key)]))      # a sum of 900 numbers under 2 ** 40 is whole in double
++            got[:, :, at] = torch.stack(out, 1).cpu().numpy()
++            for k, part in zip(at, torch.stack(kept).cpu().split(b["many"].tolist(), 1)): marks[k] = part.numpy()
++        cut = np.cumsum([0] + [len(xs) for xs in self.x]); self.wrong, self.loss, self.name = ([v[:, a:c] for a, c in zip(cut, cut[1:])] for v in got); self.marks = [marks[a:c] for a, c in zip(cut, cut[1:])]
++
++    def _told(self, b, jobs): return self.L.flat(b, [self.m[t][i] for t, i in jobs]).bool()
++
++    def sets(self, t: int) -> list:
++        """the sets of marks of task t that go on: lists of places in self.codes[t] that mark all demonstrations alike"""
++        same = defaultdict(list); n = len(self.x[t]); take = []
++        for r in range(FIRST):
++            if self.name[t][r].all(): same[tuple(self.name[t][r].tolist())].append(r)
++        groups = list(same.values()); best = lambda on: sorted(groups, key=lambda g: (-(self.wrong[t][g[0], on] == 0).sum(), self.loss[t][g][:, on].sum(1).min()))  # noqa: E731
++        for order in zip(*(best([i for i in range(n) if i != left]) for left in (None, *range(n)))): take += [g for j, g in enumerate(order) if g not in take and g not in order[:j]]
++        return take[:SETS]
++
++    # --- step 2 -----------------------------------------------------------------------------------------------------------------------------------------
++    def second(self) -> None:
++        """-> self.lists[t]: (set of places in self.codes[t], second code, right on each demonstration, loss on each)"""
++        T = range(len(self.names)); tried = [(t, g) for t in T for g in self.sets(t)]; self.tried = [[g for u, g in tried if u == t] for t in T]; self.lists = [[] for _ in T]
++        if not tried: return
++        def over(b, some): return (torch.from_numpy(np.concatenate([self.marks[t][i][r] for t, i, r in some])).to(b["x"].device), self.L.flat(b, [self.y[t][i] for t, i, _ in some]).long())
++        def ask(d, b, at):
++            if ask.at is not at: ask.at, ask.kept = at, over(b, [(*jobs[k], tried[k][1][0]) for k in at])
++            m, y = ask.kept; o = self.L.step2(d, b, m).float(); return o.argmax(-1) != y, F.cross_entropy(o, y, reduction="none")
++        ask.at = None; jobs = [(t, self.small[t]) for t, _ in tried]; wrong, loss = self.every_code(jobs, ask); codes = [np.lexsort((loss[:, k], wrong[:, k] > 0))[:SECOND] for k in range(len(tried))]
++        jobs = [(k, i) for k, (t, _) in enumerate(tried) for i in range(len(self.x[t]))]; got = np.zeros((2, SECOND, len(jobs)))
++        for at, b in self.asked([(tried[k][0], self.x[tried[k][0]][i]) for k, i in jobs]):
++            m, y = over(b, [(tried[jobs[j][0]][0], jobs[j][1], tried[jobs[j][0]][1][0]) for j in at]); out = []
++            for r in range(SECOND): o = self.L.step2(torch.tensor([int(codes[jobs[j][0]][r]) for j in at], device=y.device), b, m).float(); out.append(torch.stack([summed(b, v.double()) for v in (o.argmax(-1) != y, F.cross_entropy(o, y, reduction="none"))]))
++            got[:, :, at] = torch.stack(out, 1).cpu().numpy()
++        at = 0
++        for k, (t, g) in enumerate(tried):
++            n = len(self.x[t]); [self.lists[t].append((g, int(codes[k][r]), got[0, r, at:at + n] == 0, got[1, r, at:at + n])) for r in range(SECOND)]; at += n
++
++    # --- which lists count ------------------------------------------------------------------------------------------------------------------------------
++    def cost(self, t: int, one: tuple, on: list) -> float:
++        """loss of a list on these demonstrations, with its best first code"""
++        g, _, _, c = one; return float(self.loss[t][g][:, on].sum(1).min() + c[on].sum())
++
++    def holds(self, t: int) -> list:
++        """for each demonstration: does the best list for the others repeat it?"""
++        out = []
++        for left in range(len(self.x[t])):
++            on = [i for i in range(len(self.x[t])) if i != left]; fit = [a for a in self.lists[t] if a[2][on].all()]
++            out.append(bool(fit) and bool(min(fit, key=lambda a: self.cost(t, a, on))[2][left]))
++        return out
++
++    def carried_out(self, chosen: list) -> list:
++        """chosen: (task, first code, second code) -> the answers for the task's tests, None where nothing is marked or nothing changed"""
++        jobs = [(t, w, d, x) for t, w, d in chosen for x in self.test[t]]; out = []
++        for at, b in self.asked([(j[0], j[3]) for j in jobs]) if jobs else ():
++            code = lambda k: torch.tensor([jobs[i][k] for i in at], device=b["x"].device)  # noqa: B023, E731
++            a = self.L.step1(code(1), b) > 0; y = self.L.step2(code(2), b, a).argmax(-1); fine = ((summed(b, a.long()) > 0) & (summed(b, (y != b["x"]).long()) > 0)).tolist()
++            out += [unseen(g, self.view) if f else None for g, f in zip(self.L.grids(b, y), fine)]
++        done, k = [], 0
++        for t, _, _ in chosen: done.append(out[k:k + len(self.test[t])]); k += len(self.test[t])
++        return done
++
++    @torch.no_grad()
++    def run(self) -> dict:
++        self.first(); self.second(); found = {}; chosen = []
++        for t, name in enumerate(self.names):
++            every = list(range(len(self.x[t]))); full = [a for a in self.lists[t] if a[2].all()]
++            ranked = sorted((float(self.loss[t][r].sum() + a[3].sum()), r, a[1]) for a in full for r in a[0])[:LISTS]
++            found[name] = dict(marks_repeated=bool((self.wrong[t] == 0).all(1).any()), sets_tried=len(self.tried[t]), demonstrations=len(every), most_repeated=max((int(q[2].sum()) for q in self.lists[t]), default=0), lists_that_repeat_all=sum(len(a[0]) for a in full), holds=self.holds(t) if full else [False] * len(every),
++                               lists=[dict(which=int(self.codes[t][r]), do=d, loss=round(c, 3), marks_as_the_rule=[bool(v) for v in self.wrong[t][r] == 0], place=int(self.nearest[t][self.codes[t][r]]), set=next(j for j, g in enumerate(self.tried[t]) if r in g)) for c, r, d in ranked])
++            chosen += [(t, int(self.codes[t][r]), d) for _, r, d in ranked]
++        for (t, w, d), answers in zip(chosen, self.carried_out(chosen)): next(q for q in found[self.names[t]]["lists"] if "answers" not in q and (q["which"], q["do"]) == (w, d))["answers"] = answers
++        return found
++
++
++def usable(tasks: dict) -> dict:
++    return {t: v for t, v in tasks.items() if len(v["train"]) >= 2 and list_steps.fits(v["train"])}
++
++
++def search(lists, tasks: dict, n: int = VIEWS, minutes: float = MINUTES, say=print, strict: bool = True) -> dict:
++    """-> {task: {"views": [what each view found], "answers": [for each test the answer with the most votes, or None], "votes": [...]}}. strict: only views in which the list also holds for each demonstration left out.
++    Tasks go in groups of nearly equal work, small pictures first, view after view; groups of large pictures come last in each view, and a group is left out when the time would not do for it."""
++    tasks = usable(tasks); cost = {t: 256 * (1 + SETS / 2) * min(x.size for x, _ in v["train"]) + 50 * sum(x.size for x, _ in v["train"]) for t, v in tasks.items()}; out = {t: dict(views=[]) for t in tasks}; t0 = time.time(); whole, full, groups, took = sum(cost.values()), 0.0, defaultdict(list), {}
++    for t in sorted(tasks, key=lambda t: cost[t]): groups[int(6 * full / whole)].append(t); full += cost[t]
++    need = {g: sum(cost[t] for t in ts) for g, ts in groups.items()}
++    for k, view in enumerate(views(n) if tasks else []):
++        t1 = time.time(); did = []
++        for g, group in groups.items():
++            last = took.get(g, need[g] * sum(took.values()) / max(1.0, sum(need[h] for h in took)))                      # seconds: its own in the last view, at first by the groups that are done
++            if time.time() - t0 + 1.2 * last > 60 * minutes: continue
++            t2 = time.time(); got = Search(lists, {t: tasks[t] for t in group}, view).run(); took[g] = time.time() - t2; [out[t]["views"].append(dict(v, view=k)) for t, v in got.items()]; did += got.values()
++        say(f"lists, view {k + 1} of {n} (turn {view[0]}{', colours exchanged' if k else ''}): {len(did)} of {len(tasks)} tasks, a first code repeats all marks in {sum(v['marks_repeated'] for v in did)}, a list repeats all demonstrations in "
++            f"{sum(v['lists_that_repeat_all'] > 0 for v in did)}, also each one left out in {sum(all(v['holds']) for v in did)}; {time.time() - t1:.0f} s", flush=True)
++        if not did: break
++    for t, v in out.items(): v["answers"], v["votes"] = voted(v["views"], len(tasks[t]["test"]), strict)
++    return out
++
++
++def voted(found: list, tests: int, strict: bool = True) -> tuple:
++    """one vote a view: the answer of its best list. Most votes, then the smallest loss"""
++    answers, votes = [], []
++    for i in range(tests):
++        n, best = Counter(), {}
++        for v in found:
++            if not v["lists"] or strict and not all(v["holds"]): continue
++            a = v["lists"][0]["answers"][i]
++            if a is not None: a = json.dumps(a); n[a] += 1; best[a] = min(best.get(a, 1e9), v["lists"][0]["loss"])
++        top = min(n, key=lambda a: (-n[a], best[a]), default=None); answers.append(None if top is None else json.loads(top)); votes.append(n[top] if top is not None else 0)
++    return answers, votes
++
++
++def with_lists(submission: dict, found: dict) -> tuple:
++    """today's submission with the lists' answers as second attempts -> (submission, what was changed)"""
++    out, changed_ = {t: [dict(a) for a in v] for t, v in submission.items()}, []
++    for t, v in found.items():
++        for i, a in enumerate(v["answers"]):
++            if a is None or i >= len(out.get(t, [])) or a == out[t][i]["attempt_1"]: continue
++            changed_.append(dict(task=t, test=i, votes=v["votes"][i], was_there_already=a == out[t][i]["attempt_2"])); out[t][i]["attempt_2"] = a
++    return out, changed_
++
++
++def tasks_of(path, names) -> dict:
++    """demonstrations and test inputs, nothing else"""
++    given = json.loads(Path(path).read_text()); grid = lambda g: np.array(g, np.int8)  # noqa: E731
++    return {t: dict(train=[(grid(p["input"]), grid(p["output"])) for p in given[t]["train"]], test=[grid(p["input"]) for p in given[t]["test"]]) for t in names if t in given and "test" in given[t]}
++
++
++def second_attempts(checkpoint, challenges, submission: dict, folder, device="cuda") -> Path:
++    """search with the run's checkpoint as saved (full precision), write <folder>/submission.json and lists.json"""
++    t0 = time.time(); folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); lists = list_steps.load(checkpoint, device=device); tasks = tasks_of(challenges, sorted(submission))
++    found = search(lists, tasks, say=print); new, moved = with_lists(submission, found); (folder / "submission.json").write_text(json.dumps(new))
++    (folder / "lists.json").write_text(json.dumps(dict(checkpoint=str(checkpoint), half=lists.half, views=VIEWS, minutes=MINUTES, first=FIRST, sets=SETS, second=SECOND, tasks=len(tasks), searched=len(found), second_attempts=moved, seconds=round(time.time() - t0), found=found)))
++    print(f"lists: {len(found)} of {len(tasks)} tasks searched, {sum(any(a is not None for a in v['answers']) for v in found.values())} have a list that counts, {len(moved)} second attempts are a list's ({sum(m['was_there_already'] for m in moved)} "
++          f"of them stood there already); {time.time() - t0:.0f} s, peak {torch.cuda.max_memory_reserved() / 2 ** 30 if torch.cuda.is_available() else 0:.1f} GiB. Submission saved to {folder / 'submission.json'}", flush=True)
++    return folder / "submission.json"
++
++
++if __name__ == "__main__":
++    if len(sys.argv) != 5: raise SystemExit(__doc__)
++    second_attempts(sys.argv[1], sys.argv[2], json.loads(Path(sys.argv[3]).read_text()), sys.argv[4])
+diff -ruN a/src/list_start.py b/src/list_start.py
+--- a/src/list_start.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/list_start.py	2026-12-26 03:42:09.088036840 +0000
+@@ -0,0 +1,80 @@
++"""A run with the two closed steps that goes on from a checkpoint of a run without them (MDLARC_NEO_LISTS_START, toy-NEO, 2026-12-26). As argument_start.py of the colour run.
++
++The run without goes on as if it had simply been resumed: weights, running means, optimizer averages, learning rate, epoch, order of the data, random state, further questions. That run itself, from the same
++epoch on, is then the control. Its data and its seed have to be this run's; both are checked here.
++
++New are the tensors of list_steps.Steps. Their two places read and write at first as two places of the trained program do, the 256 + 256 codes and the added vector are drawn from this run's seed, the heads are
++zero; their optimizer group starts fresh. In the first update nothing is marked by step 1 and step 2 keeps the picture.
++"""
++from __future__ import annotations
++
++import hashlib
++from pathlib import Path
++
++import torch
++
++
++def _same_file(one: Path, other: Path) -> bool:
++    if one.resolve() == other.resolve():
++        return True
++    if one.stat().st_size != other.stat().st_size:
++        return False
++    return len({hashlib.sha256(p.read_bytes()).hexdigest() for p in (one, other)}) == 1
++
++
++def opened(path: str, args) -> dict:
++    """The checkpoint of the run without the steps, marked as one to begin from; refused where the two runs differ."""
++    from build import get_checkpoint_mode
++    if get_checkpoint_mode(args) == "finetune" or getattr(args, "reset_training_state", False):
++        raise ValueError("MDLARC_NEO_LISTS_START goes on with the optimizer and the epoch of the run it begins from; it excludes checkpoint_mode='finetune' and reset_training_state.")
++    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
++    if checkpoint.get("lists") is not None or any(name.startswith("lists.") for name in checkpoint["model_state"]):
++        raise ValueError(f"MDLARC_NEO_LISTS_START needs a run without the two steps; {path} has them. A run of this kind that stopped goes on by its own checkpoint.")
++    theirs, mine = checkpoint.get("data_path"), getattr(args, "data_path", None)
++    if mine is None or not Path(theirs).exists() or not _same_file(Path(theirs), Path(mine)):
++        raise ValueError(f"The data of the run in {path} are not this run's, or are gone: {theirs} and {mine}.")
++    args.checkpoint_mode = "resume"
++    checkpoint.update(begins_lists=True, lists_started=dict(file=str(path), epoch=int(checkpoint["epoch"]), global_step=int(checkpoint["global_step"])))
++    print(f"MDLARC_NEO_LISTS_START: begins from {path}, a run without the two steps, after {checkpoint['epoch']} epochs; its data are this run's.")
++    return checkpoint
++
++
++def joined(model, checkpoint: dict) -> None:
++    """Adds the first values of the new tensors to the checkpoint's weights; everything else has to be there, in the same order. The random state is still the one after building."""
++    theirs = checkpoint["model_state"]
++    model.lists.begin(theirs["program.read"], theirs["program.write"])
++    ours = model.state_dict()
++    new = [name for name in ours if name not in theirs]
++    if not new or any(not name.startswith("lists.") for name in new) or [name for name in ours if name in theirs] != [name for name in theirs if name in ours]:
++        raise ValueError(f"The network of the run to begin from is another one; missing there: {new}.")
++    checkpoint["model_state"] = {**theirs, **{name: ours[name].detach().cpu().clone() for name in new}}
++    at, saved = torch.get_rng_state(), checkpoint["rng_state"]["torch"]                      # a checkpoint does not name its seed; but a training on a card draws next to nothing from this state after building
++    for _ in range(2000 if "cuda" in checkpoint["rng_state"] else 0):
++        if torch.equal(torch.get_rng_state(), saved):
++            break
++        torch.empty((), dtype=torch.int64).random_()
++    else:
++        if "cuda" in checkpoint["rng_state"]:
++            raise ValueError("The random state of the run to begin from does not follow from this run's seed: another seed, or other tasks.")
++    torch.set_rng_state(at)
++    print(f"MDLARC_NEO_LISTS_START: the seed {'is the same' if 'cuda' in checkpoint['rng_state'] else 'cannot be compared, that run was made without a card'}; new in the network: {', '.join(f'{name} {tuple(ours[name].shape)}' for name in new)}; the other {len(theirs)} tensors are the old run's.")
++
++
++def widened(checkpoint: dict, optimizer: torch.optim.Optimizer, updates: int) -> dict:
++    """The old run's optimizer and schedule with a place for the group of the steps, which has no averages yet. The number of updates done has to be this run's."""
++    from list_tasks import GROUP
++    from train import _param_groups_snapshot
++    saved, new = checkpoint["optimizer_state"], optimizer.param_groups[-1]
++    done = {int(state["step"]) for state in saved["state"].values() if "step" in state}
++    if done != {updates}:
++        raise ValueError(f"The run to begin from made {sorted(done)} updates in its {checkpoint['epoch']} epochs, this run's data make {updates}: other data or another number of sequences an update.")
++    if new["group_name"] != GROUP or [g["group_name"] for g in saved["param_groups"]] != [g["group_name"] for g in optimizer.param_groups[:-1]]:
++        raise ValueError("The optimizer of the run to begin from has other groups.")
++    first = sum(len(g["params"]) for g in saved["param_groups"])
++    rate = {"initial_lr": new["lr"]}
++    group = {**{k: v for k, v in new.items() if k != "params"}, **rate, "params": list(range(first, first + len(new["params"])))}
++    schedule = checkpoint["scheduler_state"]
++    print(f"MDLARC_NEO_LISTS_START: goes on after {checkpoint['epoch']} epochs and {updates} updates; the steps have an optimizer group of their own, {len(new['params'])} tensors at {new['lr']:g}.")
++    return dict(checkpoint, optimizer_state={"state": saved["state"], "param_groups": [*saved["param_groups"], group]},
++                optimizer_hparams=[*checkpoint["optimizer_hparams"], *_param_groups_snapshot([group])],
++                scheduler_state={**schedule, "base_lrs": [*schedule["base_lrs"], new["lr"]], "_last_lr": [*schedule["_last_lr"], new["lr"]]})
+diff -ruN a/src/list_steps.py b/src/list_steps.py
+--- a/src/list_steps.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/list_steps.py	2026-12-26 08:54:35.487755458 +0000
+@@ -0,0 +1,395 @@
++"""Two closed steps on the network of this tree: which things, then what is done with them (toy-NEO, 2026-12-26).
++
++MDLARC_NEO_LISTS=<n>, 0 unless set: n further questions an epoch about programs of two steps (list_tasks.py). 0: no module, no tensor, no line of the training is touched.
++MDLARC_NEO_LISTS_HALF=1|0, 0 unless set: 1 reads the first code from "picture -> the marked things alone", 0 from the whole shown pair.
++The other switches stand in list_tasks.py.
++
++  codes     every demonstration is run alone, as ever; two new places (which | do) read the state of its end token: (pairs, 384) -> mean over a task's pairs (tasks, 2, 32) -> the nearest of the place's own 256 codes
++  step 1    [START, one end token a demonstration = the first code, the picture, SEP], the 28 layer applications once; every cell of the picture gives one number: above 0 = marked
++  step 2    the same tokens, the end tokens = the second code, one learned vector added on every marked cell; every cell gives ten numbers, its new colour (its old colour starts 3 ahead)
++  guess     training only: what the marks are is told by the fixed rule changed.changed (log odds +5 / -5) with a learned correction, read from the asked pair with its answer
++
++No step sees a demonstration, and step 2 sees neither the first code nor anything else of step 1 than the marks. The six codes a pair (neo_program.py), their lookup and their losses are not used here and not changed.
++
++What the first code is read from under HALF=1 are marks of the fixed rule on the demonstrations themselves. Demonstrations are known at test time, so this is allowed there too.
++
++Lists(model) puts pictures in and takes pictures out (INTERFACE.md); losses() is what training uses. The mechanism is that of the trial and the gate (closed_steps/final/arc: steps.py, trial.py, half.py).
++"""
++from __future__ import annotations
++
++import os
++
++import numpy as np
++import torch
++import torch.nn as nn
++import torch.nn.functional as F
++
++LISTS, HALF = int(os.environ.get("MDLARC_NEO_LISTS", "0")), int(os.environ.get("MDLARC_NEO_LISTS_HALF", "0"))
++LISTS_START = os.environ.get("MDLARC_NEO_LISTS_START", "").strip() if LISTS else ""
++if LISTS < 0 or HALF not in (0, 1):
++    raise ValueError("MDLARC_NEO_LISTS is a number of questions an epoch, MDLARC_NEO_LISTS_HALF is 0 or 1.")
++
++PLACES, ENTRIES, SIZE, WHICH, DO = 2, 256, 32, 0, 1
++FADE, TRIES, DEAREST = 0.97, 6, 4.0                          # of the running shares and means, an update; codes of other questions tried at a place; a tried code may cost this many nats
++
++
++class Steps(nn.Module):
++    """The tensors of the two steps, about 0.06 million numbers. Made last and only when switched on (tinytransformer.py)."""
++
++    def __init__(self, program, half: int = HALF):
++        super().__init__()
++        self.width, self.half = program.width, int(half)
++        if program.size != SIZE or not program.at_once or program.steps < PLACES:
++            raise ValueError("MDLARC_NEO_LISTS needs MDLARC_NEO_PROGRAM_READ=all, vectors of 32 numbers and two places or more: its reading starts as that of the program's first two places.")
++        self.read, self.write = nn.Parameter(torch.empty(PLACES, self.width, SIZE)), nn.Parameter(torch.empty(PLACES, SIZE, self.width))
++        self.begin(program.read, program.write)
++        self.codes = nn.Parameter(F.normalize(torch.randn(PLACES, ENTRIES, SIZE), dim=-1))
++        self.register_buffer("centre", torch.zeros(PLACES, SIZE))
++        self.register_buffer("use", torch.full((PLACES, ENTRIES), 1.0 / ENTRIES))
++        self.register_buffer("seen", torch.zeros((), dtype=torch.long))
++        self.ink = nn.Parameter(torch.randn(self.width) * 0.02)
++        self.mark, self.guess, self.cell = nn.Linear(self.width, 1), nn.Linear(self.width, 1), nn.Linear(self.width, 10)
++        for head in (self.mark, self.guess, self.cell):
++            nn.init.zeros_(head.weight)
++            nn.init.zeros_(head.bias)
++        self.copy = nn.Parameter(torch.tensor(3.0))
++
++    @torch.no_grad()
++    def begin(self, read, write):
++        """The two places read and write at first as the second and the first place of the program (as in the trial)."""
++        self.read.copy_(read[[1, 0]].float())
++        self.write.copy_(write[[1, 0]].float())
++
++    def _apply(self, fn, recurse=True):
++        """Full precision stays, as in neo_program.Program: a rounded codebook can pick another code."""
++        def move(tensor):
++            moved = fn(tensor)
++            return moved if moved.dtype == tensor.dtype else tensor.to(moved.device)
++        return super()._apply(move, recurse)
++
++    # ---------- codes
++    def vectors(self, ends, task, tasks: int):
++        """ends: for each place the final states of the pairs' end tokens (pairs, width), task (pairs,) -> (tasks, 2, 32), length 1"""
++        with torch.autocast(device_type=task.device.type, enabled=False):
++            raw = torch.stack([torch.einsum("pw,ws->ps", F.rms_norm(h.float(), (self.width,)), self.read[k]) for k, h in enumerate(ends)], 1)
++            raw = raw.new_zeros(tasks, PLACES, SIZE).index_add_(0, task, raw) / torch.bincount(task, minlength=tasks)[:, None, None]
++            if self.training:
++                with torch.no_grad():
++                    self.centre.copy_(raw.mean(0) if not int(self.seen) else FADE * self.centre + (1 - FADE) * raw.mean(0))
++                    self.seen += 1
++            return F.normalize(raw - self.centre, dim=-1)
++
++    def nearest(self, v):
++        with torch.autocast(device_type=v.device.type, enabled=False):                      # full precision, in training as at test time: in bfloat16 1 to 6 tasks in 100 got another code
++            return torch.einsum("bks,kns->bkn", v.detach().float(), F.normalize(self.codes, dim=-1)).argmax(-1)
++
++    def looked_up(self, h):
++        """codes (questions, 2) -> (questions, 2, 32)"""
++        return torch.stack([F.normalize(self.codes[k], dim=-1)[h[:, k]] for k in range(PLACES)], 1)
++
++    def settle(self, v, h):
++        """the codes h in place of the vectors v, with the gradient straight through, and the codebook's loss"""
++        n = self.looked_up(h)
++        return v + (n - v).detach(), ((n - v.detach()).square().mean() + 0.25 * (n.detach() - v).square().mean()) * SIZE
++
++    def pinned(self, e, place: int):
++        with torch.autocast(device_type=e.device.type, enabled=False):
++            return F.rms_norm(e[:, place] @ self.write[place], (self.width,))
++
++    @torch.no_grad()
++    def after(self, v, h, move: bool = True) -> int:
++        """After an update: the running shares of the codes; hardly used ones move onto vectors of this update that are far from every code. -> how many moved"""
++        moved = 0
++        for k in range(PLACES):
++            self.use[k].mul_(FADE).add_(torch.bincount(h[:, k], minlength=ENTRIES).float() / len(h), alpha=1 - FADE)
++            if not move:
++                continue
++            dead = (self.use[k] < 0.1 / ENTRIES).nonzero().flatten()
++            far = (1 - (v[:, k] @ F.normalize(self.codes[k], dim=-1).T).amax(1)).clamp(min=1e-6)
++            if len(dead):
++                pick = torch.multinomial(far, min(len(dead), len(far), 8))
++                self.codes.data[k, dead[:len(pick)]] = v[pick, k]
++                self.use[k, dead[:len(pick)]] = 1 / ENTRIES
++                moved += len(pick)
++        return moved
++
++    # ---------- the network
++    def read_pairs(self, model, b, guess: bool = True, spare: int = 0):
++        """The demonstrations and, with `guess`, the asked pairs, each alone, in one pass -> the vectors of the tasks (demonstrations only), and the learned correction of the guess for every cell of the asked pictures"""
++        q, tasks = b["alone"], len(b["asks"])
++        plan = q["prefix_layout"]["code_once_plan"]
++        h = _alone(model, q, tasks, spare)
++        seq = plan["pair_sequence"]
++        n = torch.bincount(seq)
++        place = torch.arange(len(seq), device=seq.device) - (torch.cumsum(n, 0) - n)[seq]
++        asked = place >= (n - b["asks"])[seq] if guess else torch.zeros_like(seq, dtype=torch.bool)
++        ends = h[plan["code_in_demo"]][~asked]
++        first = ends
++        if self.half:
++            o = b["half"]
++            first = _alone(model, o, tasks, spare)[o["prefix_layout"]["code_once_plan"]["code_in_demo"]]
++        v = self.vectors((first, ends), seq[~asked], tasks)
++        if not guess:
++            return v, None
++        rows = plan["demo_rows"]
++        ids, pair, z = q["input_ids"][rows], plan["pair_in_demo"], q["positions_3d"][rows][:, 2]
++        inputs = z == torch.full((len(seq),), 10 ** 6, dtype=z.dtype, device=z.device).index_reduce_(0, pair, z, "amin")[pair]
++        return v, self.guess(model.norm(h[(ids < 10) & asked[pair] & inputs]))[:, 0].float()
++
++    def step(self, model, b, e, place: int, marks=None, x=None, spare: int = 0):
++        """One step. e (questions, 2, 32) codes, marks (cells,) 0 or 1, x (cells,) other colours for the picture -> (cells, width)"""
++        q = b["bare"]
++        plan = q["prefix_layout"]["code_once_plan"]
++        r, at = plan["exec_rows"], b["at"]
++        ids = q["input_ids"][r]
++        if x is not None:
++            ids = ids.index_put((at,), x)
++        embedded = model.token_embedding(ids)
++        if marks is not None:
++            embedded = embedded.index_add(0, at, (marks[:, None] * self.ink).to(embedded.dtype))
++        return through(model, ids, embedded, q["positions_3d"][r], plan["exec_cu"], plan["exec_sep"], layout=plan["exec_layout"], pin=(plan["code_in_exec"], self.pinned(e, place)[plan["pair_sequence"]]), spare=spare)[at]
++
++    def marked(self, h):
++        return self.mark(h)[:, 0].float()
++
++    def paint(self, h, x):
++        return self.cell(h).float() + self.copy * F.one_hot(x, 10)
++
++
++def _alone(model, q, tasks, spare):
++    plan = q["prefix_layout"]["code_once_plan"]
++    return through(model, q["input_ids"], model.token_embedding(q["input_ids"]), q["positions_3d"], q["cu_seqlens"], q["sep_indices"], pairs=(plan["demo_rows"], plan["pair_cu"], plan["pair_max"]), spare=spare)
++
++
++def through(model, ids, embedded, positions, cu, sep, layout=None, pairs=None, pin=None, spare: int = 0):
++    """The 28 layer applications of the network, as its own forward makes them. pairs: (rows, pair_cu, pair_max) reads every pair alone; pin: (rows, vectors) the codes in the end tokens.
++    spare: the states inside the first so many layer applications are computed again in the backward pass; the same numbers in less memory and more time. -> the final states, normalised for a step, as they are for pairs"""
++    from torch.utils.checkpoint import checkpoint
++    from group_attention import role_positions
++    lengths, total = (cu[1:] - cu[:-1]).long(), len(ids)
++    z = torch.repeat_interleave(positions[cu[:-1].long() + sep.long(), 2], lengths, output_size=total)
++    placed = role_positions(positions, z)
++    tables = model.blocks[0].attention.rope.tables(placed)
++    h, tokens, examples, turns = model._prepare_input_streams(embedded, example_embeds=torch.zeros_like(embedded), dihedral_embeds=None)
++    h = model.embedding_dropout(h)
++    if pairs:
++        rows, cu, longest = pairs
++        h, tokens, examples, placed, tables, layout = h[rows], tokens[rows], examples[rows], placed[rows], (tables[0][rows], tables[1][rows]), None
++    else:
++        longest = int(lengths.max())
++        layout = model._build_packed_prefix_lm_layout(cu_seqlens=cu, total_tokens=total, prefix_lengths=sep + 1, input_ids=ids, precomputed=layout)
++    prelude = None
++    for i, layer in enumerate(model.layer_schedule):
++        h, prelude = model._loop_input(h, prelude, i)
++        before, block = h, model.blocks[layer]
++        given = dict(token_input_residual=tokens, example_input_residual=examples, dihedral_input_residual=turns, attention_mask=None, causal_mask=None, pos_xyz=placed, sdpa_mask=None, is_causal=False, cu_seqlens=cu,
++                     max_seqlen=longest, prefix_lm_layout=layout, rope_tables=tables, value_embed=None, code_pin=pin, **model._loop_block_options(i))
++        h = checkpoint(block, h, use_reentrant=False, **given) if i < spare and torch.is_grad_enabled() else block(h, **given)
++        h = model._loop_gate(before, h, i)
++        h, prelude = model._loop_output(h, prelude, i)
++    return h if pairs else model.norm(h)
++
++
++# ---------- training
++def ready(b):
++    """on the device: where the cells of the asked pictures stand among the tokens of a step (at), their colours (x), and the question of every cell (seq)"""
++    plan = b["bare"]["prefix_layout"]["code_once_plan"]
++    ids = b["bare"]["input_ids"][plan["exec_rows"]]
++    cell = ids < 10
++    cell[plan["code_in_exec"]] = False
++    b["at"] = cell.nonzero().flatten()
++    b["x"] = ids[b["at"]]
++    b["seq"] = torch.repeat_interleave(torch.arange(len(b["many"]), device=ids.device), b["many"])
++    if len(b["at"]) != len(b["seq"]) or any(k in b and len(b[k]) != len(b["at"]) for k in ("marks", "y", "x2", "y2", "put")):
++        raise ValueError("the cells of the questions and their marks or answers do not fit together")
++    return b
++
++
++def summed(c, b):
++    """(cells,) -> (questions,)"""
++    return torch.zeros(len(b["many"]), device=c.device).index_add_(0, b["seq"], c.float())
++
++
++def far(a, z):
++    """from the marks a to the marks z, both log odds"""
++    return torch.sigmoid(a) * (F.logsigmoid(a) - F.logsigmoid(z)) + torch.sigmoid(-a) * (F.logsigmoid(-a) - F.logsigmoid(-z))
++
++
++def hard(u):
++    """a drawn mark, 0 or 1, with the gradient of its probability"""
++    n = torch.rand_like(u).clamp(1e-6, 1 - 1e-6)
++    u = u + torch.log(n) - torch.log1p(-n)
++    p = torch.sigmoid(u)
++    return (u > 0).float() + p - p.detach()
++
++
++PARTS = ("over", "own", "foretell", "guess", "book", "marks_right", "marks_empty", "own_right", "over_right", "questions", "other_which", "other_do", "tried")
++
++
++def losses(steps: Steps, model, b, tries: int, u: float, spare: int = 0):
++    """The loss of one update's questions at u of the training (0 to 1) -> loss, vectors (tasks, 2, 32), codes taken (tasks, 2), PARTS.
++
++    over the guess, on the pasted picture  +  over step 1's marks, on the picture itself  +  step 1 foretells the guess, and pulls it back at a tenth  +  the guess stays at the fixed rule (1, 0.2 from 60% on)  +  codebook.
++    tries > 0: at each place the codes of that many other questions of the update are tried; one is taken where it is cheaper than the read one, costs under 4 nats, and pays 2 x -log of its share."""
++    v, g = steps.read_pairs(model, b, spare=spare)
++    g = g + 10.0 * b["marks"] - 5.0
++    h, task, free = steps.nearest(v), b["task"], (~b["put"]).float()
++    per_task = lambda c: torch.zeros(len(h), device=c.device).index_add_(0, task, summed(c, b))  # noqa: E731
++    run = lambda e, place, **k: steps.step(model, b, e[task], place, spare=spare, **k)  # noqa: E731
++    near = h
++    if tries:
++        with torch.no_grad():
++            price, q, taken = -2 * min(1, u / 0.3) * torch.log(steps.use + 1e-4), (g > 0).float(), []
++            for k in range(PLACES):
++                best = None
++                for t in range(tries + 1):
++                    other = h[torch.randperm(len(h), device=h.device), k] if t else h[:, k]
++                    tried = h.clone()
++                    tried[:, k] = other
++                    e = steps.settle(v, tried)[0]
++                    if k == WHICH:                                                        # which code foretells the guessed marks ?
++                        cost = far(g, steps.marked(run(e, WHICH)))
++                    else:                                                                 # which gives the pasted answers over them ?
++                        cost = F.cross_entropy(steps.paint(run(e, DO, marks=q * free, x=b["x2"]), b["x2"]), b["y2"], reduction="none")
++                    cost = per_task(cost)
++                    cost = cost + price[k][other] + 1e6 * ((cost > DEAREST) & (t > 0))
++                    best = (cost, other) if best is None else (torch.minimum(cost, best[0]), torch.where(cost < best[0], other, best[1]))
++                taken.append(best[1])
++            h = torch.stack(taken, 1)
++    e, book = steps.settle(v, h)
++    a = steps.marked(run(e, WHICH))
++    over = steps.paint(run(e, DO, marks=hard(g) * free, x=b["x2"]), b["x2"])
++    own = steps.paint(run(e, DO, marks=hard(a)), b["x"])
++    with torch.no_grad():
++        right = lambda wrong: (summed(wrong, b) == 0).float().sum()  # noqa: E731
++        counted = [right((a > 0) != b["marks"]), right(a > 0), right(own.argmax(-1) != b["y"]), right(over.argmax(-1) != b["y2"]), torch.tensor(float(len(b["many"])), device=a.device),
++                   *(h != near).float().sum(0), torch.tensor(float(len(h) if tries else 0), device=a.device)]             # tasks that took another task's code, of those that were given a try
++    pin = F.binary_cross_entropy_with_logits(g, b["marks"].float())
++    foretell = far(g.detach(), a).mean() + 0.1 * far(g, a.detach()).mean()
++    over, own = F.cross_entropy(over, b["y2"]), F.cross_entropy(own, b["y"])
++    return over + own + foretell + (1 - 0.8 * min(1, u / 0.6)) * pin + 0.25 * book, v.detach(), h, torch.stack([over, own, foretell, pin, book, *counted]).detach()
++
++
++# ---------- pictures in, pictures out
++def packed(rows):
++    """[(tokens, place of the target's separator)] -> a packed batch with its layout, on the processor"""
++    from common import compute_positions_3d, packed_prefix_layout_for_batch
++    n, sep = torch.tensor([len(t) for t, _ in rows], dtype=torch.int32), torch.tensor([p for _, p in rows], dtype=torch.int32)
++    cu = torch.zeros(len(rows) + 1, dtype=torch.int32)
++    cu[1:] = torch.cumsum(n, 0)
++    ids = torch.cat([t for t, _ in rows])
++    return dict(input_ids=ids, sep_indices=sep, cu_seqlens=cu, positions_3d=torch.cat([compute_positions_3d(t[None])[0] for t, _ in rows]), max_seqlen=int(n.max()),
++                prefix_layout=packed_prefix_layout_for_batch(ids, cu, sep, "pair_group"))
++
++
++def on(device, v):
++    if isinstance(v, dict):
++        return {k: on(device, x) for k, x in v.items()}
++    return v.to(device, non_blocking=True) if torch.is_tensor(v) else v
++
++
++def as_lists(a):
++    return np.asarray(a).astype(int).tolist()
++
++
++def marked_alone(x, marks):
++    """the marked things alone on the ground"""
++    return np.where(marks, x, np.bincount(np.asarray(x).ravel(), minlength=10).argmax())
++
++
++def fits(pairs) -> bool:
++    """Can the two steps speak about these pairs? Every pair keeps its size, and the fixed rule marks some of the things, not all."""
++    from changed import changed
++    for x, y in pairs:
++        x, marks = np.asarray(x), changed(x, y)
++        if marks is None or not marks.any() or marks.sum() == (x != np.bincount(x.ravel(), minlength=10).argmax()).sum():
++            return False
++    return len(pairs) > 0
++
++
++class Lists:
++    """The two steps of a trained network, for the search at test time and for the marks (INTERFACE.md). No gradient, eval mode, bfloat16 on the card as in training."""
++
++    def __init__(self, model, half=None):
++        self.model, self.steps, self.device = model, model.lists, model.token_embedding.weight.device
++        if self.steps is None:
++            raise ValueError("this network has no closed steps: MDLARC_NEO_LISTS was 0 when it was built")
++        self.half = self.steps.half = int(self.steps.half if half is None else half)
++        model.eval()
++
++    def _amp(self):
++        return torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=self.device.type == "cuda")
++
++    @torch.no_grad()
++    def vectors(self, tasks):
++        """tasks: lists of (x, y) grids -> (tasks, 2, 32)"""
++        from changed import changed
++        from common import encode_context
++        nothing = dict(input=[[0]])
++        made = lambda pairs: encode_context([dict(input=as_lists(x), output=as_lists(y)) for x, y in pairs], nothing)  # noqa: E731
++        b = dict(alone=packed([made(pairs) for pairs in tasks]), asks=torch.zeros(len(tasks), dtype=torch.long))
++        if self.half:
++            if not all(fits(pairs) for pairs in tasks):
++                raise ValueError("a task whose demonstrations have no marks of the fixed rule cannot be read (fits)")
++            b["half"] = packed([made([(x, marked_alone(x, changed(x, y))) for x, y in pairs]) for pairs in tasks])
++        with self._amp():
++            return self.steps.read_pairs(self.model, on(self.device, b), guess=False)[0]
++
++    def read(self, tasks):
++        """tasks: lists of (x, y) grids -> codes (tasks, 2): which, do"""
++        return self.steps.nearest(self.vectors(tasks))
++
++    def asked(self, pictures, shown=None):
++        """pictures: grids -> a batch for step1 and step2, to be used for every code. shown: for every picture the (rows, columns) of its demonstrations' answers, which say where the end tokens stand"""
++        from common import encode_context
++        rows = []
++        for i, x in enumerate(pictures):
++            sizes = [np.asarray(x).shape] * 3 if shown is None else shown[i]
++            rows.append(encode_context([dict(input=[[0]], output=np.zeros(size, int).tolist()) for size in sizes], dict(input=as_lists(x))))
++        many = [int(np.asarray(x).size) for x in pictures]
++        b = ready(on(self.device, dict(bare=packed(rows), many=torch.tensor(many))))
++        b["shapes"], b["cuts"] = [np.asarray(x).shape for x in pictures], np.cumsum([0, *many])
++        return b
++
++    def _codes(self, code, b, place):
++        code = torch.as_tensor(code, device=self.device).long().expand(len(b["many"]))
++        e = torch.zeros(len(code), PLACES, SIZE, device=self.device)
++        e[:, place] = F.normalize(self.steps.codes[place], dim=-1)[code]
++        return e
++
++    @torch.no_grad()
++    def step1(self, which, b):
++        """codes (questions,) or one number -> (cells,): above 0 = marked"""
++        with self._amp():
++            return self.steps.marked(self.steps.step(self.model, b, self._codes(which, b, WHICH), WHICH))
++
++    @torch.no_grad()
++    def step2(self, do, b, marks):
++        """codes (questions,) or one number, marks (cells,) -> (cells, 10): the new colour is the argmax"""
++        with self._amp():
++            return self.steps.paint(self.steps.step(self.model, b, self._codes(do, b, DO), DO, marks=marks.float()), b["x"])
++
++    @staticmethod
++    def grids(b, flat):
++        flat = flat.cpu().numpy()
++        return [flat[i:j].reshape(shape) for i, j, shape in zip(b["cuts"], b["cuts"][1:], b["shapes"])]
++
++    def flat(self, b, grids):
++        return torch.as_tensor(np.concatenate([np.asarray(g).ravel() for g in grids]), device=self.device)
++
++    @staticmethod
++    def per(b, c):
++        """sums over the cells of every picture"""
++        return summed(c, b)
++
++
++def load(path, device="cuda") -> Lists:
++    """The closed steps of a checkpoint. The run's switches must have been in the environment before this tree was imported."""
++    import build
++    from tinytransformer import TinyTransformer
++    c = torch.load(path, map_location="cpu", weights_only=False)
++    if not c.get("lists") or not LISTS:
++        raise ValueError(f"{path} has no closed steps" if LISTS else "MDLARC_NEO_LISTS is not set: set the run's switches before the import")
++    model = TinyTransformer(build.build_checkpoint_config(c))
++    model.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in c["model_state"].items()})
++    return Lists(model.to(device), half=c["lists"]["half"])
+diff -ruN a/src/list_tasks.py b/src/list_tasks.py
+--- a/src/list_tasks.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/list_tasks.py	2026-12-26 08:54:35.488755463 +0000
+@@ -0,0 +1,293 @@
++"""Questions for the two closed steps beside the ordinary training (toy-NEO, 2026-12-26). The steps themselves: list_steps.py.
++
++MDLARC_NEO_LISTS=<n>, 0 unless set: n asked pictures an epoch, rounded to whole tasks an update.          MDLARC_NEO_LISTS_HALF=0|1: list_steps.py
++MDLARC_NEO_LISTS_START=<checkpoint>: the training goes on from this checkpoint of a run without the steps (list_start.py). Unset: from the first epoch.
++MDLARC_NEO_LISTS_PASTE=1|0, 1 unless set: things put on free ground between the steps (paste.py).
++MDLARC_NEO_LISTS_WEIGHT=<w>, 0.6 unless set: what the loss of an update's questions counts beside the mean loss of its ordinary batches.
++MDLARC_NEO_LISTS_CUT=<l>, 0.15 unless set: the gradient that these questions give the network is cut to this length before anything else is added to it.
++
++Only tasks whose every pair keeps its size and in which the fixed rule (changed.py) marks some things, not all, with four pairs or more looked at (the first six), or three for an ARC task. They are
++chosen once, before the training, and stand with their grids and marks in lists.npz beside the packed pool (MDLARC_NEO_MORE_FROM):
++
++    python list_tasks.py <folder of the pool> <list of its tasks> <challenges.json of the run> <folder of the ARC training tasks> <most cells of a pool picture> <lists.npz to write>
++
++Pool tasks come from the list the further questions of the run come from, with pictures up to a size; ARC tasks are the ones of the ARC training set, of any size, with the pairs the ordinary
++training knows. A task that has a question without an answer there (all evaluation tasks) is never taken.
++
++An update asks about TASKS tasks, one in six of them an ARC task: 2 or 3 pairs shown, 2 asked, turned and recoloured alike, and once in half the cases a thing of another task is put in. Which tasks, which pairs,
++turns, colours and pasted things, and also the network's dropout, the noise of the marks and the codes that are tried, are functions of (seed, epoch, update) and of nothing else: a run that was stopped goes on
++with the same questions, and the random numbers of the ordinary training are what they are without the steps. The tasks stand in a shuffled order and come one after another, as in more_tasks.py.
++
++At the start of an update, before the further questions and the ordinary batches, the questions go forward and backward once. What they give the network is cut to length CUT, and the other gradients are added.
++Without that cut they took the update over: their gradient grew to 1.4 within 60 updates (that of the further questions is 0.17, everything without the steps 0.27), and the ordinary loss rose by 35% within two
++epochs. The steps have an AdamW group of their own (1e-3, 60 updates of warm-up, then the training's schedule), and their gradients are cut to length 1 by themselves.
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++import os
++import random
++import sys
++import time
++from pathlib import Path
++
++import numpy as np
++import torch
++
++from changed import changed
++from list_steps import DO, ENTRIES, HALF, LISTS, LISTS_START, PARTS, PLACES, WHICH, as_lists, losses, marked_alone, on, packed, ready
++from more_tasks import _Updates
++from pair_identity import schedule_seed
++from paste import edited
++
++FORMAT, ASK, SHOWN, LOOKED, ARC_SHARE = "closed-steps-v1", 2, (2, 3), 6, 6
++PASTE, WEIGHT = int(os.environ.get("MDLARC_NEO_LISTS_PASTE", "1")), float(os.environ.get("MDLARC_NEO_LISTS_WEIGHT", "0.6"))
++CUT = float(os.environ.get("MDLARC_NEO_LISTS_CUT", "0.15"))
++ROOM = 60000                                                            # tokens that keep the states inside every layer (again)
++RATE, DECAY, WARM, MOVE_UNTIL, WORKERS = 1e-3, 0.01, 60, 0.8, 6         # AdamW of the steps; updates until its full rate; share of the training in which codes are moved
++TWIN, FOREIGN = 0.85, 0.5                                               # how often a twin of a marked thing, and a thing of another task, is put in
++if PASTE not in (0, 1) or WEIGHT < 0 or not CUT > 0:
++    raise ValueError("MDLARC_NEO_LISTS_PASTE is 0 or 1, MDLARC_NEO_LISTS_WEIGHT is not negative and MDLARC_NEO_LISTS_CUT is above 0.")
++
++
++# ---------- the tasks, chosen once
++def usable(pairs, cells: int, least: int):
++    """[(x, y, marks)] of the first six pairs, None where the steps cannot speak about the task (prepare.py of the trial)"""
++    kept = []
++    for p in pairs[:LOOKED]:
++        x, y = np.array(p["input"], np.int8), np.array(p["output"], np.int8)
++        if x.size > cells:
++            return None
++        marks = changed(x, y)
++        if marks is None or not marks.any() or marks.sum() == (x != np.bincount(x.ravel(), minlength=10).argmax()).sum():
++            return None
++        kept.append((x, y, marks))
++    return kept if len(kept) >= least else None
++
++
++def _of_pool(job):
++    task, cells = job
++    pool = _of_pool.pool
++    return pool.ids[task], usable([pool.pair(task, i) for i in range(min(LOOKED, int(pool.many[task])))], cells, 4)
++
++
++def prepare(folder, ids, challenges, arc, cells: int, out, procs: int = 16):
++    from multiprocessing import Pool as Procs
++    from more_tasks import Pool
++    _of_pool.pool = Pool(folder, ids)
++    with Procs(procs) as w:
++        found = [(t, 0, g) for t, g in w.map(_of_pool, [(t, cells) for t in range(len(_of_pool.pool))], chunksize=100) if g]
++    known, names = json.loads(Path(challenges).read_text()), sorted(f.stem for f in Path(arc).glob("*.json"))
++    if len(names) != 400 or any(n not in known or "test" in known[n] for n in names):
++        raise ValueError(f"{arc} does not hold the 400 ARC training tasks, or {challenges} asks something of one of them")
++    found += [(t, 1, g) for t in names if (g := usable(known[t]["train"], 10 ** 9, 3))]
++    pairs = [p for _, _, g in found for p in g]
++    np.savez(out, ids=np.array([t for t, _, _ in found]), arc=np.array([a for _, a, _ in found], np.int8), pair_start=np.cumsum([0] + [len(g) for _, _, g in found]), shape=np.array([x.shape for x, _, _ in pairs]),
++             cell_start=np.cumsum([0] + [x.size for x, _, _ in pairs]), **{k: np.concatenate([p[i].ravel() for p in pairs]) for i, k in enumerate(("x", "y", "marks"))}, cells=cells)
++    many = np.array([a for _, a, _ in found])
++    print(f"tasks for the two steps: {int((many == 0).sum())} of the {len(_of_pool.pool)} of {ids}, pictures up to {cells} cells, and {int((many == 1).sum())} of the 400 ARC training tasks, {len(pairs)} pairs -> {out}")
++
++
++class Index:
++    """lists.npz: every task's pairs with their marks"""
++
++    def __init__(self, file):
++        with np.load(file) as f:
++            for k in ("ids", "arc", "pair_start", "shape", "cell_start", "x", "y", "marks"):
++                setattr(self, k, f[k])
++        self.of = [np.flatnonzero(self.arc == a) for a in (0, 1)]                              # the pool's tasks, the ARC training tasks
++        if not all(len(o) for o in self.of):
++            raise ValueError(f"{file} needs tasks of the pool and ARC training tasks")
++
++    def __len__(self):
++        return len(self.ids)
++
++    def pair(self, p):
++        s = np.s_[self.cell_start[p]:self.cell_start[p + 1]]
++        return tuple(v[s].reshape(self.shape[p]) for v in (self.x, self.y, self.marks))
++
++    def task(self, t):
++        return [self.pair(p) for p in range(self.pair_start[t], self.pair_start[t + 1])]
++
++    def picture(self, t):
++        return self.pair(self.pair_start[t])[0]
++
++    def fingerprint(self) -> str:
++        h = hashlib.sha256("\n".join(self.ids.tolist()).encode())
++        for v in (self.pair_start, self.shape, self.x, self.y, self.marks):
++            h.update(np.ascontiguousarray(v).tobytes())
++        return h.hexdigest()[:16]
++
++
++# ---------- the questions of an update
++def batch(tasks, r, others, *, train: bool = True, paste: bool = True, half: bool = False, shown: int = 3, ask: int = ASK, guess: bool = True, stuck=None):
++    """tasks: lists of (x, y, marks); r: random.Random; others(r): a picture of any task. As `batch` of the trial, call for call of r.
++
++    alone  the shown and the asked pairs of every task, each to be read alone; half  picture -> the marked things alone, of the shown pairs; bare  the shown pairs (only their end tokens are used) and the asked picture, a row a question
++    marks, y, x2, y2, put  of the cells of the asked pictures: marks, answers, picture and answer with the pasted things, where something was put"""
++    from common import encode_context
++    alone, halves, bare, marks, answers, x2s, y2s, puts, asks = [], [], [], [], [], [], [], [], []
++    for g in tasks:
++        g = r.sample(g, len(g)) if train else g
++        n = min(ask, len(g) - 2) if train else ask                                              # an ARC task of three pairs is asked once
++        k = min(r.choice(SHOWN) if train else shown, len(g) - n)
++        turn, colours = r.randrange(8) if train else 0, torch.arange(14)
++        colours[:10] = torch.tensor(r.sample(range(10), 10)) if train else torch.arange(10)
++        demos, asked = [dict(input=as_lists(x), output=as_lists(y)) for x, y, _ in g[:k]], g[k:k + n]
++        alone.append(encode_context(demos + ([dict(input=as_lists(x), output=as_lists(y)) for x, y, _ in asked] if guess else []), dict(input=[[0]]), turn, colours))
++        if half:
++            halves.append(encode_context([dict(input=as_lists(x), output=as_lists(marked_alone(x, m))) for x, _, m in g[:k]], dict(input=[[0]]), turn, colours))
++
++        def flat(a, mapping=colours, turn=turn):
++            tokens = encode_context([], dict(input=as_lists(a)), turn, mapping)[0]
++            return tokens[tokens < 10]
++        asks.append(len(asked))
++        for x, y, m in asked:
++            bare.append(encode_context(demos, dict(input=as_lists(x)), turn, colours))
++            marks.append(flat(m, None)); answers.append(flat(y))
++            x2, y2, put = edited(x, y, m, others(r), r, *((TWIN, FOREIGN) if train else (1.0, 0.0))) if paste else (x, y, np.zeros_like(m))
++            x2s.append(flat(x2)); y2s.append(flat(y2)); puts.append(flat(put, None))
++    asks = torch.tensor(asks)
++    return dict(alone=packed(alone), **(dict(half=packed(halves)) if half else {}), bare=packed(bare), marks=torch.cat(marks).bool(), y=torch.cat(answers), x2=torch.cat(x2s), y2=torch.cat(y2s), put=torch.cat(puts).bool(),
++                many=torch.tensor([len(v) for v in marks]), asks=asks, task=torch.repeat_interleave(torch.arange(len(tasks)), asks))
++
++
++class ListTasks(torch.utils.data.Dataset):
++    """Item (epoch, update): the questions of that update"""
++
++    def __init__(self, *, questions: int, updates: int, seed: int, file=None):
++        self.file = Path(file or Path(os.environ["MDLARC_NEO_MORE_FROM"]) / "lists.npz")
++        self.index, self.updates, self.seed = Index(self.file), int(updates), int(seed)
++        self.tasks = max(1, round(questions / (ASK * updates)))
++        self.arc = min(max(1, round(self.tasks / ARC_SHARE)), self.tasks - 1) if self.tasks > 1 else 0
++        self._order = {}
++
++    def order(self, kind: int, round_: int):
++        if self._order.get(kind, (None, None))[0] != round_:
++            self._order[kind] = round_, np.random.default_rng(schedule_seed(self.seed, FORMAT, "order", kind, round_)).permutation(self.index.of[kind])
++        return self._order[kind][1]
++
++    def which(self, epoch: int, update: int) -> list:
++        """the tasks of one update: those of the pool, then the ARC tasks"""
++        tasks, before = [], epoch * self.updates + update
++        for kind, many in ((0, self.tasks - self.arc), (1, self.arc)):
++            size = len(self.index.of[kind])
++            tasks += [int(self.order(kind, g // size)[g % size]) for g in range(before * many, (before + 1) * many)]
++        return tasks
++
++    def __getitem__(self, item):
++        epoch, update = item
++        r = random.Random(schedule_seed(self.seed, FORMAT, "questions", epoch, update))
++        return batch([self.index.task(t) for t in self.which(epoch, update)], r, lambda r: self.index.picture(r.choice(range(len(self.index)))), paste=bool(PASTE), half=bool(HALF))
++
++    def recorded(self) -> dict:
++        """What a checkpoint says about it; a run that goes on with other ones is refused"""
++        return {"questions": LISTS, "tasks": self.tasks, "arc": self.arc, "index": self.index.fingerprint(), "paste": PASTE, "half": HALF, "weight": WEIGHT, "cut": CUT, "start": LISTS_START, "form": FORMAT}
++
++
++# ---------- beside the training
++def again(b, layers: int) -> int:
++    """How many of the layer applications are computed again in the backward pass, so that an update takes about 45 GiB at most: 0.74 GiB a thousand tokens whose states are kept, and an update has 59000, at most 93000 (tests/README.md)"""
++    plan = lambda q: q["prefix_layout"]["code_once_plan"]  # noqa: E731
++    tokens = sum(len(plan(b[k])["demo_rows"]) for k in ("alone", "half") if k in b) + 3 * len(plan(b["bare"])["exec_rows"])          # three steps have a gradient: marks, colours over the guess, colours over the own marks
++    return 0 if tokens <= ROOM else -int(-layers * (1 - ROOM / tokens) // 1)
++
++
++class Listed:
++    """What train.py holds: the loader, the questions' share of every update, the steps' own rate and gradient length, and the figures of the log."""
++
++    def __init__(self, dataset: ListTasks, begun: int, epochs: int, *, workers: int = WORKERS):
++        self.dataset, self.sampler, self.begun, self.epochs = dataset, _Updates(dataset.updates), int(begun), int(epochs)
++        self.loader = torch.utils.data.DataLoader(dataset, batch_size=None, sampler=self.sampler, num_workers=workers, persistent_workers=workers > 0, pin_memory=torch.cuda.is_available(),
++                                                  generator=torch.Generator().manual_seed(schedule_seed(dataset.seed, FORMAT, "loader") % 2 ** 63))         # its own, as in more_tasks.Further
++
++    def start(self, epoch: int, updates: int, model, device):
++        if updates != self.dataset.updates:
++            raise ValueError(f"the questions of the two steps are laid out for {self.dataset.updates} updates an epoch, this one has {updates}")
++        self.sampler.epoch = self.epoch = int(epoch)
++        self.batches, self.model, self.steps, self.device, self.at, self.waited, self.moved = iter(self.loader), model, model.lists, device, 0, 0.0, 0
++        self.lengths = []
++        self.parts, self.chosen = torch.zeros(len(PARTS), device=device), torch.zeros(PLACES, ENTRIES, device=device)
++
++    def update(self, use_amp: bool):
++        """Forward and backward of the questions of one update, before anything else has given a gradient: the network's part is cut to length CUT, and what the other questions give is added to it."""
++        network = self.network()
++        if any(p.grad is not None for p in network):
++            raise ValueError("the questions of the two steps have to come first in an update")
++        began = time.perf_counter()
++        given = next(self.batches)
++        self.waited += time.perf_counter() - began
++        self.done = (self.epoch - self.begun) * self.dataset.updates + self.at
++        self.u = self.done / max(1, (self.epochs - self.begun) * self.dataset.updates)
++        self.seeded = schedule_seed(self.dataset.seed, FORMAT, "tries", self.epoch, self.at) % 2 ** 63
++        with torch.random.fork_rng(devices=[self.device] if self.device.type == "cuda" else []):          # the ordinary training finds its random numbers as it left them
++            torch.manual_seed(self.seeded)
++            b = ready(on(self.device, given))
++            with torch.autocast(device_type=self.device.type, dtype=torch.bfloat16, enabled=use_amp):
++                loss, self.v, self.h, parts = losses(self.steps, self.model, b, 6 if self.done % 2 and self.u > 0.1 else 0, self.u, spare=again(b, len(self.model.layer_schedule)))
++            (WEIGHT * loss).backward()
++        self.lengths.append(torch.nn.utils.clip_grad_norm_(network, CUT))
++        self.parts += parts
++        for k in range(PLACES):
++            self.chosen[k] += torch.bincount(self.h[:, k], minlength=ENTRIES)
++        self.at += 1
++
++    def network(self) -> list:
++        """what the training cuts to length 1 together: everything but the steps"""
++        own = {id(p) for p in self.steps.parameters()}
++        return [p for p in self.model.parameters() if id(p) not in own]
++
++    def before(self, optimizer, length: float):
++        """before the optimizer: the steps' gradient is cut by itself, and their rate has a warm-up (the schedule has just written the rates of this update)"""
++        if length > 0:
++            torch.nn.utils.clip_grad_norm_(self.steps.parameters(), length)
++        for group in optimizer.param_groups:
++            if group.get("group_name") == GROUP:
++                group["lr"] *= min(1.0, (self.done + 1) / WARM)
++
++    def after(self):
++        """after the optimizer: shares of the codes, and moves of unused ones"""
++        with torch.random.fork_rng(devices=[self.device] if self.device.type == "cuda" else []):
++            torch.manual_seed(self.seeded + 1)
++            self.moved += self.steps.after(self.v, self.h, move=self.u < MOVE_UNTIL)
++
++    def report(self) -> str:
++        n, p = max(1, self.at), dict(zip(PARTS, self.parts.tolist()))
++        share = lambda k: f"{100 * p[k] / max(1.0, p['questions']):.2f}%"  # noqa: E731
++        length, took = torch.stack(self.lengths) if self.lengths else torch.zeros(1), lambda k: f"{100 * p[k] / p['tried']:.1f}%" if p["tried"] else "n/a"  # noqa: E731
++        used, live = (self.chosen > 0).sum(1).tolist(), (self.steps.use > 0.1 / ENTRIES).sum(1).tolist()
++        return (f"lists epoch={self.epoch + 1} asked={int(p['questions'])} over_guess={p['over'] / n:.4f} over_own_marks={p['own'] / n:.4f} foretell={p['foretell'] / n:.4f} guess={p['guess'] / n:.4f} codes_loss={p['book'] / n:.4f} "
++                f"marks_right={share('marks_right')} marks_empty={share('marks_empty')} answers_right={share('own_right')} answers_right_over_guess={share('over_right')} "
++                f"codes_which={used[WHICH]}/{live[WHICH]}/{ENTRIES} codes_do={used[DO]}/{live[DO]}/{ENTRIES} moved={self.moved} another_code={took('other_which')}/{took('other_do')} "
++                f"length_in_network={float(length.median()):.3f} cut_to={CUT:g} cut_in={100 * float((length > CUT).float().mean()):.0f}% weight={WEIGHT:g} waited={self.waited:.1f}s")
++
++
++GROUP = "adamw_lists"
++
++
++def group(model) -> dict:
++    """the optimizer's group of the steps"""
++    return {"params": list(model.lists.parameters()), "weight_decay": DECAY, "group_name": GROUP, "use_muon": False, "lr": RATE, "betas": (0.9, 0.999), "eps": 1e-8}
++
++
++def listed(dataset, checkpoint, epoch_lengths, accumulation: int, seed: int, epochs: int, begun: int) -> Listed:
++    """The questions of a training whose epochs have these numbers of batches; dataset.lists is set to what a checkpoint is to say."""
++    import distributed_training as distributed
++    if distributed.world_size() > 1 or len(set(epoch_lengths)) != 1 or epoch_lengths[0] % accumulation:
++        raise ValueError("MDLARC_NEO_LISTS needs one GPU and epochs of one length in whole updates.")
++    made = ListTasks(questions=LISTS, updates=epoch_lengths[0] // accumulation, seed=seed)
++    said = (checkpoint or {}).get("lists")
++    if said is not None and {k: v for k, v in said.items() if k != "begun"} != made.recorded():
++        raise ValueError(f"The checkpoint was trained with the two steps {said}, this run asks for {made.recorded()}; set MDLARC_NEO_LISTS and its switches as they were.")
++    begun = begun if said is None else int(said["begun"])
++    dataset.lists = {**made.recorded(), "begun": begun}
++    print(f"Two closed steps: {made.tasks} tasks an update, {made.arc} of them of ARC, up to {ASK} questions each, {made.tasks * ASK * made.updates} an epoch, from epoch {begun + 1} on, weight {WEIGHT:g}, cut to {CUT:g} in the network; "
++          f"{len(made.index.of[0])} tasks of the pool and {len(made.index.of[1])} ARC training tasks in {made.file} ({dataset.lists['index']}); the first code is read from "
++          f"{'the picture and the marked things alone' if HALF else 'the whole pairs'}; {'things are pasted' if PASTE else 'nothing is pasted'} between the steps (list_steps.py).")
++    return Listed(made, begun, epochs)
++
++
++if __name__ == "__main__":
++    folder, ids, challenges, arc, cells, out = sys.argv[1:]
++    prepare(folder, ids, challenges, arc, int(cells), out)
+diff -ruN a/src/paste.py b/src/paste.py
+--- a/src/paste.py	1970-01-01 00:00:00.000000000 +0000
++++ b/src/paste.py	2026-12-26 03:28:20.968868602 +0000
+@@ -0,0 +1,26 @@
++"""Things that are put on free ground of the picture AND of the answer and stay unmarked (training of step 2 only): a twin of a marked thing, and a thing of another task's picture."""
++import numpy as np
++from changed import things
++def grown(u): p = np.pad(u, 1); return np.logical_or.reduce([np.roll(np.roll(p, a, 0), b, 1) for a in (-1, 0, 1) for b in (-1, 0, 1)])
++def put(u, col, free, r, tries=24):
++    """a thing (small mask, small colours) at a random place where it and the cells round it are free. -> (r, c) or None"""
++    (h, w), (H, W) = u.shape, free.shape
++    if h > H or w > W: return None
++    f = np.pad(free, 1, constant_values=True); g = grown(u)
++    for _ in range(tries):
++        i, j = r.randrange(H - h + 1), r.randrange(W - w + 1)
++        if f[i:i + h + 2, j:j + w + 2][g].all(): return i, j
++def cut(x, lab, i): a, b = np.nonzero(lab == i); s = np.s_[a.min():a.max() + 1, b.min():b.max() + 1]; return (lab == i)[s], x[s]
++def edited(x, y, m, other, r, twin=.85, foreign=.5):
++    """-> picture, answer, where something was put"""
++    x2, y2, U = x.copy(), y.copy(), np.zeros(x.shape, bool); b = np.bincount(x.ravel(), minlength=10).argmax(); free = (x == b) & (y == b); lab, n = things(x, b); jobs = []
++    if n and m.any() and r.random() < twin: jobs.append(cut(x, lab, int(r.choice(np.unique(lab[m]).tolist()))))
++    if r.random() < foreign:
++        b2 = np.bincount(other.ravel(), minlength=10).argmax(); l2, n2 = things(other, b2)
++        if n2: jobs.append(cut(other, l2, r.randrange(n2) + 1))
++    for u, c in jobs:
++        if u.sum() > .4 * x.size or (c[u] == b).any(): continue
++        at = put(u, c, free, r)
++        if at is None: continue
++        s = np.s_[at[0]:at[0] + u.shape[0], at[1]:at[1] + u.shape[1]]; x2[s][u] = c[u]; y2[s][u] = c[u]; U[s] |= u; free = free & ~U
++    return x2, y2, U
+diff -ruN a/src/tinytransformer.py b/src/tinytransformer.py
+--- a/src/tinytransformer.py	2026-12-23 23:30:26.060733948 +0000
++++ b/src/tinytransformer.py	2026-12-26 03:32:28.756279580 +0000
+@@ -66,6 +66,7 @@
+ )
+ from group_attention import padded_prefix_structure, pair_tail, role_positions
+ from neo_program import Program
++from list_steps import LISTS, Steps
+ from pair_identity import simplex_table
+ from target_demo_attention import (
+     build_code_once_plan, cached_attention, packed_attention, packed_prefix_lm_layout_fields, padded_attention,
+@@ -1443,6 +1444,12 @@
+             with torch.random.fork_rng(devices=[]):
+                 self.program = Program(config.d_model, PROGRAM_LENGTH or config.loop_iterations, BOOK_ENTRIES if PROGRAM == "codes" else 0, BOOK_SIZE,
+                                        at_once=config.loop_iterations if PROGRAM_READ == "all" else 0, past=bool(PROGRAM_PAST))
++        self.lists = None                                   # MDLARC_NEO_LISTS: two closed steps beside everything else, last, so that every other weight starts as without them (list_steps.py)
++        if LISTS:
++            if self.program is None:
++                raise ValueError("MDLARC_NEO_LISTS needs MDLARC_NEO_PROGRAM.")
++            with torch.random.fork_rng(devices=[]):
++                self.lists = Steps(self.program)
+ 
+         # Without task embeddings the task tables would have no lookup,
+         # gradient or optimizer state, so they are deleted. They are still
+diff -ruN a/src/train.py b/src/train.py
+--- a/src/train.py	2026-12-25 16:07:46.775278222 +0000
++++ b/src/train.py	2026-12-26 08:54:35.488755463 +0000
+@@ -23,6 +23,7 @@
+ from checkpoint_io import save_checkpoint_atomically, save_rolling_checkpoint, validate_checkpoint_keep_last
+ from build import should_reset_training_state
+ from more_tasks import MORE
++from list_steps import LISTS
+ from common import (
+     ARCExampleDataset,
+     capture_rng_state,
+@@ -996,6 +997,7 @@
+     mtp_decay: Sequence[float] = (0.8, 0.9, 1.0),
+     depth_diagnostics_every: int = 0,
+     more: Optional[Any] = None,
++    lists: Optional[Any] = None,
+ ) -> int:
+     model.train()
+     step = start_step
+@@ -1055,6 +1057,8 @@
+         book_programs = []                                  # (sequence, codes) of the epoch's pairs, for the log line
+     if more is not None:                                    # more_tasks.py: questions about very many other tasks, a further part of every update
+         more.start(epoch, dataloader_length // accum_steps, program, device)
++    if lists is not None:                                   # list_tasks.py: questions about programs of two closed steps, one more part of every update
++        lists.start(epoch, dataloader_length // accum_steps, distributed.unwrap(model), device)
+ 
+     def loss_summary(output_sum, mtp_sum, total_sum, count, latent_sums=None) -> str:
+         if not track_aux:
+@@ -1143,6 +1147,8 @@
+                 accum_target = min(accum_steps, remaining)
+             else:
+                 accum_target = accum_steps
++            if lists is not None:                           # first, so that its part of the gradient can be cut by itself
++                lists.update(use_amp)
+             if more is not None:
+                 more.update(model, config, device, _mtp_loss_multiplier((float(epoch) + batch_idx / float(steps_per_epoch)) / total_epochs, mtp_decay), use_amp, report_epoch_metrics, accum_steps + 1)
+ 
+@@ -1246,7 +1252,7 @@
+             grad_norm = None
+             if grad_clip > 0:
+                 grad_norm = nn.utils.clip_grad_norm_(
+-                    model.parameters(), grad_clip,
++                    model.parameters() if lists is None else lists.network(), grad_clip,
+                     error_if_nonfinite=depth_diagnostics_every > 0,
+                 )
+             if scheduler is not None:
+@@ -1257,8 +1263,12 @@
+                         steps_per_epoch
+                     )
+                     scheduler.step(epoch_progress)
++            if lists is not None:
++                lists.before(optimizer, grad_clip)
+             with torch.profiler.record_function("optimizer_step"):
+                 optimizer.step()
++            if lists is not None:
++                lists.after()
+             if (program is not None and program.entries and outputs.get("code_raw") is not None and total_epochs is not None
+                     and (step // accum_steps) % BOOK_RESTART_EVERY == 0
+                     and float(epoch or 0) + batch_idx / float(steps_per_epoch) < BOOK_RESTART_UNTIL * total_epochs):
+@@ -1324,6 +1334,8 @@
+     if more is not None and report_epoch_metrics:
+         for line in more.report():
+             _emit_log(_format_log_prefix(log_prefix, line), log_location, log_handle)
++    if lists is not None and report_epoch_metrics:
++        _emit_log(_format_log_prefix(log_prefix, lists.report()), log_location, log_handle)
+     return step
+ 
+ 
+@@ -1424,7 +1436,7 @@
+     }
+ 
+     for name, param in model.named_parameters():
+-        if not param.requires_grad:
++        if not param.requires_grad or name.startswith("lists."):                          # the two closed steps have a group of their own (_build_optimizer)
+             continue
+ 
+         module_name = name.rsplit(".", 1)[0] if "." in name else ""
+@@ -1986,6 +1998,9 @@
+         adam_group["group_name"] = group_name
+         adam_group["lr"] = _adamw_group_lr(args, group_name, adamw_lr)
+         normuon_param_groups.append(adam_group)
++    if getattr(model, "lists", None) is not None:
++        from list_tasks import group as group_of_the_steps
++        normuon_param_groups.append(group_of_the_steps(model))
+     if bool(getattr(args, "cautious_weight_decay", False)):
+         for group in normuon_param_groups:
+             group["cautious_weight_decay"] = True
+@@ -2060,6 +2075,11 @@
+         checkpoint["bank"] = practised(dataset.bank)
+     if getattr(dataset, "more", None):
+         checkpoint["more"] = dataset.more
++    if getattr(dataset, "lists", None):
++        checkpoint["lists"] = dataset.lists
++        source_checkpoint = getattr(state_model, "_loaded_checkpoint", None)
++        if isinstance(source_checkpoint, dict) and "lists_started" in source_checkpoint:             # MDLARC_NEO_LISTS_START
++            checkpoint["lists_started"] = source_checkpoint["lists_started"]
+     if hasattr(dataset, "training_data_metadata"):
+         checkpoint["task_data"] = dataset.training_data_metadata
+     else:
+@@ -2361,6 +2381,16 @@
+     if checkpoint and checkpoint.get("more") != getattr(dataset, "more", None):
+         raise ValueError(f"The checkpoint was trained with the further questions {checkpoint.get('more')}, this run asks for {getattr(dataset, 'more', None)}; set MDLARC_NEO_MORE and its switches as they were.")
+ 
++    lists = None
++    if LISTS:
++        from list_tasks import listed
++        if checkpoint and checkpoint.get("begins_lists"):                                      # MDLARC_NEO_LISTS_START, and not a run of its own that is resumed
++            from list_start import widened
++            checkpoint = widened(checkpoint, optimizer, completed_muon_steps)
++        lists = listed(dataset, checkpoint, epoch_lengths, gradient_accumulation_steps, int(args.seed), int(args.epochs), start_epoch)
++    elif checkpoint and checkpoint.get("lists"):
++        raise ValueError(f"The checkpoint was trained with the two steps {checkpoint['lists']}; set MDLARC_NEO_LISTS and its switches as they were.")
++
+     optimizer_switched = bool(
+         checkpoint and _optimizer_switch_detected(optimizer, checkpoint)
+     )
+@@ -2516,6 +2546,7 @@
+                 log_location=log_location,
+                 log_handle=log_handle,
+                 more=more,
++                lists=lists,
+             )
+             if device.type == "cuda":
+                 # Wall time and running peak memory of the run so far (diagnostic only).
