@@ -1,0 +1,1 @@
+--steps 9000 --rounds 6 --k 2 --loops 4 --book 512 --apart 1 --batch 112 --muon 0.01 --pairup 0.1 --arm marks --ink 1 --guess 1 --kl0 0.1 --kl1 0.1 --tries 6 --cand_every 2 --tries_from 0.1 --bits 2 --enough 4 --split 1 --cand_until 0.95 --dream 0.1 --dream_from 4000 --foreign 2 --look 1 --touched 2 --pin0 1 --pin1 0.2 --mem 4.4 --limit 1380

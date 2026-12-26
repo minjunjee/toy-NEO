@@ -1,0 +1,23 @@
+H_s2
+  both by colour: squares 16, all four rules known 100.0%, moved over all squares 87.5, over the counted 93.3 (n 15)
+  wanted by colour, host's not: squares 110, all four rules known 68.2%, moved over all squares 72.7, over the counted 85.1 (n 67)
+  wanted not by colour, host's is: squares 99, all four rules known 63.6%, moved over all squares 55.6, over the counted 74.1 (n 54)
+  neither by colour: squares 312, all four rules known 29.5%, moved over all squares 48.1, over the counted 80.8 (n 52)
+  every thing: answers right 96.4, best first codes (marks exactly right %, code) [(100.0, 144), (13.1, 248)]
+  the largest: answers right 91.7, best first codes (marks exactly right %, code) [(100.0, 21), (58.3, 250)]
+  the smallest: answers right 75.0, best first codes (marks exactly right %, code) [(81.2, 19), (66.7, 63)]
+  those with a hole: answers right 96.4, best first codes (marks exactly right %, code) [(95.2, 250), (41.7, 248)]
+  those without a hole: answers right 88.3, best first codes (marks exactly right %, code) [(98.3, 182), (38.3, 111)]
+  those touching the border: answers right 72.2, best first codes (marks exactly right %, code) [(58.3, 94), (13.9, 251)]
+  those not touching the border: answers right 85.4, best first codes (marks exactly right %, code) [(100.0, 8), (14.6, 216)]
+  the most frequent shape: answers right 16.7, best first codes (marks exactly right %, code) [(29.2, 111), (25.0, 182)]
+  the shape that occurs once: answers right 58.3, best first codes (marks exactly right %, code) [(92.9, 21), (69.0, 63)]
+  the most frequent colour: answers right 93.3, best first codes (marks exactly right %, code) [(100.0, 158), (30.0, 251)]
+  the colour that occurs once: answers right 87.5, best first codes (marks exactly right %, code) [(70.8, 42), (68.8, 148)]
+  the solid rectangles: answers right 56.2, best first codes (marks exactly right %, code) [(37.5, 182), (29.2, 111)]
+  the topmost: answers right 94.0, best first codes (marks exactly right %, code) [(100.0, 174), (22.6, 216)]
+  the rightmost: answers right 95.0, best first codes (marks exactly right %, code) [(95.0, 196), (26.7, 21)]
+  those of colour 1: answers right 100.0, best first codes (marks exactly right %, code) [(100.0, 27), (34.7, 158)]
+  those of colour 2: answers right 94.4, best first codes (marks exactly right %, code) [(100.0, 42), (40.3, 158)]
+  those of colour 3: answers right 94.4, best first codes (marks exactly right %, code) [(98.6, 251), (36.1, 158)]
+  those of colour 4: answers right 99.1, best first codes (marks exactly right %, code) [(100.0, 148), (36.1, 158)]

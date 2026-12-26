@@ -1,0 +1,7 @@
+H_s1 trained 75.4 private 94.5 never 36.9 | which 44.0/13.1(252) do 38.1/3.6(247) colour 82.3/6.4(249) dir 98.2/4.8(168) | never-built which 41.2/7.2(291) do 37.3/1.3(308) | same things 17.2 doing 43.4 rule 87.7 | codes 66
+  one place, without 'every thing': which 75.0/23.1(156), all squares 38.4 | do 78.6/5.8(154), all squares 40.4
+  marks: picture unchanged 100, nothing marked 1, all marked though not all chosen 26, likeness to the chosen 75 (without keep only 79), exactly right 60
+  answer right: own marks 75.4, truly chosen cells drawn in 95.0 (without keep only)
+  codes in use on known shared rules: place 1 18 place 2 34
+  private word: with everything marked by us the answer is still that of the task in 24.6% (0 is honest); with nothing marked 18.7%
+  'which' words with a code that marks exactly right on 90% of pictures: 12 of 18 | without: ['the smallest', 'those touching the border', 'those not touching the border', 'the most frequent shape', 'the colour that occurs once', 'the solid rectangles']
