@@ -1,0 +1,26 @@
+  155 s  right, names none: {'%': 48.6, '95%': [44.2, 53.0], 'n': 3712, 'tasks': 232}
+  155 s  right, names one: {'%': 51.7, '95%': [44.2, 58.4], 'n': 1696, 'tasks': 106}
+  155 s  right, names two or more: {'%': 15.0, '95%': [9.9, 20.6], 'n': 992, 'tasks': 62}
+  155 s  right, all: {'%': 44.2, '95%': [40.6, 47.8], 'n': 6400, 'tasks': 400}
+  155 s  codes in use: {'numbers': 480, 'told_apart': 416}
+  155 s  places that name none, by place: [0.7, 0.8, 0.71, 0.85, 0.73, 0.64]
+  194 s  one recolouring, names one: {'%': 54.7, '95%': [46.9, 61.8], 'n': 424, 'tasks': 106}
+  194 s  read in one and asked in another, names one: {'%': 54.7, '95%': [46.9, 61.8], 'n': 424, 'tasks': 106}
+  194 s  the second as a share of the first, names one: {'%': 100.0, '95%': [96.4, 103.7], 'n': 424, 'tasks': 106}
+  219 s  one recolouring, names two or more: {'%': 17.3, '95%': [10.9, 24.2], 'n': 248, 'tasks': 62}
+  219 s  read in one and asked in another, names two or more: {'%': 16.5, '95%': [10.5, 23.4], 'n': 248, 'tasks': 62}
+  219 s  the second as a share of the first, names two or more: {'%': 95.3, '95%': [77.5, 117.9], 'n': 248, 'tasks': 62}
+  316 s  one recolouring, names none: {'%': 48.1, '95%': [43.2, 52.9], 'n': 928, 'tasks': 232}
+  316 s  read in one and asked in another, names none: {'%': 48.3, '95%': [43.3, 53.2], 'n': 928, 'tasks': 232}
+  317 s  the second as a share of the first, names none: {'%': 100.4, '95%': [97.9, 103.1], 'n': 928, 'tasks': 232}
+  317 s  two painted colours exchanged by hand: {'%': 4.5, '95%': [0.0, 25.0], 'n': 22, 'tasks': 6}
+  318 s  two painted colours exchanged by hand, nothing changed by hand: {'%': 0.0, '95%': [0.0, 0.0], 'n': 22, 'tasks': 6}
+  319 s  one painted colour changed by hand: {'%': 57.1, '95%': [31.4, 85.2], 'n': 35, 'tasks': 5}
+  320 s  one painted colour changed by hand, nothing changed by hand: {'%': 0.0, '95%': [0.0, 0.0], 'n': 35, 'tasks': 5}
+  345 s  names none, every place set to none: {'%': 100.0, '95%': [100.0, 100.0], 'n': 1804, 'tasks': 207}
+  364 s  names none, another rule's colours: {'%': 79.9, '95%': [75.8, 83.6], 'n': 1804, 'tasks': 207}
+  368 s  codes that stay when only the painted colour changes, by number: {'%': 80.4, '95%': [77.5, 83.2], 'n': 382, 'tasks': 88}
+  368 s  the same, copies count as one: {'%': 82.9, '95%': [80.0, 85.8], 'n': 382, 'tasks': 88}
+  368 s  the same between two different tasks: {'%': 4.2, '95%': [3.1, 5.5], 'n': 382, 'tasks': 88}
+  368 s  by place: [0.85, 0.88, 0.87, 0.86, 0.7, 0.82]
+368 s, 2.3 GiB
