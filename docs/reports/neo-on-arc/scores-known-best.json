@@ -1,0 +1,81 @@
+{
+ "runs": {
+  "neo_on_arc_rearc_bank_all6_known_arc_s42_learned_replayed": [
+   "neo_on_arc_rearc_bank_all6_known_arc_s42_learned_replayed"
+  ],
+  "neo_on_arc_rearc_bank_all6_s42": [
+   "neo_on_arc_rearc_bank_all6_s42"
+  ],
+  "neo_on_arc_rearc_bank_all6_s43": [
+   "neo_on_arc_rearc_bank_all6_s43"
+  ],
+  "neo_on_arc_rearc_all6_s42": [
+   "neo_on_arc_rearc_all6_s42"
+  ],
+  "NEO": [
+   "neo_on_arc_rearc_bank_all6_s42",
+   "neo_on_arc_rearc_bank_all6_s43"
+  ]
+ },
+ "evaluation": "final",
+ "tasks": 400,
+ "score": {
+  "neo_on_arc_rearc_bank_all6_known_arc_s42_learned_replayed": 69.88,
+  "neo_on_arc_rearc_bank_all6_s42": 70.88,
+  "neo_on_arc_rearc_bank_all6_s43": 67.5,
+  "neo_on_arc_rearc_all6_s42": 67.5,
+  "NEO": 69.19
+ },
+ "difference, first less second, 95%": {
+  "neo_on_arc_rearc_bank_all6_known_arc_s42_learned_replayed - neo_on_arc_rearc_bank_all6_s42": [
+   -1.0,
+   -4.0,
+   2.0
+  ],
+  "neo_on_arc_rearc_bank_all6_known_arc_s42_learned_replayed - neo_on_arc_rearc_bank_all6_s43": [
+   2.38,
+   -0.88,
+   5.75
+  ],
+  "neo_on_arc_rearc_bank_all6_known_arc_s42_learned_replayed - neo_on_arc_rearc_all6_s42": [
+   2.38,
+   -0.62,
+   5.38
+  ],
+  "neo_on_arc_rearc_bank_all6_known_arc_s42_learned_replayed - NEO": [
+   0.69,
+   -2.25,
+   3.62
+  ],
+  "neo_on_arc_rearc_bank_all6_s42 - neo_on_arc_rearc_bank_all6_s43": [
+   3.38,
+   1.0,
+   6.0
+  ],
+  "neo_on_arc_rearc_bank_all6_s42 - neo_on_arc_rearc_all6_s42": [
+   3.38,
+   0.75,
+   6.25
+  ],
+  "neo_on_arc_rearc_bank_all6_s42 - NEO": [
+   1.69,
+   0.5,
+   3.0
+  ],
+  "neo_on_arc_rearc_bank_all6_s43 - neo_on_arc_rearc_all6_s42": [
+   0.0,
+   -3.0,
+   3.12
+  ],
+  "neo_on_arc_rearc_bank_all6_s43 - NEO": [
+   -1.69,
+   -3.0,
+   -0.5
+  ],
+  "neo_on_arc_rearc_all6_s42 - NEO": [
+   -1.69,
+   -4.31,
+   0.88
+  ]
+ }
+}
