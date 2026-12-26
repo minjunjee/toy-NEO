@@ -1,0 +1,86 @@
+===== general papers put down 382883
+marks                   29.1%   {'fits': '88.1%', 'longer than 30': '6.8%', 'over the edge, fits when moved': '4.2%', 'two colours in one cell': '0.8%', 'nothing': '0.1%'}
+number                  16.3%   {'fits': '96.1%', 'number up to 100': '2.3%', 'number up to 900': '1.6%'}
+picture                 14.8%   {'fits': '98.0%', 'picture larger than 30': '2.0%', 'nothing': '0.0%'}
+yes/no                   9.5%   {'fits': '100.0%'}
+pair                     9.2%   {'fits': '98.5%', 'pair with a number over 30': '1.4%', 'nothing': '0.1%'}
+list of marks            6.0%   {'fits': '84.4%', 'things that overlap': '8.0%', 'more than 30 things': '3.7%', 'list of more than 100': '2.2%', 'over the edge, fits when moved': '1.4%', 'longer than 30': '0.1%', 'odd kind': '0.1%'}
+colour                   5.0%   {'fits': '99.6%', 'nothing': '0.4%'}
+list of colour           3.7%   {'fits': '99.6%', 'list of more than 30': '0.4%'}
+list of number           2.0%   {'fits': '99.3%', 'list of more than 30': '0.7%'}
+list of empty            1.1%   {'fits': '100.0%'}
+list of picture          0.9%   {'fits': '96.5%', 'pictures that do not fit beside each other': '3.2%', 'odd kind': '0.3%'}
+list of view             0.8%   {'fits': '100.0%'}
+empty                    0.7%   {'odd kind': '92.6%', 'fits': '7.4%'}
+view                     0.2%   {'fits': '100.0%'}
+coloured cell            0.2%   {'fits': '100.0%'}
+list of (colour, number)   0.1%   {'odd kind': '100.0%'}
+list of yes/no           0.1%   {'fits': '100.0%'}
+list of pair             0.1%   {'fits': '100.0%'}
+list of (pair, number)   0.0%   {'odd kind': '100.0%'}
+list of list of colour   0.0%   {'fits': '100.0%'}
+list of list of marks    0.0%   {'odd kind': '100.0%'}
+list of list of picture   0.0%   {'odd kind': '100.0%'}
+list of (view, marks)    0.0%   {'odd kind': '100.0%'}
+(view, marks)            0.0%   {'fits': '100.0%'}
+(pair, number)           0.0%   {'fits': '100.0%'}
+fits 93.64 % of papers; programs in which some paper does not fit {'number up to 100': 119, 'over the edge, fits when moved': 89, 'number up to 900': 79, 'longer than 30': 70, 'more than 30 things': 64, 'things that overlap': 35, 'pair with a number over 30': 33, 'picture larger than 30': 27, 'list of more than 100': 25, 'two colours in one cell': 22, 'odd kind': 13, 'list of more than 30': 7, 'pictures that do not fit beside each other': 4} any 246
+words that put down what does not fit
+   number up to 100 [('multiply', 1455), ('how many', 1106), ('how many of a colour', 358), ('add', 197), ('first or last', 151), ('distance', 42), ('largest number', 40), ('subtract', 37), ('divide', 22), ('extent', 5), ('side of', 3)]
+   number up to 900 [('multiply', 1070), ('how many', 747), ('how many of a colour', 504), ('add', 44), ('distance', 40), ('largest number', 34), ('subtract', 8)]
+   two colours in one cell [('put together', 402), ('every pair', 249), ('union', 213), ('take where', 17)]
+   over the edge, fits when moved [('move by', 2004), ('frame', 1382), ('put together', 1030), ('union', 619), ('four neighbours', 344), ('difference', 338), ('colour it', 244), ('take where', 188), ('without colours', 126), ('filled box', 122), ('whole line through', 70), ('line between', 59)]
+   picture larger than 30 [('paint', 369), ('join', 317), ('turn', 255), ('blank picture', 60), ('enlarge', 57), ('fill', 37), ('put together', 33), ('choose', 10), ('exchange a colour', 4)]
+   longer than 30 [('ray', 2661), ('put together', 1946), ('union', 1223), ('colour it', 822), ('frame', 476), ('move by', 199), ('difference', 139), ('first or last', 68), ('filled box', 44), ('choose', 34), ('sort', 34), ('take where', 15)]
+   things that overlap [('full lines', 619), ('take where', 494), ('union', 367), ('make a pair', 200), ('every pair', 118), ('put together', 116)]
+   odd kind [('first or last', 1412), ('drop repeats', 1238), ('union', 170), ('put together', 162), ('difference', 102), ('take where', 69), ('make a pair', 68), ('frame', 68), ('every pair', 34), ('choose', 34), ('split', 9)]
+   pair with a number over 30 [('multiply', 337), ('add', 228), ('make a pair', 160), ('size of', 23), ('subtract', 23), ('first or last', 15), ('corner of', 1)]
+   more than 30 things [('find things', 538), ('things of a colour', 192), ('take where', 134), ('choose', 37), ('union', 32), ('things of a size', 20), ('difference', 13), ('put together', 7)]
+   list of more than 100 [('find things', 213), ('take where', 134), ('every pair', 117), ('put together', 51), ('things of a colour', 9)]
+   list of more than 30 [('union', 42), ('put together', 33), ('count from to', 28), ('take where', 10)]
+   pictures that do not fit beside each other [('union', 63), ('make a pair', 42)]
+rows of a step: 1 in 70.6 %, median of the others 6.0 p90 77 over 30 4.52 % over 100 2.37 %
+papers kept at once beside the input and the newest: tasks [(0, 34), (1, 48), (2, 77), (3, 57), (4, 63), (5, 45), (6, 35), (7, 17), (8, 12), (9, 6), (10, 4), (11, 1), (20, 1)]
+  of these pictures, marks and things [(0, 48), (1, 100), (2, 113), (3, 73), (4, 40), (5, 18), (6, 4), (7, 1), (8, 1), (9, 1), (10, 1)]
+papers a step takes [(0, 145), (1, 5117), (2, 3738), (3, 312)]
+steps done for each member of [('list of marks', 1875), ('marks', 875), ('list of number', 317), ('list of colour', 283), ('list of view', 161), ('picture', 78), ('list of picture', 76), ('list of list of picture', 46), ('list of list of colour', 12), ('list of (pair, number)', 7), ('list of list of list of colour', 6), ('list of list of marks', 1)]
+===== short papers put down 26225
+marks                   30.9%   {'fits': '84.8%', 'longer than 30': '7.1%', 'over the edge, fits when moved': '6.7%', 'two colours in one cell': '1.4%'}
+picture                 21.8%   {'fits': '99.5%', 'picture larger than 30': '0.5%'}
+number                  12.5%   {'fits': '96.3%', 'number up to 100': '2.9%', 'number up to 900': '0.7%'}
+pair                     9.9%   {'fits': '99.4%', 'pair with a number over 30': '0.5%', 'odd kind': '0.1%'}
+list of marks            8.3%   {'fits': '89.6%', 'things that overlap': '7.2%', 'more than 30 things': '1.2%', 'two colours in one cell': '1.1%', 'list of more than 100': '0.8%', 'odd kind': '0.2%'}
+yes/no                   6.3%   {'fits': '100.0%'}
+colour                   4.4%   {'fits': '100.0%'}
+list of colour           2.6%   {'fits': '100.0%'}
+list of picture          1.2%   {'fits': '98.8%', 'pictures that do not fit beside each other': '1.2%'}
+list of number           1.1%   {'fits': '99.3%', 'list of more than 30': '0.7%'}
+list of view             0.4%   {'fits': '100.0%'}
+coloured cell            0.4%   {'fits': '100.0%'}
+list of (pair, number)   0.1%   {'odd kind': '100.0%'}
+list of pair             0.1%   {'fits': '100.0%'}
+list of list of colour   0.0%   {'fits': '100.0%'}
+list of list of marks    0.0%   {'odd kind': '100.0%'}
+list of yes/no           0.0%   {'fits': '100.0%'}
+view                     0.0%   {'fits': '100.0%'}
+(pair, number)           0.0%   {'fits': '100.0%'}
+fits 93.71 % of papers; programs in which some paper does not fit {'over the edge, fits when moved': 55, 'longer than 30': 45, 'number up to 100': 42, 'things that overlap': 24, 'number up to 900': 18, 'two colours in one cell': 15, 'more than 30 things': 11, 'odd kind': 6, 'list of more than 100': 6, 'pair with a number over 30': 6, 'picture larger than 30': 6, 'pictures that do not fit beside each other': 1, 'list of more than 30': 1} any 147
+words that put down what does not fit
+   over the edge, fits when moved [('frame', 237), ('move by', 134), ('put together', 129), ('four neighbours', 51), ('union', 38), ('difference', 19), ('without colours', 18), ('colour it', 13), ('choose', 10), ('take where', 7), ('line between', 4), ('corners', 4)]
+   things that overlap [('take where', 53), ('put together', 40), ('union', 24), ('every pair', 22), ('full lines', 21)]
+   odd kind [('put together', 12), ('make a pair', 4), ('corner of', 4), ('choose', 4), ('union', 4), ('take where', 4)]
+   number up to 900 [('how many', 37), ('multiply', 18), ('distance', 6), ('how many of a colour', 5), ('add', 4), ('subtract', 3), ('choose', 1)]
+   number up to 100 [('how many', 89), ('multiply', 67), ('first or last', 23), ('subtract', 14), ('how many of a colour', 11), ('add', 11), ('choose', 10), ('distance', 1)]
+   longer than 30 [('ray', 273), ('put together', 130), ('union', 80), ('colour it', 38), ('frame', 24), ('difference', 10), ('line between', 8), ('filled box', 5), ('choose', 4), ('move by', 4), ('take where', 3)]
+   more than 30 things [('find things', 25), ('things of a colour', 1)]
+   list of more than 100 [('find things', 16), ('put together', 1)]
+   two colours in one cell [('every pair', 49), ('put together', 29), ('take where', 26), ('union', 13), ('difference', 8), ('choose', 4), ('take the largest', 2), ('move by', 2), ('turn', 1)]
+   pair with a number over 30 [('multiply', 9), ('make a pair', 5), ('add', 4), ('subtract', 1)]
+   picture larger than 30 [('join', 8), ('put together', 7), ('turn', 7), ('enlarge', 4), ('blank picture', 1), ('paint', 1)]
+   pictures that do not fit beside each other [('union', 4)]
+   list of more than 30 [('count from to', 2)]
+rows of a step: 1 in 74.5 %, median of the others 5.0 p90 71 over 30 3.48 % over 100 1.83 %
+papers kept at once beside the input and the newest: tasks [(0, 45), (1, 88), (2, 116), (3, 72), (4, 36), (5, 23), (6, 12), (7, 2), (8, 2), (9, 2), (10, 1)]
+  of these pictures, marks and things [(0, 59), (1, 137), (2, 112), (3, 65), (4, 15), (5, 8), (6, 3)]
+papers a step takes [(0, 96), (1, 3308), (2, 1932), (3, 187)]
+steps done for each member of [('list of marks', 1066), ('marks', 465), ('list of number', 109), ('list of colour', 38), ('list of picture', 38), ('list of view', 25), ('picture', 24), ('list of list of colour', 13), ('list of list of list of colour', 7), ('list of (pair, number)', 7), ('pair', 6), ('list of list of marks', 1)]

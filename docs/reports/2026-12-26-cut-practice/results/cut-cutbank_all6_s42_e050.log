@@ -1,0 +1,10 @@
+loaded 3 s
+read 9282 13 s
+one fixed program each 52224 100 s
+asked 28081 179 s
+practised piece {'fixed': [34.6, 35.5, 36.1, 36.1, 31.8, 34.3, 31.2], 'other': [0.8], 'three pairs': [32.4]}
+kept-back piece {'fixed': [4.5, 4.5, 4.0, 6.8, 5.1, 4.0, 5.1], 'other': [0.6], 'three pairs': [3.4]}
+our kind, practised {'fixed': [41.5, 41.3, 42.9, 38.4, 42.6, 39.1, 38.8], 'other': [0.7], 'three pairs': [34.6]}
+our kind, never practised {'fixed': [14.4, 18.1, 19.2, 18.5, 16.8, 19.4, 20.7], 'other': [0.4], 'three pairs': [12.7]}
+GiB 2.0
+done 179 s

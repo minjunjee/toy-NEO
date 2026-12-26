@@ -1,0 +1,79 @@
+word                     tasks steps states  tie%  | asked answer told after 1 2 3 | only this word left after 1 2 3 | steps with fewer than 4 different states
+find things               262   517   17142   0.2 |    84    93    95 |   100   100   100 | 1
+put together              261   884   29944   7.4 |    83    93    95 |    73    85    86 | 97
+commonest colour          224   496   37922   0.3 |    59    90    98 |    24    37    41 | 1
+fill                      221   612   15911   0.0 |    90    96    98 |    45    53    55 | 6
+how many                  195   456   60738   0.0 |    58    92    98 |    39    68    75 | 8
+is equal                  187   472   33633   0.0 |    58    67    74 |    45    54    59 | 59
+paint                     170   404   17422   3.9 |    67    96    98 |    54    86    88 | 4
+cells of colour           169   422   16772   0.0 |    86    94    98 |    96    99   100 | 0
+take where                166   414   27186   0.2 |   100   100   100 |    99   100   100 | 2
+choose                    161   544   12823   0.0 |    78    83    98 |    91    94    98 | 246
+first or last             160   589   65450   4.8 |    68    82    86 |    19    36    43 | 23
+difference                160   330   25488   0.0 |    96    98    99 |    96    98    99 | 9
+add                       150   443   22601   0.0 |    84    99   100 |    83    99   100 | 34
+extent                    148   426   37106   0.0 |    59    89    96 |    49    71    79 | 0
+multiply                  139   310   19144   0.0 |    70    98   100 |    51    77    79 | 20
+take the largest          139   288   11537   4.3 |    96    98    99 |    82    84    84 | 1
+union                     137   377   26611   0.5 |    96    99   100 |    93    98    99 | 86
+turn                      135   500   31982   0.0 |    84    91    96 |    88    93    95 | 7
+move by                   133   426   71714   0.0 |    99   100   100 |    99    99    99 | 4
+colours of                132   243   28187   0.0 |   100   100   100 |   100   100   100 | 0
+size of                   125   184   17995   0.0 |    99   100   100 |    99   100   100 | 1
+make a pair               123   350   15863   0.0 |    91    99   100 |    68    70    70 | 24
+filled box                116   192   22574   0.0 |    88    96    98 |    74    82    85 | 7
+without colours           115   209   28287   0.0 |    84    93    98 |    56    67    71 | 1
+frame                     106   220   23896   0.0 |    89    98    99 |    95    96    97 | 23
+blank picture             105   172    3953   0.0 |   100   100   100 |   100   100   100 | 4
+is greater                 99   167   10592   0.0 |    37    58    74 |    35    66    83 | 23
+colour it                  87   185   22540   0.0 |    99    99    99 |    99    99    99 | 8
+lift                       85   159   27478   0.0 |   100   100   100 |   100   100   100 | 0
+corner of                  75   232   18809   0.0 |    84    94    97 |    61    68    72 | 1
+intersection               69   139   30884   0.0 |    96    99   100 |    92    97    98 | 0
+take the one where         67   107    2488   2.1 |    98    98   100 |     0     0     0 | 1
+divide                     67   114    2388   0.0 |    51    96   100 |    52    95    98 | 3
+rarest colour              65    91    3031   4.6 |    77    97   100 |    73    93    97 | 0
+things of a colour         65   111    4450   0.4 |    82    92    97 |    80    88    95 | 0
+largest number             59   127    7133   0.0 |    43    68    75 |     0     9    17 | 4
+cut out                    57   110    6704   0.0 |    96    98    99 |    96    97    98 | 0
+subtract                   57   114   13019   0.0 |    79    94    96 |    85    96    98 | 0
+sift by colour             56   121    8665   0.0 |    93    99   100 |    91    98    98 | 0
+the other                  55    78    1898   6.9 |    92    99   100 |    74    79    82 | 0
+move to the corner         55   121   12488   0.0 |    83    90    93 |    83    90    92 | 0
+is in                      55   106   28379   0.0 |    67    74    83 |    70    80    86 | 1
+join                       54   143    3978   0.0 |    99    99    99 |   100   100   100 | 1
+exchange a colour          54    90    2619   0.0 |    80    90    97 |    84    90    97 | 0
+side of                    54   173   16247   0.0 |    63    90    97 |    34    60    69 | 0
+count from to              53   110    1693   0.0 |    90    97   100 |    99   100   100 | 5
+center                     53   106   11209   0.0 |    94    98    98 |    31    35    38 | 2
+split                      50   128    3945   0.0 |   100   100   100 |   100   100   100 | 0
+how many of a colour       49    73   14475   0.0 |    89    96    99 |    92    97   100 | 0
+line between               47   113   26704   0.0 |    92    95    97 |    89    94    96 | 2
+crop                       46    81    5364   0.0 |    85    95    98 |    98   100   100 | 0
+is a line                  41    85   28113   0.0 |    67    82    89 |    41    60    72 | 0
+ray                        39   132   14433   0.0 |   100   100   100 |   100   100   100 | 4
+full lines                 36    42    1274   0.0 |   100   100   100 |   100   100   100 | 0
+enlarge                    32   107    5112   0.0 |    98   100   100 |    91    96    99 | 14
+sort                       31    58    2590   6.8 |   100   100   100 |   100   100   100 | 2
+underfill                  28    46    1171   0.3 |    78    91    98 |    72    87    96 | 0
+four neighbours            27    42    7604   0.0 |   100   100   100 |   100   100   100 | 0
+whole line through         27    80    8835   0.0 |   100   100   100 |   100   100   100 | 4
+things of a size           27    54    1523   0.0 |    78    94   100 |    76    93   100 | 0
+distance                   26    53   27810   0.0 |   100   100   100 |   100   100   100 | 0
+corners                    25    34    2597   0.0 |    94    97    97 |    88    91    91 | 1
+drop repeats               23    45    4473   0.0 |    93    96   100 |    93    96   100 | 0
+find a copy                23    75   12147   0.0 |   100   100   100 |   100   100   100 | 0
+every pair                 21    50     952  51.5 |    91    91    91 |   100   100   100 | 39
+commonest of a list        17    26    2654   3.8 |    42    62    62 |     0    19    23 | 0
+sign                       15    26    2378   0.0 |    27    69    85 |    12    50    65 | 0
+way until it touches       13    26    5181   0.0 |   100   100   100 |   100   100   100 | 0
+drop full lines            11    17     479   0.0 |    94   100   100 |    94   100   100 | 0
+period                     10    28    1649   0.0 |    50    93   100 |    32    82    96 | 0
+share a row                10    25   13596   0.0 |    72    76    76 |    20    28    40 | 0
+shrink                     10    15     763   0.0 |    80    80    93 |    80    80    93 | 0
+all steps 13862 told [82.2, 93.1, 96.2] only this word [71.2, 80.6, 83.4] mean share of other answers among what is left [9.2, 3.1, 1.6] steps with fewer than 4 different states 783
+mean over words [83.4, 92.9, 96.0] states 1154395 smallest [('count from to', 1693), ('period', 1649), ('things of a size', 1523), ('full lines', 1274), ('underfill', 1171), ('every pair', 952), ('shrink', 763), ('drop full lines', 479)]
+ties 0.01171761645069295
+mixed up after one [('is equal <- is greater', 146), ('first or last <- largest number', 133), ('how many <- how many of a colour', 131), ('commonest colour <- how many of a colour', 124), ('put together <- largest number', 124), ('put together <- commonest of a list', 124), ('put together <- first or last', 123), ('commonest colour <- side of', 116), ('paint <- underfill', 109), ('first or last <- commonest of a list', 104), ('is equal <- is equal', 97), ('paint <- fill', 95), ('find things <- find things', 81), ('is greater <- is greater', 77), ('is equal <- is in', 74), ('extent <- period', 72), ('how many <- extent', 71), ('is greater <- is equal', 69), ('extent <- how many of a colour', 66), ('choose <- choose', 66), ('add <- subtract', 64), ('turn <- enlarge', 64), ('multiply <- add', 63), ('put together <- the other', 62), ('turn <- turn', 59), ('extent <- extent', 58), ('fill <- underfill', 57), ('commonest colour <- extent', 55), ('cells of colour <- cells of colour', 54), ('extent <- side of', 54)]
+after three [('is equal <- is equal', 71), ('is equal <- is in', 63), ('is equal <- is greater', 62), ('first or last <- largest number', 53), ('first or last <- commonest of a list', 44), ('is greater <- is greater', 27), ('put together <- commonest of a list', 26), ('put together <- first or last', 25), ('put together <- largest number', 25), ('first or last <- the other', 25), ('find things <- find things', 24), ('put together <- sift by colour', 24), ('is in <- is in', 18), ('largest number <- the other', 18), ('largest number <- first or last', 16), ('turn <- turn', 15), ('turn <- enlarge', 14), ('fill <- underfill', 13), ('put together <- the other', 13), ('is greater <- is equal', 12), ('is greater <- is in', 10), ('turn <- exchange a colour', 10), ('cells of colour <- cells of colour', 9), ('move to the corner <- sift by colour', 9), ('commonest of a list <- the other', 8), ('paint <- underfill', 8), ('center <- corner of', 8), ('how many <- extent', 8), ('is a line <- is in', 7), ('commonest colour <- how many of a colour', 7)]
+never [] 72

@@ -1,0 +1,1010 @@
+MEASUREMENT ONLY. Hand-written programs of 40 evaluation tasks: into NO training, NO word is added because of them.
+
+== 845d6e51: shapes above the 5-line are keys; a 3-shape takes the colour of the key it equals after turning or mirroring
+p1 = objects(I, T, F, T)
+p2 = colorfilter(p1, THREE)
+p3 = difference(p1, p2)
+p4 = colorfilter(p1, FIVE)
+p5 = difference(p3, p4)
+for each t1 of p2:
+    p6 = toindices(t1)
+    p7 = normalize(p6)
+    p8 = hmirror(t1)
+    p9 = toindices(p8)
+    p10 = normalize(p9)
+    p11 = vmirror(t1)
+    p12 = toindices(p11)
+    p13 = normalize(p12)
+    p14 = hmirror(p11)
+    p15 = toindices(p14)
+    p16 = normalize(p15)
+    p17 = dmirror(t1)
+    p18 = toindices(p17)
+    p19 = normalize(p18)
+    p20 = hmirror(p17)
+    p21 = toindices(p20)
+    p22 = normalize(p21)
+    p23 = vmirror(p17)
+    p24 = toindices(p23)
+    p25 = normalize(p24)
+    p26 = hmirror(p23)
+    p27 = toindices(p26)
+    p28 = normalize(p27)
+    for each t2 of p5:
+        p29 = toindices(t2)
+        p30 = normalize(p29)
+        p31 = contained(p30, [p7, p10, p13, p16, p19, p22, p25, p28])
+    p32 = the first with yes (p31)
+    p33 = color(p32)
+    p34 = recolor(p33, t1)
+p35 = the results put together (p34)
+p36 = paint(I, p35)
+answer = p36
+
+== f83cb3f6: pixels fall onto the line of 8s, one per place and side, those that meet a gap are lost
+p1 = ofcolor(I, EIGHT)
+p2 = portrait(p1)
+p3 = dmirror(I)
+p4 = branch(p2, p3, I)
+p5 = palette(I)
+p6 = remove(ZERO, p5)
+p7 = other(p6, EIGHT)
+p8 = ofcolor(p4, p7)
+p9 = fill(p4, ZERO, p8)
+p10 = ofcolor(p4, EIGHT)
+for each t1 of p10:
+    p11 = shoot(t1, UP)
+    p12 = intersection(p8, p11)
+    p13 = size(p12)
+p14 = those with yes (p13)
+p15 = shift(p14, UP)
+p16 = shoot(t1, DOWN)
+p17 = intersection(p8, p16)
+p18 = size(p17)
+for each t1 of p10:
+p19 = those with yes (p18)
+p20 = shift(p19, DOWN)
+p21 = combine(p15, p20)
+p22 = fill(p9, p7, p21)
+p23 = dmirror(p22)
+p24 = branch(p2, p23, p22)
+answer = p24
+
+== 90347967: half turn of the figure about its 5
+p1 = objects(I, F, T, T)
+p2 = first(p1)
+p3 = cover(I, p2)
+p4 = vmirror(p2)
+p5 = hmirror(p4)
+for each t1 of p2:
+    p6 = first(t1)
+    p7 = equality(p6, FIVE)
+p8 = those with yes (p7)
+p9 = ulcorner(p8)
+for each t2 of p5:
+    p10 = first(t2)
+    p11 = equality(p10, FIVE)
+p12 = those with yes (p11)
+p13 = ulcorner(p12)
+p14 = subtract(p9, p13)
+p15 = shift(p5, p14)
+p16 = paint(p3, p15)
+answer = p16
+
+== 0f63c0b9: each row belongs to the nearest seed, upper one at a tie; sides, seed rows, top and bottom are drawn
+p1 = asindices(I)
+p2 = box(p1)
+p3 = objects(I, T, F, T)
+for each t1 of p3:
+    p4 = ulcorner(t1)
+    p5 = hfrontier(p4)
+p6 = the results put together (p5)
+p7 = combine(p2, p6)
+p8 = uppermost(t1)
+for each t1 of p3:
+p9 = put in order of (p8)
+for each t2 of p7:
+    p10 = hfrontier(t2)
+    for each t3 of p9:
+        p11 = manhattan(p10, t3)
+    p12 = the one with the smallest (p11)
+    p13 = color(p12)
+    p14 = astuple(p13, t2)
+p15 = the results (p14)
+p16 = paint(I, p15)
+answer = p16
+
+== 55783887: 1s on a common diagonal are joined; a 6 on that line sends the other diagonal through the grid
+p1 = ofcolor(I, ONE)
+for each t1, t2 of p1, p1:
+    p2 = connect(t1, t2)
+p3 = the results (p2)
+p4 = merge(p3)
+p5 = fill(I, ONE, p4)
+p6 = ofcolor(I, SIX)
+p7 = intersection(p4, p6)
+for each t3 of p7:
+    p8 = shoot(t3, UNITY)
+    p9 = shoot(t3, NEG_UNITY)
+    p10 = combine(p8, p9)
+    p11 = shoot(t3, UP_RIGHT)
+    p12 = shoot(t3, DOWN_LEFT)
+    p13 = combine(p11, p12)
+    p14 = astuple(p10, p13)
+    for each t4 of p14:
+        p15 = intersection(p1, t4)
+        p16 = size(p15)
+    p17 = the one with the smallest (p16)
+p18 = the results put together (p17)
+p19 = fill(p5, SIX, p18)
+answer = p19
+
+== ac3e2b04: through each 3-box a line of 1s goes across, with a ring where it meets another line
+p1 = objects(I, T, F, T)
+p2 = colorfilter(p1, THREE)
+for each t1 of p2:
+    p3 = center(t1)
+p4 = the results (p3)
+p5 = first(p4)
+p6 = vfrontier(p5)
+p7 = toobject(p6, I)
+p8 = palette(p7)
+p9 = contained(ZERO, p8)
+for each t2 of p4:
+    p10 = vfrontier(t2)
+    p11 = hfrontier(t2)
+    p12 = branch(p9, p10, p11)
+p13 = the results put together (p12)
+p14 = underfill(I, ONE, p13)
+p15 = ofcolor(I, TWO)
+p16 = intersection(p13, p15)
+p17 = difference(p16, p4)
+for each t3 of p17:
+    p18 = neighbors(t3)
+p19 = the results put together (p18)
+p20 = fill(p14, ONE, p19)
+answer = p20
+
+== a3f84088: rings inward 5 2 5 0 by distance to the frame. Demonstration 0 (frame of 9) keeps its middle cell 0 where
+    demonstration 3 (frame of 17) has 5 at the same step: written in as an exception
+p1 = ofcolor(I, FIVE)
+p2 = backdrop(p1)
+p3 = height(p1)
+p4 = equality(p3, NINE)
+p5 = branch(p4, FOUR, p3)
+p6 = interval(ZERO, p5, TWO)
+for each t1 of p2:
+    p7 = initset(t1)
+    p8 = manhattan(p7, p1)
+    p9 = contained(p8, p6)
+p10 = those with yes (p9)
+p11 = fill(I, FIVE, p10)
+p12 = interval(ONE, p3, FOUR)
+p13 = contained(p8, p12)
+for each t1 of p2:
+p14 = those with yes (p13)
+p15 = fill(p11, TWO, p14)
+answer = p15
+
+== 8a371977: black rooms: outer ones 2, inner ones 3
+p1 = replace(I, ZERO, THREE)
+p2 = objects(I, T, F, F)
+p3 = colorfilter(p2, ZERO)
+p4 = merge(p3)
+p5 = box(p4)
+for each t1 of p3:
+    p6 = manhattan(t1, p5)
+    p7 = equality(p6, ZERO)
+p8 = those with yes, put together (p7)
+p9 = fill(p1, TWO, p8)
+answer = p9
+
+== 64a7c07e: each thing moves right by its own width
+p1 = objects(I, T, T, T)
+p2 = merge(p1)
+p3 = cover(I, p2)
+for each t1 of p1:
+    p4 = width(t1)
+    p5 = tojvec(p4)
+    p6 = shift(t1, p5)
+p7 = the results put together (p6)
+p8 = paint(p3, p7)
+answer = p8
+
+== 9def23fe: the 2-block sends its rows and columns out where no pixel stands in the way
+p1 = ofcolor(I, TWO)
+p2 = dneighbors(ORIGIN)
+for each t1, t2 of p1, p2:
+    p3 = shoot(t1, t2)
+p4 = the results (p3)
+p5 = leastcolor(I)
+p6 = ofcolor(I, p5)
+for each t3 of p4:
+    p7 = intersection(p6, t3)
+    p8 = size(p7)
+    p9 = equality(p8, ZERO)
+p10 = those with yes, put together (p9)
+p11 = fill(I, TWO, p10)
+answer = p11
+
+== 79369cc6: the 4/6 tile; places whose 6s lie as in the tile, turned or mirrored, get its 4s
+    (a border of two cells is laid round the grid, the tile may reach out of it)
+p1 = ofcolor(I, FOUR)
+p2 = subgrid(p1, I)
+p3 = asobject(p2)
+p4 = invert(TWO_BY_TWO)
+p5 = shift(p3, p4)
+p6 = hmirror(p2)
+p7 = asobject(p6)
+p8 = shift(p7, p4)
+p9 = vmirror(p2)
+p10 = asobject(p9)
+p11 = shift(p10, p4)
+p12 = rot180(p2)
+p13 = asobject(p12)
+p14 = shift(p13, p4)
+p15 = dmirror(p2)
+p16 = asobject(p15)
+p17 = shift(p16, p4)
+p18 = hmirror(p15)
+p19 = asobject(p18)
+p20 = shift(p19, p4)
+p21 = vmirror(p15)
+p22 = asobject(p21)
+p23 = shift(p22, p4)
+p24 = rot180(p15)
+p25 = asobject(p24)
+p26 = shift(p25, p4)
+p27 = shape(I)
+p28 = add(p27, FOUR)
+p29 = canvas(FOUR, p28)
+p30 = ofcolor(I, SIX)
+p31 = shift(p30, TWO_BY_TWO)
+p32 = fill(p29, SIX, p31)
+for each t1 of [p5, p8, p11, p14, p17, p20, p23, p26]:
+    p33 = occurrences(p32, t1)
+    for each t2 of p33:
+        p34 = shift(t1, t2)
+    p35 = the results put together (p34)
+p36 = the results (p35)
+p37 = merge(p36)
+p38 = paint(I, p37)
+answer = p38
+
+== c64f1187: a coloured corner in a 2x2 block stands for the small shape beside that colour in the key
+p1 = ofcolor(I, FIVE)
+p2 = backdrop(p1)
+p3 = fill(I, ZERO, p2)
+p4 = toobject(p2, I)
+p5 = astuple(ZERO, FIVE)
+for each t1 of p4:
+    p6 = first(t1)
+    p7 = contained(p6, p5)
+    p8 = flip(p7)
+p9 = those with yes (p8)
+p10 = ofcolor(I, ONE)
+p11 = canvas(ZERO, TWO_BY_TWO)
+p12 = asindices(p11)
+for each t2 of p9:
+    p13 = first(t2)
+    p14 = ofcolor(p3, p13)
+    p15 = first(p14)
+    p16 = increment(p15)
+    p17 = shift(p12, p16)
+    p18 = intersection(p10, p17)
+    p19 = last(t2)
+    p20 = add(p15, TWO)
+    p21 = subtract(p19, p20)
+    p22 = shift(p18, p21)
+    p23 = recolor(p13, p22)
+p24 = the results put together (p23)
+p25 = paint(p3, p24)
+p26 = subgrid(p1, p25)
+answer = p26
+
+== 4aab4007: inside the frame a colour stands along each rising diagonal; holes take it, holes in the frame are redrawn
+p1 = replace(I, ZERO, ONE)
+p2 = ofcolor(I, ZERO)
+p3 = asindices(I)
+p4 = shift(p3, TWO_BY_TWO)
+p5 = intersection(p2, p4)
+p6 = fill(p1, FOUR, p5)
+p7 = shift(p3, THREE_BY_THREE)
+p8 = intersection(p2, p7)
+p9 = toobject(p7, I)
+for each t1 of p9:
+    p10 = first(t1)
+    p11 = equality(p10, ZERO)
+    p12 = flip(p11)
+p13 = those with yes (p12)
+for each t2 of p8:
+    p14 = shoot(t2, UP_RIGHT)
+    p15 = shoot(t2, DOWN_LEFT)
+    p16 = combine(p14, p15)
+    p17 = toobject(p16, I)
+    p18 = intersection(p13, p17)
+    p19 = mostcolor(p18)
+    p20 = astuple(p19, t2)
+p21 = the results (p20)
+p22 = paint(p6, p21)
+answer = p22
+
+== aab50785: what stands between two 2x2 blocks of 8 on the same rows, one below the other
+p1 = canvas(ZERO, TWO_BY_TWO)
+p2 = asindices(p1)
+p3 = recolor(EIGHT, p2)
+p4 = occurrences(I, p3)
+for each t1 of p4:
+p5 = put in order of (t1)
+p6 = first(p5)
+p7 = remove(p6, p5)
+p8 = first(p7)
+p9 = subtract(p8, p6)
+for each t2 of p5:
+    p10 = add(t2, p9)
+    p11 = contained(p10, p5)
+p12 = those with yes (p11)
+p13 = double(DOWN_LEFT)
+p14 = add(p9, p13)
+for each t3 of p12:
+    p15 = add(t3, ZERO_BY_TWO)
+    p16 = crop(I, p15, p14)
+p17 = the results (p16)
+p18 = merge(p17)
+answer = p18
+
+== 2a5f8217: a 1-shape takes the colour of the other shape that is equal to it
+p1 = objects(I, T, F, T)
+p2 = colorfilter(p1, ONE)
+p3 = difference(p1, p2)
+for each t1 of p2:
+    p4 = toindices(t1)
+    p5 = normalize(p4)
+    for each t2 of p3:
+        p6 = toindices(t2)
+        p7 = normalize(p6)
+        p8 = equality(p5, p7)
+    p9 = the first with yes (p8)
+    p10 = color(p9)
+    p11 = recolor(p10, t1)
+p12 = the results put together (p11)
+p13 = paint(I, p12)
+answer = p13
+
+== 5d2a5c43: 4 in the left or in the right half gives 8
+p1 = lefthalf(I)
+p2 = shape(p1)
+p3 = canvas(ZERO, p2)
+p4 = ofcolor(p1, FOUR)
+p5 = righthalf(I)
+p6 = ofcolor(p5, FOUR)
+p7 = combine(p4, p6)
+p8 = fill(p3, EIGHT, p7)
+answer = p8
+
+== f5c89df1: the 8-figure, taken about the 3, is stamped at every 2
+p1 = shape(I)
+p2 = canvas(ZERO, p1)
+p3 = ofcolor(I, TWO)
+p4 = ofcolor(I, EIGHT)
+p5 = ofcolor(I, THREE)
+p6 = first(p5)
+p7 = invert(p6)
+p8 = shift(p4, p7)
+for each t1 of p3:
+    p9 = shift(p8, t1)
+p10 = the results put together (p9)
+p11 = fill(p2, EIGHT, p10)
+answer = p11
+
+== 1d0a4b61: wallpaper with holes: smallest shift that contradicts nothing, across and down, then copies
+p1 = multiply(TEN, THREE)
+p2 = interval(ONE, p1, ONE)
+p3 = asobject(I)
+for each t1 of p3:
+    p4 = first(t1)
+    p5 = equality(p4, ZERO)
+    p6 = flip(p5)
+p7 = those with yes (p6)
+p8 = toindices(p7)
+for each t2 of p2:
+    p9 = tojvec(t2)
+    p10 = shift(p7, p9)
+    p11 = intersection(p7, p10)
+    p12 = size(p11)
+    p13 = toindices(p10)
+    p14 = intersection(p8, p13)
+    p15 = size(p14)
+    p16 = equality(p12, p15)
+p17 = the first with yes (p16)
+p18 = multiply(p17, TEN)
+p19 = invert(p18)
+p20 = interval(p19, p1, p17)
+for each t3 of p20:
+    p21 = tojvec(t3)
+    p22 = shift(p7, p21)
+p23 = the results put together (p22)
+p24 = paint(I, p23)
+p25 = toivec(t2)
+p26 = shift(p7, p25)
+p27 = intersection(p7, p26)
+p28 = size(p27)
+p29 = toindices(p26)
+p30 = intersection(p8, p29)
+p31 = size(p30)
+p32 = equality(p28, p31)
+for each t2 of p2:
+p33 = the first with yes (p32)
+p34 = multiply(p33, TEN)
+p35 = invert(p34)
+p36 = interval(p35, p1, p33)
+p37 = asobject(p24)
+for each t4 of p37:
+    p38 = first(t4)
+    p39 = equality(p38, ZERO)
+    p40 = flip(p39)
+p41 = those with yes (p40)
+for each t5 of p36:
+    p42 = toivec(t5)
+    p43 = shift(p41, p42)
+p44 = the results put together (p43)
+p45 = paint(p24, p44)
+answer = p45
+
+== cfb2ce5a: the 4x4 corner is mirrored into the other three; their two colours are given by the pixels that stand there
+p1 = double(TWO_BY_TWO)
+p2 = crop(I, UNITY, p1)
+p3 = vmirror(p2)
+p4 = partition(p3)
+p5 = astuple(ONE, FIVE)
+for each t1 of p4:
+    p6 = shift(t1, p5)
+p7 = the results (p6)
+p8 = hmirror(p2)
+p9 = partition(p8)
+p10 = astuple(FIVE, ONE)
+for each t2 of p9:
+    p11 = shift(t2, p10)
+p12 = the results (p11)
+p13 = combine(p7, p12)
+p14 = rot180(p2)
+p15 = partition(p14)
+p16 = increment(p1)
+for each t3 of p15:
+    p17 = shift(t3, p16)
+p18 = the results (p17)
+p19 = combine(p13, p18)
+for each t4 of p19:
+    p20 = toobject(t4, I)
+    p21 = palette(p20)
+    p22 = maximum(p21)
+    p23 = recolor(p22, t4)
+p24 = the results put together (p23)
+p25 = paint(I, p24)
+answer = p25
+
+== 52fd389e: a 4-block gets a frame in the colour of its spots, as thick as there are spots
+p1 = objects(I, F, F, T)
+for each t1 of p1:
+    for each t2 of t1:
+        p2 = first(t2)
+        p3 = equality(p2, FOUR)
+        p4 = flip(p3)
+    p5 = those with yes (p4)
+    p6 = color(p5)
+    p7 = toindices(t1)
+    p8 = size(p5)
+    p9 = astuple(p8, p8)
+    p10 = shift(p7, p9)
+    p11 = invert(p9)
+    p12 = shift(p7, p11)
+    p13 = combine(p10, p12)
+    p14 = backdrop(p13)
+    p15 = recolor(p6, p14)
+p16 = the results put together (p15)
+p17 = paint(I, p16)
+p18 = merge(p1)
+p19 = paint(p17, p18)
+answer = p19
+
+== b20f7c8b: key figures on the 8-strip: a panel with a 1-figure becomes the colour of its key (turned or mirrored too),
+    a plain panel becomes a 2-panel with the key figure of its colour in 1
+p1 = ofcolor(I, EIGHT)
+p2 = backdrop(p1)
+p3 = fill(I, ZERO, p2)
+p4 = objects(p3, F, F, T)
+for each t1 of p4:
+    p5 = numcolors(t1)
+    p6 = equality(p5, ONE)
+p7 = those with yes (p6)
+p8 = merge(p7)
+p9 = fill(I, TWO, p8)
+p10 = difference(p4, p7)
+p11 = subgrid(p1, I)
+p12 = fgpartition(p11)
+for each t2 of p10:
+    for each t3 of t2:
+        p13 = first(t3)
+        p14 = equality(p13, ONE)
+    p15 = those with yes (p14)
+    p16 = toindices(p15)
+    p17 = normalize(p16)
+    p18 = toindices(p17)
+    p19 = normalize(p18)
+    p20 = hmirror(p17)
+    p21 = toindices(p20)
+    p22 = normalize(p21)
+    p23 = vmirror(p17)
+    p24 = toindices(p23)
+    p25 = normalize(p24)
+    p26 = hmirror(p23)
+    p27 = toindices(p26)
+    p28 = normalize(p27)
+    p29 = dmirror(p17)
+    p30 = toindices(p29)
+    p31 = normalize(p30)
+    p32 = hmirror(p29)
+    p33 = toindices(p32)
+    p34 = normalize(p33)
+    p35 = vmirror(p29)
+    p36 = toindices(p35)
+    p37 = normalize(p36)
+    p38 = hmirror(p35)
+    p39 = toindices(p38)
+    p40 = normalize(p39)
+    for each t4 of p12:
+        p41 = toindices(t4)
+        p42 = normalize(p41)
+        p43 = contained(p42, [p19, p22, p25, p28, p31, p34, p37, p40])
+    p44 = the first with yes (p43)
+    p45 = color(p44)
+    p46 = recolor(p45, t2)
+p47 = the results put together (p46)
+p48 = paint(p9, p47)
+for each t5 of p7:
+    p49 = color(t5)
+    p50 = ofcolor(p11, p49)
+    p51 = normalize(p50)
+    p52 = ulcorner(t5)
+    p53 = increment(p52)
+    p54 = shift(p51, p53)
+p55 = the results put together (p54)
+p56 = fill(p48, ONE, p55)
+answer = p56
+
+== e7b06bea: the colour columns go into one column beside them, in turn, each run as long as the 5-bar
+p1 = replace(I, FIVE, ZERO)
+p2 = objects(p1, T, F, T)
+p3 = merge(p2)
+p4 = cover(I, p3)
+p5 = height(I)
+p6 = ofcolor(I, FIVE)
+p7 = size(p6)
+p8 = size(p2)
+p9 = multiply(p7, p8)
+p10 = interval(ZERO, p5, p9)
+for each t1 of p10:
+    p11 = toivec(t1)
+p12 = the results (p11)
+for each t2 of p12:
+    p13 = shift(p6, t2)
+p14 = the results put together (p13)
+p15 = leftmost(p3)
+p16 = decrement(p15)
+p17 = tojvec(p16)
+for each t3 of p2:
+    p18 = color(t3)
+    p19 = leftmost(t3)
+    p20 = subtract(p19, p15)
+    p21 = multiply(p20, p7)
+    p22 = toivec(p21)
+    p23 = add(p22, p17)
+    p24 = shift(p14, p23)
+    p25 = recolor(p18, p24)
+p26 = the results put together (p25)
+p27 = paint(p4, p26)
+answer = p27
+
+== ca8f78db: wallpaper with holes: smallest shift that contradicts nothing, across and down, then copies
+p1 = multiply(TEN, THREE)
+p2 = interval(ONE, p1, ONE)
+p3 = asobject(I)
+for each t1 of p3:
+    p4 = first(t1)
+    p5 = equality(p4, ZERO)
+    p6 = flip(p5)
+p7 = those with yes (p6)
+p8 = toindices(p7)
+for each t2 of p2:
+    p9 = tojvec(t2)
+    p10 = shift(p7, p9)
+    p11 = intersection(p7, p10)
+    p12 = size(p11)
+    p13 = toindices(p10)
+    p14 = intersection(p8, p13)
+    p15 = size(p14)
+    p16 = equality(p12, p15)
+p17 = the first with yes (p16)
+p18 = multiply(p17, TEN)
+p19 = invert(p18)
+p20 = interval(p19, p1, p17)
+for each t3 of p20:
+    p21 = tojvec(t3)
+    p22 = shift(p7, p21)
+p23 = the results put together (p22)
+p24 = paint(I, p23)
+p25 = toivec(t2)
+p26 = shift(p7, p25)
+p27 = intersection(p7, p26)
+p28 = size(p27)
+p29 = toindices(p26)
+p30 = intersection(p8, p29)
+p31 = size(p30)
+p32 = equality(p28, p31)
+for each t2 of p2:
+p33 = the first with yes (p32)
+p34 = multiply(p33, TEN)
+p35 = invert(p34)
+p36 = interval(p35, p1, p33)
+p37 = asobject(p24)
+for each t4 of p37:
+    p38 = first(t4)
+    p39 = equality(p38, ZERO)
+    p40 = flip(p39)
+p41 = those with yes (p40)
+for each t5 of p36:
+    p42 = toivec(t5)
+    p43 = shift(p41, p42)
+p44 = the results put together (p43)
+p45 = paint(p24, p44)
+answer = p45
+
+== 2f0c5170: the figure of one window goes into the other so that the two marks fall together
+p1 = objects(I, F, F, T)
+for each t1 of p1:
+    p2 = numcolors(t1)
+p3 = the one with the smallest (p2)
+for each t1 of p1:
+p4 = the one with the largest (p2)
+for each t2 of p4:
+    p5 = first(t2)
+    p6 = equality(p5, ZERO)
+    p7 = flip(p6)
+p8 = those with yes (p7)
+for each t3 of p3:
+    p9 = first(t3)
+    p10 = equality(p9, ZERO)
+    p11 = flip(p10)
+p12 = those with yes (p11)
+p13 = ulcorner(p12)
+p14 = color(p12)
+for each t4 of p8:
+    p15 = first(t4)
+    p16 = equality(p15, p14)
+p17 = those with yes (p16)
+p18 = ulcorner(p17)
+p19 = subtract(p13, p18)
+p20 = shift(p8, p19)
+p21 = paint(I, p20)
+p22 = subgrid(p3, p21)
+answer = p22
+
+== 67636eac: the figures in a row, side by side in a wide grid and one below the other in a tall one
+p1 = portrait(I)
+p2 = dmirror(I)
+p3 = branch(p1, I, p2)
+p4 = objects(p3, T, T, T)
+for each t1 of p4:
+    p5 = uppermost(t1)
+p6 = put in order of (p5)
+for each t2 of p6:
+    p7 = subgrid(t2, p3)
+p8 = the results (p7)
+p9 = merge(p8)
+p10 = dmirror(p9)
+p11 = branch(p1, p9, p10)
+answer = p11
+
+== 1da012fc: the marks in the 5-block give, in reading order, the colours of the figures outside
+p1 = objects(I, T, T, T)
+p2 = ofcolor(I, FIVE)
+p3 = backdrop(p2)
+for each t1 of p1:
+    p4 = manhattan(t1, p3)
+    p5 = equality(p4, ZERO)
+p6 = those with yes (p5)
+for each t2 of p6:
+    p7 = color(t2)
+    p8 = equality(p7, FIVE)
+    p9 = flip(p8)
+p10 = those with yes (p9)
+for each t3 of p10:
+    p11 = ulcorner(t3)
+p12 = put in order of (p11)
+for each t4 of p12:
+    p13 = color(t4)
+p14 = the results (p13)
+p15 = difference(p1, p6)
+for each t5 of p15:
+    p16 = ulcorner(t5)
+p17 = put in order of (p16)
+for each t6, t7 of p14, p17:
+    p18 = recolor(t6, t7)
+p19 = the results put together (p18)
+p20 = paint(I, p19)
+answer = p20
+
+== ecaa0ec1: the tile with its 4 is turned until the 4 stands in the middle of the other three 4s
+p1 = shape(I)
+p2 = canvas(ZERO, p1)
+p3 = ofcolor(I, ONE)
+p4 = ofcolor(I, EIGHT)
+p5 = combine(p3, p4)
+p6 = outbox(p5)
+p7 = subgrid(p6, I)
+p8 = rot90(p7)
+p9 = rot180(p7)
+p10 = rot270(p7)
+p11 = ofcolor(I, FOUR)
+p12 = backdrop(p6)
+p13 = difference(p11, p12)
+p14 = center(p13)
+p15 = ulcorner(p6)
+p16 = subtract(p14, p15)
+for each t1 of [p7, p8, p9, p10]:
+    p17 = index(t1, p16)
+    p18 = equality(p17, FOUR)
+p19 = the first with yes (p18)
+p20 = asobject(p19)
+p21 = shift(p20, p15)
+p22 = paint(p2, p21)
+answer = p22
+
+== 18419cfa: the 2-figure in each 8-frame is completed so that it is mirrored in both axes of the frame
+p1 = objects(I, T, F, T)
+p2 = colorfilter(p1, EIGHT)
+for each t1 of p2:
+    p3 = backdrop(t1)
+    p4 = toobject(p3, I)
+    p5 = hmirror(p4)
+    p6 = vmirror(p4)
+    p7 = combine(p5, p6)
+p8 = the results put together (p7)
+p9 = hmirror(p6)
+for each t1 of p2:
+p10 = the results put together (p9)
+p11 = combine(p8, p10)
+for each t2 of p11:
+    p12 = first(t2)
+    p13 = equality(p12, TWO)
+p14 = those with yes (p13)
+p15 = paint(I, p14)
+answer = p15
+
+== e619ca6e: each block goes down in stairs to the left and to the right
+p1 = objects(I, T, F, T)
+p2 = multiply(TEN, THREE)
+p3 = interval(ZERO, p2, ONE)
+for each t1 of p1:
+    p4 = shape(t1)
+    for each t2 of p3:
+        p5 = multiply(p4, t2)
+    p6 = the results (p5)
+    p7 = multiply(p4, DOWN_LEFT)
+    p8 = multiply(p7, t2)
+    for each t2 of p3:
+    p9 = the results (p8)
+    p10 = combine(p6, p9)
+    for each t3 of p10:
+        p11 = shift(t1, t3)
+    p12 = the results put together (p11)
+p13 = the results put together (p12)
+p14 = fill(I, THREE, p13)
+answer = p14
+
+== 6ea4a07e: the empty cells take a colour that depends on the colour of the figure (8 to 2, 3 to 1, 5 to 4)
+p1 = palette(I)
+p2 = other(p1, ZERO)
+p3 = equality(p2, EIGHT)
+p4 = equality(p2, THREE)
+p5 = branch(p4, ONE, FOUR)
+p6 = branch(p3, TWO, p5)
+p7 = shape(I)
+p8 = canvas(p6, p7)
+p9 = ofcolor(I, p2)
+p10 = fill(p8, ZERO, p9)
+answer = p10
+
+== 9c56f360: the 3s slide left until something stops them
+p1 = multiply(TEN, TWO)
+repeat p1 times, t1 starting as I:
+    p2 = ofcolor(t1, THREE)
+    p3 = ofcolor(t1, ZERO)
+    p4 = shift(p3, RIGHT)
+    p5 = intersection(p2, p4)
+    p6 = recolor(ZERO, p5)
+    p7 = shift(p5, LEFT)
+    p8 = recolor(THREE, p7)
+    p9 = combine(p6, p8)
+    p10 = paint(t1, p9)
+p11 = the last (p10)
+answer = p11
+
+== bcb3040b: the two 2s are joined; on the way 0 becomes 2 and 1 becomes 3
+p1 = ofcolor(I, TWO)
+p2 = first(p1)
+p3 = last(p1)
+p4 = connect(p2, p3)
+p5 = fill(I, TWO, p4)
+p6 = ofcolor(I, ONE)
+p7 = intersection(p4, p6)
+p8 = fill(p5, THREE, p7)
+answer = p8
+
+== 1e81d6f9: every pixel of the colour shown in the corner frame goes away, except the one shown
+p1 = index(I, UNITY)
+p2 = ofcolor(I, p1)
+p3 = remove(UNITY, p2)
+p4 = fill(I, ZERO, p3)
+answer = p4
+
+== 770cc55f: from the longer bar to the 2-line, the columns that both bars have become 4
+p1 = replace(I, TWO, ZERO)
+p2 = objects(p1, T, F, T)
+for each t1 of p2:
+    p3 = size(t1)
+p4 = the one with the largest (p3)
+p5 = toindices(p4)
+for each t2 of p5:
+    p6 = vfrontier(t2)
+p7 = the results put together (p6)
+for each t1 of p2:
+p8 = the one with the smallest (p3)
+p9 = toindices(p8)
+for each t3 of p9:
+    p10 = vfrontier(t3)
+p11 = the results put together (p10)
+p12 = intersection(p7, p11)
+p13 = ofcolor(I, TWO)
+p14 = combine(p5, p13)
+p15 = backdrop(p14)
+p16 = intersection(p12, p15)
+p17 = ofcolor(I, ZERO)
+p18 = intersection(p16, p17)
+p19 = fill(I, FOUR, p18)
+answer = p19
+
+== 93b4f4b3: each hole on the left takes the colour of the piece on the right that fits
+p1 = lefthalf(I)
+p2 = objects(p1, T, F, F)
+p3 = colorfilter(p2, ZERO)
+p4 = righthalf(I)
+p5 = objects(p4, T, F, T)
+for each t1 of p3:
+    p6 = toindices(t1)
+    p7 = normalize(p6)
+    for each t2 of p5:
+        p8 = toindices(t2)
+        p9 = normalize(p8)
+        p10 = equality(p7, p9)
+    p11 = the first with yes (p10)
+    p12 = color(p11)
+    p13 = recolor(p12, t1)
+p14 = the results put together (p13)
+p15 = paint(p1, p14)
+answer = p15
+
+== 68b67ca3: every second row and column
+p1 = downscale(I, TWO)
+answer = p1
+
+== cd3c21df: the figure that stands there only once
+p1 = objects(I, F, T, T)
+p2 = totuple(p1)
+for each t1 of p2:
+    p3 = normalize(t1)
+p4 = the results (p3)
+p5 = leastcommon(p4)
+p6 = shape(p5)
+p7 = canvas(ZERO, p6)
+p8 = paint(p7, p5)
+answer = p8
+
+== d56f2372: the figure whose left is the mirror of its right
+p1 = objects(I, T, T, T)
+for each t1 of p1:
+    p2 = vmirror(t1)
+    p3 = equality(t1, p2)
+p4 = the first with yes (p3)
+p5 = subgrid(p4, I)
+answer = p5
+
+== 45737921: the two colours of each tile change places
+p1 = objects(I, F, T, T)
+for each t1 of p1:
+    p2 = leastcolor(t1)
+    p3 = mostcolor(t1)
+    for each t2 of t1:
+        p4 = first(t2)
+        p5 = equality(p4, p3)
+    p6 = those with yes (p5)
+    p7 = recolor(p2, p6)
+    p8 = equality(p4, p2)
+    for each t2 of t1:
+    p9 = those with yes (p8)
+    p10 = recolor(p3, p9)
+    p11 = combine(p7, p10)
+p12 = the results put together (p11)
+p13 = paint(I, p12)
+answer = p13
+
+== baf41dbf: a side of the 3-frame moves out until it stands beside the 6 on that side; inner lines stay and grow.
+    A 6 that comes level with the frame only after the first move is served by a second move
+p1 = ofcolor(I, THREE)
+p2 = fill(I, ZERO, p1)
+p3 = ofcolor(I, SIX)
+for each t1 of p3:
+    p4 = initset(t1)
+    p5 = hmatching(p4, p1)
+    p6 = vmatching(p4, p1)
+    p7 = either(p5, p6)
+p8 = those with yes (p7)
+for each t2 of p8:
+    p9 = initset(t2)
+    p10 = gravitate(p9, p1)
+    p11 = sign(p10)
+    p12 = add(t2, p11)
+p13 = the results (p12)
+p14 = combine(p1, p13)
+p15 = backdrop(p14)
+p16 = hmatching(p4, p15)
+p17 = vmatching(p4, p15)
+p18 = either(p16, p17)
+for each t1 of p3:
+p19 = those with yes (p18)
+for each t3 of p19:
+    p20 = initset(t3)
+    p21 = adjacent(p20, p15)
+    p22 = flip(p21)
+p23 = those with yes (p22)
+for each t4 of p23:
+    p24 = initset(t4)
+    p25 = gravitate(p24, p15)
+    p26 = sign(p25)
+    p27 = add(t4, p26)
+p28 = the results (p27)
+p29 = combine(p15, p28)
+p30 = backdrop(p29)
+p31 = box(p30)
+p32 = subgrid(p1, I)
+p33 = frontiers(p32)
+p34 = ulcorner(p1)
+for each t5 of p33:
+    p35 = shift(t5, p34)
+p36 = the results (p35)
+p37 = box(p1)
+for each t6 of p36:
+    p38 = toindices(t6)
+    p39 = difference(p38, p37)
+    p40 = size(p39)
+    p41 = positive(p40)
+p42 = those with yes (p41)
+for each t7 of p42:
+    p43 = vline(t7)
+p44 = those with yes (p43)
+for each t8 of p44:
+    p45 = center(t8)
+    p46 = vfrontier(p45)
+p47 = the results put together (p46)
+p48 = hline(t7)
+for each t7 of p42:
+p49 = those with yes (p48)
+for each t9 of p49:
+    p50 = center(t9)
+    p51 = hfrontier(p50)
+p52 = the results put together (p51)
+p53 = combine(p47, p52)
+p54 = intersection(p53, p30)
+p55 = combine(p31, p54)
+p56 = fill(p2, THREE, p55)
+answer = p56

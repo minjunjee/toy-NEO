@@ -1,0 +1,1296 @@
+{
+ "_note": "MEASUREMENT ONLY. Evaluation tasks: this goes into NO training, and NO word is added to any list because of it.",
+ "845d6e51": {
+  "names": 43,
+  "names_no_glue": 25,
+  "lines": 25,
+  "data_steps": 13,
+  "alive": [
+   4,
+   0
+  ],
+  "functions": {
+   "objects": 1,
+   "colorfilter": 2,
+   "difference": 2,
+   "astuple": 2,
+   "identity": 2,
+   "hmirror": 2,
+   "compose": 7,
+   "vmirror": 2,
+   "combine": 2,
+   "rbind": 3,
+   "dmirror": 1,
+   "apply": 2,
+   "normalize": 1,
+   "toindices": 1,
+   "lbind": 4,
+   "rapply": 1,
+   "contained": 1,
+   "chain": 1,
+   "extract": 1,
+   "color": 1,
+   "fork": 1,
+   "recolor": 1,
+   "mapply": 1,
+   "paint": 1
+  },
+  "rarest": [
+   40,
+   "rapply"
+  ]
+ },
+ "f83cb3f6": {
+  "names": 27,
+  "names_no_glue": 21,
+  "lines": 22,
+  "data_steps": 16,
+  "alive": [
+   4,
+   2
+  ],
+  "functions": {
+   "ofcolor": 3,
+   "portrait": 1,
+   "branch": 1,
+   "dmirror": 1,
+   "identity": 1,
+   "palette": 1,
+   "remove": 1,
+   "other": 1,
+   "lbind": 1,
+   "intersection": 1,
+   "rbind": 2,
+   "shoot": 2,
+   "chain": 2,
+   "size": 2,
+   "sfilter": 2,
+   "fill": 2,
+   "shift": 2,
+   "combine": 1
+  },
+  "rarest": [
+   7,
+   "portrait"
+  ]
+ },
+ "90347967": {
+  "names": 14,
+  "names_no_glue": 12,
+  "lines": 14,
+  "data_steps": 12,
+  "alive": [
+   3,
+   2
+  ],
+  "functions": {
+   "objects": 1,
+   "first": 2,
+   "vmirror": 1,
+   "hmirror": 1,
+   "matcher": 1,
+   "rbind": 1,
+   "sfilter": 1,
+   "ulcorner": 2,
+   "subtract": 1,
+   "cover": 1,
+   "shift": 1,
+   "paint": 1
+  },
+  "rarest": [
+   21,
+   "cover"
+  ]
+ },
+ "0f63c0b9": {
+  "names": 25,
+  "names_no_glue": 17,
+  "lines": 15,
+  "data_steps": 9,
+  "alive": [
+   3,
+   0
+  ],
+  "functions": {
+   "objects": 2,
+   "order": 1,
+   "uppermost": 1,
+   "lbind": 3,
+   "argmin": 1,
+   "manhattan": 1,
+   "chain": 1,
+   "hfrontier": 2,
+   "compose": 2,
+   "color": 1,
+   "fork": 1,
+   "astuple": 1,
+   "identity": 1,
+   "asindices": 1,
+   "box": 1,
+   "ulcorner": 1,
+   "mapply": 1,
+   "combine": 1,
+   "apply": 1,
+   "paint": 1
+  },
+  "rarest": [
+   15,
+   "hfrontier"
+  ]
+ },
+ "55783887": {
+  "names": 30,
+  "names_no_glue": 19,
+  "lines": 19,
+  "data_steps": 8,
+  "alive": [
+   3,
+   0
+  ],
+  "functions": {
+   "ofcolor": 2,
+   "prapply": 1,
+   "connect": 1,
+   "merge": 1,
+   "intersection": 2,
+   "rbind": 5,
+   "shoot": 4,
+   "fork": 3,
+   "combine": 2,
+   "lbind": 1,
+   "compose": 2,
+   "size": 1,
+   "argmin": 1,
+   "astuple": 1,
+   "fill": 2,
+   "mapply": 1
+  },
+  "rarest": [
+   6,
+   "prapply"
+  ]
+ },
+ "ac3e2b04": {
+  "names": 20,
+  "names_no_glue": 20,
+  "lines": 16,
+  "data_steps": 15,
+  "alive": [
+   3,
+   1
+  ],
+  "functions": {
+   "objects": 1,
+   "colorfilter": 1,
+   "apply": 1,
+   "center": 1,
+   "first": 1,
+   "vfrontier": 2,
+   "toobject": 1,
+   "palette": 1,
+   "contained": 1,
+   "branch": 1,
+   "hfrontier": 1,
+   "mapply": 2,
+   "ofcolor": 1,
+   "intersection": 1,
+   "difference": 1,
+   "underfill": 1,
+   "neighbors": 1,
+   "fill": 1
+  },
+  "rarest": [
+   12,
+   "underfill"
+  ]
+ },
+ "a3f84088": {
+  "names": 21,
+  "names_no_glue": 15,
+  "lines": 17,
+  "data_steps": 11,
+  "alive": [
+   3,
+   2
+  ],
+  "functions": {
+   "ofcolor": 1,
+   "rbind": 3,
+   "manhattan": 1,
+   "compose": 3,
+   "initset": 1,
+   "height": 1,
+   "equality": 1,
+   "branch": 1,
+   "backdrop": 1,
+   "interval": 2,
+   "contained": 2,
+   "sfilter": 2,
+   "fill": 2
+  },
+  "rarest": [
+   17,
+   "manhattan"
+  ]
+ },
+ "8a371977": {
+  "names": 10,
+  "names_no_glue": 8,
+  "lines": 9,
+  "data_steps": 7,
+  "alive": [
+   2,
+   0
+  ],
+  "functions": {
+   "objects": 1,
+   "colorfilter": 1,
+   "merge": 1,
+   "box": 1,
+   "rbind": 1,
+   "manhattan": 1,
+   "matcher": 1,
+   "mfilter": 1,
+   "replace": 1,
+   "fill": 1
+  },
+  "rarest": [
+   17,
+   "manhattan"
+  ]
+ },
+ "64a7c07e": {
+  "names": 11,
+  "names_no_glue": 8,
+  "lines": 7,
+  "data_steps": 5,
+  "alive": [
+   2,
+   0
+  ],
+  "functions": {
+   "objects": 1,
+   "compose": 1,
+   "tojvec": 1,
+   "width": 1,
+   "fork": 1,
+   "shift": 1,
+   "identity": 1,
+   "merge": 1,
+   "cover": 1,
+   "mapply": 1,
+   "paint": 1
+  },
+  "rarest": [
+   21,
+   "cover"
+  ]
+ },
+ "9def23fe": {
+  "names": 13,
+  "names_no_glue": 10,
+  "lines": 10,
+  "data_steps": 7,
+  "alive": [
+   3,
+   1
+  ],
+  "functions": {
+   "ofcolor": 2,
+   "leastcolor": 1,
+   "dneighbors": 1,
+   "prapply": 1,
+   "shoot": 1,
+   "lbind": 1,
+   "intersection": 1,
+   "compose": 1,
+   "size": 1,
+   "matcher": 1,
+   "mfilter": 1,
+   "fill": 1
+  },
+  "rarest": [
+   6,
+   "prapply"
+  ]
+ },
+ "79369cc6": {
+  "names": 39,
+  "names_no_glue": 28,
+  "lines": 26,
+  "data_steps": 19,
+  "alive": [
+   4,
+   1
+  ],
+  "functions": {
+   "ofcolor": 2,
+   "subgrid": 1,
+   "shape": 1,
+   "add": 1,
+   "canvas": 1,
+   "shift": 3,
+   "fill": 1,
+   "astuple": 2,
+   "identity": 1,
+   "hmirror": 1,
+   "vmirror": 1,
+   "rot180": 1,
+   "combine": 2,
+   "rbind": 2,
+   "compose": 3,
+   "dmirror": 1,
+   "apply": 3,
+   "invert": 1,
+   "asobject": 1,
+   "lbind": 4,
+   "rapply": 1,
+   "occurrences": 1,
+   "fork": 1,
+   "mapply": 1,
+   "merge": 1,
+   "paint": 1
+  },
+  "rarest": [
+   16,
+   "rot180"
+  ]
+ },
+ "c64f1187": {
+  "names": 41,
+  "names_no_glue": 27,
+  "lines": 26,
+  "data_steps": 12,
+  "alive": [
+   5,
+   1
+  ],
+  "functions": {
+   "ofcolor": 3,
+   "backdrop": 1,
+   "fill": 1,
+   "toobject": 1,
+   "astuple": 1,
+   "rbind": 2,
+   "contained": 1,
+   "compose": 4,
+   "first": 4,
+   "flip": 1,
+   "sfilter": 1,
+   "lbind": 3,
+   "chain": 2,
+   "canvas": 1,
+   "asindices": 1,
+   "intersection": 1,
+   "shift": 2,
+   "increment": 1,
+   "add": 1,
+   "fork": 3,
+   "subtract": 1,
+   "last": 1,
+   "recolor": 1,
+   "mapply": 1,
+   "paint": 1,
+   "subgrid": 1
+  },
+  "rarest": [
+   41,
+   "subtract"
+  ]
+ },
+ "4aab4007": {
+  "names": 32,
+  "names_no_glue": 21,
+  "lines": 22,
+  "data_steps": 12,
+  "alive": [
+   5,
+   0
+  ],
+  "functions": {
+   "asindices": 1,
+   "ofcolor": 1,
+   "shift": 2,
+   "toobject": 2,
+   "matcher": 1,
+   "first": 1,
+   "compose": 2,
+   "flip": 1,
+   "sfilter": 1,
+   "rbind": 3,
+   "shoot": 2,
+   "fork": 2,
+   "combine": 1,
+   "lbind": 1,
+   "intersection": 3,
+   "chain": 1,
+   "mostcolor": 1,
+   "astuple": 1,
+   "identity": 1,
+   "replace": 1,
+   "fill": 1,
+   "apply": 1,
+   "paint": 1
+  },
+  "rarest": [
+   24,
+   "replace"
+  ]
+ },
+ "aab50785": {
+  "names": 26,
+  "names_no_glue": 18,
+  "lines": 21,
+  "data_steps": 14,
+  "alive": [
+   2,
+   2
+  ],
+  "functions": {
+   "canvas": 1,
+   "asindices": 1,
+   "recolor": 1,
+   "occurrences": 1,
+   "order": 1,
+   "identity": 1,
+   "first": 2,
+   "remove": 1,
+   "subtract": 1,
+   "rbind": 4,
+   "contained": 1,
+   "add": 3,
+   "compose": 2,
+   "sfilter": 1,
+   "double": 1,
+   "lbind": 1,
+   "crop": 1,
+   "apply": 1,
+   "merge": 1
+  },
+  "rarest": [
+   14,
+   "crop"
+  ]
+ },
+ "2a5f8217": {
+  "names": 22,
+  "names_no_glue": 11,
+  "lines": 13,
+  "data_steps": 5,
+  "alive": [
+   2,
+   0
+  ],
+  "functions": {
+   "objects": 1,
+   "colorfilter": 1,
+   "difference": 1,
+   "compose": 4,
+   "normalize": 1,
+   "toindices": 1,
+   "rbind": 1,
+   "lbind": 3,
+   "equality": 1,
+   "chain": 1,
+   "extract": 1,
+   "color": 1,
+   "fork": 1,
+   "recolor": 1,
+   "identity": 1,
+   "mapply": 1,
+   "paint": 1
+  },
+  "rarest": [
+   44,
+   "colorfilter"
+  ]
+ },
+ "5d2a5c43": {
+  "names": 8,
+  "names_no_glue": 8,
+  "lines": 8,
+  "data_steps": 8,
+  "alive": [
+   3,
+   1
+  ],
+  "functions": {
+   "lefthalf": 1,
+   "righthalf": 1,
+   "ofcolor": 2,
+   "combine": 1,
+   "shape": 1,
+   "canvas": 1,
+   "fill": 1
+  },
+  "rarest": [
+   15,
+   "righthalf"
+  ]
+ },
+ "f5c89df1": {
+  "names": 12,
+  "names_no_glue": 11,
+  "lines": 11,
+  "data_steps": 10,
+  "alive": [
+   3,
+   1
+  ],
+  "functions": {
+   "ofcolor": 3,
+   "first": 1,
+   "invert": 1,
+   "shift": 2,
+   "shape": 1,
+   "canvas": 1,
+   "lbind": 1,
+   "mapply": 1,
+   "fill": 1
+  },
+  "rarest": [
+   36,
+   "invert"
+  ]
+ },
+ "1d0a4b61": {
+  "names": 53,
+  "names_no_glue": 36,
+  "lines": 37,
+  "data_steps": 20,
+  "alive": [
+   3,
+   4
+  ],
+  "functions": {
+   "asobject": 2,
+   "matcher": 2,
+   "first": 2,
+   "compose": 8,
+   "flip": 2,
+   "sfilter": 2,
+   "toindices": 2,
+   "multiply": 4,
+   "interval": 3,
+   "lbind": 5,
+   "intersection": 2,
+   "size": 2,
+   "chain": 1,
+   "fork": 1,
+   "equality": 1,
+   "shift": 3,
+   "tojvec": 1,
+   "toivec": 2,
+   "extract": 2,
+   "invert": 2,
+   "mapply": 2,
+   "paint": 2
+  },
+  "rarest": [
+   31,
+   "toivec"
+  ]
+ },
+ "cfb2ce5a": {
+  "names": 32,
+  "names_no_glue": 25,
+  "lines": 24,
+  "data_steps": 18,
+  "alive": [
+   3,
+   2
+  ],
+  "functions": {
+   "double": 1,
+   "crop": 1,
+   "increment": 1,
+   "astuple": 2,
+   "rbind": 4,
+   "shift": 3,
+   "vmirror": 1,
+   "partition": 3,
+   "apply": 3,
+   "hmirror": 1,
+   "rot180": 1,
+   "combine": 2,
+   "toobject": 1,
+   "chain": 1,
+   "maximum": 1,
+   "palette": 1,
+   "fork": 1,
+   "recolor": 1,
+   "identity": 1,
+   "mapply": 1,
+   "paint": 1
+  },
+  "rarest": [
+   14,
+   "crop"
+  ]
+ },
+ "52fd389e": {
+  "names": 31,
+  "names_no_glue": 19,
+  "lines": 17,
+  "data_steps": 5,
+  "alive": [
+   2,
+   0
+  ],
+  "functions": {
+   "objects": 1,
+   "matcher": 1,
+   "first": 1,
+   "compose": 5,
+   "flip": 1,
+   "rbind": 1,
+   "sfilter": 1,
+   "size": 1,
+   "fork": 5,
+   "astuple": 1,
+   "shift": 2,
+   "toindices": 2,
+   "invert": 1,
+   "combine": 1,
+   "color": 1,
+   "backdrop": 1,
+   "recolor": 1,
+   "mapply": 1,
+   "paint": 2,
+   "merge": 1
+  },
+  "rarest": [
+   36,
+   "invert"
+  ]
+ },
+ "b20f7c8b": {
+  "names": 68,
+  "names_no_glue": 41,
+  "lines": 41,
+  "data_steps": 20,
+  "alive": [
+   6,
+   0
+  ],
+  "functions": {
+   "ofcolor": 2,
+   "subgrid": 1,
+   "fgpartition": 1,
+   "backdrop": 1,
+   "fill": 3,
+   "objects": 1,
+   "matcher": 2,
+   "numcolors": 1,
+   "sfilter": 2,
+   "difference": 1,
+   "compose": 10,
+   "normalize": 2,
+   "toindices": 1,
+   "astuple": 2,
+   "identity": 2,
+   "hmirror": 2,
+   "vmirror": 2,
+   "combine": 2,
+   "rbind": 4,
+   "dmirror": 1,
+   "apply": 2,
+   "first": 1,
+   "lbind": 5,
+   "rapply": 1,
+   "extract": 1,
+   "contained": 1,
+   "chain": 2,
+   "color": 2,
+   "fork": 2,
+   "recolor": 1,
+   "mapply": 2,
+   "increment": 1,
+   "ulcorner": 1,
+   "shift": 1,
+   "merge": 1,
+   "paint": 1
+  },
+  "rarest": [
+   39,
+   "numcolors"
+  ]
+ },
+ "e7b06bea": {
+  "names": 38,
+  "names_no_glue": 28,
+  "lines": 28,
+  "data_steps": 18,
+  "alive": [
+   3,
+   4
+  ],
+  "functions": {
+   "ofcolor": 1,
+   "size": 2,
+   "replace": 1,
+   "objects": 1,
+   "merge": 2,
+   "leftmost": 2,
+   "multiply": 2,
+   "lbind": 2,
+   "shift": 2,
+   "height": 1,
+   "interval": 1,
+   "apply": 1,
+   "toivec": 2,
+   "mapply": 2,
+   "rbind": 3,
+   "subtract": 1,
+   "compose": 3,
+   "chain": 1,
+   "decrement": 1,
+   "tojvec": 1,
+   "add": 1,
+   "fork": 1,
+   "recolor": 1,
+   "color": 1,
+   "cover": 1,
+   "paint": 1
+  },
+  "rarest": [
+   21,
+   "cover"
+  ]
+ },
+ "ca8f78db": {
+  "names": 53,
+  "names_no_glue": 36,
+  "lines": 37,
+  "data_steps": 20,
+  "alive": [
+   3,
+   4
+  ],
+  "functions": {
+   "asobject": 2,
+   "matcher": 2,
+   "first": 2,
+   "compose": 8,
+   "flip": 2,
+   "sfilter": 2,
+   "toindices": 2,
+   "multiply": 4,
+   "interval": 3,
+   "lbind": 5,
+   "intersection": 2,
+   "size": 2,
+   "chain": 1,
+   "fork": 1,
+   "equality": 1,
+   "shift": 3,
+   "tojvec": 1,
+   "toivec": 2,
+   "extract": 2,
+   "invert": 2,
+   "mapply": 2,
+   "paint": 2
+  },
+  "rarest": [
+   31,
+   "toivec"
+  ]
+ },
+ "2f0c5170": {
+  "names": 21,
+  "names_no_glue": 17,
+  "lines": 17,
+  "data_steps": 13,
+  "alive": [
+   4,
+   2
+  ],
+  "functions": {
+   "objects": 1,
+   "argmax": 1,
+   "numcolors": 2,
+   "argmin": 1,
+   "matcher": 2,
+   "first": 2,
+   "compose": 1,
+   "flip": 1,
+   "rbind": 1,
+   "sfilter": 2,
+   "color": 1,
+   "ulcorner": 2,
+   "subtract": 1,
+   "shift": 1,
+   "paint": 1,
+   "subgrid": 1
+  },
+  "rarest": [
+   39,
+   "numcolors"
+  ]
+ },
+ "67636eac": {
+  "names": 11,
+  "names_no_glue": 9,
+  "lines": 9,
+  "data_steps": 7,
+  "alive": [
+   2,
+   1
+  ],
+  "functions": {
+   "portrait": 1,
+   "branch": 1,
+   "identity": 1,
+   "dmirror": 1,
+   "objects": 1,
+   "order": 1,
+   "uppermost": 1,
+   "rbind": 1,
+   "subgrid": 1,
+   "apply": 1,
+   "merge": 1
+  },
+  "rarest": [
+   7,
+   "portrait"
+  ]
+ },
+ "1da012fc": {
+  "names": 22,
+  "names_no_glue": 18,
+  "lines": 15,
+  "data_steps": 11,
+  "alive": [
+   2,
+   0
+  ],
+  "functions": {
+   "ofcolor": 1,
+   "backdrop": 1,
+   "objects": 1,
+   "rbind": 1,
+   "manhattan": 1,
+   "matcher": 2,
+   "sfilter": 2,
+   "difference": 1,
+   "order": 2,
+   "ulcorner": 2,
+   "color": 2,
+   "compose": 1,
+   "flip": 1,
+   "apply": 1,
+   "mpapply": 1,
+   "recolor": 1,
+   "paint": 1
+  },
+  "rarest": [
+   4,
+   "mpapply"
+  ]
+ },
+ "ecaa0ec1": {
+  "names": 28,
+  "names_no_glue": 25,
+  "lines": 23,
+  "data_steps": 21,
+  "alive": [
+   4,
+   2
+  ],
+  "functions": {
+   "ofcolor": 3,
+   "combine": 2,
+   "outbox": 1,
+   "subgrid": 1,
+   "backdrop": 1,
+   "difference": 1,
+   "center": 1,
+   "ulcorner": 1,
+   "astuple": 2,
+   "identity": 1,
+   "rot90": 1,
+   "rot180": 1,
+   "rot270": 1,
+   "rapply": 1,
+   "subtract": 1,
+   "rbind": 1,
+   "index": 1,
+   "matcher": 1,
+   "extract": 1,
+   "shape": 1,
+   "canvas": 1,
+   "asobject": 1,
+   "shift": 1,
+   "paint": 1
+  },
+  "rarest": [
+   16,
+   "rot180"
+  ]
+ },
+ "18419cfa": {
+  "names": 22,
+  "names_no_glue": 15,
+  "lines": 14,
+  "data_steps": 7,
+  "alive": [
+   2,
+   0
+  ],
+  "functions": {
+   "objects": 1,
+   "colorfilter": 1,
+   "rbind": 1,
+   "toobject": 1,
+   "compose": 4,
+   "backdrop": 1,
+   "fork": 1,
+   "combine": 2,
+   "hmirror": 2,
+   "vmirror": 2,
+   "mapply": 2,
+   "matcher": 1,
+   "first": 1,
+   "sfilter": 1,
+   "paint": 1
+  },
+  "rarest": [
+   44,
+   "colorfilter"
+  ]
+ },
+ "e619ca6e": {
+  "names": 24,
+  "names_no_glue": 13,
+  "lines": 14,
+  "data_steps": 5,
+  "alive": [
+   2,
+   1
+  ],
+  "functions": {
+   "objects": 1,
+   "multiply": 3,
+   "interval": 1,
+   "rbind": 2,
+   "apply": 1,
+   "lbind": 4,
+   "compose": 2,
+   "shape": 2,
+   "chain": 1,
+   "shift": 1,
+   "fork": 2,
+   "combine": 1,
+   "mapply": 2,
+   "fill": 1
+  },
+  "rarest": [
+   53,
+   "interval"
+  ]
+ },
+ "6ea4a07e": {
+  "names": 10,
+  "names_no_glue": 10,
+  "lines": 10,
+  "data_steps": 10,
+  "alive": [
+   2,
+   3
+  ],
+  "functions": {
+   "palette": 1,
+   "other": 1,
+   "equality": 2,
+   "branch": 2,
+   "shape": 1,
+   "canvas": 1,
+   "ofcolor": 1,
+   "fill": 1
+  },
+  "rarest": [
+   49,
+   "other"
+  ]
+ },
+ "9c56f360": {
+  "names": 24,
+  "names_no_glue": 10,
+  "lines": 15,
+  "data_steps": 2,
+  "alive": [
+   1,
+   1
+  ],
+  "functions": {
+   "rbind": 4,
+   "ofcolor": 2,
+   "shift": 2,
+   "compose": 3,
+   "fork": 3,
+   "intersection": 1,
+   "lbind": 2,
+   "recolor": 2,
+   "combine": 1,
+   "paint": 1,
+   "identity": 1,
+   "multiply": 1,
+   "power": 1
+  },
+  "rarest": [
+   22,
+   "power"
+  ]
+ },
+ "bcb3040b": {
+  "names": 8,
+  "names_no_glue": 8,
+  "lines": 8,
+  "data_steps": 8,
+  "alive": [
+   3,
+   2
+  ],
+  "functions": {
+   "ofcolor": 2,
+   "first": 1,
+   "last": 1,
+   "connect": 1,
+   "fill": 2,
+   "intersection": 1
+  },
+  "rarest": [
+   40,
+   "connect"
+  ]
+ },
+ "1e81d6f9": {
+  "names": 4,
+  "names_no_glue": 4,
+  "lines": 4,
+  "data_steps": 4,
+  "alive": [
+   1,
+   1
+  ],
+  "functions": {
+   "index": 1,
+   "ofcolor": 1,
+   "remove": 1,
+   "fill": 1
+  },
+  "rarest": [
+   19,
+   "index"
+  ]
+ },
+ "770cc55f": {
+  "names": 21,
+  "names_no_glue": 21,
+  "lines": 17,
+  "data_steps": 17,
+  "alive": [
+   4,
+   0
+  ],
+  "functions": {
+   "ofcolor": 2,
+   "replace": 1,
+   "objects": 1,
+   "argmax": 1,
+   "size": 2,
+   "argmin": 1,
+   "toindices": 3,
+   "mapply": 2,
+   "vfrontier": 2,
+   "intersection": 3,
+   "combine": 1,
+   "backdrop": 1,
+   "fill": 1
+  },
+  "rarest": [
+   20,
+   "vfrontier"
+  ]
+ },
+ "93b4f4b3": {
+  "names": 24,
+  "names_no_glue": 13,
+  "lines": 15,
+  "data_steps": 7,
+  "alive": [
+   3,
+   0
+  ],
+  "functions": {
+   "lefthalf": 1,
+   "righthalf": 1,
+   "objects": 2,
+   "colorfilter": 1,
+   "compose": 4,
+   "normalize": 1,
+   "toindices": 1,
+   "rbind": 1,
+   "lbind": 3,
+   "equality": 1,
+   "chain": 1,
+   "extract": 1,
+   "color": 1,
+   "fork": 1,
+   "recolor": 1,
+   "identity": 1,
+   "mapply": 1,
+   "paint": 1
+  },
+  "rarest": [
+   15,
+   "righthalf"
+  ]
+ },
+ "68b67ca3": {
+  "names": 1,
+  "names_no_glue": 1,
+  "lines": 1,
+  "data_steps": 1,
+  "alive": [
+   1,
+   0
+  ],
+  "functions": {
+   "downscale": 1
+  },
+  "rarest": [
+   5,
+   "downscale"
+  ]
+ },
+ "cd3c21df": {
+  "names": 8,
+  "names_no_glue": 8,
+  "lines": 7,
+  "data_steps": 7,
+  "alive": [
+   2,
+   1
+  ],
+  "functions": {
+   "objects": 1,
+   "totuple": 1,
+   "apply": 1,
+   "normalize": 1,
+   "leastcommon": 1,
+   "shape": 1,
+   "canvas": 1,
+   "paint": 1
+  },
+  "rarest": [
+   4,
+   "leastcommon"
+  ]
+ },
+ "d56f2372": {
+  "names": 7,
+  "names_no_glue": 5,
+  "lines": 4,
+  "data_steps": 3,
+  "alive": [
+   1,
+   0
+  ],
+  "functions": {
+   "objects": 1,
+   "fork": 1,
+   "equality": 1,
+   "identity": 1,
+   "vmirror": 1,
+   "extract": 1,
+   "subgrid": 1
+  },
+  "rarest": [
+   42,
+   "subgrid"
+  ]
+ },
+ "45737921": {
+  "names": 24,
+  "names_no_glue": 13,
+  "lines": 11,
+  "data_steps": 3,
+  "alive": [
+   1,
+   0
+  ],
+  "functions": {
+   "objects": 1,
+   "lbind": 1,
+   "matcher": 1,
+   "first": 1,
+   "compose": 2,
+   "mostcolor": 2,
+   "fork": 5,
+   "sfilter": 2,
+   "identity": 2,
+   "leastcolor": 2,
+   "recolor": 2,
+   "combine": 1,
+   "mapply": 1,
+   "paint": 1
+  },
+  "rarest": [
+   43,
+   "leastcolor"
+  ]
+ },
+ "baf41dbf": {
+  "names": 87,
+  "names_no_glue": 59,
+  "lines": 53,
+  "data_steps": 27,
+  "alive": [
+   5,
+   1
+  ],
+  "functions": {
+   "ofcolor": 2,
+   "ulcorner": 1,
+   "rbind": 9,
+   "shift": 1,
+   "subgrid": 1,
+   "frontiers": 1,
+   "apply": 3,
+   "box": 2,
+   "difference": 1,
+   "compose": 11,
+   "toindices": 1,
+   "size": 1,
+   "positive": 1,
+   "sfilter": 6,
+   "vfrontier": 1,
+   "center": 2,
+   "vline": 1,
+   "mapply": 2,
+   "hfrontier": 1,
+   "hline": 1,
+   "hmatching": 2,
+   "initset": 7,
+   "vmatching": 2,
+   "fork": 4,
+   "either": 2,
+   "gravitate": 2,
+   "chain": 2,
+   "sign": 2,
+   "add": 2,
+   "identity": 2,
+   "combine": 4,
+   "backdrop": 2,
+   "adjacent": 1,
+   "flip": 1,
+   "intersection": 1,
+   "fill": 2
+  },
+  "rarest": [
+   3,
+   "sign"
+  ]
+ }
+}

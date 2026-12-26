@@ -1,0 +1,43 @@
+{"task": "_note", "note": "MEASUREMENT ONLY. Evaluation tasks: this goes into NO training, and NO word is added to any list because of it."}
+{"task": "845d6e51", "hash": "219314b2a2", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "f83cb3f6", "hash": "df0d177037", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "90347967", "hash": "ab82c7c6e8", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "0f63c0b9", "hash": "6b7832a478", "demos": [true, true, true, true], "tests_run": [true], "ok": true}
+{"task": "55783887", "hash": "7fcb0b73e9", "demos": [true, true, true, true, true], "tests_run": [true], "ok": true}
+{"task": "ac3e2b04", "hash": "c1f4546605", "demos": [true, true, true, true], "tests_run": [true], "ok": true}
+{"task": "a3f84088", "hash": "900a6712e4", "demos": [true, true, true, true], "tests_run": [true], "ok": true}
+{"task": "8a371977", "hash": "cedf4fb8c9", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "64a7c07e", "hash": "cfdbf41a98", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "9def23fe", "hash": "03114920df", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "79369cc6", "hash": "64c9ebc838", "demos": [true, true, false], "tests_run": [true], "ok": false}
+{"task": "c64f1187", "hash": "9462e765e1", "demos": [true, true], "tests_run": [true], "ok": true}
+{"task": "79369cc6", "hash": "df105a784e", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "4aab4007", "hash": "f1bfe78b52", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "aab50785", "hash": "47bc926141", "demos": [true, true, true, true, true], "tests_run": [true], "ok": true}
+{"task": "2a5f8217", "hash": "c75f7a7272", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "5d2a5c43", "hash": "d017f0f9af", "demos": [true, true, true, true, true], "tests_run": [true, true], "ok": true}
+{"task": "f5c89df1", "hash": "1268f40eeb", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "1d0a4b61", "hash": "10a73f660d", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "cfb2ce5a", "hash": "ae21f77ef2", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "52fd389e", "hash": "eace813a7a", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "b20f7c8b", "hash": "51a6d3c114", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "e7b06bea", "hash": "d764178d5f", "demos": [true, true, true, true, true], "tests_run": [true], "ok": true}
+{"task": "ca8f78db", "hash": "659f8b448c", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "2f0c5170", "hash": "31634afc4a", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "67636eac", "hash": "55450baac8", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "1da012fc", "hash": "77073356dd", "demos": [true, true], "tests_run": [true], "ok": true}
+{"task": "ecaa0ec1", "hash": "47ea5bc67c", "demos": [true, true, true, true], "tests_run": [true], "ok": true}
+{"task": "18419cfa", "hash": "dc64b3303c", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "6ea4a07e", "hash": "f59eeab443", "demos": [true, true, true, true, true, true], "tests_run": [true, true], "ok": true}
+{"task": "9c56f360", "hash": "0b5ad48674", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "bcb3040b", "hash": "14955af22c", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "e619ca6e", "hash": "94983f6f7e", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "1e81d6f9", "hash": "7ba3da0172", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "770cc55f", "hash": "5cc8e611c1", "demos": [true, true, true, true], "tests_run": [true], "ok": true}
+{"task": "93b4f4b3", "hash": "def804c083", "demos": [true, true], "tests_run": [true], "ok": true}
+{"task": "68b67ca3", "hash": "90a5b6c53d", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "cd3c21df", "hash": "0b6faaa1dc", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "d56f2372", "hash": "51623efa01", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "45737921", "hash": "074591deef", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "baf41dbf", "hash": "90222be639", "demos": [true, true, true], "tests_run": [true], "ok": true}
+{"task": "770cc55f", "hash": "fe577421b3", "demos": [true, true, true, true], "tests_run": [true], "ok": true}

@@ -1,0 +1,969 @@
+{
+ "_note": "MEASUREMENT ONLY. Evaluation tasks: this goes into NO training, and NO word is added to any list because of it.",
+ "845d6e51": {
+  "steps": 36,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 7,
+   "1": 28,
+   "2": 1
+  },
+  "words": [
+   "each:extract",
+   "each:mapply",
+   "op:color",
+   "op:colorfilter",
+   "op:contained",
+   "op:difference",
+   "op:dmirror",
+   "op:hmirror",
+   "op:normalize",
+   "op:objects",
+   "op:paint",
+   "op:recolor",
+   "op:toindices",
+   "op:vmirror"
+  ]
+ },
+ "f83cb3f6": {
+  "steps": 24,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 18,
+   "1": 6
+  },
+  "words": [
+   "each:sfilter",
+   "op:branch",
+   "op:combine",
+   "op:dmirror",
+   "op:fill",
+   "op:intersection",
+   "op:ofcolor",
+   "op:other",
+   "op:palette",
+   "op:portrait",
+   "op:remove",
+   "op:shift",
+   "op:shoot",
+   "op:size"
+  ]
+ },
+ "90347967": {
+  "steps": 16,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 12,
+   "1": 4
+  },
+  "words": [
+   "each:sfilter",
+   "op:cover",
+   "op:equality",
+   "op:first",
+   "op:hmirror",
+   "op:objects",
+   "op:paint",
+   "op:shift",
+   "op:subtract",
+   "op:ulcorner",
+   "op:vmirror"
+  ]
+ },
+ "0f63c0b9": {
+  "steps": 16,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 8,
+   "1": 7,
+   "2": 1
+  },
+  "words": [
+   "each:apply",
+   "each:argmin",
+   "each:mapply",
+   "each:order",
+   "op:asindices",
+   "op:astuple",
+   "op:box",
+   "op:color",
+   "op:combine",
+   "op:hfrontier",
+   "op:manhattan",
+   "op:objects",
+   "op:paint",
+   "op:ulcorner",
+   "op:uppermost"
+  ]
+ },
+ "55783887": {
+  "steps": 19,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 8,
+   "1": 8,
+   "2": 3
+  },
+  "words": [
+   "each:argmin",
+   "each:mapply",
+   "each:prapply",
+   "op:astuple",
+   "op:combine",
+   "op:connect",
+   "op:fill",
+   "op:intersection",
+   "op:merge",
+   "op:ofcolor",
+   "op:shoot",
+   "op:size"
+  ]
+ },
+ "ac3e2b04": {
+  "steps": 20,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 15,
+   "1": 5
+  },
+  "words": [
+   "each:apply",
+   "each:mapply",
+   "op:branch",
+   "op:center",
+   "op:colorfilter",
+   "op:contained",
+   "op:difference",
+   "op:fill",
+   "op:first",
+   "op:hfrontier",
+   "op:intersection",
+   "op:neighbors",
+   "op:objects",
+   "op:ofcolor",
+   "op:palette",
+   "op:toobject",
+   "op:underfill",
+   "op:vfrontier"
+  ]
+ },
+ "a3f84088": {
+  "steps": 15,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 11,
+   "1": 4
+  },
+  "words": [
+   "each:sfilter",
+   "op:backdrop",
+   "op:branch",
+   "op:contained",
+   "op:equality",
+   "op:fill",
+   "op:height",
+   "op:initset",
+   "op:interval",
+   "op:manhattan",
+   "op:ofcolor"
+  ]
+ },
+ "8a371977": {
+  "steps": 9,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 7,
+   "1": 2
+  },
+  "words": [
+   "each:mfilter",
+   "op:box",
+   "op:colorfilter",
+   "op:equality",
+   "op:fill",
+   "op:manhattan",
+   "op:merge",
+   "op:objects",
+   "op:replace"
+  ]
+ },
+ "64a7c07e": {
+  "steps": 8,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 5,
+   "1": 3
+  },
+  "words": [
+   "each:mapply",
+   "op:cover",
+   "op:merge",
+   "op:objects",
+   "op:paint",
+   "op:shift",
+   "op:tojvec",
+   "op:width"
+  ]
+ },
+ "9def23fe": {
+  "steps": 11,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 7,
+   "1": 3,
+   "2": 1
+  },
+  "words": [
+   "each:mfilter",
+   "each:prapply",
+   "op:dneighbors",
+   "op:equality",
+   "op:fill",
+   "op:intersection",
+   "op:leastcolor",
+   "op:ofcolor",
+   "op:shoot",
+   "op:size"
+  ]
+ },
+ "79369cc6": {
+  "steps": 38,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 35,
+   "1": 2,
+   "2": 1
+  },
+  "words": [
+   "each:apply",
+   "each:mapply",
+   "op:add",
+   "op:asobject",
+   "op:canvas",
+   "op:dmirror",
+   "op:fill",
+   "op:hmirror",
+   "op:invert",
+   "op:merge",
+   "op:occurrences",
+   "op:ofcolor",
+   "op:paint",
+   "op:rot180",
+   "op:shape",
+   "op:shift",
+   "op:subgrid",
+   "op:vmirror"
+  ]
+ },
+ "c64f1187": {
+  "steps": 26,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 12,
+   "1": 14
+  },
+  "words": [
+   "each:mapply",
+   "each:sfilter",
+   "op:add",
+   "op:asindices",
+   "op:astuple",
+   "op:backdrop",
+   "op:canvas",
+   "op:contained",
+   "op:fill",
+   "op:first",
+   "op:flip",
+   "op:increment",
+   "op:intersection",
+   "op:last",
+   "op:ofcolor",
+   "op:paint",
+   "op:recolor",
+   "op:shift",
+   "op:subgrid",
+   "op:subtract",
+   "op:toobject"
+  ]
+ },
+ "4aab4007": {
+  "steps": 22,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 12,
+   "1": 10
+  },
+  "words": [
+   "each:apply",
+   "each:sfilter",
+   "op:asindices",
+   "op:astuple",
+   "op:combine",
+   "op:equality",
+   "op:fill",
+   "op:first",
+   "op:flip",
+   "op:intersection",
+   "op:mostcolor",
+   "op:ofcolor",
+   "op:paint",
+   "op:replace",
+   "op:shift",
+   "op:shoot",
+   "op:toobject"
+  ]
+ },
+ "aab50785": {
+  "steps": 18,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 14,
+   "1": 4
+  },
+  "words": [
+   "each:apply",
+   "each:order",
+   "each:sfilter",
+   "op:add",
+   "op:asindices",
+   "op:canvas",
+   "op:contained",
+   "op:crop",
+   "op:double",
+   "op:first",
+   "op:merge",
+   "op:occurrences",
+   "op:recolor",
+   "op:remove",
+   "op:subtract"
+  ]
+ },
+ "2a5f8217": {
+  "steps": 13,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 5,
+   "1": 7,
+   "2": 1
+  },
+  "words": [
+   "each:extract",
+   "each:mapply",
+   "op:color",
+   "op:colorfilter",
+   "op:difference",
+   "op:equality",
+   "op:normalize",
+   "op:objects",
+   "op:paint",
+   "op:recolor",
+   "op:toindices"
+  ]
+ },
+ "5d2a5c43": {
+  "steps": 8,
+  "top": 0,
+  "repeat": false,
+  "levels": {
+   "0": 8
+  },
+  "words": [
+   "op:canvas",
+   "op:combine",
+   "op:fill",
+   "op:lefthalf",
+   "op:ofcolor",
+   "op:righthalf",
+   "op:shape"
+  ]
+ },
+ "f5c89df1": {
+  "steps": 11,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 10,
+   "1": 1
+  },
+  "words": [
+   "each:mapply",
+   "op:canvas",
+   "op:fill",
+   "op:first",
+   "op:invert",
+   "op:ofcolor",
+   "op:shape",
+   "op:shift"
+  ]
+ },
+ "1d0a4b61": {
+  "steps": 45,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 19,
+   "1": 26
+  },
+  "words": [
+   "each:extract",
+   "each:mapply",
+   "each:sfilter",
+   "op:asobject",
+   "op:equality",
+   "op:first",
+   "op:flip",
+   "op:intersection",
+   "op:interval",
+   "op:invert",
+   "op:multiply",
+   "op:paint",
+   "op:shift",
+   "op:size",
+   "op:toindices",
+   "op:toivec",
+   "op:tojvec"
+  ]
+ },
+ "cfb2ce5a": {
+  "steps": 25,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 18,
+   "1": 7
+  },
+  "words": [
+   "each:apply",
+   "each:mapply",
+   "op:astuple",
+   "op:combine",
+   "op:crop",
+   "op:double",
+   "op:hmirror",
+   "op:increment",
+   "op:maximum",
+   "op:paint",
+   "op:palette",
+   "op:partition",
+   "op:recolor",
+   "op:rot180",
+   "op:shift",
+   "op:toobject",
+   "op:vmirror"
+  ]
+ },
+ "52fd389e": {
+  "steps": 19,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 5,
+   "1": 11,
+   "2": 3
+  },
+  "words": [
+   "each:mapply",
+   "each:sfilter",
+   "op:astuple",
+   "op:backdrop",
+   "op:color",
+   "op:combine",
+   "op:equality",
+   "op:first",
+   "op:flip",
+   "op:invert",
+   "op:merge",
+   "op:objects",
+   "op:paint",
+   "op:recolor",
+   "op:shift",
+   "op:size",
+   "op:toindices"
+  ]
+ },
+ "b20f7c8b": {
+  "steps": 56,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 14,
+   "1": 39,
+   "2": 3
+  },
+  "words": [
+   "each:extract",
+   "each:mapply",
+   "each:sfilter",
+   "op:backdrop",
+   "op:color",
+   "op:contained",
+   "op:difference",
+   "op:dmirror",
+   "op:equality",
+   "op:fgpartition",
+   "op:fill",
+   "op:first",
+   "op:hmirror",
+   "op:increment",
+   "op:merge",
+   "op:normalize",
+   "op:numcolors",
+   "op:objects",
+   "op:ofcolor",
+   "op:paint",
+   "op:recolor",
+   "op:shift",
+   "op:subgrid",
+   "op:toindices",
+   "op:ulcorner",
+   "op:vmirror"
+  ]
+ },
+ "e7b06bea": {
+  "steps": 27,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 17,
+   "1": 10
+  },
+  "words": [
+   "each:apply",
+   "each:mapply",
+   "op:add",
+   "op:color",
+   "op:cover",
+   "op:decrement",
+   "op:height",
+   "op:interval",
+   "op:leftmost",
+   "op:merge",
+   "op:multiply",
+   "op:objects",
+   "op:ofcolor",
+   "op:paint",
+   "op:recolor",
+   "op:replace",
+   "op:shift",
+   "op:size",
+   "op:subtract",
+   "op:toivec",
+   "op:tojvec"
+  ]
+ },
+ "ca8f78db": {
+  "steps": 45,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 19,
+   "1": 26
+  },
+  "words": [
+   "each:extract",
+   "each:mapply",
+   "each:sfilter",
+   "op:asobject",
+   "op:equality",
+   "op:first",
+   "op:flip",
+   "op:intersection",
+   "op:interval",
+   "op:invert",
+   "op:multiply",
+   "op:paint",
+   "op:shift",
+   "op:size",
+   "op:toindices",
+   "op:toivec",
+   "op:tojvec"
+  ]
+ },
+ "2f0c5170": {
+  "steps": 22,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 13,
+   "1": 9
+  },
+  "words": [
+   "each:argmax",
+   "each:argmin",
+   "each:sfilter",
+   "op:color",
+   "op:equality",
+   "op:first",
+   "op:flip",
+   "op:numcolors",
+   "op:objects",
+   "op:paint",
+   "op:shift",
+   "op:subgrid",
+   "op:subtract",
+   "op:ulcorner"
+  ]
+ },
+ "67636eac": {
+  "steps": 11,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 9,
+   "1": 2
+  },
+  "words": [
+   "each:apply",
+   "each:order",
+   "op:branch",
+   "op:dmirror",
+   "op:merge",
+   "op:objects",
+   "op:portrait",
+   "op:subgrid",
+   "op:uppermost"
+  ]
+ },
+ "1da012fc": {
+  "steps": 20,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 11,
+   "2": 1,
+   "1": 8
+  },
+  "words": [
+   "each:apply",
+   "each:mpapply",
+   "each:order",
+   "each:sfilter",
+   "op:backdrop",
+   "op:color",
+   "op:difference",
+   "op:equality",
+   "op:flip",
+   "op:manhattan",
+   "op:objects",
+   "op:ofcolor",
+   "op:paint",
+   "op:recolor",
+   "op:ulcorner"
+  ]
+ },
+ "ecaa0ec1": {
+  "steps": 22,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 20,
+   "1": 2
+  },
+  "words": [
+   "each:extract",
+   "op:asobject",
+   "op:backdrop",
+   "op:canvas",
+   "op:center",
+   "op:combine",
+   "op:difference",
+   "op:equality",
+   "op:index",
+   "op:ofcolor",
+   "op:outbox",
+   "op:paint",
+   "op:rot180",
+   "op:rot270",
+   "op:rot90",
+   "op:shape",
+   "op:shift",
+   "op:subgrid",
+   "op:subtract",
+   "op:ulcorner"
+  ]
+ },
+ "18419cfa": {
+  "steps": 15,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 7,
+   "1": 8
+  },
+  "words": [
+   "each:mapply",
+   "each:sfilter",
+   "op:backdrop",
+   "op:colorfilter",
+   "op:combine",
+   "op:equality",
+   "op:first",
+   "op:hmirror",
+   "op:objects",
+   "op:paint",
+   "op:toobject",
+   "op:vmirror"
+  ]
+ },
+ "e619ca6e": {
+  "steps": 14,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 5,
+   "1": 6,
+   "2": 3
+  },
+  "words": [
+   "each:apply",
+   "each:mapply",
+   "op:combine",
+   "op:fill",
+   "op:interval",
+   "op:multiply",
+   "op:objects",
+   "op:shape",
+   "op:shift"
+  ]
+ },
+ "6ea4a07e": {
+  "steps": 10,
+  "top": 0,
+  "repeat": false,
+  "levels": {
+   "0": 10
+  },
+  "words": [
+   "op:branch",
+   "op:canvas",
+   "op:equality",
+   "op:fill",
+   "op:ofcolor",
+   "op:other",
+   "op:palette",
+   "op:shape"
+  ]
+ },
+ "9c56f360": {
+  "steps": 11,
+  "top": 1,
+  "repeat": true,
+  "levels": {
+   "0": 2,
+   "1": 9
+  },
+  "words": [
+   "each:repeat",
+   "op:combine",
+   "op:intersection",
+   "op:multiply",
+   "op:ofcolor",
+   "op:paint",
+   "op:recolor",
+   "op:shift"
+  ]
+ },
+ "bcb3040b": {
+  "steps": 8,
+  "top": 0,
+  "repeat": false,
+  "levels": {
+   "0": 8
+  },
+  "words": [
+   "op:connect",
+   "op:fill",
+   "op:first",
+   "op:intersection",
+   "op:last",
+   "op:ofcolor"
+  ]
+ },
+ "1e81d6f9": {
+  "steps": 4,
+  "top": 0,
+  "repeat": false,
+  "levels": {
+   "0": 4
+  },
+  "words": [
+   "op:fill",
+   "op:index",
+   "op:ofcolor",
+   "op:remove"
+  ]
+ },
+ "770cc55f": {
+  "steps": 19,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 16,
+   "1": 3
+  },
+  "words": [
+   "each:argmax",
+   "each:argmin",
+   "each:mapply",
+   "op:backdrop",
+   "op:combine",
+   "op:fill",
+   "op:intersection",
+   "op:objects",
+   "op:ofcolor",
+   "op:replace",
+   "op:size",
+   "op:toindices",
+   "op:vfrontier"
+  ]
+ },
+ "93b4f4b3": {
+  "steps": 15,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 7,
+   "1": 7,
+   "2": 1
+  },
+  "words": [
+   "each:extract",
+   "each:mapply",
+   "op:color",
+   "op:colorfilter",
+   "op:equality",
+   "op:lefthalf",
+   "op:normalize",
+   "op:objects",
+   "op:paint",
+   "op:recolor",
+   "op:righthalf",
+   "op:toindices"
+  ]
+ },
+ "68b67ca3": {
+  "steps": 1,
+  "top": 0,
+  "repeat": false,
+  "levels": {
+   "0": 1
+  },
+  "words": [
+   "op:downscale"
+  ]
+ },
+ "cd3c21df": {
+  "steps": 8,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 7,
+   "1": 1
+  },
+  "words": [
+   "each:apply",
+   "op:canvas",
+   "op:leastcommon",
+   "op:normalize",
+   "op:objects",
+   "op:paint",
+   "op:shape",
+   "op:totuple"
+  ]
+ },
+ "d56f2372": {
+  "steps": 5,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 3,
+   "1": 2
+  },
+  "words": [
+   "each:extract",
+   "op:equality",
+   "op:objects",
+   "op:subgrid",
+   "op:vmirror"
+  ]
+ },
+ "45737921": {
+  "steps": 13,
+  "top": 2,
+  "repeat": false,
+  "levels": {
+   "0": 3,
+   "1": 7,
+   "2": 3
+  },
+  "words": [
+   "each:mapply",
+   "each:sfilter",
+   "op:combine",
+   "op:equality",
+   "op:first",
+   "op:leastcolor",
+   "op:mostcolor",
+   "op:objects",
+   "op:paint",
+   "op:recolor"
+  ]
+ },
+ "baf41dbf": {
+  "steps": 56,
+  "top": 1,
+  "repeat": false,
+  "levels": {
+   "0": 27,
+   "1": 29
+  },
+  "words": [
+   "each:apply",
+   "each:mapply",
+   "each:sfilter",
+   "op:add",
+   "op:adjacent",
+   "op:backdrop",
+   "op:box",
+   "op:center",
+   "op:combine",
+   "op:difference",
+   "op:either",
+   "op:fill",
+   "op:flip",
+   "op:frontiers",
+   "op:gravitate",
+   "op:hfrontier",
+   "op:hline",
+   "op:hmatching",
+   "op:initset",
+   "op:intersection",
+   "op:ofcolor",
+   "op:positive",
+   "op:shift",
+   "op:sign",
+   "op:size",
+   "op:subgrid",
+   "op:toindices",
+   "op:ulcorner",
+   "op:vfrontier",
+   "op:vline",
+   "op:vmatching"
+  ]
+ }
+}

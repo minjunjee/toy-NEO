@@ -1,0 +1,25 @@
+look at epoch 50: neo_on_arc_rearc_cutbank_all6_s42; in brackets the finished run neo_on_arc_rearc_bank_all6_s42 at the same epoch
+  holds  ordinary answers wholly right, %: 16.73 (15.79); stop under 12.3
+  holds  codes evenly used: 477 (470); stop under 300
+  holds  the 14 kinds, % right: 40.7 (41.8); stop under 25
+  only reported: the 37 pieces, % right: 34.2 (19.7)
+  only reported: SHARED: 8.9 (1.6)
+  only reported: written: 35.1 (24.4)
+  only reported: operations anywhere: 6.9 (3.9)
+  only reported: the 8 kept-back pieces of mark 4a, % right: 0.9 (1.8)
+  only reported: our 11 kinds of mark 4b, % right: 13.5 (37.8)
+all rules hold: the run goes on
+cutbank_all6_s42_e050: 93 tasks, 43 operations, mean of 7 exams
+   SHARED                                           8.9   [11, 7, 13, 8, 11, 12, 0]
+   written                                         35.1   [35, 37, 34, 36, 35, 35, 34]
+   written, every operation anywhere               12.1   [15, 10, 16, 12, 14, 16, 2]
+   without the file's twins                         8.9   [11, 7, 13, 8, 11, 12, 0]
+   SHARED with a task of another rule               0.0   [0, 0, 0, 0, 0, 0, 0]
+   operations in two rules                          0.0   [0, 0, 0, 0, 0, 0, 0]
+   SHARED of two steps or more                      0.0   [0, 0, 0, 0, 0, 0, 0]
+   operations anywhere                              6.9   [7, 8, 10, 6, 6, 7, 4]
+   SHARED if every list were written               15.9   [18, 13, 24, 15, 17, 18, 6]
+   SHARED if every operation ran anywhere          27.0   [28, 28, 27, 29, 26, 27, 24]
+   SHARED, operations of at most 10 lines only      7.7   [11, 3, 11, 8, 11, 10, 0]
+   SHARED, an operation of three users or more      7.7   [11, 3, 11, 8, 11, 10, 0]
+   SHARED with a piece                              1.1   [0, 4, 2, 0, 0, 2, 0]
