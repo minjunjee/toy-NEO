@@ -1,0 +1,565 @@
+{
+ "run": "neo_on_arc_rearc_bank_all6_known_arc_s42",
+ "programs in the library": 314,
+ "named tasks": 11,
+ "NAMED TASKS WRITTEN": 9,
+ "which": [
+  "68b67ca3",
+  "ce8d95cc",
+  "aa18de87",
+  "7039b2d7",
+  "be03b35f",
+  "19bb5feb",
+  "32e9702f",
+  "60c09cac",
+  "e1baa8a4"
+ ],
+ "of those that take two or three operations": "4 of 6",
+ "of these with a rule that no known task has": "3 of 4",
+ "all written without the tasks whose rule a known task has": "12 of 391",
+ "written within 16 cells a side": "11 of 210",
+ "named tasks with a list that gives every demonstration": 10,
+ "other tasks": 389,
+ "other tasks with such a list": 12,
+ "and it is right": 9,
+ "seconds": 4742,
+ "tasks": {
+  "68b67ca3": {
+   "fit": 21,
+   "of them right": 21,
+   "written": true,
+   "chosen": [
+    [
+     260,
+     470,
+     35,
+     12,
+     223,
+     401
+    ]
+   ],
+   "operations": 1,
+   "known tasks that write such a program themselves": [
+    []
+   ]
+  },
+  "ce8d95cc": {
+   "fit": 9,
+   "of them right": 8,
+   "written": true,
+   "chosen": [
+    [
+     206,
+     41,
+     239,
+     12,
+     23,
+     411
+    ]
+   ],
+   "operations": 1,
+   "known tasks that write such a program themselves": [
+    [
+     "eb5a1d5d"
+    ]
+   ]
+  },
+  "73182012": {
+   "fit": 0,
+   "of them right": 0,
+   "written": false,
+   "chosen": [],
+   "operations": 3
+  },
+  "aa18de87": {
+   "fit": 6,
+   "of them right": 6,
+   "written": true,
+   "chosen": [
+    [
+     74,
+     190,
+     456,
+     436,
+     174,
+     213
+    ]
+   ],
+   "operations": 1,
+   "known tasks that write such a program themselves": [
+    []
+   ]
+  },
+  "7039b2d7": {
+   "fit": 14,
+   "of them right": 14,
+   "written": true,
+   "chosen": [
+    [
+     260,
+     470,
+     35,
+     12,
+     223,
+     401
+    ]
+   ],
+   "operations": 2,
+   "known tasks that write such a program themselves": [
+    []
+   ]
+  },
+  "be03b35f": {
+   "fit": 2,
+   "of them right": 2,
+   "written": true,
+   "chosen": [
+    [
+     360,
+     212,
+     264,
+     86,
+     93,
+     272
+    ],
+    [
+     6,
+     483,
+     475,
+     12,
+     476,
+     498
+    ],
+    [
+     320,
+     458,
+     18,
+     117,
+     115,
+     33
+    ]
+   ],
+   "operations": 3,
+   "known tasks that write such a program themselves": [
+    [],
+    [],
+    []
+   ]
+  },
+  "19bb5feb": {
+   "fit": 32,
+   "of them right": 25,
+   "written": true,
+   "chosen": [
+    [
+     40,
+     286,
+     333,
+     49,
+     492,
+     367
+    ],
+    [
+     260,
+     470,
+     35,
+     12,
+     223,
+     401
+    ]
+   ],
+   "operations": 2,
+   "known tasks that write such a program themselves": [
+    [],
+    []
+   ]
+  },
+  "32e9702f": {
+   "fit": 6,
+   "of them right": 6,
+   "written": true,
+   "chosen": [
+    [
+     40,
+     90,
+     9,
+     352,
+     185,
+     478
+    ],
+    [
+     277,
+     212,
+     465,
+     388,
+     148,
+     272
+    ]
+   ],
+   "operations": 2,
+   "known tasks that write such a program themselves": [
+    [],
+    []
+   ]
+  },
+  "aa4ec2a5": {
+   "fit": 1,
+   "of them right": 0,
+   "written": false,
+   "chosen": [
+    [
+     40,
+     32,
+     330,
+     158,
+     166,
+     132
+    ],
+    [
+     384,
+     416,
+     340,
+     284,
+     72,
+     176
+    ],
+    [
+     255,
+     501,
+     27,
+     30,
+     413,
+     132
+    ]
+   ],
+   "operations": 3,
+   "known tasks that write such a program themselves": [
+    [],
+    [],
+    []
+   ]
+  },
+  "60c09cac": {
+   "fit": 11,
+   "of them right": 10,
+   "written": true,
+   "chosen": [
+    [
+     233,
+     83,
+     16,
+     172,
+     108,
+     236
+    ]
+   ],
+   "operations": 1,
+   "known tasks that write such a program themselves": [
+    [
+     "ac0a08a4"
+    ]
+   ]
+  },
+  "e1baa8a4": {
+   "fit": 5,
+   "of them right": 5,
+   "written": true,
+   "chosen": [
+    [
+     206,
+     41,
+     239,
+     12,
+     23,
+     411
+    ]
+   ],
+   "operations": 1,
+   "known tasks that write such a program themselves": [
+    [
+     "eb5a1d5d"
+    ]
+   ]
+  },
+  "ca8f78db": {
+   "fit": 20,
+   "of them right": 16,
+   "written": true,
+   "chosen": [
+    [
+     153,
+     69,
+     220,
+     10,
+     42,
+     267
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [
+     "InsideOutside2"
+    ]
+   ]
+  },
+  "67b4a34d": {
+   "fit": 13,
+   "of them right": 0,
+   "written": false,
+   "chosen": [
+    [
+     260,
+     470,
+     35,
+     12,
+     223,
+     401
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    []
+   ]
+  },
+  "1d0a4b61": {
+   "fit": 23,
+   "of them right": 6,
+   "written": true,
+   "chosen": [
+    [
+     153,
+     69,
+     220,
+     10,
+     42,
+     267
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [
+     "InsideOutside2"
+    ]
+   ]
+  },
+  "903d1b4a": {
+   "fit": 26,
+   "of them right": 26,
+   "written": true,
+   "chosen": [
+    [
+     153,
+     69,
+     220,
+     10,
+     42,
+     267
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [
+     "InsideOutside2"
+    ]
+   ]
+  },
+  "4aab4007": {
+   "fit": 2,
+   "of them right": 0,
+   "written": false,
+   "chosen": [
+    [
+     40,
+     53,
+     330,
+     503,
+     426,
+     24
+    ],
+    [
+     153,
+     69,
+     220,
+     10,
+     42,
+     267
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [],
+    [
+     "InsideOutside2"
+    ]
+   ]
+  },
+  "981571dc": {
+   "fit": 4,
+   "of them right": 0,
+   "written": false,
+   "chosen": [
+    [
+     153,
+     69,
+     220,
+     10,
+     42,
+     267
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [
+     "InsideOutside2"
+    ]
+   ]
+  },
+  "f9d67f8b": {
+   "fit": 5,
+   "of them right": 1,
+   "written": true,
+   "chosen": [
+    [
+     153,
+     69,
+     220,
+     10,
+     42,
+     267
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [
+     "InsideOutside2"
+    ]
+   ]
+  },
+  "070dd51e": {
+   "fit": 3,
+   "of them right": 3,
+   "written": true,
+   "chosen": [
+    [
+     74,
+     437,
+     456,
+     357,
+     205,
+     213
+    ]
+   ],
+   "shares a pair with": [
+    "40853293"
+   ],
+   "known tasks that write such a program themselves": [
+    [
+     "ded97339"
+    ]
+   ]
+  },
+  "e0fb7511": {
+   "fit": 16,
+   "of them right": 16,
+   "written": true,
+   "chosen": [
+    [
+     40,
+     32,
+     333,
+     473,
+     166,
+     409
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    []
+   ]
+  },
+  "929ab4e9": {
+   "fit": 26,
+   "of them right": 7,
+   "written": true,
+   "chosen": [
+    [
+     505,
+     452,
+     264,
+     388,
+     42,
+     272
+    ],
+    [
+     153,
+     69,
+     220,
+     10,
+     42,
+     267
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [],
+    [
+     "InsideOutside2"
+    ]
+   ]
+  },
+  "e66aafb8": {
+   "fit": 1,
+   "of them right": 1,
+   "written": true,
+   "chosen": [
+    [
+     398,
+     336,
+     9,
+     49,
+     492,
+     96
+    ],
+    [
+     260,
+     470,
+     35,
+     12,
+     223,
+     401
+    ],
+    [
+     398,
+     336,
+     9,
+     49,
+     492,
+     96
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [],
+    [],
+    []
+   ]
+  },
+  "48131b3c": {
+   "fit": 5,
+   "of them right": 5,
+   "written": true,
+   "chosen": [
+    [
+     374,
+     179,
+     333,
+     494,
+     426,
+     447
+    ],
+    [
+     391,
+     452,
+     271,
+     124,
+     496,
+     409
+    ]
+   ],
+   "known tasks that write such a program themselves": [
+    [],
+    []
+   ]
+  }
+ }
+}
