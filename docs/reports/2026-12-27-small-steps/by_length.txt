@@ -1,0 +1,12 @@
+by_length.py skeleton=repro_rearc,rearc_s43,rearc_s44,rearc_s45,rearc_s46,rearc_s47 vectors=neo_on_arc_rearc_bank_all6_vectors_s42 NEO=neo_on_arc_rearc_bank_all6_s42,neo_on_arc_rearc_bank_all6_s43
+skeleton 6 runs: 400 tasks 80.5 | the 40 84.2
+vectors 1 runs: 400 tasks 72.5 | the 40 78.8
+NEO 2 runs: 400 tasks 69.2 | the 40 77.5
+steps without functions ['1-11 (13)', '13-20 (14)', '22-56 (13)']
+  skeleton     [98.7, 82.1, 71.8] rank correlation with length -0.33 [-0.57 -0.09]
+  vectors      [88.5, 85.7, 61.5] rank correlation with length -0.24 [-0.52  0.08]
+  NEO          [88.5, 78.6, 65.4] rank correlation with length -0.22 [-0.48  0.08]
+calls without glue ['1-11 (13)', '11-20 (14)', '21-59 (13)']
+  skeleton     [98.7, 82.1, 71.8] rank correlation with length -0.35 [-0.56 -0.11]
+  vectors      [88.5, 85.7, 61.5] rank correlation with length -0.29 [-0.55  0.04]
+  NEO          [88.5, 78.6, 65.4] rank correlation with length -0.26 [-0.52  0.04]

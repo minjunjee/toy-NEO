@@ -30,3 +30,5 @@ MEASUREMENT ONLY. These programs go into no training, and no word is added becau
 - If every step were right with the same probability on its own: 93% a step gives 32.9% of the programs, 99% 82.8%, 99.5% 90.9% (calculated).
 - Not known: whether the programs give the test answers. The writer may have known these public tasks, so nothing follows about how hard the programs are to find. One program names an exception for a grid size and one holds a small colour table.
 - `sample.py` writes the drawn tasks again (not kept here), `check.py` checks the programs.
+
+`by_length.py` (`by_length.txt`): the final scores of finished runs on these 40 tasks by the length of the written program. 1 to 11, 13 to 20 and 22 to 56 steps: skeleton without NEO (six seeds) 98.7, 82.1, 71.8; six vectors with practice 88.5, 85.7, 61.5; practised NEO (two seeds) 88.5, 78.6, 65.4. 13 or 14 tasks a group, so only the fall as such can be read; it is clear for the skeleton alone (rank correlation -0.33, 95% interval -0.57 to -0.09).
