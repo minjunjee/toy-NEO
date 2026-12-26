@@ -1,0 +1,7 @@
+loader of gate3.py: 82 ms a batch in the first 1,000 updates, 91 ms after
+ordinary questions the same as gate2.py's, token for token: 960 of 960
+PRACTICE=0: batches the same as gate2.py's in every field: 40 of 40
+TWICE=0, ONE=0: batches the same as the builder's in every field he had but the noted word: 40 of 40
+told colours, NAMES=held: [(0, 10), (1, 10), (2, 5), (4, 13), (6, 8), (7, 5), (8, 7), (9, 4)] | NAMES=all: [(0, 7), (1, 6), (2, 5), (3, 4), (4, 12), (5, 3), (6, 8), (7, 5), (8, 8), (9, 4)]
+the two of a choice: {'one word, two deeds, other pictures': 240, 'none of their pictures in common': 240, 'a side': 45} | ordinary tasks 960 told their one colour, each the right one 396
+practised tasks read back from the tokens and worked out anew: 480 right, 0 not | {'paint': 153, 'ray': 189, 'erase': 138} | words {'*|bottom': 8, 'a colour': 90, '*|no hole': 18, '*|rightmost': 28, '*|top': 28, '*|not full box': 26, '*|all but largest': 34, '*|odd shape': 20, '*|odd colour': 24, '*|size 1': 28, '*|commonest shape': 24, 'cells|*|rare': 10, '*|at rim': 30, '*|full box': 30, '*|smallest': 24, 'cells|*|corners': 6, '*|leftmost': 26, 'cells|*|full lines': 6, 'cells|*|not solid 2x2': 2, '*|most colours': 8, 'cells|*|solid 2x2': 10} | asked pictures with a pasted thing 589 of 960

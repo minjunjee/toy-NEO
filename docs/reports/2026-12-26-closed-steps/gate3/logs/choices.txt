@@ -1,0 +1,29 @@
+18247 different grids in the exams; 1692 of 8618 training tasks have one of them and are left out; held tasks 702 of these without a training picture 530
+140284 couples of a choice and a training task, 6644 tasks; 10401 with a held task
+  a colour                   training  22283  of these with rays  17324  new pictures  1307 | 
+  *|off rim                  training  12264  of these with rays  12006  new pictures   832 | {'o4|*|off rim': (4933, 339), 'o8|*|off rim': (4758, 322), 'm8|*|off rim': (2573, 171)}
+  *|at rim                   training  12069  of these with rays  11972  new pictures   830 | {'o4|*|at rim': (4847, 338), 'o8|*|at rim': (4694, 321), 'm8|*|at rim': (2528, 171)}
+  *|all but largest          training  11840  of these with rays  11643  new pictures   874 | {'o4|*|all but largest': (4135, 314), 'o8|*|all but largest': (4457, 329), 'm8|*|all but largest': (3248, 231)}
+  *|size over 1              training   9235  of these with rays   9040  new pictures   629 | {'o4|*|size over 1': (3602, 246), 'o8|*|size over 1': (3733, 249), 'm8|*|size over 1': (1900, 134)}
+  *|not full box             training   8238  of these with rays   7875  new pictures   623 | {'o4|*|not full box': (2456, 204), 'o8|*|not full box': (3505, 259), 'm8|*|not full box': (2277, 160)}
+  *|full box                 training   8197  of these with rays   7963  new pictures   623 | {'o4|*|full box': (2424, 201), 'o8|*|full box': (3499, 260), 'm8|*|full box': (2274, 162)}
+  *|leftmost                 training   7344  of these with rays   7295  new pictures   623 | {'o4|*|leftmost': (2497, 214), 'o8|*|leftmost': (2480, 213), 'm8|*|leftmost': (2367, 196)}
+  *|largest                  training   7297  of these with rays   6731  new pictures   573 | {'o4|*|largest': (2377, 184), 'o8|*|largest': (2702, 203), 'm8|*|largest': (2218, 186)}
+  *|top                      training   7008  of these with rays   6972  new pictures   604 | {'o4|*|top': (2374, 214), 'o8|*|top': (2338, 211), 'm8|*|top': (2296, 179)}
+  *|rightmost                training   6992  of these with rays   6951  new pictures   610 | {'o4|*|rightmost': (2351, 212), 'o8|*|rightmost': (2330, 211), 'm8|*|rightmost': (2311, 187)}
+  *|bottom                   training   6716  of these with rays   6682  new pictures   608 | {'o4|*|bottom': (2277, 215), 'o8|*|bottom': (2252, 215), 'm8|*|bottom': (2187, 178)}
+  *|size 1                   training   3598  of these with rays   3267  new pictures   282 | {'o4|*|size 1': (1266, 102), 'o8|*|size 1': (1309, 100), 'm8|*|size 1': (1023, 80)}
+  cells|*|common             training   3372  of these with rays   3276  new pictures   211 | {'cells|*|common': (3372, 211)}
+  cells|*|solid 2x2          training   2414  of these with rays   2235  new pictures   215 | {'cells|*|solid 2x2': (2414, 215)}
+  cells|*|not solid 2x2      training   2393  of these with rays   2363  new pictures   212 | {'cells|*|not solid 2x2': (2393, 212)}
+  *|smallest                 training   2216  of these with rays   2058  new pictures   179 | {'o4|*|smallest': (537, 49), 'o8|*|smallest': (594, 49), 'm8|*|smallest': (1085, 81)}
+  cells|*|rare               training   2209  of these with rays   1601  new pictures   166 | {'cells|*|rare': (2209, 166)}
+  *|commonest shape          training   1886  of these with rays   1792  new pictures   158 | {'o4|*|commonest shape': (743, 59), 'o8|*|commonest shape': (807, 66), 'm8|*|commonest shape': (336, 33)}
+  *|most colours             training    862  of these with rays    862  new pictures    54 | {'m8|*|most colours': (862, 54)}
+  *|no hole                  training    435  of these with rays    396  new pictures    66 | {'o4|*|no hole': (78, 15), 'o8|*|no hole': (189, 28), 'm8|*|no hole': (168, 23)}
+  *|with hole                training    431  of these with rays    428  new pictures    62 | {'o4|*|with hole': (75, 13), 'o8|*|with hole': (186, 26), 'm8|*|with hole': (170, 23)}
+  cells|*|corners            training    296  of these with rays     34  new pictures    20 | {'cells|*|corners': (296, 20)}
+  *|odd shape                training    285  of these with rays    243  new pictures    11 | {'o4|*|odd shape': (170, 6), 'o8|*|odd shape': (81, 4), 'm8|*|odd shape': (34, 1)}
+  *|odd colour               training    209  of these with rays    118  new pictures    12 | {'o4|*|odd colour': (108, 8), 'o8|*|odd colour': (101, 4)}
+  cells|*|full lines         training    178  of these with rays    152  new pictures    16 | {'cells|*|full lines': (178, 16)}
+  cells|*|rim                training     17  of these with rays     16  new pictures     1 | {'cells|*|rim': (17, 1)}

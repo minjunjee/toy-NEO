@@ -1,0 +1,10 @@
+"""made-up results on both sides of every limit, gate 2's verdict() and the new one, one limit moved at a time"""
+import sys,os,copy; H=os.getcwd(); FILE=sys.argv[1]; os.environ["SMOKE"]="cpu"; sys.argv=["gate3.py","few","1","3000"]; __file__=H+"/gate3.py"; t=open(FILE).read(); exec(compile(t[:t.rindex('if __name__ == "__main__":')],__file__,"exec"))
+def made(own=50.0,other=30.0,a=10.0,z=3.3,n=10.0,n0=3.3,d=70.0,w=10.0,k=50.0,b=24.4,h=5.0,held=15.0,c=70.0,words=10):
+    q=lambda v:{"pairs":9,"same first code":v}
+    o={"log":[(3000,None,{"own first code":own,"another task's":other})],"shared":{"deeds with their colour, as in the first gate":{"same choice, other deed":{"first":a},"other choice, other deed":{"first":z}},"same choice, other deed, taken apart":{"no colour":{"first":n},"no colour, other choice, other deed":{"first":n0}},"only pairs with right marks in both":{}},"over the right marks":{"do":{"donor there":d,"wrong there":w}},"coloured":{"colour only":{"marks right":k}},
+       "third":{"(b) held real tasks":{"tasks that no colour names":{"a common practised word":q(b),"only a common held word":q(held),"nothing in common":q(h)},"each word: planted":{**{f"w{i}":[9,9,0,10.0,3.3] for i in range(words)},**{f"v{i}":[9,9,0,9.9,0.0] for i in range(20-words)}}},"(c) one fixed first code a practised word, new pictures":{"right in one of the word's forms, mean":c}}}
+    o["limits"]=verdict(o); return o["limits"]["the first gate's four"],verdict3(o)["gate 3"]
+print("at every edge at once:",made())
+for name,v in (("marks 49.9",dict(own=49.9,other=20)),("another's 30.1",dict(other=30.1)),("3: 9.9",dict(a=9.9,z=1)),("3: ratio",dict(a=10.0,z=3.4)),("3b: 9.9",dict(n=9.9,n0=1)),("3b: ratio",dict(n=10.0,n0=3.4)),("4: same deed 69.9",dict(d=69.9)),("4: other deed 10.1",dict(w=10.1)),("4: none counted",dict(d=None,w=None)),("5 (no limit): 0",dict(k=0.0)),("(b) 24.3",dict(b=24.3)),("(b) nothing 5.1",dict(h=5.1)),("(b) ratio 15.0/5.1",dict(b=26.0,h=8.7)),("(b) none",dict(b=None)),("(c) 69.9",dict(c=69.9)),("held 0",dict(held=0.0)),("9 words",dict(words=9))): print(f"  {name:22s}",made(**v))
+print("stop:",made(own=30.9,other=5),made(a=4.9,z=3.3))

@@ -1,0 +1,10 @@
+/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/final/arc/gate.py:66: UserWarning: index_reduce() is in beta and the API may change at any time. (Triggered internally at /pytorch/aten/src/ATen/native/cuda/Indexing.cu:1469.)
+  ONE=0.5 update 416 164 s over/own/foretell/guess [0.3607, 0.4478, 0.1477, 0.0041] gradient before the cut, median 3.3 another code taken [39.0, 10.8]
+    practised tasks: 320 | told 0.78 | right colour named 96.7 none where it is no colour 73.5 | same first code, same word 10.3 a colour 12.4 other words 7.4 | codes 41
+    names none, %: practised that choose by a colour 1.7 practised others 73.5 ordinary 29.1 | ordinary one-colour tasks 353 right colour 95.2 none 3.1
+    the two of a choice in one batch: same first code, no colour 17.7 a colour 33.3 | the partner's code tried where it was another 130 times, comes out right in % 20.0
+  ONE=0.5 update 456 327 s over/own/foretell/guess [0.3451, 0.4525, 0.1396, 0.0058] gradient before the cut, median 2.54 another code taken [35.2, 14.8]
+    practised tasks: 320 | told 0.6 | right colour named 100.0 none where it is no colour 78.5 | same first code, same word 13.2 a colour 21.8 other words 10.5 | codes 39
+    names none, %: practised that choose by a colour 0.0 practised others 78.5 ordinary 30.9 | ordinary one-colour tasks 351 right colour 98.9 none 0.3
+    the two of a choice in one batch: same first code, no colour 26.3 a colour 47.8 | the partner's code tried where it was another 130 times, comes out right in % 12.3
+LOOK 456 ONE=0.5 marks {"own first code": 49.5, "another task's": 13.7} | colour only {"tasks": 43, "marks right": 83.7, "names no colour": 0.0, "names the right colour": 100.0, "chance: another such task's colour": 20.9, "marks right where the colour is right": 83.7} | colour and other {"tasks": 136, "marks right": 90.4, "names no colour": 0.0, "names the right colour": 100.0, "chance: another such task's colour": 20.0, "marks right where the colour is right": 90.4} | other only {"tasks": 223, "marks right": 17.9, "names no colour": 65.0}

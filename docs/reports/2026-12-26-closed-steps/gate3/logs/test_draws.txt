@@ -1,0 +1,23 @@
+held words tried on the shown pictures of 1,500 practised tasks: 19500 couples, none marks all of them alike; held words in the book: 0
+6000 practised tasks, 0.05 ms each | deeds {'ray': 2340, 'erase': 1747, 'paint': 1913} | shown {3: 2053, 2: 3947} | training tasks 3547 | a choice 86 to 148 times
+  a colour                  1048  {'ray': 524, 'erase': 524}  different training tasks 879
+  *|not full box             360  {'erase': 180, 'ray': 180}  different training tasks 330
+  *|at rim                   358  {'ray': 179, 'paint': 179}  different training tasks 325
+  *|commonest shape          356  {'erase': 178, 'paint': 178}  different training tasks 286
+  *|bottom                   342  {'paint': 171, 'ray': 171}  different training tasks 318
+  *|top                      340  {'paint': 170, 'ray': 170}  different training tasks 311
+  *|smallest                 324  {'erase': 162, 'paint': 162}  different training tasks 276
+  *|rightmost                322  {'ray': 161, 'paint': 161}  different training tasks 296
+  *|all but largest          306  {'ray': 153, 'paint': 153}  different training tasks 281
+  *|leftmost                 304  {'ray': 152, 'paint': 152}  different training tasks 277
+  *|full box                 302  {'paint': 151, 'erase': 151}  different training tasks 288
+  *|size 1                   292  {'ray': 146, 'erase': 146}  different training tasks 271
+  *|no hole                  232  {'erase': 116, 'ray': 116}  different training tasks 159
+  *|odd shape                220  {'paint': 110, 'ray': 110}  different training tasks 119
+  *|odd colour               218  {'paint': 109, 'ray': 109}  different training tasks 104
+  cells|*|solid 2x2          146  {'erase': 73, 'ray': 73}  different training tasks 134
+  cells|*|rare               118  {'erase': 59, 'paint': 59}  different training tasks 105
+  *|most colours             118  {'erase': 59, 'paint': 59}  different training tasks 109
+  cells|*|corners            102  {'paint': 51, 'erase': 51}  different training tasks 84
+  cells|*|full lines          96  {'ray': 48, 'paint': 48}  different training tasks 70
+  cells|*|not solid 2x2       96  {'erase': 48, 'ray': 48}  different training tasks 89

@@ -1,0 +1,6 @@
+"""left.py   The training tasks that have a grid of an exam, counted anew, against choices.pkl; and that no practised couple is of one of them"""
+import pickle; from check import *
+if __name__ == "__main__":
+    D = pickle.load(open(F + "/data.pkl", "rb")); G = pickle.load(open(F + "/gate_held.pkl", "rb")); Q = pickle.load(open(F + "/squares.pkl", "rb")); ex = [a for _, g in [*G["tasks"], *D["held"]] for x, y, _ in g for a in (x, y)] + [a for g in Q["tasks"].values() for x, y, _ in g for a in (x, y)]; T = [[a for x, y, _ in g for a in (x, y)] for _, g in D["train"]]
+    with Pool(8) as w: E = {c for a, _ in w.map(both, [ex[i:i + 50] for i in range(0, len(ex), 50)]) for c in a}; R = w.map(both, T, chunksize=50)
+    mine = {i for i, (a, _) in enumerate(R) if set(a) & E}; C = set(pickle.load(open(G3 + "/choices.pkl", "rb"))["left_out"]); P = pickle.load(open(G3 + "/practice.pkl", "rb")); used = {p[0] for v in P["book"].values() for p in v}; print("left out by my count", len(mine), "by choices.py", len(C), "differ", len(mine ^ C), "| tasks in the book", len(used), "of these left out", len(used & mine)); names = {n for n, _ in D["train"]}; print("names of held tasks among the training tasks:", len({n for n, _ in [*G["tasks"], *D["held"]]} & names))

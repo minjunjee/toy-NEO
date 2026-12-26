@@ -1,0 +1,528 @@
+{
+ "network": "../gate2/gate2_few_right.pt",
+ "updates": 3000,
+ "third": {
+  "practised tasks, own code": {
+   "tasks": 840,
+   "marks right": 11.3,
+   "answer right": 7.4,
+   "share of a word's tasks on its commonest code, mean": 23.8,
+   "different commonest codes": 12,
+   "words": 21
+  },
+  "(c) one fixed first code a practised word, new pictures": {
+   "marks right, mean over the words": 12.2,
+   "right in one of the word's forms, mean": 14.9,
+   "without a colour": 15.6,
+   "words at 70 or more": 0,
+   "words": 21,
+   "with the next word's code": [
+    7.3,
+    7.8
+   ],
+   "own code": 14.5,
+   "one code a FORM of a word": [
+    9.8,
+    10.3
+   ],
+   "every word": {
+    "*|all but largest": {
+     "tasks": 39,
+     "code": 33,
+     "marks right": 17.9,
+     "right in one of the word's forms": 33.3
+    },
+    "*|at rim": {
+     "tasks": 38,
+     "code": 3,
+     "marks right": 0.0,
+     "right in one of the word's forms": 0.0
+    },
+    "*|bottom": {
+     "tasks": 39,
+     "code": 22,
+     "marks right": 12.8,
+     "right in one of the word's forms": 12.8
+    },
+    "*|commonest shape": {
+     "tasks": 40,
+     "code": 31,
+     "marks right": 0.0,
+     "right in one of the word's forms": 0.0
+    },
+    "*|full box": {
+     "tasks": 34,
+     "code": 41,
+     "marks right": 0.0,
+     "right in one of the word's forms": 29.4
+    },
+    "*|leftmost": {
+     "tasks": 40,
+     "code": 31,
+     "marks right": 15.0,
+     "right in one of the word's forms": 15.0
+    },
+    "*|most colours": {
+     "tasks": 35,
+     "code": 26,
+     "marks right": 0.0,
+     "right in one of the word's forms": 0.0
+    },
+    "*|no hole": {
+     "tasks": 39,
+     "code": 22,
+     "marks right": 0.0,
+     "right in one of the word's forms": 0.0
+    },
+    "*|not full box": {
+     "tasks": 37,
+     "code": 22,
+     "marks right": 10.8,
+     "right in one of the word's forms": 18.9
+    },
+    "*|odd colour": {
+     "tasks": 10,
+     "code": 31,
+     "marks right": 20.0,
+     "right in one of the word's forms": 20.0
+    },
+    "*|odd shape": {
+     "tasks": 10,
+     "code": 22,
+     "marks right": 30.0,
+     "right in one of the word's forms": 30.0
+    },
+    "*|rightmost": {
+     "tasks": 40,
+     "code": 22,
+     "marks right": 27.5,
+     "right in one of the word's forms": 27.5
+    },
+    "*|size 1": {
+     "tasks": 37,
+     "code": 44,
+     "marks right": 16.2,
+     "right in one of the word's forms": 18.9
+    },
+    "*|smallest": {
+     "tasks": 40,
+     "code": 44,
+     "marks right": 22.5,
+     "right in one of the word's forms": 22.5
+    },
+    "*|top": {
+     "tasks": 40,
+     "code": 22,
+     "marks right": 25.0,
+     "right in one of the word's forms": 25.0
+    },
+    "a colour": {
+     "tasks": 40,
+     "code": 31,
+     "marks right": 0.0,
+     "right in one of the word's forms": 0.0
+    },
+    "cells|*|corners": {
+     "tasks": 8,
+     "code": 30,
+     "marks right": 0.0,
+     "right in one of the word's forms": 0.0
+    },
+    "cells|*|full lines": {
+     "tasks": 16,
+     "code": 28,
+     "marks right": 18.8,
+     "right in one of the word's forms": 18.8
+    },
+    "cells|*|not solid 2x2": {
+     "tasks": 40,
+     "code": 0,
+     "marks right": 12.5,
+     "right in one of the word's forms": 12.5
+    },
+    "cells|*|rare": {
+     "tasks": 40,
+     "code": 52,
+     "marks right": 2.5,
+     "right in one of the word's forms": 2.5
+    },
+    "cells|*|solid 2x2": {
+     "tasks": 40,
+     "code": 12,
+     "marks right": 25.0,
+     "right in one of the word's forms": 25.0
+    }
+   }
+  },
+  "new pictures": {
+   "practised word": {
+    "tasks": 662,
+    "marks right": 15.6,
+    "answer right": 11.2
+   },
+   "held word": {
+    "tasks": 197,
+    "marks right": 13.7,
+    "answer right": 8.1
+   },
+   "a colour": {
+    "tasks": 40,
+    "marks right": 0.0,
+    "answer right": 0.0
+   },
+   "deed practised with this word": {
+    "tasks": 475,
+    "marks right": 15.4,
+    "answer right": 10.9
+   },
+   "deed never practised with it": {
+    "tasks": 227,
+    "marks right": 13.2,
+    "answer right": 9.7
+   },
+   "pairs": {
+    "practised word, the same": {
+     "pairs": 11892,
+     "same first code": 5.5
+    },
+    "practised word, another": {
+     "pairs": 206899,
+     "same first code": 2.5
+    },
+    "held word, the same": {
+     "pairs": 3784,
+     "same first code": 5.0
+    },
+    "held word, another": {
+     "pairs": 15522,
+     "same first code": 3.0
+    },
+    "a colour, the same": {
+     "pairs": 780,
+     "same first code": 19.6
+    },
+    "a colour, a colour and none": {
+     "pairs": 34360,
+     "same first code": 4.7
+    }
+   },
+   "practised word with the code its practised tasks use": 10.6,
+   "the colour named": {
+    "a practised name": {
+     "tasks": 31,
+     "names the right colour": 12.9
+    },
+    "a held name": {
+     "tasks": 9,
+     "names the right colour": 33.3
+    },
+    "no colour, names none": {
+     "tasks": 859,
+     "names the right colour": 12.6
+    }
+   }
+  },
+  "(a) hand-made tasks": {
+   "practised word": {
+    "tasks": 373,
+    "marks right": 17.4,
+    "pairs, same choice and other deed": 4470,
+    "same first code": 4.6,
+    "pairs, other choice of the same sort and other deed": 58382,
+    "nothing in common": 2.2,
+    "pairs in which a deed was never practised with the choice": 2272,
+    "same first code there": 5.3
+   },
+   "held word": {
+    "tasks": 110,
+    "marks right": 18.2,
+    "pairs, same choice and other deed": 1400,
+    "same first code": 3.7,
+    "pairs, other choice of the same sort and other deed": 4163,
+    "nothing in common": 2.8
+   },
+   "a colour": {
+    "tasks": 117,
+    "marks right": 5.1,
+    "pairs, same choice and other deed": 6423,
+    "same first code": 9.0,
+    "pairs, other choice of the same sort and other deed": 53585,
+    "nothing in common": 2.7,
+    "pairs in which a deed was never practised with the choice": 4537,
+    "same first code there": 8.2
+   },
+   "answer right, deed practised with the word": [
+    12.3,
+    316
+   ],
+   "answer right, deed never practised with it": [
+    20.1,
+    174
+   ],
+   "the colour named": {
+    "a practised name": {
+     "tasks": 89,
+     "names the right colour": 14.6
+    },
+    "a held name": {
+     "tasks": 28,
+     "names the right colour": 25.0
+    },
+    "no colour, names none": {
+     "tasks": 483,
+     "names the right colour": 12.4
+    }
+   }
+  },
+  "(b) held real tasks": {
+   "tasks that no colour names": {
+    "a common practised word": {
+     "pairs": 4844,
+     "same first code": 12.2
+    },
+    "only a common held word": {
+     "pairs": 2255,
+     "same first code": 11.6
+    },
+    "nothing in common": {
+     "pairs": 17654,
+     "same first code": 1.8
+    }
+   },
+   "all 402": {
+    "a common practised word": {
+     "pairs": 12861,
+     "same first code": 14.4
+    },
+    "only a common held word": {
+     "pairs": 6692,
+     "same first code": 15.8
+    },
+    "only a colour in common": {
+     "pairs": 12305,
+     "same first code": 1.2
+    },
+    "nothing in common": {
+     "pairs": 48743,
+     "same first code": 1.9
+    }
+   },
+   "of these with right marks in both": {
+    "a common practised word": {
+     "pairs": 2309,
+     "same first code": 21.4
+    },
+    "only a common held word": {
+     "pairs": 757,
+     "same first code": 16.4
+    },
+    "nothing in common": {
+     "pairs": 4437,
+     "same first code": 3.5
+    }
+   },
+   "each word: tasks, pairs, same first code, the code of its practised tasks is read by its tasks / by tasks without it": {
+    "*|all but largest": [
+     80,
+     3160,
+     19.6,
+     6.2,
+     0.6
+    ],
+    "*|at rim": [
+     20,
+     190,
+     12.6,
+     0.0,
+     1.3
+    ],
+    "*|bottom": [
+     51,
+     1275,
+     8.9,
+     0.0,
+     0.6
+    ],
+    "*|commonest shape": [
+     9,
+     36,
+     27.8,
+     0.0,
+     2.0
+    ],
+    "*|full box": [
+     41,
+     820,
+     26.6,
+     0.0,
+     0.6
+    ],
+    "*|leftmost": [
+     42,
+     861,
+     10.9,
+     0.0,
+     2.2
+    ],
+    "*|most colours": [
+     5,
+     10,
+     0.0,
+     0.0,
+     0.5
+    ],
+    "*|no hole": [
+     23,
+     253,
+     40.3,
+     0.0,
+     0.5
+    ],
+    "*|not full box": [
+     50,
+     1225,
+     12.7,
+     0.0,
+     0.6
+    ],
+    "*|odd colour": [
+     25,
+     300,
+     10.7,
+     4.0,
+     1.9
+    ],
+    "*|odd shape": [
+     21,
+     210,
+     24.8,
+     0.0,
+     0.5
+    ],
+    "*|rightmost": [
+     56,
+     1540,
+     9.4,
+     3.6,
+     0.0
+    ],
+    "*|size 1": [
+     35,
+     595,
+     29.1,
+     5.7,
+     0.8
+    ],
+    "*|smallest": [
+     58,
+     1653,
+     26.0,
+     1.7,
+     1.2
+    ],
+    "*|top": [
+     51,
+     1275,
+     10.0,
+     0.0,
+     0.6
+    ],
+    "a colour": [
+     179,
+     15931,
+     5.1,
+     3.4,
+     0.9
+    ],
+    "cells|*|full lines": [
+     14,
+     91,
+     14.3,
+     35.7,
+     5.2
+    ],
+    "cells|*|not solid 2x2": [
+     22,
+     231,
+     10.8,
+     9.1,
+     9.7
+    ],
+    "cells|*|rare": [
+     95,
+     4465,
+     23.3,
+     7.4,
+     0.7
+    ],
+    "cells|*|solid 2x2": [
+     44,
+     946,
+     15.8,
+     0.0,
+     1.7
+    ],
+    "*|off rim": [
+     27,
+     351,
+     5.1
+    ],
+    "*|size over 1": [
+     59,
+     1711,
+     19.2
+    ],
+    "*|with hole": [
+     26,
+     325,
+     12.3
+    ],
+    "*|largest": [
+     92,
+     4186,
+     14.3
+    ],
+    "cells|*|common": [
+     93,
+     4278,
+     25.6
+    ]
+   },
+   "reads the code its word's practised tasks use": {
+    "tasks": 285,
+    "own word": 5.2,
+    "words it does not have": 1.7,
+    "one of its words": 8.4
+   }
+  },
+  "(d) marks right on the held real tasks": {
+   "with a practised word": {
+    "tasks": 285,
+    "marks right": 64.2,
+    "of these no colour names it": 180,
+    "marks right there": 60.6
+   },
+   "only held words": {
+    "tasks": 74,
+    "marks right": 50.0,
+    "of these no colour names it": 43,
+    "marks right there": 32.6
+   },
+   "only a colour": {
+    "tasks": 43,
+    "marks right": 18.6,
+    "names the right colour": 18.6
+   },
+   "only a colour, a held one": {
+    "tasks": 11,
+    "marks right": 9.1,
+    "names the right colour": 36.4
+   },
+   "only a colour, a practised one": {
+    "tasks": 32,
+    "marks right": 21.9,
+    "names the right colour": 12.5
+   }
+  }
+ }
+}

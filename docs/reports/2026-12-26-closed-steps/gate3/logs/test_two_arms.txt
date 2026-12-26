@@ -1,0 +1,26 @@
+start 2026-12-26 18:52:25 few_practice colour_practice
+processes 1238608 1238609
+2026-12-26 18:57:37 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 312 s: gate3.py few_practice colour_practice 2 100
+turn over at update 37 of 100, 310 s, peak 4.0 GiB
+turn over at update 36 of 100, 308 s, peak 4.2 GiB
+few_practice 37 marks right [0.0]
+colour_practice 36 marks right [0.0]
+start 2026-12-26 18:57:37 few_practice colour_practice
+processes 1251428 1251429
+2026-12-26 19:01:57 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 260 s: gate3.py few_practice colour_practice 2 100
+turn over at update 78 of 100, 257 s, peak 3.9 GiB
+turn over at update 76 of 100, 256 s, peak 4.1 GiB
+few_practice 78 marks right [0.0, 9.0]
+colour_practice 76 marks right [0.0, 1.5]
+start 2026-12-26 19:01:57 few_practice colour_practice
+processes 1262716 1262717
+2026-12-26 19:13:29 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 692 s: gate3.py few_practice colour_practice 2 100
+turn over at update 100 of 100, 686 s, peak 3.9 GiB
+turn over at update 100 of 100, 690 s, peak 4.0 GiB
+few_practice 100 marks right [0.0, 9.0, 11.7]
+colour_practice 100 marks right [0.0, 1.5, 16.7]
+few_practice   limits: {"marks right >= 50": [11.7, "MISSED"], "another task's first code and colour >= 20 lower": [3.3, "MISSED"], "same first code, same choice and other deed >= 10 and >= 3 x nothing in common": [[23.5, 15.4], "MISSED"], "second code over right marks: same deed >= 70, other deed <= 10": [[null, null], "MISSED"], "NEW marks right on the colour-only tasks >= 50": [11.6, "MISSED"], "NEW the shared codes are not only those for a colour: the same without the choices by colour >= 10 and >= 3 x": [[19.3, 15.0], "MISSED"], "beside the limits, only pairs with right marks in both": {"same choice, a colour": {"pairs": 24, "first": 25.0}, "same choice, no colour": {"pairs": 4, "first": 0.0}, "other choice, other deed": {"pairs": 160, "first": 6.9}}, "the first gate's four": "stop, if the other arm says so too"}
+  limits of the third gate: {"(b) held real tasks, a common practised word >= 15, >= 3 x nothing in common, nothing in common <= 5, >= 2 x gate 2's network": [[15.5, 7.9, 12.2], "MISSED"], "(b2) practised words whose practised code their own real tasks read, >= 10% and >= 3 x as often as tasks without the word: >= 10 words of 20": [[3, 19], "MISSED"], "(c) one fixed code a practised word, marks right >= 70": [0.0, "MISSED"], "beside the limits, a held word: >= 3 x nothing in common": [[14.5, 7.9], "no"], "a second mark that decides nothing, (b) with >= 15 in place of twice gate 2's network": [[15.5, 7.9], "no"], "gate 2": "stop, if the other arm says so too", "gate 3": "no GO"}
+colour_practice   limits: {"marks right >= 50": [16.7, "MISSED"], "another task's first code and colour >= 20 lower": [3.9, "MISSED"], "same first code, same choice and other deed >= 10 and >= 3 x nothing in common": [[9.9, 5.9], "MISSED"], "second code over right marks: same deed >= 70, other deed <= 10": [[null, null], "MISSED"], "NEW marks right on the colour-only tasks >= 50": [25.6, "MISSED"], "NEW the shared codes are not only those for a colour: the same without the choices by colour >= 10 and >= 3 x": [[8.3, 6.1], "MISSED"], "beside the limits, only pairs with right marks in both": {"same choice, a colour": {"pairs": 426, "first": 17.8}, "same choice, no colour": {"pairs": 17, "first": 11.8}, "other choice, other deed": {"pairs": 914, "first": 11.2}}, "the first gate's four": "stop, if the other arm says so too"}
+  limits of the third gate: {"(b) held real tasks, a common practised word >= 15, >= 3 x nothing in common, nothing in common <= 5, >= 2 x gate 2's network": [[8.3, 3.8, 5.9], "MISSED"], "(b2) practised words whose practised code their own real tasks read, >= 10% and >= 3 x as often as tasks without the word: >= 10 words of 20": [[4, 19], "MISSED"], "(c) one fixed code a practised word, marks right >= 70": [0.6, "MISSED"], "beside the limits, a held word: >= 3 x nothing in common": [[7.0, 3.8], "no"], "a second mark that decides nothing, (b) with >= 15 in place of twice gate 2's network": [[8.3, 3.8], "no"], "gate 2": "stop, if the other arm says so too", "gate 3": "no GO"}
+third gate over 2026-12-26 19:14:03

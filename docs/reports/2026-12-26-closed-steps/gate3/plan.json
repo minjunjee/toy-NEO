@@ -1,0 +1,439 @@
+{
+ "held words": [
+  "*|off rim",
+  "*|size over 1",
+  "*|with hole",
+  "*|largest",
+  "cells|*|common"
+ ],
+ "held colours": [
+  3,
+  5
+ ],
+ "never practised with": {
+  "*|all but largest": "erase",
+  "*|at rim": "erase",
+  "*|bottom": "erase",
+  "*|commonest shape": "ray",
+  "*|full box": "ray",
+  "*|leftmost": "erase",
+  "*|most colours": "ray",
+  "*|no hole": "paint",
+  "*|not full box": "paint",
+  "*|odd colour": "erase",
+  "*|odd shape": "erase",
+  "*|rightmost": "erase",
+  "*|size 1": "paint",
+  "*|smallest": "ray",
+  "*|top": "erase",
+  "a colour": "paint",
+  "cells|*|corners": "ray",
+  "cells|*|full lines": "erase",
+  "cells|*|not solid 2x2": "paint",
+  "cells|*|rare": "ray",
+  "cells|*|solid 2x2": "paint"
+ },
+ "groups that may be held, in the order drawn, with their real and hand-made tasks": [
+  [
+   "*|off rim",
+   9,
+   31
+  ],
+  [
+   "*|size over 1",
+   10,
+   37
+  ],
+  [
+   "*|with hole",
+   6,
+   8
+  ],
+  [
+   "*|largest",
+   7,
+   26
+  ],
+  [
+   "cells|*|common",
+   32,
+   8
+  ],
+  [
+   "outermost",
+   35,
+   75
+  ],
+  [
+   "*|all but largest",
+   9,
+   35
+  ]
+ ],
+ "colours that may be held": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "too few training tasks to practise": {
+  "o4|*|no hole": 78,
+  "m8|*|odd shape": 34,
+  "cells|*|rim": 17
+ },
+ "practised choices": {
+  "o4|*|smallest": {
+   "training tasks": 537,
+   "written": 537,
+   "erase": 537,
+   "paint": 537
+  },
+  "o4|*|all but largest": {
+   "training tasks": 4135,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 976
+  },
+  "o4|*|top": {
+   "training tasks": 2374,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 990
+  },
+  "o4|*|bottom": {
+   "training tasks": 2277,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 993
+  },
+  "o4|*|leftmost": {
+   "training tasks": 2497,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 986
+  },
+  "o4|*|rightmost": {
+   "training tasks": 2351,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 989
+  },
+  "o4|*|at rim": {
+   "training tasks": 4847,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 988
+  },
+  "o4|*|size 1": {
+   "training tasks": 1266,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 898
+  },
+  "o4|*|full box": {
+   "training tasks": 2424,
+   "written": 1000,
+   "erase": 1000,
+   "paint": 1000
+  },
+  "o4|*|not full box": {
+   "training tasks": 2456,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 928
+  },
+  "o4|*|odd shape": {
+   "training tasks": 170,
+   "written": 170,
+   "paint": 170,
+   "ray": 135
+  },
+  "o4|*|commonest shape": {
+   "training tasks": 743,
+   "written": 743,
+   "erase": 743,
+   "paint": 743
+  },
+  "o8|*|smallest": {
+   "training tasks": 594,
+   "written": 594,
+   "erase": 594,
+   "paint": 594
+  },
+  "o8|*|all but largest": {
+   "training tasks": 4457,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 975
+  },
+  "o8|*|top": {
+   "training tasks": 2338,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 993
+  },
+  "o8|*|bottom": {
+   "training tasks": 2252,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 990
+  },
+  "o8|*|leftmost": {
+   "training tasks": 2480,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 991
+  },
+  "o8|*|rightmost": {
+   "training tasks": 2330,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 993
+  },
+  "o8|*|at rim": {
+   "training tasks": 4694,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 990
+  },
+  "o8|*|size 1": {
+   "training tasks": 1309,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 840
+  },
+  "o8|*|full box": {
+   "training tasks": 3499,
+   "written": 1000,
+   "erase": 1000,
+   "paint": 1000
+  },
+  "o8|*|not full box": {
+   "training tasks": 3505,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 965
+  },
+  "o8|*|no hole": {
+   "training tasks": 189,
+   "written": 189,
+   "erase": 189,
+   "ray": 166
+  },
+  "o8|*|odd shape": {
+   "training tasks": 81,
+   "written": 81,
+   "paint": 81,
+   "ray": 74
+  },
+  "o8|*|commonest shape": {
+   "training tasks": 807,
+   "written": 807,
+   "erase": 807,
+   "paint": 807
+  },
+  "m8|*|smallest": {
+   "training tasks": 1085,
+   "written": 1000,
+   "erase": 1000,
+   "paint": 1000
+  },
+  "m8|*|all but largest": {
+   "training tasks": 3248,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 1000
+  },
+  "m8|*|top": {
+   "training tasks": 2296,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 1000
+  },
+  "m8|*|bottom": {
+   "training tasks": 2187,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 1000
+  },
+  "m8|*|leftmost": {
+   "training tasks": 2367,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 1000
+  },
+  "m8|*|rightmost": {
+   "training tasks": 2311,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 1000
+  },
+  "m8|*|at rim": {
+   "training tasks": 2528,
+   "written": 1000,
+   "paint": 1000,
+   "ray": 1000
+  },
+  "m8|*|size 1": {
+   "training tasks": 1023,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 1000
+  },
+  "m8|*|full box": {
+   "training tasks": 2274,
+   "written": 1000,
+   "erase": 1000,
+   "paint": 1000
+  },
+  "m8|*|not full box": {
+   "training tasks": 2277,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 1000
+  },
+  "m8|*|no hole": {
+   "training tasks": 168,
+   "written": 168,
+   "erase": 168,
+   "ray": 168
+  },
+  "m8|*|commonest shape": {
+   "training tasks": 336,
+   "written": 336,
+   "erase": 336,
+   "paint": 336
+  },
+  "o4|*|odd colour": {
+   "training tasks": 108,
+   "written": 108,
+   "paint": 108,
+   "ray": 57
+  },
+  "o8|*|odd colour": {
+   "training tasks": 101,
+   "written": 101,
+   "paint": 101,
+   "ray": 61
+  },
+  "m8|*|most colours": {
+   "training tasks": 862,
+   "written": 862,
+   "erase": 862,
+   "paint": 862
+  },
+  "cells|*|corners": {
+   "training tasks": 296,
+   "written": 296,
+   "erase": 296,
+   "paint": 296
+  },
+  "cells|*|full lines": {
+   "training tasks": 178,
+   "written": 178,
+   "paint": 178,
+   "ray": 152
+  },
+  "cells|*|solid 2x2": {
+   "training tasks": 2414,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 934
+  },
+  "cells|*|not solid 2x2": {
+   "training tasks": 2393,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 990
+  },
+  "cells|*|rare": {
+   "training tasks": 2209,
+   "written": 1000,
+   "erase": 1000,
+   "paint": 1000
+  },
+  "cells|*|=1": {
+   "training tasks": 2977,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 785
+  },
+  "cells|*|=2": {
+   "training tasks": 2730,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 773
+  },
+  "cells|*|=3": {
+   "training tasks": 2834,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 770
+  },
+  "cells|*|=4": {
+   "training tasks": 2856,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 749
+  },
+  "cells|*|=5": {
+   "training tasks": 2211,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 763
+  },
+  "cells|*|=6": {
+   "training tasks": 2402,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 778
+  },
+  "cells|*|=7": {
+   "training tasks": 2165,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 792
+  },
+  "cells|*|=8": {
+   "training tasks": 1965,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 779
+  },
+  "cells|*|=9": {
+   "training tasks": 2143,
+   "written": 1000,
+   "erase": 1000,
+   "ray": 779
+  }
+ },
+ "new pictures, tasks of the exam": {
+  "*|all but largest": 45,
+  "*|at rim": 45,
+  "*|bottom": 45,
+  "*|commonest shape": 45,
+  "*|full box": 45,
+  "*|largest": 45,
+  "*|leftmost": 45,
+  "*|most colours": 45,
+  "*|no hole": 45,
+  "*|not full box": 45,
+  "*|odd colour": 10,
+  "*|odd shape": 10,
+  "*|off rim": 45,
+  "*|rightmost": 45,
+  "*|size 1": 45,
+  "*|size over 1": 45,
+  "*|smallest": 45,
+  "*|top": 45,
+  "*|with hole": 45,
+  "a colour": 45,
+  "cells|*|common": 45,
+  "cells|*|corners": 8,
+  "cells|*|full lines": 16,
+  "cells|*|not solid 2x2": 45,
+  "cells|*|rare": 45,
+  "cells|*|solid 2x2": 45
+ }
+}
