@@ -1,0 +1,5 @@
+2026-12-26 10:47:20 card 3 24 s: trial.py paste 0.3 smoke
+2026-12-26 11:06:32 card 3 1135 s: trial.py paste plain 18 
+2026-12-26 11:10:15 card 3 223 s: search.py paste 160 
+2026-12-26 11:10:45 card 3 29 s: do_over_marks.py paste plain  
+2026-12-26 11:17:01 card 3 319 s: half.py one 270 

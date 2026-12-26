@@ -1,0 +1,51 @@
+{
+ "updates": 177,
+ "after": {
+  "marks right": 2.0,
+  "marks, likeness": 35.5,
+  "two steps right": 3.7,
+  "over the rule's marks": 25.2,
+  "nothing marked": 1.2,
+  "nothing marked, picture kept": 71.5,
+  "twin in: over the rule's marks": 27.8,
+  "same questions without twin": 29.0,
+  "twin itself left alone": 97.2,
+  "twins": 176.0,
+  "marks nothing": 46.5,
+  "six codes": 0.0,
+  "different codes": [
+   68,
+   141
+  ],
+  "commonest code %": [
+   11.5,
+   5.5
+  ]
+ },
+ "exchange": {
+  "hand-made tasks right": 3.8,
+  "their marks right": 1.4,
+  "which": {
+   "moved, all squares": 4.2,
+   "wrong part": 1.2,
+   "nothing moved": 1.9,
+   "squares": 260,
+   "host and donor right": 0,
+   "moved there": null,
+   "wrong part there": null,
+   "same code, host and wanted": 14.2,
+   "same code, host and wrong": 6.9
+  },
+  "do": {
+   "moved, all squares": 2.3,
+   "wrong part": 0.0,
+   "nothing moved": 0.0,
+   "squares": 260,
+   "host and donor right": 0,
+   "moved there": null,
+   "wrong part there": null,
+   "same code, host and wanted": 40.4,
+   "same code, host and wrong": 0.0
+  }
+ }
+}

@@ -1,0 +1,7 @@
+/tmp/claude-1005/-home-minjun-dev-probefree-darkhole-/6fc75ba4-ff2e-53f3-9940-d34b112b8298/scratchpad/closed_steps/final/arc/half.py:64: UserWarning: index_reduce() is in beta and the API may change at any time. (Triggered internally at /pytorch/aten/src/ATen/native/cuda/Indexing.cu:1469.)
+  update 50 73 s [0.4597, 0.6506, 0.2541, 0.0555] codes in the batch [21, 20]
+  update 100 151 s [0.4401, 0.601, 0.2184, 0.0531] codes in the batch [20, 22]
+  update 150 228 s [0.395, 0.5925, 0.2316, 0.0663] codes in the batch [21, 22]
+  first code from the first half, 177 more updates 400 questions: {"marks right": 2.0, "marks, likeness": 35.5, "two steps right": 3.7, "over the rule's marks": 25.2, "nothing marked": 1.2, "nothing marked, picture kept": 71.5, "twin in: over the rule's marks": 27.8, "same questions without twin": 29.0, "twin itself left alone": 97.2, "twins": 176.0, "marks nothing": 46.5, "six codes": 0.0, "different codes": [68, 141], "commonest code %": [11.5, 5.5]}
+  exchange of one code: {"hand-made tasks right": 3.8, "their marks right": 1.4, "which": {"moved, all squares": 4.2, "wrong part": 1.2, "nothing moved": 1.9, "squares": 260, "host and donor right": 0, "moved there": null, "wrong part there": null, "same code, host and wanted": 14.2, "same code, host and wrong": 6.9}, "do": {"moved, all squares": 2.3, "wrong part": 0.0, "nothing moved": 0.0, "squares": 260, "host and donor right": 0, "moved there": null, "wrong part there": null, "same code, host and wanted": 40.4, "same code, host and wrong": 0.0}}
+done 316 s

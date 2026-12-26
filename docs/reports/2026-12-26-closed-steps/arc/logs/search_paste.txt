@@ -1,0 +1,4 @@
+paste 160 tasks, read: marks right on all shown 3.1, answers right on all shown (the list is taken) 3.8, marks right on the asked 6.9, answer right 8.1; right where the list is taken 6 of 6
+paste 160 tasks, best code of each place: marks right on all shown 7.5, answers right on all shown (the list is taken) 6.2, marks right on the asked 11.3, answer right 8.1; right where the list is taken 8 of 10
+paste 160 tasks, best of 3 x 3: marks right on all shown 7.5, answers right on all shown (the list is taken) 6.9, marks right on the asked 11.3, answer right 8.1; right where the list is taken 9 of 11
+220 s, peak 0.6 GiB

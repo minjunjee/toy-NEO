@@ -1,0 +1,114 @@
+FIRST WORLD (274 trained pairs, about 15 partners a part)
+speed_D (seed 1, at 600 of 600, 61 s, ?): steps=600
+    trained 0.1 private 0.0 never 0.1 | which None/None(0) do None/None(0) colour None/None(0) dir None/None(0) | never-built which None/None(0) do None/None(0) | same things 0.9 doing 85.1 rule 96.8 | codes 7
+t_D0 (seed 1, at 4000 of 8000, 291 s, ?): skip=1
+    trained 13.0 private 26.8 never 5.8 | which None/None(0) do None/None(0) colour None/None(0) dir None/None(0) | never-built which None/None(0) do None/None(0) | same things 1.1 doing 74.5 rule 77.4 | codes 77
+t_told (seed 1, at 8000 of 8000, 520 s, ?): skip=1 told=1 spread=0.0
+    trained 92.2 private 95.7 never 44.7 | which 96.6/16.8(529) do 96.6/4.6(525) colour 99.2/4.4(248) dir 97.3/7.7(221) | never-built which 94.9/17.6(493) do 92.9/3.7(491) | same things 48.0 doing 50.7 rule 96.5 | codes 53
+t_D3 (seed 1, at 2000 of 4000, 361 s, ?): steps=4000 cand=6 teach=0.3
+    trained 7.8 private 16.8 never 4.2 | which None/None(0) do None/None(0) colour None/None(0) dir None/None(0) | never-built which None/None(0) do None/None(0) | same things 0.9 doing 92.5 rule 95.8 | codes 11
+t_A (seed 1, at 6000 of 6000, 376 s, ?): arm=once steps=6000 teach=0.3
+    trained 21.5 private 47.3 never 6.1 | which 0.0/0.0(6) do 0.0/0.0(6) colour 0.0/0.0(4) dir 18.2/0.0(11) | never-built which 0.0/0.0(7) do 0.0/0.0(6) | same things -0.0 doing 56.7 rule 78.1 | codes 91
+t_Acont (seed 1, at 4000 of 4000, 336 s, ?): arm=once steps=4000 batch=176 teach=0.3 vq=2
+    trained 16.2 private 23.2 never 5.8 | which None/None(0) do None/None(0) colour None/None(0) dir 33.3/0.0(3) | never-built which 0.0/0.0(3) do 0.0/0.0(3) | same things 7.8 doing 46.3 rule 52.5 | codes 111
+t_Avq (seed 1, at 4000 of 4000, 338 s, ?): arm=once steps=4000 batch=176 teach=0.3
+    trained 23.2 private 59.7 never 6.8 | which 0.0/0.0(9) do 0.0/0.0(8) colour 0.0/0.0(5) dir 7.7/0.0(13) | never-built which 0.0/0.0(15) do 0.0/0.0(15) | same things 1.3 doing 51.7 rule 58.2 | codes 109
+t_D2 (seed 1, at 4000 of 4000, 312 s, ?): steps=4000 batch=176 soft=60 teach=0.3
+    trained 16.4 private 29.8 never 5.0 | which 0.0/0.0(1) do 0.0/0.0(2) colour 0.0/0.0(2) dir None/None(0) | never-built which 0.0/0.0(4) do 0.0/0.0(7) | same things 0.1 doing 45.5 rule 81.9 | codes 108
+t_D1 (seed 1, at 4000 of 4000, 313 s, ?): steps=4000 batch=176 teach=0.3
+    trained 15.2 private 36.3 never 6.4 | which 0.0/0.0(2) do 0.0/0.0(2) colour None/None(0) dir None/None(0) | never-built which 0.0/0.0(1) do 0.0/0.0(1) | same things 1.3 doing 40.2 rule 82.7 | codes 111
+t_A4 (seed 1, at 4000 of 4000, 218 s, ?): arm=once steps=4000 batch=176 muon=0.01 teach=0.3
+    trained 39.0 private 89.3 never 10.7 | which 4.2/0.0(24) do 0.0/0.0(26) colour 22.7/4.5(22) dir 34.6/15.4(26) | never-built which 2.7/0.0(37) do 0.0/0.0(35) | same things 5.0 doing 42.6 rule 57.0 | codes 104
+t_A5 (seed 1, at 4000 of 4000, 274 s, ?): arm=once steps=4000 batch=128 muon=0.01 share=3 teach=0.3
+    trained 24.1 private 72.0 never 7.3 | which 0.0/0.0(10) do 0.0/0.0(10) colour 0.0/0.0(3) dir 36.4/9.1(11) | never-built which 0.0/0.0(7) do 0.0/0.0(8) | same things 2.1 doing 43.4 rule 57.2 | codes 111
+t_D5 (seed 1, at 4000 of 4000, 320 s, ?): steps=4000 batch=176 muon=0.01 teach=0.3
+    trained 18.2 private 63.6 never 7.0 | which 0.0/0.0(1) do 0.0/0.0(1) colour None/None(0) dir None/None(0) | never-built which 0.0/0.0(2) do 0.0/0.0(4) | same things 2.3 doing 38.8 rule 82.8 | codes 105
+t_D6 (seed 1, at 5000 of 5000, 315 s, ?): steps=5000 batch=128 k=2 loops=4 muon=0.01 kl0=0.1 teach=0.3
+    trained 22.2 private 57.5 never 8.1 | which None/None(0) do 0.0/0.0(1) colour 0.0/0.0(2) dir 0.0/0.0(2) | never-built which 0.0/0.0(1) do 0.0/0.0(2) | same things 1.6 doing 44.0 rule 76.2 | codes 102
+t_E1 (seed 1, at 5000 of 5000, 404 s, ?): steps=5000 batch=128 k=2 loops=4 muon=0.01 guess=1.0 kl0=0.1 teach=0.3
+    trained 25.9 private 47.1 never 11.7 | which 0.0/0.0(2) do 0.0/0.0(2) colour 0.0/0.0(3) dir 0.0/0.0(6) | never-built which 0.0/0.0(4) do 0.0/0.0(4) | same things 3.0 doing 40.4 rule 66.3 | codes 106
+t_A8 (seed 1, at 4000 of 4000, 327 s, ?): arm=once steps=4000 batch=176 muon=0.01 kl0=0.1 free=0.6 teach=0.3
+    trained 47.1 private 91.1 never 14.0 | which 10.9/5.5(55) do 3.6/3.6(55) colour 35.0/0.0(40) dir 53.8/7.7(26) | never-built which 1.8/1.8(57) do 0.0/0.0(65) | same things 9.7 doing 45.1 rule 56.5 | codes 101
+t_A7 (seed 1, at 4000 of 4000, 328 s, ?): arm=once steps=4000 batch=176 muon=0.01 kl0=0.1 pairup=0.1 teach=0.3
+    trained 52.7 private 92.4 never 14.8 | which 27.7/3.6(83) do 13.8/0.0(87) colour 40.4/0.0(52) dir 67.9/11.3(53) | never-built which 10.3/3.4(87) do 4.1/0.0(98) | same things 10.3 doing 41.9 rule 58.3 | codes 101
+SECOND WORLD (101 trained pairs, 3 to 9 partners a part)
+A_s1 (seed 1, at 6000 of 6000, 491 s, ?): arm=once steps=6000 batch=176 muon=0.01 kl0=0.1 teach=0.3
+    trained 72.6 private 96.0 never 12.0 | which 14.6/5.3(206) do 2.9/1.9(209) colour 30.7/1.5(205) dir 6.8/3.7(161) | never-built which 0.8/1.2(242) do 0.4/0.0(250) | same things 2.6 doing 35.9 rule 54.7 | codes 104
+Ap_s1 (seed 1, at 6000 of 6000, 491 s, ?): arm=once steps=6000 batch=176 muon=0.01 kl0=0.1 pairup=0.1 teach=0.3
+    trained 83.6 private 96.3 never 13.4 | which 1.5/1.8(271) do 1.4/1.7(286) colour 54.5/4.1(242) dir 7.2/2.4(167) | never-built which 2.2/1.0(312) do 1.2/0.3(329) | same things -3.0 doing 24.6 rule 74.4 | codes 91
+D7 (seed 1, at 5000 of 5000, 282 s, cuda): steps=5000 batch=160 k=2 loops=4 muon=0.01 kl0=0.1 pairup=0.1
+    trained 55.7 private 64.5 never 10.7 | which 0.0/1.6(129) do 0.0/2.3(129) colour 0.0/1.2(86) dir 0.0/2.0(102) | never-built which 0.0/1.0(101) do 0.0/0.0(115) | same things -1.2 doing 16.0 rule 87.8 | codes 95
+E3 (seed 1, at 5000 of 5000, 438 s, cuda): steps=5000 batch=112 k=2 loops=4 muon=0.01 guess=1.0 pairup=0.1
+    trained 53.7 private 89.2 never 8.6 | which 1.0/2.9(102) do 0.0/1.9(108) colour 23.4/3.9(77) dir 0.0/2.2(136) | never-built which 0.0/0.0(88) do 0.0/0.0(96) | same things -0.4 doing 35.8 rule 86.4 | codes 95
+E4 (seed 1, at 5000 of 5000, 495 s, cuda): steps=5000 batch=112 k=2 loops=4 muon=0.01 guess=1.0 cand_every=2 pairup=0.1 cand=6
+    trained 51.9 private 74.1 never 9.8 | which 0.0/1.1(95) do 0.0/3.4(88) colour 57.6/5.1(59) dir 0.0/3.1(129) | never-built which 0.0/0.0(72) do 0.0/0.0(72) | same things -1.8 doing 37.9 rule 85.5 | codes 89
+E5 (seed 1, at 3000 of 5000, 383 s, cuda): steps=5000 batch=112 k=2 loops=4 muon=0.01 guess=1.0 cand_every=2 pairup=0.1 tries=6 bits=2.0 restart_until=0.15
+    trained 33.8 private 66.2 never 7.3 | which 0.0/0.0(8) do 0.0/0.0(7) colour 18.2/0.0(22) dir 0.0/9.1(11) | never-built which 0.0/0.0(16) do 0.0/0.0(13) | same things 0.0 doing 88.4 rule 99.0 | codes 51
+E6 (seed 1, at 3000 of 5000, 389 s, cuda): steps=5000 batch=112 k=2 loops=4 muon=0.01 guess=1.0 cand_every=2 pairup=0.1 tries=6 bits=0.0 restart_until=0.15
+    trained 39.5 private 71.8 never 8.8 | which 0.0/4.2(24) do 0.0/3.6(28) colour 26.1/0.0(23) dir 0.0/2.0(51) | never-built which 0.0/0.0(17) do 0.0/0.0(23) | same things -0.6 doing 79.2 rule 96.9 | codes 60
+E8 (seed 1, at 5000 of 6000, 544 s, cuda): steps=6000 batch=112 k=2 loops=4 muon=0.01 guess=1.0 cand_every=2 pairup=0.1 tries_from=0.35 tries=6 bits=6.0 restart_until=0.35
+    trained 44.5 private 84.4 never 9.8 | which 0.0/2.2(45) do 0.0/6.2(48) colour 9.1/0.0(22) dir 0.0/3.1(64) | never-built which 0.0/0.0(41) do 0.0/0.0(43) | same things 0.0 doing 57.4 rule 97.4 | codes 72
+E7 (seed 1, at 5000 of 6000, 546 s, cuda): steps=6000 batch=112 k=2 loops=4 muon=0.01 guess=1.0 cand_every=2 pairup=0.1 tries_from=0.35 tries=6 bits=2.0 restart_until=0.35
+    trained 46.9 private 86.0 never 8.5 | which 0.0/0.0(71) do 0.0/2.9(70) colour 36.4/0.0(22) dir 0.0/1.6(124) | never-built which 0.0/0.0(56) do 0.0/0.0(58) | same things 0.9 doing 62.5 rule 96.4 | codes 78
+c_free (seed 1, at 3000 of 6000, 2825 s, cpu): steps=6000 batch=64 k=2 loops=4 d=96 muon=0.01 kl0=0.1 pairup=0.1 free=0.5
+    trained 38.5 private 62.2 never 6.8 | which 0.0/0.0(45) do 0.0/2.1(47) colour 0.0/0.0(16) dir 0.0/1.3(76) | never-built which 0.0/0.0(50) do 0.0/0.0(49) | same things -3.2 doing 26.4 rule 84.6 | codes 86
+E9 (seed 1, at 6000 of 7000, 636 s, cuda): steps=7000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 cand_every=2 pairup=0.1 tries_from=0.45 apart=1 ink=1 tries=6 bits=2.0 restart_until=0.45
+    trained 67.9 private 91.0 never 12.8 | which 0.0/1.5(203) do 0.0/2.5(204) colour 0.0/1.2(166) dir 0.0/2.4(166) | never-built which 0.0/0.9(211) do 0.0/0.0(227) | same things -1.0 doing 22.8 rule 94.3 | codes 96
+E10 (seed 1, at 7000 of 7000, 730 s, cuda): steps=7000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.3 apart=1 ink=1 tries=6 bits=2.0 restart_until=0.3
+    trained 56.7 private 90.6 never 10.5 | which 34.9/7.2(83) do 45.7/3.7(81) colour 80.6/1.6(62) dir 84.4/6.8(147) | never-built which 13.6/3.4(88) do 27.8/4.1(97) | same things 16.3 doing 45.7 rule 93.6 | codes 68
+E13 (seed 1, at 3000 of 7000, 379 s, cuda): steps=7000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.12 apart=1 ink=1 enough=4.0 tries=6 bits=2.0
+    trained 52.0 private 81.8 never 10.2 | which 9.1/1.5(132) do 18.8/3.9(128) colour 51.7/4.5(89) dir 56.7/6.0(150) | never-built which 9.5/2.1(95) do 20.8/3.8(106) | same things 3.3 doing 34.2 rule 74.5 | codes 261
+E14 (seed 1, at 3000 of 7000, 379 s, cuda): steps=7000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.12 apart=1 ink=1 enough=10.0 tries=6 bits=2.0
+    trained 46.8 private 87.0 never 8.9 | which 0.0/0.0(113) do 0.0/4.5(110) colour 0.0/0.0(72) dir 0.0/2.8(109) | never-built which 0.0/0.0(79) do 0.0/0.0(85) | same things -0.6 doing 33.3 rule 76.9 | codes 219
+g_nobits (seed 1, at 750 of 4500, 1042 s, cpu): steps=4500 batch=64 k=2 loops=4 book=512 d=96 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.45 apart=1 ink=1 tries=6 bits=0.0 restart_until=0.45
+    trained 10.6 private 27.9 never 3.7 | which None/None(0) do None/None(0) colour 0.0/0.0(1) dir None/None(0) | never-built which 0.0/0.0(1) do None/None(0) | same things -1.1 doing 38.5 rule 53.9 | codes 225
+g_pull (seed 1, at 750 of 4500, 1057 s, cpu): steps=4500 batch=64 k=2 loops=4 book=512 d=96 muon=0.01 guess=1.0 kl1=1.0 cand_every=2 pairup=0.1 tries_from=0.45 apart=1 ink=1 tries=6 bits=2.0 restart_until=0.45
+    trained 10.1 private 26.4 never 2.9 | which None/None(0) do None/None(0) colour None/None(0) dir None/None(0) | never-built which None/None(0) do None/None(0) | same things -3.2 doing 49.8 rule 57.2 | codes 180
+g_notries (seed 1, at 750 of 4500, 1102 s, cpu): steps=4500 batch=64 k=2 loops=4 book=512 d=96 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.45 apart=1 ink=1 bits=2.0 restart_until=0.45
+    trained 10.6 private 27.9 never 3.7 | which None/None(0) do None/None(0) colour 0.0/0.0(1) dir None/None(0) | never-built which 0.0/0.0(1) do None/None(0) | same things -1.1 doing 38.5 rule 53.9 | codes 225
+g_full (seed 1, at 750 of 4500, 1103 s, cpu): steps=4500 batch=64 k=2 loops=4 book=512 d=96 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.45 apart=1 ink=1 tries=6 bits=2.0 restart_until=0.45
+    trained 10.6 private 27.9 never 3.7 | which None/None(0) do None/None(0) colour 0.0/0.0(1) dir None/None(0) | never-built which 0.0/0.0(1) do None/None(0) | same things -1.1 doing 38.5 rule 53.9 | codes 225
+g_shared (seed 1, at 750 of 4500, 1107 s, cpu): steps=4500 batch=64 k=2 loops=4 book=512 d=96 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.45 ink=1 tries=6 bits=2.0 restart_until=0.45
+    trained 11.7 private 23.3 never 2.3 | which None/None(0) do None/None(0) colour None/None(0) dir None/None(0) | never-built which None/None(0) do None/None(0) | same things 1.1 doing 42.6 rule 51.3 | codes 269
+g_noink (seed 1, at 750 of 4500, 1107 s, cpu): steps=4500 batch=64 k=2 loops=4 book=512 d=96 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.45 apart=1 tries=6 bits=2.0 restart_until=0.45
+    trained 9.9 private 26.4 never 4.1 | which None/None(0) do None/None(0) colour None/None(0) dir None/None(0) | never-built which None/None(0) do None/None(0) | same things -1.4 doing 44.5 rule 48.7 | codes 278
+g_small (seed 1, at 750 of 4500, 1113 s, cpu): steps=4500 batch=64 k=2 loops=4 d=96 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.45 apart=1 ink=1 tries=6 bits=2.0 restart_until=0.45
+    trained 5.8 private 12.1 never 2.5 | which None/None(0) do None/None(0) colour None/None(0) dir None/None(0) | never-built which None/None(0) do None/None(0) | same things -0.9 doing 58.6 rule 79.8 | codes 82
+g_K3 (seed 1, at 750 of 4500, 1282 s, cpu): steps=4500 batch=64 book=768 d=96 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.45 apart=1 ink=1 tries=6 bits=2.0 restart_until=0.45
+    trained 10.1 private 22.7 never 3.9 | which None/None(0) do None/None(0) colour None/None(0) dir None/None(0) | never-built which None/None(0) do None/None(0) | same things 0.6 doing 53.0 rule 53.3 | codes 382
+E15 (seed 1, at 9000 of 9000, 1070 s, cuda): steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 tries_from=0.1 apart=1 ink=1 enough=4.0 split=1 tries=6 bits=2.0
+    trained 92.0 private 96.3 never 19.0 | which 16.9/5.4(444) do 15.1/3.2(438) colour 76.0/5.2(267) dir 51.9/3.7(214) | never-built which 21.9/4.8(457) do 22.3/1.7(467) | same things 12.6 doing 21.7 rule 67.7 | codes 374
+E16 (seed 1, at 9000 of 9000, 1163 s, cuda): steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl0=0.1 kl1=0.1 cand_every=2 pairup=0.1 dream=0.1 dream_from=4000 cand_until=0.95 tries_from=0.1 apart=1 ink=1 enough=4.0 split=1 tries=6 bits=2.0
+    trained 79.6 private 95.4 never 35.4 | which 64.6/12.0(274) do 59.4/3.9(283) colour 95.2/4.8(186) dir 5.6/2.3(177) | never-built which 39.8/6.3(319) do 38.6/2.3(345) | same things 24.7 doing 52.4 rule 86.0 | codes 75
+c_loop (seed 1, at 6000 of 6000, 5315 s, cpu): arm=loop steps=6000 batch=64 k=2 loops=4 d=96 muon=0.01 kl0=0.1 pairup=0.1
+    trained 56.2 private 91.3 never 8.7 | which 1.3/0.7(149) do 0.0/1.3(153) colour 63.6/3.3(121) dir 65.3/7.6(144) | never-built which 0.8/0.0(119) do 0.7/0.0(138) | same things -0.8 doing 26.1 rule 74.0 | codes 92
+c_D (seed 1, at 6000 of 6000, 5353 s, cpu): steps=6000 batch=64 k=2 loops=4 d=96 muon=0.01 kl0=0.1 pairup=0.1
+    trained 47.7 private 89.6 never 9.5 | which 0.0/0.9(111) do 0.0/2.7(112) colour 0.0/2.0(50) dir 0.0/3.3(153) | never-built which 0.0/1.3(76) do 0.0/0.0(86) | same things -1.3 doing 20.2 rule 91.2 | codes 90
+c_once (seed 1, at 6000 of 6000, 5396 s, cpu): arm=once steps=6000 batch=64 k=2 loops=4 d=96 muon=0.01 kl0=0.1 pairup=0.1
+    trained 56.4 private 92.6 never 9.5 | which 7.7/1.4(143) do 0.0/2.9(137) colour 31.4/3.9(102) dir 2.6/2.0(153) | never-built which 0.0/0.9(114) do 0.0/0.0(125) | same things 1.6 doing 25.5 rule 65.4 | codes 96
+c_grid (seed 1, at 6000 of 6000, 5578 s, cpu): arm=grid steps=6000 batch=64 k=2 loops=4 d=96 muon=0.01 kl0=0.1 pairup=0.1
+    trained 46.3 private 61.3 never 8.6 | which 0.0/1.3(78) do 0.0/2.6(77) colour 0.0/0.0(35) dir 0.0/1.9(104) | never-built which 0.0/0.0(66) do 0.0/0.0(73) | same things -5.0 doing 10.4 rule 87.5 | codes 79
+W_s1 (seed 1, at 9000 of 9000, 1291 s, cuda): steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 dream=0.1 dream_from=5900 cand_until=0.97 tries_from=0.1 apart=1 ink=1 enough=4.0 split=1 merge_from=0.6 tries=6 bits=2.0
+    trained 65.0 private 88.4 never 31.0 | which 79.6/30.6(108) do 73.9/6.1(115) colour 98.4/1.6(63) dir 100.0/5.8(155) | never-built which 51.5/14.6(171) do 40.9/2.4(208) | same things 25.0 doing 56.2 rule 90.4 | codes 45
+W_s2 (seed 2, at 9000 of 9000, 1291 s, cuda): steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl1=0.2 cand_every=2 pairup=0.1 dream=0.1 dream_from=5900 cand_until=0.97 tries_from=0.1 apart=1 ink=1 enough=4.0 split=1 merge_from=0.6 tries=6 bits=2.0
+    trained 77.6 private 94.4 never 36.3 | which 85.8/24.2(190) do 62.8/4.6(196) colour 98.7/4.0(151) dir 99.3/6.2(145) | never-built which 60.7/10.9(257) do 52.7/2.2(273) | same things 21.0 doing 55.3 rule 89.6 | codes 45
+FB_s1 (seed 1, at 9000 of 9000, 540 s, cuda): arm=loop steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 pairup=0.1 apart=1
+    trained 83.9 private 97.5 never 14.2 | which 1.0/0.7(307) do 0.3/1.9(310) colour 29.5/5.7(264) dir 32.8/3.9(180) | never-built which 0.3/0.3(344) do 0.3/0.0(358) | same things 0.1 doing 13.1 rule 40.7 | codes 396
+FC_s1 (seed 1, at 9000 of 9000, 569 s, cuda): arm=grid steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 pairup=0.1 apart=1
+    trained 77.4 private 87.6 never 13.3 | which 0.0/0.7(289) do 0.0/3.1(293) colour 0.0/1.3(238) dir 0.0/1.2(163) | never-built which 0.0/0.3(287) do 0.0/0.3(302) | same things 3.1 doing 5.1 rule 65.4 | codes 242
+FA_s1 (seed 1, at 9000 of 9000, 516 s, cuda): arm=once steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 pairup=0.1 apart=1
+    trained 83.2 private 96.0 never 13.8 | which 0.3/1.4(294) do 0.0/3.0(303) colour 14.2/1.5(261) dir 0.6/2.2(181) | never-built which 0.3/0.6(333) do 0.0/0.0(354) | same things -0.2 doing 7.8 rule 39.1 | codes 389
+FD_s1 (seed 1, at 9000 of 9000, 541 s, cuda): steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 pairup=0.1 apart=1 ink=1
+    trained 78.5 private 96.8 never 12.9 | which 0.0/1.1(272) do 0.0/2.2(277) colour 0.0/1.2(250) dir 0.0/2.9(171) | never-built which 0.0/0.7(286) do 0.0/0.0(304) | same things 3.6 doing 1.4 rule 72.6 | codes 241
+X_s1 (seed 1, at 8000 of 8000, 1229 s, cuda): batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl0=0.2 kl1=0.2 cand_every=2 pairup=0.1 dream=0.1 dream_from=0 cand_until=0.97 apart=1 ink=1 enough=4.0 split=1 merge_from=0.5 tries=6 bits=2.0 peak=0.5
+    trained 76.3 private 96.6 never 18.9 | which 5.7/4.1(122) do 2.4/3.9(127) colour 0.0/0.9(112) dir 100.0/6.7(105) | never-built which 9.1/6.1(165) do 8.0/0.0(163) | same things 2.2 doing 54.0 rule 95.7 | codes 62
+X_s2 (seed 2, at 8000 of 8000, 1233 s, cuda): batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl0=0.2 kl1=0.2 cand_every=2 pairup=0.1 dream=0.1 dream_from=0 cand_until=0.97 apart=1 ink=1 enough=4.0 split=1 merge_from=0.5 tries=6 bits=2.0 peak=0.5
+    trained 83.3 private 96.6 never 33.3 | which 35.2/14.0(264) do 35.6/3.8(261) colour 43.8/3.1(130) dir 100.0/4.2(191) | never-built which 33.3/8.2(291) do 27.0/2.3(300) | same things 22.4 doing 41.3 rule 92.4 | codes 55
+Ea_s2 (seed 2, at 9000 of 9000, 1052 s, cuda): steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl0=0.1 kl1=0.1 cand_every=2 pairup=0.1 dream=0.1 dream_from=4000 cand_until=0.95 tries_from=0.1 apart=1 ink=1 enough=4.0 split=1 tries=6 bits=2.0
+    trained 73.4 private 95.0 never 18.6 | which 0.9/0.9(212) do 0.5/1.0(209) colour 30.2/3.1(225) dir 2.6/2.6(155) | never-built which 2.8/1.2(246) do 1.5/0.0(261) | same things 0.3 doing 36.9 rule 88.6 | codes 106
+Ea_s3 (seed 3, at 9000 of 9000, 1053 s, cuda): steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 guess=1.0 kl0=0.1 kl1=0.1 cand_every=2 pairup=0.1 dream=0.1 dream_from=4000 cand_until=0.95 tries_from=0.1 apart=1 ink=1 enough=4.0 split=1 tries=6 bits=2.0
+    trained 81.3 private 96.6 never 42.4 | which 83.9/19.8(348) do 74.2/3.9(360) colour 95.0/5.4(242) dir 93.5/4.2(168) | never-built which 65.4/13.2(370) do 59.4/3.1(392) | same things 29.6 doing 54.3 rule 86.2 | codes 66
+FA_s2 (seed 2, at 9000 of 9000, 569 s, cuda): arm=once steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 pairup=0.1 apart=1
+    trained 85.0 private 96.5 never 13.3 | which 0.0/0.6(316) do 0.0/2.8(326) colour 6.7/2.2(269) dir 26.5/4.4(181) | never-built which 0.0/0.5(378) do 0.3/0.0(391) | same things 0.3 doing 9.3 rule 44.6 | codes 372
+FAplus_s1 (seed 1, at 9000 of 9000, 1016 s, cuda): arm=once steps=9000 batch=112 k=2 loops=4 book=512 muon=0.01 cand_every=2 pairup=0.1 dream=0.1 dream_from=5900 cand_until=0.97 tries_from=0.1 apart=1 enough=4.0 split=1 merge_from=0.6 tries=6 bits=2.0
+    trained 70.5 private 95.5 never 13.8 | which 6.1/2.0(148) do 13.4/2.0(149) colour 29.5/1.8(112) dir 0.0/3.1(159) | never-built which 0.5/0.5(189) do 0.5/0.0(197) | same things 8.4 doing 30.2 rule 94.0 | codes 82
