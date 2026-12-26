@@ -1,0 +1,51 @@
+verifiers 400
+DSL functions                      words   159  in 2+ tasks  159 | length median  25.0 p90  73 max 273 | leave one out: steps 100.0 tasks 100.0 (at most one new 100.0) | 300 tasks write 100 others: steps 100.0 tasks  99.6
+data steps, constants open         words  1045  in 2+ tasks  429 | length median  12.0 p90  32 max  82 | leave one out: steps  88.4 tasks  38.2 (at most one new  63.0) | 300 tasks write 100 others: steps  86.7 tasks  33.9
+data steps, constants fixed        words  1264  in 2+ tasks  474 | length median  12.0 p90  32 max  82 | leave one out: steps  85.5 tasks  28.2 (at most one new  56.2) | 300 tasks write 100 others: steps  83.5 tasks  24.8
+whole solution                     words   388  in 2+ tasks    9 | length median   1.0 p90   1 max   1 | leave one out: steps   5.2 tasks   5.2 (at most one new 100.0) | 300 tasks write 100 others: steps   4.5 tasks   4.5
+pictures kept at once beside the input and the current one, tasks: 1:99 2:109 3:82 4:59 5:33 6:9 7:7 8:1 10:1
+numbers, pairs, yes/no kept at once, tasks: 0:104 1:85 2:99 3:50 4:28 5:20 6:7 7:4 8:2 9:1
+things a step reads: 0:152 1:3392 2:2100 3:249 4:20 5:13 6:6 8:1 9:1
+DSL calls inside a data step: 1:5095 2:385 3:128 4:72 5:65 6:29 7:18 8:23 9:3 10:14 11:5 12:9 13:1 14:7 15:80
+kinds of what a step writes: [('grid', 1266), ('number', 1123), ('cells', 899), ('thing', 718), ('pair', 576), ('things', 529), ('list', 440), ('set', 254), ('yes/no', 129)]
+most common data steps
+160 objects(<grid0>,#yes/no,#yes/no,#yes/no)
+122 paint(<grid0>,<thing1>)
+91 mostcolor(<grid0>)
+85 ofcolor(<grid0>,<number1>)
+83 palette(<grid0>)
+82 merge(<things0>)
+80 fill(<grid0>,#number,<cells1>)
+72 shape(<grid0>)
+63 canvas(<number0>,<pair1>)
+57 fill(<grid0>,<number1>,<cells2>)
+55 color(<thing0>)
+52 width(<grid0>)
+48 asobject(<grid0>)
+48 height(<grid0>)
+44 asindices(<grid0>)
+41 fgpartition(<grid0>)
+37 combine(<cells0>,<cells1>)
+35 toindices(<thing0>)
+34 astuple(<number0>,<number1>)
+34 toobject(<cells0>,<grid1>)
+34 decrement(<number0>)
+34 combine(<list0>,<list1>)
+34 frontiers(<grid0>)
+34 leastcolor(<grid0>)
+32 partition(<grid0>)
+32 remove(<number0>,<set1>)
+31 interval(#number,<number0>,#number)
+30 increment(<number0>)
+30 hconcat(<grid0>,<grid1>)
+29 colorfilter(<things0>,<number1>)
+29 mostcolor(<thing0>)
+29 ofcolor(<grid0>,#number)
+29 difference(<cells0>,<cells1>)
+28 fill(<grid0>,#number,<thing1>)
+28 normalize(<thing0>)
+27 remove(<thing0>,<things1>)
+26 argmax(<things0>,size)
+26 first(<list0>)
+24 size(<things0>)
+24 subgrid(<thing0>,<grid1>)

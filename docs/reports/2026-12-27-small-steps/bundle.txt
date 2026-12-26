@@ -1,0 +1,20 @@
+1 71 (fork.2.compose)
+2 54 (paint.1.mapply)
+3 50 (chain.1.rbind)
+4 46 (compose.0.lbind)
+5 44 (chain.1.lbind)
+6 43 (fill.0.fill)
+7 42 (compose.0.flip)
+8 41 (compose.0.rbind)
+9 39 (canvas.1.shape)
+10 38 (fork.2.fork)
+11 36 (matcher.0.first)
+12 33 (lbind.0.shift)
+words without glue (compose, fork, ...): median 19.0 p90 50
+functions by number of tasks that hold them: {'1+': 160, '2+': 160, '3+': 157, '5+': 149, '10+': 134, '20+': 106, '50+': 49} rare: ['vperiod', 'crement', 'move', 'underpaint', 'sign', 'centerofmass', 'position', 'papply']
+bundles 0 unseen 100 tasks: median length 24.5 p90 75.3, tasks of <=4 / <=8 / <=12 steps 9.7 16.3 25.7 | seen 300 median 25.5
+bundles 25 unseen 100 tasks: median length 22.0 p90 69.0, tasks of <=4 / <=8 / <=12 steps 10.0 18.7 29.0 | seen 300 median 22.3
+bundles 50 unseen 100 tasks: median length 20.5 p90 67.3, tasks of <=4 / <=8 / <=12 steps 10.3 20.0 32.0 | seen 300 median 20.8
+bundles 100 unseen 100 tasks: median length 19.2 p90 63.0, tasks of <=4 / <=8 / <=12 steps 10.3 22.7 35.3 | seen 300 median 20.3
+bundles 200 unseen 100 tasks: median length 17.8 p90 57.0, tasks of <=4 / <=8 / <=12 steps 11.7 24.7 40.3 | seen 300 median 18.0
+bundles 400 unseen 100 tasks: median length 16.7 p90 54.7, tasks of <=4 / <=8 / <=12 steps 12.3 26.3 43.3 | seen 300 median 15.5
